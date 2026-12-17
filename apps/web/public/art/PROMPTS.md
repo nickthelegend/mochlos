@@ -1,73 +1,160 @@
-## mochlos-hero.png
+# Mochlos v2 art prompts (Codex CLI image tool, gpt-6.2-astra, Dec 17 2026)
+
+## hero.png
 
 ```text
-Landscape 1536x1024 studio hero. The LEFT 36 PERCENT of the entire image, from top to bottom, is uninterrupted empty dark graphite (#0f1114) reserved for a future headline. Compose the entire single machine in the RIGHT 64 PERCENT, including the leftmost tip of its short handle. A giant machined aluminium lever with a short handle and a long raised arm pivots on a triangular fulcrum and lifts a large, luminous blank signal-teal coin high on its right tip. Show the coin upright in a shallow cradle at the raised end. Strong upward diagonal, three-quarter side view. Light the machine with precise studio strip lights to reveal crisp machined edges and fine brushed grain. Graphite hardware, signal teal (#2de2c8) accents, premium industrial 3D product render. Original artwork. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Landscape 1536x1024, fully opaque. A seamless pale blue-grey studio sweep (#e6e9f2) fills the whole frame. Keep the entire left 40 percent empty background reserved for a headline. Place the complete instrument in the right 60 percent: a long porcelain-white ceramic lever beam rests on a compact stainless steel fulcrum block through a thick ultramarine anodised pivot pin. The long arm rises to the upper right and lifts a thick polished steel disc in a shallow cradle. A small steel counterweight sits on the short arm. Three-quarter view, strong upward diagonal, soft long shadow on the floor.
 ```
 
-## mochlos-3x.png
+## fund-3x.png
 
 ```text
-Exactly three thick machined aluminium annular rings in a coaxial vertical stack, with two narrow gaps emitting teal light between them. Three-quarter view from slightly above clearly shows the open bore and all three silver rims.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain lever arm angled steeply upward to the right on a steel fulcrum with an ultramarine pivot pin. On its raised tip sit exactly three stacked ultramarine anodised discs, all three visibly distinct.
 ```
 
-## mochlos-inverse.png
+## fund-short.png
 
 ```text
-A single machined aluminium lever on a triangular fulcrum, tilted downward toward the right. Its lowered right tip is in direct contact with the top face of a thick flat blank teal coin, pressing the coin down onto a small graphite anvil. Show the coin clearly below the arm, with its bright teal edge visible. Clear three-quarter side view.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain lever arm angled downward to the right on a steel fulcrum with an ultramarine pivot pin. Its lowered right tip presses a single polished steel disc flat onto a small steel anvil. Show the tip, disc and anvil meeting in that order, with the disc clearly visible.
 ```
 
-## mochlos-cap.png
+## fund-gold.png
 
 ```text
-A bold solid signal-teal arrow rising vertically beneath a clear glass hemispherical dome on a low machined aluminium base. Its single arrowhead touches the inner crown of the glass, visibly limiting its upward travel. Keep the glass optically clear with fine studio edge reflections so the arrow reads immediately.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain lever arm angled gently upward to the right on a steel fulcrum with an ultramarine pivot pin. Its raised tip carries exactly two small brushed gold ingots stacked crosswise. The gold of the ingots is the sole warm material. Plain unmarked rectangular ingots.
 ```
 
-## mochlos-no-liq.png
+## note-cap.png
 
 ```text
-A short, taut length of thick braided steel wire rope with a signal-teal core and two machined metal end fittings, suspended horizontally in midair. Beneath it floats an old cartridge fuse snapped into two pieces, with tarnished metal caps and a visibly broken filament. Group the objects centrally, with ample empty space all around. Render them as a clean production cutout: every background pixel beyond the contours is fully transparent, including between the objects. No cast shadows, no ground plane, no ambient haze. Square 1024x1024 RGBA PNG. Original premium industrial 3D render, brushed aluminium and graphite hardware, #2de2c8 accents, engineering-precision studio light and crisp machined edges. No text, letters, numbers, logos, brands or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain lever arm angled upward on a steel fulcrum with an ultramarine pivot. A solid ultramarine anodised hard-stop block mounted on a steel post stops the rising arm from above. Show the top of the raised arm touching the underside of the block. Use a three-quarter view that clearly exposes this contact point.
 ```
 
-## mochlos-gold-2x.png
+## mark.png
 
 ```text
-A small unmarked satin gold bullion bar resting flat on the long arm of a machined aluminium lever, well away from its triangular fulcrum. Side-on three-quarter view shows the long and short arms, the pivot and the gold bar in contact with the long arm. Restrained signal-teal accent at the pivot.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A minimal emblem object in perfectly centred straight-on front view. A solid ultramarine anodised triangular fulcrum with a thin porcelain beam balanced exactly level on its apex and a small steel pin at the pivot. Simple silhouette, iconic, readable at 32 pixels.
 ```
 
-## mochlos-rebalance.png
+## ui-setup-lock.png
 
 ```text
-A machined aluminium analog balance dial with a graphite face. On its upper arc is one narrow green target band. A single fine signal-teal needle points precisely into the middle of that band. Nearly front-on, clearly legible geometry, bevelled circular bezel. Use only a few unlabelled short scale ticks.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A compact porcelain padlock body with a closed ultramarine anodised shackle and a small steel keyhole plate. Three-quarter view.
 ```
 
-## mochlos-empty.png
+## ui-empty.png
 
 ```text
-An idle aluminium fulcrum standing alone, with no lever or beam. A triangular machined support on a low graphite foot, with a small exposed pivot pin and a restrained teal collar at its apex. Three-quarter view, softly lit, calm spare composition.
-Square 1024x1024 PNG cutout on a genuinely transparent background, with a real alpha channel. Keep the entire subject in frame with clean negative space around it. No scenery, floor, backdrop or painted checkerboard.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+An empty shallow oval porcelain tray with a thin ultramarine anodised rim. Seen from three-quarter above, showing the empty glazed interior.
 ```
 
-## mochlos-og.png
+## ui-no-liq.png
 
 ```text
-Landscape 1536x1024 still life on a dark graphite (#0f1114) studio sweep. Arrange three related objects as a cohesive industrial product family. Behind, a large machined aluminium lever on a triangular fulcrum lifts one blank luminous teal coin high on its raised tip. In the left foreground, exactly three stacked aluminium rings with teal light in the gaps. In the right foreground, a clear glass dome on a machined base contains a rising teal arrow that reaches its crown. Leave clear silhouettes, unified perspective and restrained reflections.
-Original premium industrial 3D product render. Brushed machined aluminium, graphite hardware, signal teal (#2de2c8) accents. Large soft studio strip lights reveal crisp chamfers and fine tool marks. No text, letters, numbers, logos, brands, watermarks or people.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain lever arm resting on a sturdy ultramarine anodised stop block so it cannot fall below a level. A steel fulcrum under the beam supports its pivot. Show the lower face of the level beam in contact with the upper face of the blue stop near the long arm's end. Three-quarter view.
 ```
 
-## mochlos-mark.png
+## ui-oracle.png
 
 ```text
-Square 1024x1024 PNG. On a uniform opaque dark graphite (#0f1114) field, center an original minimal signal-teal (#2de2c8) lever-and-fulcrum pictogram. A single thick beam inclined upward to the right rests on the apex of one broad triangular wedge. Two simple bold shapes, a hairline of graphite separation at the pivot if needed. Use a flat straight-on silhouette, generous margins and strong contrast so the lever reads at 32 pixels. No other elements, lettering, numbers, logos or branding.
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A slim stainless steel tower on a porcelain base topped by an ultramarine glass lens dome, like a precision beacon. Three-quarter view. Preserve the blue glass optical character of the dome.
+```
+
+## ui-dial.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A precision dial knob: porcelain body with fine steel ribbing on its edge and a single ultramarine indicator line on top. Three-quarter view.
+```
+
+## ui-vault.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A compact porcelain safe cube with a round ultramarine anodised door and a steel spoked handle. Three-quarter view showing the circular front door.
+```
+
+## ui-crank.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A stainless steel hand crank on a porcelain bearing block with an ultramarine anodised handle grip. Three-quarter view showing the offset crank arm and the grip.
+```
+
+## ui-ripcord.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain T-handle pull on a short braided ultramarine cord ending in a polished steel ring. Show the whole connected assembly, with clear space inside the ring and visible braiding.
+```
+
+## ui-agent.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A smooth porcelain puck device with a thin ultramarine light ring around its top face and a tiny steel button. Three-quarter view, restrained indicator illumination.
+```
+
+## ui-rebalance.png
+
+```text
+Premium studio 3D product render for a high-end instrument maker's catalogue. Use one consistent material set of glossy white porcelain ceramic, polished and bead-blasted stainless steel, and deep ultramarine anodised aluminium (#2e3cf6) for pivots and accents. Soft cool daylight from the upper left, gentle contact shadows between touching parts, crisp chamfers and realistic material reflections. Calm and precise. Cool palette only, with no teal, orange, purple glow or neon. Original artwork. No text, letters, numbers, logos, real brands, people or watermark.
+
+Square 1024x1024 PNG product cutout on a genuinely transparent background with a real alpha channel. Frame the whole object centered with generous transparent space on every side. No floor, no backdrop, no checkerboard, no cast shadow in the empty space.
+
+A porcelain beam balanced exactly level on a steel fulcrum with an ultramarine pivot. Two identical steel weights on each end, four weights total, arranged as one matched pair at each end. Symmetric loads and a clearly horizontal beam. Almost frontal three-quarter view.
 ```
 
