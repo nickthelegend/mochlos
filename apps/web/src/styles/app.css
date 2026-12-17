@@ -3847,3 +3847,14 @@ input[type="range"]::-moz-range-thumb {
 .bubble-user {
   overflow-wrap: anywhere;
 }
+@media (max-width: 899px) {
+  .footer-col a,
+  .tx-link,
+  .crumbs a,
+  .docs-side a {
+    min-height: 44px;
+  }
+  .crumbs a {
+    min-width: 44px;
+  }
+}
