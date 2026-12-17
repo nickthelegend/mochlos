@@ -1,9 +1,7 @@
 import "./polyfill";
-import "@fontsource/titillium-web/400.css";
-import "@fontsource/titillium-web/600.css";
-import "@fontsource/titillium-web/700.css";
-import "@fontsource/0xproto/400.css";
-import "@fontsource/michroma/400.css";
+import "@fontsource/mozilla-text/400.css";
+import "@fontsource/mozilla-text/500.css";
+import "@fontsource/mozilla-text/600.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import { StrictMode, Suspense, lazy } from "react";

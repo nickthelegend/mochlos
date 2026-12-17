@@ -1,34 +1,86 @@
-/* Mochlos tokens: from design-references/picks/mochlos.md (### Build plan). Dark is the only theme; sand bands use .paper. */
-:root {
-  --bg: #0f1114;
-  --bg-2: #141719;
-  --surface: #171b1e;
-  --surface-2: #1d2226;
-  --surface-3: #252b30;
-  --line: rgba(233, 220, 195, 0.1);
-  --line-2: rgba(233, 220, 195, 0.18);
-  --line-dash: rgba(233, 220, 195, 0.22);
-  --ink: #ebe4d3;
-  --ink-2: #b9b2a3;
-  --ink-3: #9c978c;
-  --teal: #2de2c8;
-  --teal-12: rgba(45, 226, 200, 0.12);
-  --teal-24: rgba(45, 226, 200, 0.24);
-  --on-teal: #0f1114;
-  --sand: #e9dcc3;
-  --sand-2: #dccdb0;
-  --on-sand: #1a1c1e;
-  --on-sand-2: #5d574b;
-  --teal-on-sand: #075f54;
-  --up: #2de2c8;
-  --down: #f2654b;
-  --gold: #cfa45a;
-  --warn: #e8b04a;
+/* Mochlos v2 tokens: design-references/picks/mochlos-v2.md (### Theme).
+   A machined lever on a porcelain-steel bench. Light is the only theme; .paper bands are the navy deck. */
 
-  --r-chip: 6px;
-  --r-input: 10px;
+/* Science Gothic is one variable file (wght 100-900, wdth 50-200). Three faces pin its width so `font:`
+   shorthands keep the right cut: Num for figures, Cond for headings, Wide for stamps. */
+@font-face {
+  font-family: "Mochlos Num";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 78%;
+  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: "Mochlos Cond";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 70%;
+  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: "Mochlos Wide";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 128%;
+  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ground and surfaces */
+  --bg: #e6e9f2;
+  --bg-2: #dde1ec;
+  --surface: #f6f7fc;
+  --surface-2: #eceff6;
+  --surface-3: #e1e5ef;
+  --tray: rgba(18, 26, 54, 0.045);
+  --line: rgba(18, 26, 54, 0.1);
+  --line-2: rgba(18, 26, 54, 0.18);
+  --line-dash: rgba(18, 26, 54, 0.26);
+
+  /* ink */
+  --ink: #090c1a;
+  --ink-2: #444b63;
+  --ink-3: #5d6480;
+
+  /* the one accent: ultramarine pivot */
+  --accent: #2e3cf6;
+  --accent-ink: #1f2bd0;
+  --accent-12: rgba(46, 60, 246, 0.1);
+  --accent-24: rgba(46, 60, 246, 0.22);
+  --on-accent: #f6f7fc;
+
+  /* navy deck (the one dark card / band per screen) */
+  --deck: #121a36;
+  --deck-2: #1b2447;
+  --deck-line: rgba(220, 226, 255, 0.12);
+  --on-deck: #eef0fa;
+  --on-deck-2: #aab2d3;
+  --accent-on-deck: #9aa4ff;
+
+  /* semantic only */
+  --up: #0c8b60;
+  --up-12: rgba(12, 139, 96, 0.1);
+  --down: #dc3a4a;
+  --down-ink: #c42d3d;
+  --down-12: rgba(220, 58, 74, 0.1);
+  --gold: #8a6a1f;
+  --warn: #a35f00;
+  --warn-12: rgba(181, 106, 0, 0.12);
+  --slate: #5b6478;
+
+  --r-chip: 999px;
+  --r-input: 14px;
   --r-well: 16px;
   --r-card: 20px;
+  --r-tray: 26px;
   --r-pill: 999px;
 
   --s1: 4px;
@@ -41,51 +93,53 @@
   --s8: 40px;
   --s9: 56px;
   --s10: 80px;
-  --s11: 120px;
+  --s11: 112px;
 
-  --fs-display: 72px;
-  --fs-h1: 40px;
-  --fs-h2: 44px;
-  --fs-h3: 22px;
+  --fs-display: 76px;
+  --fs-h1: 44px;
+  --fs-h2: 46px;
+  --fs-h3: 21px;
   --fs-body: 16px;
   --fs-small: 14px;
-  --fs-label: 11px;
-  --fs-stat: 32px;
-  --lh-tight: 1.02;
-  --lh-head: 1.1;
+  --fs-label: 12px;
+  --fs-stat: 30px;
+  --lh-tight: 0.98;
+  --lh-head: 1.04;
   --lh-body: 1.55;
 
-  --shadow-plate: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
-  --shadow-pop: 0 24px 60px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--line);
-  --glow-teal: 0 0 0 1px rgba(45, 226, 200, 0.45), 0 10px 28px -10px rgba(45, 226, 200, 0.55);
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-plate: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(18, 26, 54, 0.06), 0 12px 32px -14px rgba(18, 26, 54, 0.16);
+  --shadow-pop: 0 28px 64px -24px rgba(18, 26, 54, 0.38), 0 0 0 1px var(--line);
+  --ring-accent: 0 0 0 1px rgba(46, 60, 246, 0.5), 0 10px 24px -12px rgba(46, 60, 246, 0.55);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
-  --d1: 120ms;
-  --d2: 220ms;
-  --d3: 420ms;
+  --d1: 140ms;
+  --d2: 240ms;
+  --d3: 480ms;
   --d4: 900ms;
   --float: 6s;
 
-  --max: 1256px;
+  --max: 1280px;
   --gutter: 20px;
-  --side: 92px;
+  --side: 64px;
 
-  --f-ui: "Titillium Web", system-ui, sans-serif;
-  --f-mono: "0xProto", ui-monospace, "SF Mono", monospace;
-  --f-stamp: "Michroma", "Titillium Web", sans-serif;
+  --f-ui: "Mozilla Text", system-ui, sans-serif;
+  --f-mono: "Mochlos Num", "Mozilla Text", system-ui, sans-serif;
+  --f-head: "Mochlos Cond", "Mozilla Text", system-ui, sans-serif;
+  --f-stamp: "Mochlos Wide", "Mozilla Text", system-ui, sans-serif;
+  --f-code: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 @media (max-width: 1200px) {
   :root {
-    --side: 40px;
+    --side: 32px;
   }
 }
 
 @media (max-width: 767px) {
   :root {
-    --fs-display: 40px;
-    --fs-h1: 30px;
-    --fs-h2: 30px;
+    --fs-display: 44px;
+    --fs-h1: 32px;
+    --fs-h2: 32px;
     --fs-stat: 26px;
     --side: 16px;
   }

@@ -11,9 +11,8 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@fontsource/0xproto": "^5.2.2",
-    "@fontsource/michroma": "^5.2.5",
-    "@fontsource/titillium-web": "^5.2.5",
+    "@fontsource-variable/science-gothic": "^5.3.1",
+    "@fontsource/mozilla-text": "^5.3.1",
     "@mochlos/sdk": "workspace:*",
     "@stellar/freighter-api": "^6.0.1",
     "@stellar/stellar-sdk": "^17.5.0",
