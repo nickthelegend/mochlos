@@ -51,6 +51,7 @@ All hashes were checked on Horizon (`successful: true`). The full list of 55+ tx
 | **Keeper rebalance:** XLM rallied, −2x fund drifted to −2.109x (out of band), keeper delevered to −2.000x | [f2fc8d22…](https://stellar.expert/explorer/testnet/tx/f2fc8d2270c1bfa595ae5ebdbac46098caecc3cbf36c8a6916bd76b9c92cc26c) |
 | Writer vault seeded (us): 3,000 USDC | [d998f7ea…](https://stellar.expert/explorer/testnet/tx/d998f7ea76b4a555e1d03aff999e4fd36c20b239e70c09f625dc981b96cab53b) |
 | Capped note bought (10-min XLM, up to +2% at 3x), max payout locked | [aae0c03f…](https://stellar.expert/explorer/testnet/tx/aae0c03f572a5064dd24add4f6bbd2b148e4adbc6c497461baa0ccbbd96e1bb6) |
+| Testnet suite: fresh account buys a 10-minute note, waits for Reflector's expiry slot, settles (payout = `payoutAt(recorded price)`) | [a1c45346…](https://stellar.expert/explorer/testnet/tx/a1c4534692339351936f6ca35be15f55bf10cb66acf975a1dd6cf17beeb6b5b0) → [2e8d0fba…](https://stellar.expert/explorer/testnet/tx/2e8d0fba3948e3dcd74fc308f0d36249826c462b64bd460715c27ce83ff76c3d) |
 | **Keeper settled notes from Reflector's recorded expiry price** (paid 0.170 and 0.035 USDC) | [94ae0fb6…](https://stellar.expert/explorer/testnet/tx/94ae0fb6787ec5927ef9b22d669024152e2b8c1b25940f791ff534a22f8574e0) · [232c58e3…](https://stellar.expert/explorer/testnet/tx/232c58e3c32b42cb7e4feff85418f18bdbce14cc3e13e036883b1d476a34d5db) |
 
 Anyone can re-check the live state without keys: `pnpm verify` (see [JUDGES.md](JUDGES.md)).

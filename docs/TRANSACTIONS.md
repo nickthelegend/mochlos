@@ -61,3 +61,4 @@ the last column is what Horizon returned.
 | 2026-12-17 17:41 | keeper settle note 2 | [232c58e3c3…](https://stellar.expert/explorer/testnet/tx/232c58e3c32b42cb7e4feff85418f18bdbce14cc3e13e036883b1d476a34d5db) | ok, ledger 6301125 |
 | 2026-12-17 17:41 | new trader buys USDC on the testnet DEX (300 XLM) | [de463177ce…](https://stellar.expert/explorer/testnet/tx/de463177ce11fb951208f3b4370491278f85bbf15ac3577d2886547a3df8dc55) | ok, ledger 6301129 |
 | 2026-12-17 17:41 | notes: buy a 10-minute XLM note, up to +2% at 3x | [a1c4534692…](https://stellar.expert/explorer/testnet/tx/a1c4534692339351936f6ca35be15f55bf10cb66acf975a1dd6cf17beeb6b5b0) | ok, ledger 6301130 |
+| 2026-12-17 17:55 | notes: settle note 4 from Reflector | [2e8d0fba39…](https://stellar.expert/explorer/testnet/tx/2e8d0fba3948e3dcd74fc308f0d36249826c462b64bd460715c27ce83ff76c3d) | ok, ledger 6301297 |

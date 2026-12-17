@@ -1,0 +1,3 @@
+{"at":"2026-12-17T17:40:57.272Z","target":"XLM2S","check":"-2.109x, band -2.1..-1.9, ripcord -2.4: delever","action":"rebalance","detail":"delever: leverage now -2.000x","tx":"f2fc8d2270c1bfa595ae5ebdbac46098caecc3cbf36c8a6916bd76b9c92cc26c"}
+{"at":"2026-12-17T17:41:10.654Z","target":"note 1","check":"note 1 XLM expires 2026-12-17T16:50:39.000Z: Reflector has the expiry slot","action":"settle","detail":"paid 0.170276 USDC","tx":"94ae0fb6787ec5927ef9b22d669024152e2b8c1b25940f791ff534a22f8574e0"}
+{"at":"2026-12-17T17:41:15.834Z","target":"note 2","check":"note 2 XLM expires 2026-12-17T17:33:04.000Z: Reflector has the expiry slot","action":"settle","detail":"paid 0.0350038 USDC","tx":"232c58e3c32b42cb7e4feff85418f18bdbce14cc3e13e036883b1d476a34d5db"}

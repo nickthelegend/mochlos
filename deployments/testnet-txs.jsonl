@@ -39,3 +39,18 @@
 {"label":"alice mints GOLD2L (2x gold) with 100 USDC","hash":"cd8c6d1f7923cd7d955fedbf80eaba03998021b7a6632687cf2cc0b880337951","at":"2026-12-17T16:37:36Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"e892aaaf740206e881751a288c183071bd90b4d3e2d7491c4ca41196042d485e","at":"2026-12-17T16:40:35.991Z"}
 {"label":"notes: buy a 10-minute XLM note, up to +2% at 3x","hash":"aae0c03f572a5064dd24add4f6bbd2b148e4adbc6c497461baa0ccbbd96e1bb6","at":"2026-12-17T16:40:41.319Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"b3963efd3edf35a70b8fe53af5fc615ea107a2d146b9c45cff7b246edea8c856","at":"2026-12-17T16:50:35.989Z"}
+{"label":"XLM3L: mint with 20 USDC","hash":"e8ece6c56d1db3cc86600f20a2ce7a1164a3eaccba1e110ae2cc5526a505add2","at":"2026-12-17T16:50:48.564Z"}
+{"label":"XLM3L: redeem all shares","hash":"4b50593a875a3c09c4004ee9511130b6019d1183d35e7682ebe993bd9f952280","at":"2026-12-17T16:50:56.789Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"77cf6f9b68b219a5793649b9c2d7070d9868e25d32a93f646a6824ce87cad1f8","at":"2026-12-17T16:51:05.762Z"}
+{"label":"XLM2S: mint with 20 USDC","hash":"42bc63ceef9223d01d0e62164b05a96760cb523cc1a877852be4fd51ea1470f0","at":"2026-12-17T16:51:18.589Z"}
+{"label":"XLM2S: redeem all shares","hash":"5846a70fb656c2c4fa9c778194babd86561135cbcbbbd066779ad7c3c69f23da","at":"2026-12-17T16:51:27.217Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"57d2e1f6303ebab9d2b28d97b07eae2d59014c10192e8501233928814322155d","at":"2026-12-17T16:51:35.987Z"}
+{"label":"GOLD2L: mint with 20 USDC","hash":"96462af71c8bb1ac8ffc7b9a89dd50ff0d12bee3c110e4aecfc539cd31ea8c21","at":"2026-12-17T16:51:40.349Z"}
+{"label":"GOLD2L: redeem all shares","hash":"9a6b3bf9faa236bd44ef52849913245f1db77c087607b8b3f6da6f5a3f62f894","at":"2026-12-17T16:51:46.003Z"}
+{"label":"keeper rebalance XLM2S","hash":"f2fc8d2270c1bfa595ae5ebdbac46098caecc3cbf36c8a6916bd76b9c92cc26c","at":"2026-12-17T17:40:57.272Z"}
+{"label":"keeper settle note 1","hash":"94ae0fb6787ec5927ef9b22d669024152e2b8c1b25940f791ff534a22f8574e0","at":"2026-12-17T17:41:10.654Z"}
+{"label":"keeper settle note 2","hash":"232c58e3c32b42cb7e4feff85418f18bdbce14cc3e13e036883b1d476a34d5db","at":"2026-12-17T17:41:15.834Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"de463177ce11fb951208f3b4370491278f85bbf15ac3577d2886547a3df8dc55","at":"2026-12-17T17:41:40.783Z"}
+{"label":"notes: buy a 10-minute XLM note, up to +2% at 3x","hash":"a1c4534692339351936f6ca35be15f55bf10cb66acf975a1dd6cf17beeb6b5b0","at":"2026-12-17T17:41:46.077Z"}
+{"label":"notes: settle note 4 from Reflector","hash":"2e8d0fba3948e3dcd74fc308f0d36249826c462b64bd460715c27ce83ff76c3d","at":"2026-12-17T17:55:41.167Z"}
