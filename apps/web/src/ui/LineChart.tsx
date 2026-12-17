@@ -1,4 +1,4 @@
-/** Light custom SVG line chart: teal 1.5 px line, area fade, drafting grid, hollow markers, crosshair tag. */
+/** Light custom SVG line chart: ultramarine 1.5 px line, area fade, drafting grid, hollow markers, crosshair tag. */
 import { useMemo, useState, type PointerEvent as RPointerEvent } from "react";
 import { useWidth } from "../lib/motion";
 
@@ -57,8 +57,8 @@ export function LineChart({ data, markers = [], height = 280, fmt, ariaLabel, xF
       <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={ariaLabel} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="area-fade" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#2de2c8" stopOpacity="0.16" />
-            <stop offset="1" stopColor="#2de2c8" stopOpacity="0" />
+            <stop offset="0" stopColor="#2e3cf6" stopOpacity="0.16" />
+            <stop offset="1" stopColor="#2e3cf6" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((v) => (

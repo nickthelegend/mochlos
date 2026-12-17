@@ -8,7 +8,7 @@ import { Num, Segmented, Shimmer, Stat } from "../ui/primitives";
 import { StateCard, StateRow } from "../ui/StateCard";
 import { FundRow } from "./Landing";
 
-const COLORS = { XLM3L: "#2de2c8", XLM2S: "#f2654b", GOLD2L: "#cfa45a" } as const;
+const COLORS = { XLM3L: "#2e3cf6", XLM2S: "#121a36", GOLD2L: "#a98a3c" } as const;
 
 export default function Funds() {
   const funds = useFunds();
