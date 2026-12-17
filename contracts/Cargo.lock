@@ -1206,14 +1206,8 @@ name = "mochlos-fund"
 version = "0.1.0"
 dependencies = [
  "mochlos-common",
- "soroban-sdk",
-]
-
-[[package]]
-name = "mochlos-notes"
-version = "0.1.0"
-dependencies = [
- "mochlos-common",
+ "mochlos-desk",
+ "mochlos-oracle-adapter",
  "soroban-sdk",
 ]
 

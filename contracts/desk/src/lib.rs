@@ -95,6 +95,10 @@ impl Desk {
         cfg(&env)
     }
 
+    pub fn fee_bps(env: Env) -> u32 {
+        cfg(&env).fee_bps
+    }
+
     pub fn tokens(env: Env) -> Vec<Address> {
         env.storage().instance().get(&Key::Tokens).unwrap()
     }
