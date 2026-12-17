@@ -1,18 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BLOCKED_REASON, NOTE_MARKETS } from "@mochlos/sdk";
-import { FUNDS, borrowReserve, liquidationLeverage, useFunds, useNotesBook, usePool, type FundView } from "../lib/chain";
-import { DEPLOY_LOG, KEEPER_LOG, mergeLogs, useChainEvents } from "../lib/events";
-import { compactUsd, lev, n7, num, pct, priceStr, px } from "../lib/format";
+import { FUNDS, liquidationLeverage, useFunds, useNotesBook, usePool, type FundView } from "../lib/chain";
+import { DEPLOY_LOG, KEEPER_LOG, mergeLogs, useChainEvents, type LogRow } from "../lib/events";
+import { ago, compactUsd, lev, n7, num, pct, priceStr, px } from "../lib/format";
 import { Reveal, useInView } from "../lib/motion";
 import { STANDARD, standardTerms, useQuote } from "../lib/quotes";
 import { BandGauge, stateLabel } from "../ui/BandGauge";
-import { FUND_META, FundGlyph, FundPlate, NotePlate, fundName, fundPath } from "../ui/FundPlate";
+import { FUND_META, FundCard, FundGlyph, NoteCard, fundName, fundPath } from "../ui/FundPlate";
 import { HorizonHero } from "../ui/HorizonHero";
 import { IconArrow, IconChevron } from "../ui/icons";
 import { CrankBar, KeeperLog } from "../ui/KeeperLog";
 import { PayoffCard } from "../ui/PayoffCard";
-import { Btn, SectionHead, Segmented, Shimmer, Stamp } from "../ui/primitives";
+import { Btn, SectionHead, Shimmer, Stamp } from "../ui/primitives";
 import { SolvencyMeter } from "../ui/SolvencyMeter";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 import { StateRow } from "../ui/StateCard";
@@ -23,79 +23,92 @@ export function Landing() {
   const book = useNotesBook();
   const events = useChainEvents();
   const xq = useQuote(standardTerms("XLM"));
-  const gq = useQuote(standardTerms("GOLD"));
   const x3 = funds.data?.find((f) => f.info.key === "XLM3L");
   const rows = mergeLogs(events.data, [...KEEPER_LOG, ...DEPLOY_LOG]);
+  const views = funds.data ?? FUNDS.map((info) => ({ info }) as FundView);
 
   return (
     <>
       <HorizonHero fund={x3} vault={book.data?.vault} rpcError={!!funds.error} />
-      <FactStrip />
-      <LiveBoard funds={funds.data} pool={pool.data} xq={xq} gq={gq} error={funds.error} />
-      <ProblemBand />
-      <TwoWays funds={funds.data} pool={pool.data} premium={xq.data ? n7(xq.data.premium) : undefined} maxPayout={xq.data ? n7(xq.data.max_payout) : undefined} />
-      <Controller fund={x3} liq={x3 ? liquidationLeverage(x3.info, pool.data) : undefined} funds={funds.data} />
-      <section className="band paper" aria-labelledby="notes-title">
-        <span className="crop c-tl" />
-        <span className="crop c-tr" />
-        <span className="crop c-bl" />
-        <span className="crop c-br" />
+
+      <section className="band products" aria-labelledby="products-title">
         <div className="wrap">
-          <SectionHead id="notes-title" eyebrow="04 — Capped notes" title="Every max payout is in the vault before you click." lede="A note pays a multiple of the move up to a cap. The writer vault locks the whole max payout when you buy, so the most you can lose is the premium and there is nothing to liquidate." />
-          <div className="notes-split">
-            <Reveal>
-              <PayoffCard
-                title={`XLM up to +${STANDARD.cap}% in 1 day at ${STANDARD.lev}×`}
-                feed="Reflector external · XLM"
-                terms={xq.data ? { ...xq.data, strike: xq.data.spot } : undefined}
-                spot={xq.data ? px(xq.data.spot) : undefined}
-                loading={xq.loading}
-                error={xq.error?.message}
-                footnote="Live quote from the notes contract for 100 USDC notional. Buying it is one transaction on the XLM market page."
-              />
+          <SectionHead
+            id="products-title"
+            title="Three funds and a note, live on testnet."
+            aside={
+              <Link to="/funds" className="text-link">
+                Compare all funds <IconArrow size={16} />
+              </Link>
+            }
+          />
+          {funds.error && <p className="error-line">Testnet RPC unreachable: {funds.error.message}</p>}
+          <div className="fcards">
+            {views.map((v, i) => (
+              <Reveal key={v.info.key} delay={i * 70}>
+                <FundCard view={v} liq={liquidationLeverage(v.info, pool.data)} />
+              </Reveal>
+            ))}
+            <Reveal delay={210}>
+              <NoteCard premium={xq.data ? n7(xq.data.premium) : undefined} maxPayout={xq.data ? n7(xq.data.max_payout) : undefined} />
             </Reveal>
-            <Reveal className="card vault-card" delay={120}>
-              <h3 className="card-title">Writer vault, live</h3>
-              <SolvencyMeter vault={book.data?.vault} error={book.error} retry={book.reload} compact />
-              <Btn to="/vault" variant="ghost">
-                Open the vault <IconArrow size={18} />
-              </Btn>
+          </div>
+          <div className="setup-strip">
+            {NOTE_MARKETS.filter((m) => !m.live).length > 0 && (
+              <StateRow kind="setup" title={`Stock notes: ${NOTE_MARKETS.filter((m) => !m.live).map((m) => m.label).join(", ")}`} detail={BLOCKED_REASON} />
+            )}
+          </div>
+        </div>
+        <Ticker rows={rows} />
+      </section>
+
+      <ProblemBand />
+      <HowItWorks funds={funds.data} pool={pool.data} xq={xq} book={book} />
+      <Protections fund={x3} funds={funds.data} />
+      <Compare />
+
+      <section className="band" aria-labelledby="testnet-title">
+        <div className="wrap">
+          <SectionHead id="testnet-title" title="Every contract, with a link." lede="Our own Blend v2 instance (deployed from Blend's unmodified wasm), the Reflector adapter, three funds, the swap desk and the notes contract. The lenders, desk inventory and vault LPs are the Mochlos team plus anyone who joins." />
+          <div className="testnet-grid">
+            <Reveal>
+              <SpecSheet groups={deploymentGroups()} title="Contracts" rev="DEC 2026" />
+            </Reveal>
+            <Reveal className="mini-log">
+              <div className="mini-log-head">
+                <h3 className="card-title">Last on chain</h3>
+                <Link to="/keeper" className="text-link">
+                  Full keeper log <IconArrow size={16} />
+                </Link>
+              </div>
+              <KeeperLog rows={rows} loading={events.loading} error={events.error} retry={events.reload} limit={5} compact />
             </Reveal>
           </div>
         </div>
       </section>
-      <Compare />
-      <section className="band" aria-labelledby="testnet-title">
-        <div className="wrap">
-          <SectionHead id="testnet-title" eyebrow="06 — On testnet now" title="Every contract, with a link." lede="Our own Blend v2 instance (deployed from Blend's unmodified wasm), the Reflector adapter, three funds, the swap desk and the notes contract. The lenders, desk inventory and vault LPs are the Mochlos team plus anyone who joins." />
-          <Reveal>
-            <SpecSheet groups={deploymentGroups()} title="Contracts" rev="DEC 2026" />
-          </Reveal>
-          <Reveal className="mini-log">
-            <div className="mini-log-head">
-              <h3 className="card-title">Last on chain</h3>
-              <Link to="/keeper" className="text-link">
-                Full keeper log <IconArrow size={16} />
-              </Link>
-            </div>
-            <KeeperLog rows={rows} loading={events.loading} error={events.error} retry={events.reload} limit={5} compact />
-          </Reveal>
-        </div>
-      </section>
+
       <Faq marginBps={book.data?.config.margin_bps} />
+
       <section className="closing" aria-labelledby="closing-title">
-        <div className="wrap closing-in">
-          <img src="/art/3x.webp" alt="" width={220} height={220} className="float" loading="lazy" />
-          <div>
-            <h2 id="closing-title">Pick a lever.</h2>
-            <p className="lede">Connect Freighter or make a testnet burner in one click. Friendbot and the testnet DEX fund it with test USDC.</p>
-            <div className="hero-ctas">
-              <Btn to="/funds" size="lg">
-                Open the funds
-              </Btn>
-              <Btn to="/docs" variant="ghost" size="lg">
-                Read the docs
-              </Btn>
+        <div className="wrap">
+          <div className="bezel closing-shell">
+            <div className="closing-in">
+              <div>
+                <h2 id="closing-title">Pick a lever.</h2>
+                <p className="lede">Connect Freighter or make a testnet burner in one click. Friendbot and the testnet DEX fund it with test USDC.</p>
+                <div className="hero-ctas">
+                  <Btn to="/funds" size="lg">
+                    Open the funds
+                    <span className="btn-disc" aria-hidden="true">
+                      <IconArrow size={16} />
+                    </span>
+                  </Btn>
+                  <Btn to="/docs" variant="ghost" size="lg">
+                    Read the docs
+                  </Btn>
+                </div>
+              </div>
+              <img src="/art/3x.webp" alt="" width={260} height={260} className="closing-art" loading="lazy" />
             </div>
           </div>
         </div>
@@ -104,124 +117,25 @@ export function Landing() {
   );
 }
 
-function FactStrip() {
-  const facts = [
-    ["Leverage", "Held constant"],
-    ["Priced at", "Reflector NAV"],
-    ["Rebalanced by", "Anyone, for a bounty"],
-    ["Note loss", "Premium, never more"],
-  ];
-  return (
-    <section className="facts" aria-label="Mochlos in four facts">
-      {facts.map(([k, v]) => (
-        <div key={k} className="fact">
-          <span className="label">{k}</span>
-          <span className="fact-v">{v}</span>
-        </div>
-      ))}
-    </section>
+/** Live activity marquee: real rows from the chain and the keeper's own log, newest first. */
+function Ticker({ rows }: { rows: LogRow[] }) {
+  const items = rows.slice(0, 12);
+  if (!items.length) return null;
+  const line = (r: LogRow, k: string) => (
+    <li key={k}>
+      <span className="tk-kind">{r.kind}</span>
+      <span className="tk-what">{r.target === "notes" ? "Notes" : r.target === "setup" ? "Setup" : FUNDS.find((f) => f.key === r.target) ? fundName(FUNDS.find((f) => f.key === r.target)!) : r.target}</span>
+      <span className="tk-detail">{r.detail}</span>
+      <span className="tk-ago">{ago(r.at)}</span>
+    </li>
   );
-}
-
-type Q = ReturnType<typeof useQuote>;
-
-function LiveBoard({ funds, pool, xq, gq, error }: { funds?: FundView[]; pool?: ReturnType<typeof usePool>["data"]; xq: Q; gq: Q; error?: Error }) {
-  const [tab, setTab] = useState<"funds" | "notes">("funds");
   return (
-    <section className="band board-band" aria-labelledby="board-title">
-      <div className="wrap">
-        <Reveal className="card board">
-          <div className="board-head">
-            <div>
-              <h2 id="board-title" className="card-title">
-                Live on Stellar testnet
-              </h2>
-              <p className="muted">Read from the contracts in your browser · NAV from each fund's snapshot · premiums written by the notes contract</p>
-            </div>
-            <Segmented
-              label="Board"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "funds", label: "Leverage funds", count: FUNDS.length },
-                { value: "notes", label: "Capped notes", count: NOTE_MARKETS.length },
-              ]}
-            />
-            <Btn to={tab === "funds" ? "/funds" : "/notes"} variant="ghost" size="sm">
-              {tab === "funds" ? "Open the funds" : "All notes"}
-            </Btn>
-          </div>
-          {tab === "funds" ? (
-            <div className="table" role="table" aria-label="Leverage funds">
-              <div className="tr th" role="row">
-                <span role="columnheader">Fund</span>
-                <span role="columnheader">NAV / share</span>
-                <span role="columnheader">Live leverage</span>
-                <span role="columnheader">TVL</span>
-                <span role="columnheader">Borrow APR</span>
-                <span role="columnheader" className="sr-only">
-                  Open
-                </span>
-              </div>
-              {error && <p className="error-line">Testnet RPC unreachable: {error.message}</p>}
-              {(funds ?? FUNDS.map((info) => ({ info }) as FundView)).map((v) => (
-                <FundRow key={v.info.key} v={v} liq={liquidationLeverage(v.info, pool)} apr={borrowReserve(v.info, pool)?.borrowApr} />
-              ))}
-            </div>
-          ) : (
-            <div className="table notes-table" role="table" aria-label="Capped note markets">
-              <div className="tr th" role="row">
-                <span role="columnheader">Market</span>
-                <span role="columnheader">Reflector mark</span>
-                <span role="columnheader">Terms</span>
-                <span role="columnheader">Premium</span>
-                <span role="columnheader">Max payout (locked)</span>
-                <span role="columnheader" className="sr-only">
-                  Open
-                </span>
-              </div>
-              {NOTE_MARKETS.map((m) => {
-                if (!m.live)
-                  return (
-                    <div className="tr" role="row" key={m.id}>
-                      <StateRow kind="setup" title={`${m.label} note · ${m.feed}`} detail={BLOCKED_REASON} />
-                    </div>
-                  );
-                const q = m.id === "XLM" ? xq : gq;
-                return (
-                  <Link className="tr" role="row" to={`/notes/${m.id}`} key={m.id}>
-                    <span role="cell" className="cell-name">
-                      <span className="glyph" aria-hidden="true">
-                        <img src={m.id === "GOLD" ? "/art/gold-2x.webp" : "/art/cap.webp"} alt="" width={36} height={36} />
-                      </span>
-                      <span>
-                        <strong>{m.label}</strong>
-                        <span className="sub">{m.feed}</span>
-                      </span>
-                    </span>
-                    <span role="cell" className="mono">
-                      {q.data ? priceStr(px(q.data.spot)) : q.error ? <span className="err-text">{q.error.message}</span> : <Shimmer w={70} />}
-                    </span>
-                    <span role="cell" className="mono">
-                      +{STANDARD.cap}% · 1 d · {STANDARD.lev}×
-                    </span>
-                    <span role="cell" className="mono">
-                      {q.data ? `${n7(q.data.premium).toFixed(4)} USDC` : <Shimmer w={80} />}
-                    </span>
-                    <span role="cell" className="mono">
-                      {q.data ? `${n7(q.data.max_payout).toFixed(2)} USDC` : <Shimmer w={60} />}
-                    </span>
-                    <span role="cell" className="arrow-disc" aria-hidden="true">
-                      <IconArrow size={18} />
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </Reveal>
-      </div>
-    </section>
+    <div className="ticker" aria-label="Latest on chain">
+      <ul className="ticker-track">
+        {items.map((r) => line(r, r.id))}
+        {items.map((r) => line(r, `${r.id}-b`))}
+      </ul>
+    </div>
   );
 }
 
@@ -278,22 +192,12 @@ function ProblemBand() {
   ];
   return (
     <section className="band paper" aria-labelledby="problem-title">
-      <span className="crop c-tl" />
-      <span className="crop c-tr" />
-      <span className="crop c-bl" />
-      <span className="crop c-br" />
       <div className="wrap">
-        <span className="eyebrow">01 — The problem</span>
         <h2 id="problem-title" className="two-tone">
           Leverage usually fails at the worst moment. <span>A wick closes the position, and the recovery happens without you.</span>
         </h2>
         <div className="rail-cols">
           <Rail title="A 3× perp over a wick" steps={perp} tone="down" />
-          <div className="rail-axis" aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <span key={i}>{String(i).padStart(2, "0")}</span>
-            ))}
-          </div>
           <Rail title="A Mochlos 3× note" steps={note} tone="teal" />
         </div>
         <p className="caption">Worked example with fixed illustrative numbers, not live prices. Live notes are priced by the contract on the notes pages.</p>
@@ -318,62 +222,136 @@ function Rail({ title, steps, tone }: { title: string; steps: string[][]; tone: 
   );
 }
 
-function TwoWays({ funds, pool, premium, maxPayout }: { funds?: FundView[]; pool?: ReturnType<typeof usePool>["data"]; premium?: number; maxPayout?: number }) {
-  const [ref, seen] = useInView<HTMLDivElement>(0.4);
-  const views = funds ?? FUNDS.map((info) => ({ info }) as FundView);
-  const tilt = [-4, -1.5, 1.5, 4];
-  const lift = [0, 12, 12, 0];
-  const style = (i: number) => ({ transform: seen ? "none" : `rotate(${tilt[i]}deg) translateY(${lift[i]}px)` });
+type Q = ReturnType<typeof useQuote>;
+
+/** Mercury-style explainer: the open item on the left picks which live instrument shows on the right. */
+function HowItWorks({ funds, pool, xq, book }: { funds?: FundView[]; pool?: ReturnType<typeof usePool>["data"]; xq: Q; book: ReturnType<typeof useNotesBook> }) {
+  const [open, setOpen] = useState<"fund" | "note" | "vault">("fund");
+  const x3 = funds?.find((f) => f.info.key === "XLM3L");
+  const items: { id: "fund" | "note" | "vault"; title: string; body: ReactNode; link: [string, string] }[] = [
+    {
+      id: "fund",
+      title: "A fund holds its leverage for you",
+      body: "You pay USDC. The fund flash-borrows from its Blend pool, swaps at the Reflector price and posts collateral at the target. Shares mint at NAV, and leaving the band is a public job anyone can do.",
+      link: ["/funds/XLM3L", "Open 3× XLM"],
+    },
+    {
+      id: "note",
+      title: "A note caps the loss at the premium",
+      body: "The contract prices a capped call or put from Reflector's own last 20 records plus the writers' margin. Nobody types a price, and there is no margin to call.",
+      link: ["/notes/XLM", "Price an XLM note"],
+    },
+    {
+      id: "vault",
+      title: "The vault locks every payout first",
+      body: "A note only sells if the writer vault has free USDC for the full max payout. That USDC stays locked until anyone calls settle after expiry.",
+      link: ["/vault", "Open the vault"],
+    },
+  ];
   return (
-    <section className="band" aria-labelledby="ways-title">
+    <section className="band how" aria-labelledby="how-title">
       <div className="wrap">
-        <SectionHead id="ways-title" eyebrow="02 — Two ways to lever" title="A token that holds its leverage, or a note that caps your loss." />
-        <div className={`fan ${seen ? "flat" : ""}`} ref={ref}>
-          {views.map((v, i) => (
-            <FundPlate key={v.info.key} view={v} liq={liquidationLeverage(v.info, pool)} style={style(i)} />
-          ))}
-          <NotePlate premium={premium} maxPayout={maxPayout} style={style(3)} />
-        </div>
-        <div className="ways">
-          <Reveal>
-            <h3>Leverage funds</h3>
-            <Accordion
-              items={[
-                ["How it mints", "You pay USDC. The fund flash-borrows from its Blend pool, swaps at the Reflector price on the desk, and posts the result as collateral at the target leverage. Shares mint at NAV = collateral − debt, in the same transaction."],
-                ["How it rebalances", "When leverage leaves its band (3×: 2.85–3.15), anyone can call rebalance to bring it back to target. Past the ripcord (3.6×) anyone can pull it and is paid a bounty of 10 bps of NAV."],
-                ["How you exit", "Redeem burns your shares and pays your share of NAV in USDC. It works in wind-down too. Shares are SEP-41 tokens, so they sit in any Stellar wallet."],
-              ]}
-            />
-          </Reveal>
-          <Reveal delay={120}>
-            <h3>Capped notes</h3>
-            <Accordion
-              items={[
-                ["How the premium is priced", "The contract reads Reflector's own last 20 records, computes realised volatility with a floor per market, prices the capped call or put, and adds the writers' margin. Nobody types a price."],
-                ["Who locks the payout", "The writer vault. A note only sells if the vault has free USDC for the full max payout, and that USDC stays locked until the note settles."],
-                ["How it settles", "After expiry anyone can call settle. The contract reads Reflector's recorded price for the expiry slot and pays the buyer from the locked USDC; the rest is freed."],
-              ]}
-            />
-          </Reveal>
+        <SectionHead id="how-title" title="Two ways to hold leverage, one oracle." lede="Funds and notes both read Reflector, so the price a fund marks at is the price a note settles at." />
+        <div className="how-grid">
+          <div className="how-list">
+            {items.map((it) => (
+              <div key={it.id} className={`how-item ${open === it.id ? "open" : ""}`}>
+                <button type="button" aria-expanded={open === it.id} aria-controls={`how-${it.id}`} onClick={() => setOpen(it.id)}>
+                  <span>{it.title}</span>
+                  <IconChevron size={20} />
+                </button>
+                <div id={`how-${it.id}`} className="how-body" hidden={open !== it.id}>
+                  <p>{it.body}</p>
+                  <Link to={it.link[0]} className="text-link">
+                    {it.link[1]} <IconArrow size={16} />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="how-stage" aria-live="polite">
+            {open === "fund" && <ControllerCard fund={x3} liq={x3 ? liquidationLeverage(x3.info, pool) : undefined} />}
+            {open === "note" && (
+              <PayoffCard
+                title={`XLM up to +${STANDARD.cap}% in 1 day at ${STANDARD.lev}×`}
+                feed="Reflector external, XLM"
+                terms={xq.data ? { ...xq.data, strike: xq.data.spot } : undefined}
+                spot={xq.data ? px(xq.data.spot) : undefined}
+                loading={xq.loading}
+                error={xq.error?.message}
+                footnote="Live quote from the notes contract for 100 USDC notional."
+              />
+            )}
+            {open === "vault" && (
+              <div className="card vault-card">
+                <h3 className="card-title">Writer vault, live</h3>
+                <SolvencyMeter vault={book.data?.vault} error={book.error} retry={book.reload} compact />
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-function Accordion({ items }: { items: string[][] }) {
+function ControllerCard({ fund, liq }: { fund?: FundView; liq?: number }) {
+  const c = fund?.cfg;
+  const s = fund?.snap;
+  const value = s ? Math.abs(n7(s.leverage)) : undefined;
   return (
-    <div className="accordion">
-      {items.map(([q, a]) => (
-        <details key={q}>
-          <summary>
-            <span>{q}</span>
-            <IconChevron size={20} />
-          </summary>
-          <p>{a}</p>
-        </details>
-      ))}
+    <div className="card ctrl-main">
+      <div className="ctrl-head">
+        <img src="/art/rebalance.webp" alt="" width={48} height={48} />
+        <div>
+          <h3>3× XLM, right now</h3>
+          <span className="num muted">{s ? `${lev(n7(s.leverage))}, ${stateLabel(fund?.state)}, Reflector ${priceStr(px(s.collateral_price))}` : fund?.error ? "Can't read the fund" : "Reading the fund…"}</span>
+        </div>
+      </div>
+      {c ? <BandGauge value={value} target={3} lo={n7(c.band_lo)} hi={n7(c.band_hi)} ripcord={n7(c.ripcord)} liq={liq} state={fund?.state} /> : <BandGauge target={3} lo={2.85} hi={3.15} ripcord={3.6} error={!!fund?.error} />}
+      <LeverDiagram value={value} target={3} />
     </div>
+  );
+}
+
+/** Toros-style protection rows, then the crank bars that send the real calls. */
+function Protections({ fund, funds }: { fund?: FundView; funds?: FundView[] }) {
+  const c = fund?.cfg;
+  const rows: [string, string, string, string][] = [
+    ["/art/rebalance.webp", "Rebalance", "Outside the band, anyone calls rebalance and the fund trades back to target in one transaction.", c ? `3× XLM band ${n7(c.band_lo).toFixed(2)} to ${n7(c.band_hi).toFixed(2)}×` : "3× XLM band 2.85 to 3.15×"],
+    ["/art/ui/ripcord.webp", "Ripcord", "Past the ripcord the fund delevers at once and pays the caller a bounty from NAV, far before Blend's liquidation line.", c ? `ripcord ${n7(c.ripcord).toFixed(2)}×, bounty ${c.bounty_bps} bps` : "ripcord 3.60×"],
+    ["/art/no-liq.webp", "Wind-down", "An admin switch stops new mints; anyone can then unwind the debt, and holders redeem at NAV.", "redeem stays open"],
+  ];
+  return (
+    <section className="band" aria-labelledby="prot-title">
+      <div className="wrap">
+        <SectionHead id="prot-title" title="A band, a ripcord and a wind-down. All on chain." />
+        <div className="prot-rows">
+          {rows.map(([art, t, d, m], i) => (
+            <Reveal key={t} className="prot-row" delay={i * 60}>
+              <img src={art} alt="" width={64} height={64} loading="lazy" />
+              <h3>{t}</h3>
+              <p>{d}</p>
+              <span className="num prot-m">{m}</span>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal className="crank-band">
+          <div className="crank-band-head">
+            <img src="/art/ui/keeper-crank.webp" alt="" width={64} height={64} />
+            <div>
+              <h3>Anyone can crank. Our keeper always does.</h3>
+              <p className="muted">These buttons send the real call from your wallet. They only light up when a fund is out of band or past its ripcord.</p>
+            </div>
+          </div>
+          <div className="cranks">
+            {(funds ?? FUNDS.map((info) => ({ info }) as FundView)).map((v) => (
+              <CrankBar key={v.info.key} view={v} />
+            ))}
+          </div>
+        </Reveal>
+      </div>
+    </section>
   );
 }
 
@@ -385,7 +363,7 @@ function LeverDiagram({ value, target }: { value?: number; target: number }) {
     <svg ref={ref} className={`lever-diagram ${seen ? "draw" : ""}`} viewBox="0 0 560 260" role="img" aria-label={`Lever drawing: equity on the short arm, ${value !== undefined ? value.toFixed(2) : target.toFixed(2)}× exposure on the long arm`}>
       <defs>
         <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#e9dcc3" strokeOpacity="0.5" strokeWidth="1" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#121a36" strokeOpacity="0.35" strokeWidth="1" />
         </pattern>
       </defs>
       <g className="dim">
@@ -418,67 +396,6 @@ function LeverDiagram({ value, target }: { value?: number; target: number }) {
   );
 }
 
-function Controller({ fund, liq, funds }: { fund?: FundView; liq?: number; funds?: FundView[] }) {
-  const c = fund?.cfg;
-  const s = fund?.snap;
-  const value = s ? Math.abs(n7(s.leverage)) : undefined;
-  return (
-    <section className="band controller-band" aria-labelledby="ctrl-title">
-      <div className="wrap">
-        <SectionHead id="ctrl-title" eyebrow="03 — The controller" title="A band, a ripcord and a wind-down. All on chain." lede="Each fund holds its target leverage inside a band. Leaving the band is a public job anyone can do; the ripcord pays whoever pulls it." />
-        <div className="ctrl-grid">
-          <Reveal className="card ctrl-main">
-            <div className="ctrl-head">
-              <img src="/art/rebalance.webp" alt="" width={44} height={44} />
-              <div>
-                <h3>3× XLM, right now</h3>
-                <span className="mono muted">{s ? `${lev(n7(s.leverage))} · ${stateLabel(fund?.state)} · Reflector ${priceStr(px(s.collateral_price))}` : fund?.error ? "can't read the fund" : "reading the fund…"}</span>
-              </div>
-            </div>
-            {c ? <BandGauge value={value} target={3} lo={n7(c.band_lo)} hi={n7(c.band_hi)} ripcord={n7(c.ripcord)} liq={liq} state={fund?.state} /> : <BandGauge target={3} lo={2.85} hi={3.15} ripcord={3.6} error={!!fund?.error} />}
-            <LeverDiagram value={value} target={3} />
-          </Reveal>
-          <div className="ctrl-cards">
-            <Reveal className="card mode-card">
-              <span className="kind k-routine">ROUTINE</span>
-              <h3>Rebalance</h3>
-              <p>Outside the band, anyone calls rebalance and the fund trades back to target in one transaction.</p>
-              <span className="mono">band {c ? `${n7(c.band_lo).toFixed(2)}–${n7(c.band_hi).toFixed(2)}×` : "2.85–3.15×"}</span>
-            </Reveal>
-            <Reveal className="card mode-card" delay={80}>
-              <img src="/art/ui/ripcord.webp" alt="" width={56} height={56} className="mode-art" />
-              <span className="kind k-ripcord">RIPCORD</span>
-              <h3>Ripcord</h3>
-              <p>Past the ripcord the fund delevers at once and pays the caller a bounty from NAV.</p>
-              <span className="mono">ripcord {c ? `${n7(c.ripcord).toFixed(2)}× · bounty ${c.bounty_bps} bps` : "3.60×"}</span>
-            </Reveal>
-            <Reveal className="card mode-card" delay={160}>
-              <span className="kind k-wind">WIND-DOWN</span>
-              <h3>Wind-down</h3>
-              <p>An admin switch stops new mints; anyone can then unwind the debt, and holders redeem at NAV.</p>
-              <span className="mono">admin-initiated · redeem stays open</span>
-            </Reveal>
-          </div>
-        </div>
-        <Reveal className="crank-band">
-          <div className="crank-band-head">
-            <img src="/art/ui/keeper-crank.webp" alt="" width={64} height={64} className="float" />
-            <div>
-              <h3>Anyone can crank. Our keeper always does.</h3>
-              <p className="muted">The buttons below send the real call from your wallet; they only light up when a fund is out of band or past its ripcord.</p>
-            </div>
-          </div>
-          <div className="cranks">
-            {(funds ?? FUNDS.map((info) => ({ info }) as FundView)).map((v) => (
-              <CrankBar key={v.info.key} view={v} />
-            ))}
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
 function Compare() {
   const cols = ["Perp", "Blend loop by hand", "Turbolong", "Mochlos"];
   const rows: [string, string[]][] = [
@@ -492,7 +409,7 @@ function Compare() {
   return (
     <section className="band" aria-labelledby="compare-title">
       <div className="wrap">
-        <SectionHead id="compare-title" eyebrow="05 — Why it's different" title="Same leverage. A different failure mode." lede="Turbolong (Blend leverage loops on Stellar) is prior art we credit: it is a UI over your own Blend position, where Mochlos issues a token and a note." />
+        <SectionHead id="compare-title" title="Same leverage. A different failure mode." lede="Turbolong (Blend leverage loops on Stellar) is prior art we credit: it is a UI over your own Blend position, where Mochlos issues a token and a note." />
         <Reveal className="card compare">
           <div className="compare-scroll" tabIndex={0} role="region" aria-label="Comparison table, scrolls sideways on small screens">
             <table>
@@ -540,7 +457,7 @@ function Faq({ marginBps }: { marginBps?: number }) {
   return (
     <section className="band" aria-labelledby="faq-title">
       <div className="wrap faq">
-        <SectionHead id="faq-title" eyebrow="FAQ" title="What this is not." />
+        <SectionHead id="faq-title" title="What this is not." lede="Straight answers on what runs on testnet, what is a stand-in, and what still needs a key." />
         <div className="accordion big">
           {items.map(([q, a]) => (
             <details key={q}>

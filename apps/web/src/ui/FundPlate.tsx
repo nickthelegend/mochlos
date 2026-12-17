@@ -1,4 +1,4 @@
-/** Component 1: the fund plate (card + row glyph). Numbers come from the fund's own snapshot. */
+/** Fund cards and row glyphs. Numbers come from each fund's own snapshot. */
 import type { CSSProperties } from "react";
 import type { FundInfo } from "@mochlos/sdk";
 import { Link } from "react-router-dom";
@@ -9,9 +9,9 @@ import { IconArrow } from "./icons";
 import { Num, Shimmer, Stamp } from "./primitives";
 
 export const FUND_META: Record<FundInfo["key"], { art: string; stamp: string; tone: "ink" | "down" | "gold"; line: string; group: "Crypto" | "Commodities" }> = {
-  XLM3L: { art: "/art/3x.webp", stamp: "3× LONG XLM", tone: "ink", line: "XLM · Long 3× · Mochlos Blend pool", group: "Crypto" },
-  XLM2S: { art: "/art/inverse.webp", stamp: "−2× SHORT XLM", tone: "down", line: "XLM · Short 2× · Mochlos Blend pool", group: "Crypto" },
-  GOLD2L: { art: "/art/gold-2x.webp", stamp: "2× GOLD", tone: "gold", line: "Gold (XAU) · Long 2× · stand-in token", group: "Commodities" },
+  XLM3L: { art: "/art/3x.webp", stamp: "3× LONG XLM", tone: "ink", line: "XLM long, Mochlos Blend pool", group: "Crypto" },
+  XLM2S: { art: "/art/inverse.webp", stamp: "−2× SHORT XLM", tone: "down", line: "XLM short, Mochlos Blend pool", group: "Crypto" },
+  GOLD2L: { art: "/art/gold-2x.webp", stamp: "2× GOLD", tone: "gold", line: "Gold (XAU) long, stand-in token", group: "Commodities" },
 };
 
 export const fundPath = (key: string) => `/funds/${key}`;
@@ -24,57 +24,73 @@ export function FundGlyph({ info, size = 44 }: { info: FundInfo; size?: number }
   );
 }
 
-export function FundPlate({ view, liq, style }: { view: FundView; liq?: number; style?: CSSProperties }) {
+/** Component 1: the fund card. An ink-free strip (ticker + leverage stamp) welded to a body with NAV and the live band. */
+export function FundCard({ view, liq, style }: { view: FundView; liq?: number; style?: CSSProperties }) {
   const { info, snap, cfg, state, error } = view;
   const m = FUND_META[info.key];
   const levAbs = snap ? Math.abs(n7(snap.leverage)) : undefined;
   return (
-    <article className="plate" style={style}>
-      <img className="plate-art" src={m.art} alt="" width={168} height={168} loading="lazy" />
-      <Stamp tone={m.tone}>{m.stamp}</Stamp>
-      <h3 className="plate-name">{fundName(info)}</h3>
-      <p className="plate-line">{m.line}</p>
-      <div className="plate-nav">
-        <span className="plate-k">NAV / share</span>
-        {snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" className="plate-v" /> : error ? <span className="err-text">Can't read fund</span> : <Shimmer w={120} h={28} />}
+    <article className="fcard" style={style}>
+      <div className="fcard-strip">
+        <Stamp tone={m.tone}>{m.stamp}</Stamp>
+        <span className={`state-pill s-${state ?? "wait"}`}>{stateLabel(state)}</span>
       </div>
-      <div className="plate-lev">
-        <span className="mono">
-          {levAbs !== undefined ? `${info.long ? "" : "−"}${levAbs.toFixed(2)}×` : "…"} · {stateLabel(state)}
-        </span>
-        {cfg && <BandGauge size="mini" value={levAbs} target={Math.abs(info.target)} lo={n7(cfg.band_lo)} hi={n7(cfg.band_hi)} ripcord={n7(cfg.ripcord)} liq={liq} state={state} />}
+      <div className="fcard-body">
+        <img className="fcard-art" src={m.art} alt="" width={120} height={120} loading="lazy" />
+        <h3 className="fcard-name">{fundName(info)}</h3>
+        <p className="fcard-line">{m.line}</p>
+        <div className="fcard-nav">
+          <span className="fcard-k">NAV per share</span>
+          {snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" className="fcard-v" /> : error ? <span className="err-text">Can't read the fund</span> : <Shimmer w={140} h={34} />}
+        </div>
+        <div className="fcard-lev">
+          <div className="fcard-lev-row">
+            <span className="fcard-k">Leverage now</span>
+            <span className="num">{levAbs !== undefined ? `${info.long ? "" : "−"}${levAbs.toFixed(2)}×` : "…"}</span>
+          </div>
+          {cfg ? <BandGauge size="mini" value={levAbs} target={Math.abs(info.target)} lo={n7(cfg.band_lo)} hi={n7(cfg.band_hi)} ripcord={n7(cfg.ripcord)} liq={liq} state={state} /> : <Shimmer w="100%" h={10} />}
+        </div>
+        <Link className="fcard-foot" to={fundPath(info.key)} aria-label={`Mint or redeem ${fundName(info)}`}>
+          <span>Mint or redeem</span>
+          <span className="arrow-disc" aria-hidden="true">
+            <IconArrow size={18} />
+          </span>
+        </Link>
       </div>
-      <Link className="plate-foot" to={fundPath(info.key)} aria-label={`Open ${info.name}`}>
-        <span className="arrow-disc" aria-hidden="true">
-          <IconArrow size={18} />
-        </span>
-        <span>Mint or redeem</span>
-      </Link>
     </article>
   );
 }
 
-/** The capped-note plate that joins the fund fan on the landing. */
-export function NotePlate({ premium, maxPayout, style }: { premium?: number; maxPayout?: number; style?: CSSProperties }) {
+/** The capped-note card that sits beside the funds on the landing. Numbers are the notes contract's own quote. */
+export function NoteCard({ premium, maxPayout, style }: { premium?: number; maxPayout?: number; style?: CSSProperties }) {
   return (
-    <article className="plate plate-note" style={style}>
-      <img className="plate-art" src="/art/cap.webp" alt="" width={168} height={168} loading="lazy" />
-      <Stamp tone="teal">CAPPED NOTE</Stamp>
-      <h3 className="plate-name">XLM up to +10%</h3>
-      <p className="plate-line">1 day · 3× · 100 USDC notional</p>
-      <div className="plate-nav">
-        <span className="plate-k">Premium (contract quote)</span>
-        {premium !== undefined ? <Num value={premium} digits={2} suffix=" USDC" className="plate-v" /> : <Shimmer w={120} h={28} />}
+    <article className="fcard fcard-note" style={style}>
+      <div className="fcard-strip">
+        <Stamp tone="teal">CAPPED NOTE</Stamp>
+        <span className="state-pill s-note">1 day</span>
       </div>
-      <div className="plate-lev">
-        <span className="mono">{maxPayout !== undefined ? `max payout ${maxPayout.toFixed(2)} USDC, locked` : "…"}</span>
+      <div className="fcard-body">
+        <img className="fcard-art" src="/art/cap.webp" alt="" width={120} height={120} loading="lazy" />
+        <h3 className="fcard-name">XLM up to +10%</h3>
+        <p className="fcard-line">3× on 100 USDC notional, Reflector settles</p>
+        <div className="fcard-nav">
+          <span className="fcard-k">Premium, contract quote</span>
+          {premium !== undefined ? <Num value={premium} digits={4} suffix=" USDC" className="fcard-v" /> : <Shimmer w={140} h={34} />}
+        </div>
+        <div className="fcard-lev">
+          <div className="fcard-lev-row">
+            <span className="fcard-k">Max payout, locked first</span>
+            <span className="num">{maxPayout !== undefined ? `${maxPayout.toFixed(2)} USDC` : "…"}</span>
+          </div>
+          <p className="fcard-fine">The most you can lose is the premium.</p>
+        </div>
+        <Link className="fcard-foot" to="/notes/XLM" aria-label="Open the XLM note market">
+          <span>Price a note</span>
+          <span className="arrow-disc" aria-hidden="true">
+            <IconArrow size={18} />
+          </span>
+        </Link>
       </div>
-      <Link className="plate-foot" to="/notes/XLM" aria-label="Open the XLM note market">
-        <span className="arrow-disc" aria-hidden="true">
-          <IconArrow size={18} />
-        </span>
-        <span>Price a note</span>
-      </Link>
     </article>
   );
 }
