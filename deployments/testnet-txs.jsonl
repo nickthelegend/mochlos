@@ -1,0 +1,22 @@
+{"label":"SAC MBLND","hash":"5f524e0353b33be5f23275c3edc931b747de73516be43a62c4562300dc44e86d","at":"2026-12-17T16:19:25Z"}
+{"label":"SAC MBUSD","hash":"338da100d9a83f8e61cc7839eca6f9f1ffac12c38a9fb4ab0498156f009d0c1a","at":"2026-12-17T16:19:46Z"}
+{"label":"SAC GOLD","hash":"72e5dccaf5eb0a3fdb42b40bd5cd7cfdaef457ae67758164fe1843537211ee09","at":"2026-12-17T16:20:01Z"}
+{"label":"deploy comet","hash":"e89079b26e765e9d958f29028a83e1811a0563f1048e4e4478c257d83d4fb6c4","at":"2026-12-17T16:20:11Z"}
+{"label":"comet init 80/20 MBLND/MBUSD","hash":"1a3ff14f9caf6791f816f20060cfb3947498f63b6f9157eac4c62480685a7af4","at":"2026-12-17T16:20:21Z"}
+{"label":"deploy emitter","hash":"422bdf3a3340842f91aca34f6e7e2f387d5fccbfe3ca1407600a43e25eafe815","at":"2026-12-17T16:20:31Z"}
+{"label":"emitter initialize","hash":"4c1076d2aa1d9f833b36a2839c64f896b1b98b6a5265652c9351c11e39c6d109","at":"2026-12-17T16:20:41Z"}
+{"label":"deploy pool factory","hash":"5a606f4bedf0e163ecb3b82b835052d2c5e63c965a0be84fcb6115fcfdcaac2c","at":"2026-12-17T16:20:45Z"}
+{"label":"deploy backstop","hash":"c42f239bddafbad3c05110d3c8cdb88310ee4a9398a8a564749109158c72f7fc","at":"2026-12-17T16:20:51Z"}
+{"label":"deploy Reflector adapter","hash":"775ab7decf5d241270f9c60faad45c6348037b4aba3f03f640e9e33dd1d3af57","at":"2026-12-17T16:21:00Z"}
+{"label":"factory deploy Mochlos pool","hash":"4bb0ea1ed89e7fd91999bace937babc0311e0b5213b80a0bcf16875ef28f651e","at":"2026-12-17T16:21:06Z"}
+{"label":"queue reserve USDC","hash":"57f7c8de164a1d82f5b1e4e2d4030c94e07e73f93e106d298e8feee0a74f91cd","at":"2026-12-17T16:21:10Z"}
+{"label":"set reserve USDC","hash":"160bfbca4c8a01fb69431ba5488223704de1cd54bd0fa908fb0eef29528d8cbd","at":"2026-12-17T16:21:16Z"}
+{"label":"queue reserve XLM","hash":"faf41980ea9cad9f94dc4319b514053767cce8da01c9382f5c7853789e7cfbb8","at":"2026-12-17T16:21:25Z"}
+{"label":"set reserve XLM","hash":"e64345c3d74fed586edbae26bb965a42a76c27eac5aecc87aae1507fb04a2b29","at":"2026-12-17T16:21:31Z"}
+{"label":"queue reserve GOLD","hash":"fdc4a600fb16a44604f0208a05246f000296e305474eabd3c5f1d99c5b94a132","at":"2026-12-17T16:21:40Z"}
+{"label":"set reserve GOLD","hash":"853ee1f0e40e84a5fac532eee1a088a46f298d78edc61aaa4fc6b9c0ed513299","at":"2026-12-17T16:21:46Z"}
+{"label":"backstop deposit (all MBLND:MBUSD LP)","hash":"beb0dd6165d596f7b0998d1d50f1fba2bb4878fdd6f06b6e404f0886ff2d0eaa","at":"2026-12-17T16:21:57Z"}
+{"label":"pool set_status active","hash":"18fcdf2e4edbe9e9b6db74c4936f20d4c11399246afb7d09007d5ebb974daeb7","at":"2026-12-17T16:22:05Z"}
+{"label":"LP (us): supply 5000 USDC, 25000 XLM, 2000 GOLD to the pool","hash":"35bf4ab7e3f13cd87306b3edbb8973cf537f0c86367c57578d95fe23a41738d7","at":"2026-12-17T16:25:21Z"}
+{"label":"spike: post 100 XLM collateral, borrow 5 USDC at the Reflector price","hash":"ec5b83889a34e92f972e95ae1620f68a3363c60664e9f844e169fcf092ee20a6","at":"2026-12-17T16:25:30Z"}
+{"label":"spike: repay 5 USDC, withdraw 100 XLM","hash":"f84f5a1adaf4122bf320f58a9dbf471e597e526ac0eeb2c42bc18e0dd205a59d","at":"2026-12-17T16:25:35Z"}
