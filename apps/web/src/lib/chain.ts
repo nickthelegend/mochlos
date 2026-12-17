@@ -20,7 +20,7 @@ import {
   type PricePoint,
   type VaultState,
 } from "@mochlos/sdk";
-import { Horizon } from "@stellar/stellar-sdk";
+import { Horizon, rpc } from "@stellar/stellar-sdk";
 import { useLive } from "./store";
 
 export const NET = TESTNET;
@@ -213,12 +213,24 @@ export interface Holdings {
   noteIds: bigint[];
 }
 
+/** Soroban RPC answers a missing account inside a 200 JSON-RPC reply, so an unfunded check doesn't log a 404. */
+export async function accountExists(address: string) {
+  try {
+    await new rpc.Server(NET.rpcUrl).getAccount(address);
+    return true;
+  } catch (e) {
+    if (/not found/i.test((e as Error).message)) return false;
+    throw e;
+  }
+}
+
 export async function readHoldings(address: string): Promise<Holdings> {
   const horizon = new Horizon.Server(NET.horizonUrl);
   let funded = true;
   let xlm = 0;
   let usdcTrust = false;
   try {
+    if (!(await accountExists(address))) throw Object.assign(new Error("not found"), { response: { status: 404 } });
     const acc = await horizon.loadAccount(address);
     for (const b of acc.balances) {
       if (b.asset_type === "native") xlm = Number(b.balance);

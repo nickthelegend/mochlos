@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { getAddress, getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { buyUsdc, friendbot, hasUsdcTrustline, keypairSigner, usdcAsset, type Signer } from "@mochlos/sdk";
-import { NET } from "./chain";
+import { NET, accountExists } from "./chain";
 import { invalidate } from "./store";
 
 export type WalletKind = "freighter" | "burner";
@@ -90,15 +90,6 @@ async function buyUsdcWithSigner(signer: Signer, xlm: string): Promise<string> {
   const signed = await signer.signTransaction(tx.toXDR(), { networkPassphrase: NET.passphrase });
   const res = await horizon.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, NET.passphrase));
   return res.hash;
-}
-
-async function accountExists(address: string) {
-  try {
-    await new Horizon.Server(NET.horizonUrl).loadAccount(address);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
