@@ -139,7 +139,7 @@ export function PayoffCard({
           {be !== null && be > lo && be < hi && (
             <g>
               <line className="pz-be" x1={X(be)} x2={X(be)} y1={pad.t} y2={h - pad.b} />
-              <text className="pz-text" x={X(be) + (terms.up ? -6 : 6)} y={pad.t + 10} textAnchor={terms.up ? "end" : "start"}>
+              <text className="pz-text" x={X(be) + (terms.up ? -6 : 6)} y={pad.t + (w < 480 ? 28 : 10)} textAnchor={terms.up ? "end" : "start"}>
                 break-even {priceStr(be)}
               </text>
             </g>

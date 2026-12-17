@@ -3836,3 +3836,14 @@ input[type="range"]::-moz-range-thumb {
 .state-tag {
   line-height: 1.3;
 }
+.keeper-side,
+.agent,
+.agent-body,
+.bubble-agent,
+.tool {
+  min-width: 0;
+  max-width: 100%;
+}
+.bubble-user {
+  overflow-wrap: anywhere;
+}
