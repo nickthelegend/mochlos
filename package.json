@@ -1,0 +1,26 @@
+{
+  "name": "mochlos",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm --filter @mochlos/sdk run test",
+    "test:testnet": "pnpm --filter @mochlos/sdk run test:testnet",
+    "test:contracts": "cd contracts && cargo test",
+    "sync:deployment": "node scripts/sync-deployment.mjs",
+    "keeper": "pnpm --filter @mochlos/keeper run keeper",
+    "agent": "pnpm --filter @mochlos/keeper run agent",
+    "verify": "bash scripts/verify.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

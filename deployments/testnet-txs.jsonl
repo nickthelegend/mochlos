@@ -20,3 +20,22 @@
 {"label":"LP (us): supply 5000 USDC, 25000 XLM, 2000 GOLD to the pool","hash":"35bf4ab7e3f13cd87306b3edbb8973cf537f0c86367c57578d95fe23a41738d7","at":"2026-12-17T16:25:21Z"}
 {"label":"spike: post 100 XLM collateral, borrow 5 USDC at the Reflector price","hash":"ec5b83889a34e92f972e95ae1620f68a3363c60664e9f844e169fcf092ee20a6","at":"2026-12-17T16:25:30Z"}
 {"label":"spike: repay 5 USDC, withdraw 100 XLM","hash":"f84f5a1adaf4122bf320f58a9dbf471e597e526ac0eeb2c42bc18e0dd205a59d","at":"2026-12-17T16:25:35Z"}
+{"label":"deploy swap desk (10 bps, 15 min max price age)","hash":"12f8a2cb908e10d16c7a50d2d71a33252ce173f558b0d26ad4d05691b9573328","at":"2026-12-17T16:34:41Z"}
+{"label":"desk add token","hash":"8ba9bec9dfeea9534a42f6202330b37da93ff7ee4d4808faed4a7c9653247ed3","at":"2026-12-17T16:34:50Z"}
+{"label":"desk add token","hash":"0da6ab3243dc9a1c08f059b2dd28195a8a0499c4e921b9e5d1c37b551da56f94","at":"2026-12-17T16:35:01Z"}
+{"label":"desk add token","hash":"31696fabbbc4002cf7113d8ea8c70ed78ca000616e1bcc65155692375bc8f333","at":"2026-12-17T16:35:11Z"}
+{"label":"desk inventory (us): 3000 USDC","hash":"f65f0c14d4fdd7b1d63da307ee38ea31522f23db576041608694c09fd7ef5d6a","at":"2026-12-17T16:35:15Z"}
+{"label":"desk inventory (us): 20000 XLM","hash":"131e9b6fe1a7cee99843e125d26fc91732083c5b21e61504c786b5832346bf23","at":"2026-12-17T16:35:21Z"}
+{"label":"desk inventory (us): 100 GOLD stand-in","hash":"3af0971571d5cb717610e2c577ade02063e2da245c5cf6f19713ec3ef64fccb9","at":"2026-12-17T16:35:25Z"}
+{"label":"deploy fund XLM3L","hash":"ebc1f3bfd7f01b39505c2ddcad9f8a7776bb1e6b05a7026e8a107d4590d77ee6","at":"2026-12-17T16:35:45Z"}
+{"label":"deploy fund XLM2S","hash":"7541b5a06a298460e42ac3b7b67c4020c1ca5cd6dde5d28986082073dcf821db","at":"2026-12-17T16:35:51Z"}
+{"label":"deploy fund GOLD2L","hash":"5144e47a680ea91845ad9c2b9a5f5fd912430b8aaac6e8bd796a3ef9762beadf","at":"2026-12-17T16:36:00Z"}
+{"label":"deploy capped notes + writer vault","hash":"b439988236e076de08b6a5b0ef9f235eb21c4478eef31ffdc1108d726f98e187","at":"2026-12-17T16:36:11Z"}
+{"label":"list market XLM (Reflector external, 50% vol floor)","hash":"94c8af241fad210aa44f7a71affa912401f9729d97f5d5978ea2b0c9daa36856","at":"2026-12-17T16:36:20Z"}
+{"label":"list market GOLD (Reflector FX XAU, 12% vol floor)","hash":"f36c4f851b63ab7a5b702b67eadd643121ba7cc8856a33e09c770162d9ccaf9f","at":"2026-12-17T16:36:26Z"}
+{"label":"writer vault deposit (us): 3000 USDC","hash":"d998f7ea76b4a555e1d03aff999e4fd36c20b239e70c09f625dc981b96cab53b","at":"2026-12-17T16:36:35Z"}
+{"label":"alice mints XLM3L with 100 USDC","hash":"c0bbdb7b2fd80a2a329f48db8cfdc164ddc69ce16db8869eb09a8aafb8ffd2e6","at":"2026-12-17T16:37:07Z"}
+{"label":"alice mints XLM2S (-2x) with 100 USDC","hash":"d2f558e6ddba954e167c838c2d41122e69f7ca170d213d52320835dce10fb81f","at":"2026-12-17T16:37:26Z"}
+{"label":"alice mints GOLD2L (2x gold) with 100 USDC","hash":"cd8c6d1f7923cd7d955fedbf80eaba03998021b7a6632687cf2cc0b880337951","at":"2026-12-17T16:37:36Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"e892aaaf740206e881751a288c183071bd90b4d3e2d7491c4ca41196042d485e","at":"2026-12-17T16:40:35.991Z"}
+{"label":"notes: buy a 10-minute XLM note, up to +2% at 3x","hash":"aae0c03f572a5064dd24add4f6bbd2b148e4adbc6c497461baa0ccbbd96e1bb6","at":"2026-12-17T16:40:41.319Z"}

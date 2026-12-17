@@ -1,0 +1,46 @@
+/**
+ * Testnet USDC (Circle's testnet issuer). There is no USDC faucet here: a
+ * new account buys some on the testnet DEX with friendbot XLM.
+ */
+import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { ContractHandle } from "./chain.js";
+import type { MochlosNetwork } from "./network.js";
+
+export const USDC_ISSUER_TESTNET = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+export const usdcAsset = new Asset("USDC", USDC_ISSUER_TESTNET);
+
+export async function tokenBalance(net: MochlosNetwork, token: string, id: string): Promise<bigint> {
+  const h = await ContractHandle.connect(net, token, {});
+  return BigInt(await h.read<bigint>("balance", { id }));
+}
+
+export async function hasUsdcTrustline(net: MochlosNetwork, account: string): Promise<boolean> {
+  const acc = await new Horizon.Server(net.horizonUrl).loadAccount(account);
+  return acc.balances.some((b) => "asset_code" in b && b.asset_code === "USDC" && "asset_issuer" in b && b.asset_issuer === USDC_ISSUER_TESTNET);
+}
+
+/** Adds the USDC trustline if missing, then swaps `xlm` XLM for USDC on the testnet DEX. */
+export async function buyUsdc(net: MochlosNetwork, kp: Keypair, xlm: string): Promise<{ hash: string }> {
+  const horizon = new Horizon.Server(net.horizonUrl);
+  const paths = await horizon.strictSendPaths(Asset.native(), xlm, [usdcAsset]).call();
+  const best = paths.records[0];
+  if (!best) throw new Error("no XLM -> USDC path on the testnet DEX right now");
+  const acc = await horizon.loadAccount(kp.publicKey());
+  const b = new TransactionBuilder(acc, { fee: "10000", networkPassphrase: net.passphrase });
+  if (!(await hasUsdcTrustline(net, kp.publicKey()))) b.addOperation(Operation.changeTrust({ asset: usdcAsset }));
+  const min = (Number(best.destination_amount) * 0.97).toFixed(7);
+  b.addOperation(
+    Operation.pathPaymentStrictSend({
+      sendAsset: Asset.native(),
+      sendAmount: xlm,
+      destination: kp.publicKey(),
+      destAsset: usdcAsset,
+      destMin: min,
+      path: best.path.map((p) => (p.asset_type === "native" ? Asset.native() : new Asset(p.asset_code, p.asset_issuer))),
+    }),
+  );
+  const tx = b.setTimeout(60).build();
+  tx.sign(kp);
+  const res = await horizon.submitTransaction(tx);
+  return { hash: res.hash };
+}
