@@ -18,6 +18,18 @@ for Stellar Hacks: Full Orbit.
 > token we issue, priced by Reflector's real XAU feed. The Blend backstop is our own tokens. We don't
 > stage fake third parties. Details: [docs/feasibility.md](docs/feasibility.md).
 
+## Screenshots
+
+Every number on these screens is read from the testnet contracts in the browser; stocks show "Setup required: Pyth Pro key".
+
+| Landing (1440) | 3x XLM fund (1440) |
+|---|---|
+| ![Landing: live 3x XLM fund card over the lever render](docs/media/landing.jpg) | ![3x XLM fund page: stats, Reflector chart, mint ticket](docs/media/fund-3x-xlm.jpg) |
+| **XLM capped note (1440)** | **Landing (390)** |
+| ![XLM note market: payoff chart and note ticket](docs/media/note-xlm.jpg) | ![Landing on a phone](docs/media/landing-phone.jpg) |
+
+Art: a porcelain, steel and ultramarine render set made for Mochlos (3D renders, not photos); see [docs/ART.md](docs/ART.md).
+
 ## Live on testnet
 
 | Contract | Address |
