@@ -9,7 +9,7 @@ import { useNow } from "../lib/motion";
 import { useLive } from "../lib/store";
 import { useWallet } from "../lib/wallet";
 import { BandGauge, stateLabel, stateTone } from "../ui/BandGauge";
-import { FUND_META, FundGlyph, fundName } from "../ui/FundPlate";
+import { FUND_META, FundGlyph, fundName, fundPath } from "../ui/FundPlate";
 import { KeeperLog } from "../ui/KeeperLog";
 import { LineChart } from "../ui/LineChart";
 import { Chip, Num, Segmented, Shimmer, Stamp, Stat } from "../ui/primitives";
@@ -81,13 +81,22 @@ export default function FundDetail() {
             {fundName(info)} <Stamp tone={m.tone}>{m.stamp}</Stamp>
           </h1>
           <p className="muted">
-            {m.line} · SEP-41 token {info.key}
-            {info.standIn && " · collateral is a GOLD stand-in token we issue, priced by Reflector XAU"}
+            {m.line}, SEP-41 token {info.key}
+            {info.standIn && ". Collateral is a GOLD stand-in token we issue, priced by Reflector XAU"}
           </p>
         </div>
-        <Chip tone={stateTone(v?.state)} dot>
-          {stateLabel(v?.state)}
-        </Chip>
+        <div className="detail-head-side">
+          <Chip tone={stateTone(v?.state)} dot>
+            {stateLabel(v?.state)}
+          </Chip>
+          <nav className="seg lev-switch" aria-label="Switch fund">
+            {FUNDS.map((f) => (
+              <Link key={f.key} to={fundPath(f.key)} className={f.key === info.key ? "on" : ""} aria-current={f.key === info.key ? "page" : undefined}>
+                {fundName(f)}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </header>
       {fund.error && <ErrorLine error={fund.error} retry={fund.reload} />}
       {v?.error && <ErrorLine error={`Can't read fund: ${v.error}`} retry={fund.reload} />}
