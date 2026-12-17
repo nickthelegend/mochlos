@@ -1,0 +1,96 @@
+{
+  "generated": "2026-12-17",
+  "generator": "Codex CLI gpt-6.2-astra image tool (assets-codex.sh); prompts in assets-gen/mochlos-ui/prompts.md",
+  "files": [
+    {
+      "file": "vault.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 34798,
+      "alpha": true,
+      "purpose": "Writer vault object: SolvencyMeter on /vault, capped-notes band on the landing",
+      "components": "SolvencyMeter, landing 04",
+      "source": "assets-gen/mochlos-ui/vault.png"
+    },
+    {
+      "file": "keeper-crank.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 26340,
+      "alpha": true,
+      "purpose": "Keeper / permissionless rebalance: crank bars and the \"Anyone can crank\" bar",
+      "components": "KeeperLog, landing 03",
+      "source": "assets-gen/mochlos-ui/keeper-crank.png"
+    },
+    {
+      "file": "oracle-beacon.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 23938,
+      "alpha": true,
+      "purpose": "Reflector price feed: oracle chips and the \"Oracle stale\" state",
+      "components": "StateCard, SpecSheet ORACLE group",
+      "source": "assets-gen/mochlos-ui/oracle-beacon.png"
+    },
+    {
+      "file": "setup-lock.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 24246,
+      "alpha": true,
+      "purpose": "Setup required state: stock markets blocked on a Pyth Pro key, missing API keys",
+      "components": "StateCard, FundPlate setup state",
+      "source": "assets-gen/mochlos-ui/setup-lock.png"
+    },
+    {
+      "file": "dial-knob.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 27750,
+      "alpha": true,
+      "purpose": "Seam disc between You pay / You receive wells; rotates on Mint/Redeem switch",
+      "components": "MintTicket",
+      "source": "assets-gen/mochlos-ui/dial-knob.png"
+    },
+    {
+      "file": "ripcord.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 24654,
+      "alpha": true,
+      "purpose": "Ripcord event: ripcord rows in the keeper log and the ripcord explainer card",
+      "components": "KeeperLog, landing 03",
+      "source": "assets-gen/mochlos-ui/ripcord.png"
+    },
+    {
+      "file": "empty-dome.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 45848,
+      "alpha": true,
+      "purpose": "Empty state: no capped notes open (empty glass dome)",
+      "components": "PayoffCard, StateCard",
+      "source": "assets-gen/mochlos-ui/empty-dome.png"
+    },
+    {
+      "file": "agent-puck.webp",
+      "width": 640,
+      "height": 640,
+      "bytes": 28292,
+      "alpha": true,
+      "purpose": "Keeper agent (Claude Haiku) avatar and Setup required state",
+      "components": "AgentConsole",
+      "source": "assets-gen/mochlos-ui/agent-puck.png"
+    },
+    {
+      "file": "brushed-plate.webp",
+      "width": 1536,
+      "height": 512,
+      "bytes": 24548,
+      "alpha": false,
+      "purpose": "Brushed graphite aluminium texture, tileable horizontally: stamp chips (3x LONG XLM) and the inline H1 chip; overlay rgba(15,17,20,.55) under text",
+      "components": "FundPlate, HorizonHero",
+      "source": "assets-gen/mochlos-ui/brushed-plate.png"
+    }
+  ]
+}
