@@ -1,0 +1,78 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { runTool, tools } from "./tools.js";
+
+export const MODEL = process.env.MOCHLOS_AGENT_MODEL ?? "claude-haiku-5-5";
+
+const SYSTEM = `You are the Mochlos explainer. Mochlos gives leverage on Stellar testnet in two forms:
+1. Leverage funds (3x XLM, -2x XLM, 2x Gold): a SEP-41 token whose NAV is collateral minus debt in a Blend v2 pool priced by Reflector. Keepers rebalance when leverage leaves its band and anyone can pull the ripcord for a bounty. Funds can be liquidated by Blend only if leverage ran far past the ripcord unattended.
+2. Capped notes: the buyer pays a premium; a writer vault locks the full max payout, so the most a buyer can lose is the premium and nothing is ever liquidated. Premiums come from realised volatility of Reflector's own price history. Settlement uses Reflector's recorded price at expiry.
+Facts to keep straight:
+- All numbers come from tools. Never invent prices, NAVs, premiums, ids or hashes.
+- Testnet money. The pool's lenders, the swap desk inventory and the writer vault LPs are the Mochlos team plus anyone who joins.
+- The 2x Gold fund holds a GOLD stand-in token we issue, priced by Reflector's real XAU feed.
+- Nasdaq-100 and single stocks are not available: "Setup required: Pyth Pro key". Say so; do not estimate.
+- You can run a keeper pass only through run_keeper; report its transactions.
+Be brief: two to six short sentences or a compact list, plain words.`;
+
+export interface Step {
+  type: "tool";
+  id: string;
+  name: string;
+  input: unknown;
+  output?: unknown;
+  error?: string;
+  ms: number;
+}
+
+export interface AgentTurn {
+  reply: string;
+  steps: Step[];
+  stopReason: string | null;
+  usage: { input: number; output: number };
+}
+
+/** Manual tool-use loop: every tool call is returned so the UI can show it. */
+export async function runAgent(client: Anthropic, history: Anthropic.MessageParam[], onStep?: (s: Step) => void, maxRounds = 8): Promise<AgentTurn> {
+  const steps: Step[] = [];
+  const usage = { input: 0, output: 0 };
+  for (let round = 0; round < maxRounds; round++) {
+    const res = await client.messages.create({
+      model: MODEL,
+      max_tokens: 2000,
+      system: SYSTEM,
+      tools,
+      tool_choice: { type: "auto" },
+      messages: history,
+    });
+    usage.input += res.usage.input_tokens;
+    usage.output += res.usage.output_tokens;
+    history.push({ role: "assistant", content: res.content });
+    if (res.stop_reason === "refusal") return { reply: "The model declined this request.", steps, stopReason: res.stop_reason, usage };
+    const calls = res.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (res.stop_reason !== "tool_use" || calls.length === 0) {
+      const reply = res.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return { reply, steps, stopReason: res.stop_reason, usage };
+    }
+    const results: Anthropic.ToolResultBlockParam[] = [];
+    for (const call of calls) {
+      const t0 = Date.now();
+      const step: Step = { type: "tool", id: call.id, name: call.name, input: call.input, ms: 0 };
+      try {
+        step.output = await runTool(call.name, call.input);
+        results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(step.output) });
+      } catch (e) {
+        step.error = (e as Error).message;
+        results.push({ type: "tool_result", tool_use_id: call.id, content: step.error, is_error: true });
+      }
+      step.ms = Date.now() - t0;
+      steps.push(step);
+      onStep?.(step);
+    }
+    history.push({ role: "user", content: results });
+  }
+  return { reply: "Stopped after too many tool rounds.", steps, stopReason: "max_rounds", usage };
+}
