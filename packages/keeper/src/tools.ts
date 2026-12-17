@@ -87,8 +87,8 @@ async function fundView(key: string) {
     band: info.band,
     ripcord: info.ripcord,
     state: s.wind_down ? "wind-down" : bandState(s, c),
-    collateral: { amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
-    debt: { amount: n(s.debt), usd: n(s.debt_value), price: price(s.debt_price) },
+    collateral: { asset: info.long ? (info.asset === "Gold" ? "GOLD (stand-in)" : "XLM") : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
+    debt: { asset: info.long ? "USDC" : info.asset, amount: n(s.debt), usd: n(s.debt_value), price: price(s.debt_price) },
     price_time: new Date(Number(s.price_time) * 1000).toISOString(),
     price_fresh: s.fresh,
   };
@@ -150,6 +150,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
         premium_usdc: n(q.premium),
         max_payout_usdc: n(q.max_payout),
         expiry: new Date(Number(q.expiry) * 1000).toISOString(),
+        payout_rule: `pays notional x leverage x the ${q.up ? "rise" : "fall"} of ${q.market} at expiry, with the move counted only up to ${q.cap_bps / 100}%; the max payout is reached at a ${q.cap_bps / 100}% move; below 0% it pays nothing and the buyer loses only the premium`,
       };
     }
     case "get_vault": {
