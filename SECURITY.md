@@ -1,0 +1,89 @@
+# Security notes
+
+Mochlos is hackathon software on Stellar testnet. It is not audited. The main risks, and what the
+contracts do about each:
+
+## Oracle staleness
+
+- Every Mochlos contract that acts on a price reads Reflector through `lastprice`. It refuses prices
+  older than `max_age`: 900 s, which is three Reflector slots.
+  - **Fund:** `mint`, `redeem`, `rebalance`, `ripcord` and `unwind` revert with `StaleOracle` (#1).
+    `snapshot` still answers, with `fresh: false`. There is a test for this:
+    `stale_oracle_stops_mint_redeem_and_rebalance`.
+  - **Desk:** refuses to quote or swap (#2). Because of this, no fund leg can trade on a stale price.
+  - **Notes:** refuses to sell on a stale spot (#2).
+- **Blend's own check is looser.** It accepts a price up to 24 h old (`load_price`). A Blend
+  liquidation could therefore run on an older price than Mochlos would ever use. A stale feed freezes
+  the funds; it does not make Blend stricter.
+- **Settlement.** A note settles at Reflector's recorded price for the first 5-minute slot at or after
+  expiry. If that slot has aged out of the feed's ~20-record window, it falls back to the oldest record
+  after expiry that is still in the window, then to `lastprice` if that is after expiry.
+  - A note left unsettled for hours therefore settles at a later price than its expiry slot.
+  - The keeper settles every pass to avoid this.
+  - The fallback gives timing optionality only to whoever calls `settle`, and anyone can call it.
+- **Gold.** Reflector's testnet FX feed published the same XAU price ($3,670.68) across every record we
+  read on Dec 17 2026. Gold realised volatility is then 0, so the 12% floor prices gold notes. This is
+  the feed's real state, not ours.
+- **Adapter.** The adapter has no admin and no setter. A wrong mapping would mean redeploying the pool
+  with a new oracle.
+
+## Blend pool risk
+
+- **Our instance, our backstop.** The pool is our own instance of Blend's unmodified v2 contracts. The
+  backstop holds only our MBLND:MBUSD comet LP, deposited to pass Blend's activation threshold.
+  **It insures nothing:** if a position goes bad, the backstop cannot cover real losses.
+- **Liquidity is ours.** The lenders are us: 5,000 USDC, 25,000 XLM and 2,000 GOLD.
+  - Funds need free pool liquidity to flash-borrow. A redeem of a long fund borrows the collateral asset.
+  - At high utilisation a mint or redeem reverts with Blend #1207. It does not trade at a bad price.
+- **Liquidation lines.**
+  - 3x XLM: Blend liquidates at 5x (c_factor 0.80 × l_factor 1.00), against a 3.6x ripcord. XLM would
+    have to fall ~17.8% from target with no keeper acting.
+  - −2x XLM: Blend's line is ~4.2x (USDC c 0.95, XLM l 0.85), against a 2.4x ripcord.
+  - If keepers stop, a fund can still be liquidated by Blend. The notes product exists for anyone who
+    wants leverage that can't be.
+- **Swap leg.** The swap leg is our desk. It quotes at Reflector's price minus 10 bps, from inventory we
+  deposit.
+  - It cannot be sandwiched or moved by trade size, but its inventory caps fund size (#5 `Inventory`).
+  - On mainnet this leg would route through a DEX aggregator, and the price impact would have to be
+    bounded by the fund (`min_out` is already enforced).
+- **Flash-loan receiver.** `exec_op` on the desk only swaps the unbooked balance into the route the
+  caller primed for itself (`prime` needs the caller's auth). A third party calling it gets an ordinary
+  oracle-priced swap of what they sent, and nothing else.
+- **Rounding.** Repays and withdrawals are padded by 10 stroops and rely on Blend capping at the actual
+  position. Dust stays in the fund and counts toward NAV. The last redeemer sweeps it.
+
+## Writer-vault solvency
+
+- **Full collateral.** Every note locks its full `max_payout` = notional × leverage × cap at sale. Sales
+  that would lock more than free USDC (plus the incoming premium) revert with `VaultFull`.
+- **Invariant:** `USDC held ≥ locked`. Payouts are bounded by `max_payout`, so a settlement can never
+  pay more than was locked. `verify-live.ts` checks the invariant on testnet.
+- **LP withdrawals.** LPs can withdraw only unlocked USDC. Shares are priced at USDC held, with no
+  mark-to-model of open notes. Two consequences:
+  - An LP who withdraws while notes are open leaves the remaining LPs with those notes' outcome.
+  - A depositor joining while notes are open shares in their outcome.
+- **Premium model.**
+  - Realised volatility comes from at most 20 five-minute records (~100 min), which is a noisy
+    estimate. The per-market floor (XLM 50%, gold 12%) and the 10% margin are the writers' protection.
+  - There is no skew and no rate term, and premiums are floored at 0.01 USDC.
+  - A writer can still lose money on a big move. That loss is capped, never unbounded.
+- **Open-note cap.** At most 200 notes can be open, which keeps the settlement list bounded.
+
+## Admin powers
+
+| Contract | Admin can |
+|---|---|
+| Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
+| Notes | list or disable markets. It cannot touch the vault's USDC. |
+| Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
+| Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
+
+## Not in scope
+
+- Stock and Nasdaq-100 markets are BLOCKED. They would need a Pyth Pro key, Pyth Lazer verification on
+  chain, and the market-session label honoured.
+- There is no mainnet deployment.
+
+## Reporting
+
+Open an issue or contact the author. Don't test against anything but testnet.
