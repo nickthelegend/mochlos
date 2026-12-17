@@ -1,0 +1,102 @@
+/* Mochlos tokens: from design-references/picks/mochlos.md (### Build plan). Dark is the only theme; sand bands use .paper. */
+:root {
+  --bg: #0f1114;
+  --bg-2: #141719;
+  --surface: #171b1e;
+  --surface-2: #1d2226;
+  --surface-3: #252b30;
+  --line: rgba(233, 220, 195, 0.1);
+  --line-2: rgba(233, 220, 195, 0.18);
+  --line-dash: rgba(233, 220, 195, 0.22);
+  --ink: #ebe4d3;
+  --ink-2: #b9b2a3;
+  --ink-3: #9c978c;
+  --teal: #2de2c8;
+  --teal-12: rgba(45, 226, 200, 0.12);
+  --teal-24: rgba(45, 226, 200, 0.24);
+  --on-teal: #0f1114;
+  --sand: #e9dcc3;
+  --sand-2: #dccdb0;
+  --on-sand: #1a1c1e;
+  --on-sand-2: #5d574b;
+  --teal-on-sand: #075f54;
+  --up: #2de2c8;
+  --down: #f2654b;
+  --gold: #cfa45a;
+  --warn: #e8b04a;
+
+  --r-chip: 6px;
+  --r-input: 10px;
+  --r-well: 16px;
+  --r-card: 20px;
+  --r-pill: 999px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 32px;
+  --s8: 40px;
+  --s9: 56px;
+  --s10: 80px;
+  --s11: 120px;
+
+  --fs-display: 72px;
+  --fs-h1: 40px;
+  --fs-h2: 44px;
+  --fs-h3: 22px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-label: 11px;
+  --fs-stat: 32px;
+  --lh-tight: 1.02;
+  --lh-head: 1.1;
+  --lh-body: 1.55;
+
+  --shadow-plate: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 24px 60px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--line);
+  --glow-teal: 0 0 0 1px rgba(45, 226, 200, 0.45), 0 10px 28px -10px rgba(45, 226, 200, 0.55);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --d1: 120ms;
+  --d2: 220ms;
+  --d3: 420ms;
+  --d4: 900ms;
+  --float: 6s;
+
+  --max: 1256px;
+  --gutter: 20px;
+  --side: 92px;
+
+  --f-ui: "Titillium Web", system-ui, sans-serif;
+  --f-mono: "0xProto", ui-monospace, "SF Mono", monospace;
+  --f-stamp: "Michroma", "Titillium Web", sans-serif;
+}
+
+@media (max-width: 1200px) {
+  :root {
+    --side: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --fs-display: 40px;
+    --fs-h1: 30px;
+    --fs-h2: 30px;
+    --fs-stat: 26px;
+    --side: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
