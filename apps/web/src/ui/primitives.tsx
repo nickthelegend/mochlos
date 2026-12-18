@@ -4,6 +4,7 @@ import { contractUrl, txUrl } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useTicker } from "../lib/motion";
 import { IconArrow, IconCheck, IconCopy, IconExternal } from "./icons";
+import { Btn as KitBtn, BtnA, BtnLink, Indicator, TapButton, useGroupId, usePulse } from "../motion/kit";
 
 /** A number in 0xProto with its decimals faded (m71-02 take). Counts up on first value. */
 export function Num({ value, digits = 2, prefix = "", suffix = "", tick = true, className = "" }: { value?: number; digits?: number; prefix?: string; suffix?: string; tick?: boolean; className?: string }) {
@@ -42,13 +43,15 @@ export function Label({ children }: { children: ReactNode }) {
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: { value: T; options: { value: T; label: ReactNode; count?: number; disabled?: boolean }[]; onChange: (v: T) => void; label: string; size?: "md" | "lg" }) {
+  const group = useGroupId("seg");
   return (
     <div className={`seg seg-${size}`} role="tablist" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="tab" aria-selected={o.value === value} className={o.value === value ? "on" : ""} disabled={o.disabled} onClick={() => onChange(o.value)}>
+        <TapButton key={o.value} type="button" role="tab" aria-selected={o.value === value} className={o.value === value ? "on" : ""} disabled={o.disabled} onClick={() => onChange(o.value)}>
+          {o.value === value && <Indicator group={group} />}
           {o.label}
           {o.count !== undefined && <span className="count">{o.count}</span>}
-        </button>
+        </TapButton>
       ))}
     </div>
   );
@@ -87,8 +90,10 @@ export function AddrLink({ id, kind = "contract" }: { id: string; kind?: "contra
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
+  const pulse = usePulse<HTMLButtonElement>(done);
   return (
-    <button
+    <TapButton
+      ref={pulse}
       type="button"
       className="icon-btn"
       aria-label={done ? "Copied" : `${label} ${text}`}
@@ -103,23 +108,23 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
       <span className="sr-only" aria-live="polite">
         {done ? "Copied" : ""}
       </span>
-    </button>
+    </TapButton>
   );
 }
 
 export function Btn({ to, href, onClick, children, variant = "primary", size = "md", disabled, type = "button", full }: { to?: string; href?: string; onClick?: () => void; children: ReactNode; variant?: "primary" | "ghost" | "quiet" | "danger"; size?: "sm" | "md" | "lg"; disabled?: boolean; type?: "button" | "submit"; full?: boolean }) {
   const cls = `btn btn-${variant} btn-${size} ${full ? "btn-full" : ""}`;
-  if (to) return <Link className={cls} to={to}>{children}</Link>;
+  if (to) return <BtnLink className={cls} to={to}>{children}</BtnLink>;
   if (href)
     return (
-      <a className={cls} href={href} target="_blank" rel="noreferrer">
+      <BtnA className={cls} href={href} target="_blank" rel="noreferrer">
         {children}
-      </a>
+      </BtnA>
     );
   return (
-    <button className={cls} type={type} onClick={onClick} disabled={disabled}>
+    <KitBtn className={cls} type={type} onClick={onClick} disabled={disabled}>
       {children}
-    </button>
+    </KitBtn>
   );
 }
 

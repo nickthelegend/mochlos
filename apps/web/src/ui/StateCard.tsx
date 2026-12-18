@@ -1,5 +1,6 @@
 /** Component 9: one card for Setup required, empty, error, stale-oracle and loading states. */
 import type { ReactNode } from "react";
+import { Btn } from "../motion/kit";
 
 export type StateKind = "setup" | "empty" | "error" | "stale" | "loading";
 
@@ -51,9 +52,9 @@ export function ErrorLine({ error, retry }: { error?: Error | string; retry?: ()
     <div className="error-line" role="alert">
       <span>{msg}</span>
       {retry && (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={retry}>
+        <Btn type="button" className="btn btn-ghost btn-sm" onClick={retry}>
           Retry
-        </button>
+        </Btn>
       )}
     </div>
   );

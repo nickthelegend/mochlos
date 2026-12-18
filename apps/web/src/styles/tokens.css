@@ -114,7 +114,7 @@
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   --d1: 140ms;
   --d2: 240ms;
-  --d3: 480ms;
+  --d3: 360ms;
   --d4: 900ms;
   --float: 6s;
 

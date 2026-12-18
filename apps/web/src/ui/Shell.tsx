@@ -7,6 +7,10 @@ import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
 import { IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
 import { CopyButton, TxLink } from "./primitives";
+import { AnimatePresence, Btn, Enter, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
+
+/** The sheet comes up from the bottom on phones and in from the right on wider screens (matches the CSS breakpoint). */
+const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
 function Brand() {
   return (
@@ -28,14 +32,19 @@ export function TopBar() {
     { to: "/docs", label: "Docs" },
   ];
   return (
-    <header className="topbar">
+    <motion.header className="topbar" layoutRoot>
       <div className="topbar-in">
         <Brand />
         <nav className="tabs" aria-label="Main">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? "tab on" : "tab")}>
-              {t.label}
-              {t.count !== undefined && <span className="count">{t.count}</span>}
+              {({ isActive }) => (
+                <>
+                  {isActive && <Indicator group="topbar-tab" />}
+                  {t.label}
+                  {t.count !== undefined && <span className="count">{t.count}</span>}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -44,13 +53,13 @@ export function TopBar() {
             <span className="dot pulse" aria-hidden="true" />
             Testnet
           </span>
-          <button type="button" className={`btn ${w.address ? "btn-ghost" : "btn-primary"} btn-sm connect`} onClick={() => w.openPanel(true)} aria-haspopup="dialog">
+          <Btn type="button" className={`btn ${w.address ? "btn-ghost" : "btn-primary"} btn-sm connect`} onClick={() => w.openPanel(true)} aria-haspopup="dialog">
             <IconWallet size={18} />
             <span>{w.address ? shortAddr(w.address) : "Connect"}</span>
-          </button>
+          </Btn>
         </div>
       </div>
-    </header>
+    </motion.header>
   );
 }
 
@@ -128,6 +137,8 @@ export function Footer() {
 /** Bottom sheet on phone, side dialog on desktop. Focus trapped, Esc closes. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const off = reduce ? { opacity: 0 } : phone() ? { opacity: 0, y: 40 } : { opacity: 0, x: 24 };
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -155,20 +166,30 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       prev?.focus();
     };
   }, [open, onClose]);
-  if (!open) return null;
   return (
-    <div className="sheet-wrap" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <div className="sheet-handle" aria-hidden="true" />
-        <div className="sheet-head">
-          <h2>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <IconClose size={20} />
-          </button>
-        </div>
-        <div className="sheet-body">{children}</div>
-      </div>
-    </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="sheet"
+          className="sheet-wrap"
+          onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.2 } }}
+          exit={{ opacity: 0, transition: { duration: 0.16 } }}
+        >
+          <motion.div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} initial={off} animate={{ opacity: 1, x: 0, y: 0 }} exit={{ ...off, transition: { duration: 0.16 } }} transition={SPRING}>
+            <div className="sheet-handle" aria-hidden="true" />
+            <div className="sheet-head">
+              <h2>{title}</h2>
+              <TapButton type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+                <IconClose size={20} />
+              </TapButton>
+            </div>
+            <div className="sheet-body">{children}</div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -182,25 +203,25 @@ export function WalletPanel() {
     <Sheet open={w.panelOpen} onClose={close} title={w.address ? "Wallet" : "Connect a testnet wallet"}>
       {!w.address && (
         <div className="wallet-options">
-          <button type="button" className="wallet-opt" onClick={() => w.connectFreighter()} disabled={w.connecting}>
+          <TapButton type="button" className="wallet-opt" onClick={() => w.connectFreighter()} disabled={w.connecting}>
             <strong>Freighter</strong>
             <span>Browser extension. Switch it to Testnet; every write is signed in Freighter.</span>
-          </button>
-          <button type="button" className="wallet-opt" onClick={() => w.connectBurner()} disabled={w.connecting}>
+          </TapButton>
+          <TapButton type="button" className="wallet-opt" onClick={() => w.connectBurner()} disabled={w.connecting}>
             <strong>Testnet burner</strong>
             <span>A fresh key kept in this browser. Friendbot funds it, then 300 XLM is swapped to USDC on the testnet DEX. Testnet only; clearing site data loses it.</span>
-          </button>
+          </TapButton>
         </div>
       )}
       {w.steps.length > 0 && (
         <ol className="steps">
           {w.steps.map((s, i) => (
-            <li key={i} className={`step-${s.state}`}>
+            <Enter as="li" key={i} className={`step-${s.state}`}>
               <span className="step-dot" aria-hidden="true" />
               <span>{s.label}</span>
               {s.tx && <TxLink hash={s.tx} />}
               {s.error && <span className="err-text">{s.error}</span>}
-            </li>
+            </Enter>
           ))}
         </ol>
       )}
@@ -250,14 +271,14 @@ export function WalletPanel() {
             </div>
           </dl>
           <div className="wallet-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
+            <Btn type="button" className="btn btn-ghost btn-sm" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
               {w.connecting ? "Working…" : "Get 300 XLM of USDC"}
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={w.disconnect}>
+            </Btn>
+            <Btn type="button" className="btn btn-quiet btn-sm" onClick={w.disconnect}>
               Disconnect
-            </button>
+            </Btn>
             {w.kind === "burner" && (
-              <button
+              <Btn
                 type="button"
                 className="btn btn-quiet btn-sm"
                 onClick={() => {
@@ -265,7 +286,7 @@ export function WalletPanel() {
                 }}
               >
                 Forget burner
-              </button>
+              </Btn>
             )}
           </div>
         </div>

@@ -217,27 +217,6 @@ kbd {
     transform: translateY(-5px);
   }
 }
-.reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  filter: blur(4px);
-  transition:
-    opacity var(--d4) var(--ease-out),
-    transform var(--d4) var(--ease-out),
-    filter var(--d4) var(--ease-out);
-}
-.reveal.in {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reveal {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
 .shimmer {
   display: inline-block;
   vertical-align: middle;
@@ -372,12 +351,8 @@ main h1:focus {
   white-space: nowrap;
   transition:
     background var(--d1) var(--ease-out),
-    transform var(--d1) var(--ease-out),
     box-shadow var(--d2) var(--ease-out),
     color var(--d1) var(--ease-out);
-}
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
 }
 .btn-sm {
   min-height: 40px;
@@ -458,6 +433,14 @@ main h1:focus {
 }
 .btn:hover .btn-disc {
   transform: translate(2px, -1px) scale(1.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover .btn-disc,
+  a:hover .arrow-disc,
+  .arrow-disc:hover,
+  a.tr:hover .arrow-disc {
+    transform: none;
+  }
 }
 .icon-btn {
   position: relative;
@@ -682,9 +665,21 @@ a:hover .arrow-disc,
 .seg button:hover:not(:disabled) {
   color: var(--ink);
 }
+.seg button,
+.seg a {
+  position: relative;
+  isolation: isolate;
+}
 .seg button.on {
-  background: var(--surface);
   color: var(--ink);
+}
+/* the selected option's fill is a motion layoutId indicator that glides between options */
+.seg .ind {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--surface);
   box-shadow:
     0 1px 2px rgba(18, 26, 54, 0.1),
     0 0 0 1px var(--line);
@@ -719,9 +714,19 @@ a:hover .arrow-disc,
   font-weight: 500;
   white-space: nowrap;
 }
+.tabstrip button {
+  position: relative;
+}
 .tabstrip button.on {
   color: var(--ink);
-  border-bottom-color: var(--accent);
+}
+.tabstrip .ind {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: var(--accent);
 }
 
 /* ------------------------------------------------------------------ shell */
@@ -787,9 +792,18 @@ a:hover .arrow-disc,
 .tab:hover {
   color: var(--ink);
 }
+.tab {
+  isolation: isolate;
+}
 .tab.on {
-  background: var(--ink);
   color: var(--surface);
+}
+.tab .ind {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--ink);
 }
 .tab.on .count {
   background: rgba(255, 255, 255, 0.16);
@@ -1058,7 +1072,7 @@ a:hover .arrow-disc,
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s4);
 }
-.fcards > .reveal {
+.fcards > * {
   min-width: 0;
   display: flex;
 }
@@ -3069,8 +3083,11 @@ input[type="range"]::-moz-range-thumb {
   justify-content: center;
 }
 .ticket-seg button.on {
-  background: var(--ink);
   color: var(--surface);
+}
+.ticket-seg .ind {
+  background: var(--ink);
+  box-shadow: none;
 }
 .well {
   display: flex;
@@ -3171,10 +3188,23 @@ input[type="range"]::-moz-range-thumb {
   color: var(--ink);
   border-color: rgba(18, 26, 54, 0.4);
 }
+.pct-chip {
+  isolation: isolate;
+}
 .pct-chip.on {
-  background: var(--accent-12);
-  border-color: var(--accent);
+  border-color: transparent;
   color: var(--accent);
+}
+.pct-chip .ind {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--accent-12);
+  border: 1px solid var(--accent);
+}
+.pct-chip.on:hover:not(:disabled) .ind {
+  border-color: rgba(18, 26, 54, 0.4);
 }
 .choice {
   display: flex;
@@ -3534,12 +3564,6 @@ input[type="range"]::-moz-range-thumb {
   backdrop-filter: blur(4px);
   display: flex;
   justify-content: flex-end;
-  animation: fade var(--d2) ease both;
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
 }
 .sheet {
   width: min(460px, 100%);
@@ -3548,13 +3572,6 @@ input[type="range"]::-moz-range-thumb {
   background: var(--bg-2);
   border-left: 1px solid var(--line);
   padding: var(--s5);
-  animation: slide-in var(--d3) var(--ease-out) both;
-}
-@keyframes slide-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
 }
 .sheet-handle {
   display: none;
@@ -3845,13 +3862,6 @@ input[type="range"]::-moz-range-thumb {
     border-top: 1px solid var(--line);
     border-radius: 24px 24px 0 0;
     padding-bottom: calc(var(--s7) + env(safe-area-inset-bottom));
-    animation-name: slide-up;
-  }
-  @keyframes slide-up {
-    from {
-      transform: translateY(40px);
-      opacity: 0;
-    }
   }
   .sheet-handle {
     display: block;
@@ -4170,8 +4180,11 @@ input[type="range"]::-moz-range-thumb {
   color: var(--ink);
 }
 .lev-switch a.on {
-  background: var(--ink);
   color: var(--surface);
+}
+.lev-switch .ind {
+  background: var(--ink);
+  box-shadow: none;
 }
 @media (max-width: 767px) {
   .detail-head-side {

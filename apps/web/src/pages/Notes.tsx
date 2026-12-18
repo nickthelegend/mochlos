@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { BLOCKED_REASON, NOTE_MARKETS, type Note } from "@mochlos/sdk";
 import { useNotesBook } from "../lib/chain";
 import { countdown, n7, priceStr, px, utc } from "../lib/format";
@@ -8,6 +7,7 @@ import { STANDARD, standardTerms, useQuote } from "../lib/quotes";
 import { IconArrow } from "../ui/icons";
 import { Num, Segmented, Shimmer, Stat } from "../ui/primitives";
 import { ErrorLine, StateCard, StateRow } from "../ui/StateCard";
+import { TapLink } from "../motion/kit";
 
 export default function NotesPage() {
   const book = useNotesBook();
@@ -62,7 +62,7 @@ export default function NotesPage() {
               Open
             </span>
           </div>
-          {NOTE_MARKETS.map((m) => {
+          {NOTE_MARKETS.map((m, ri) => {
             if (!m.live)
               return (
                 <div className="tr" role="row" key={m.id}>
@@ -71,7 +71,7 @@ export default function NotesPage() {
               );
             const q = m.id === "XLM" ? xq : gq;
             return (
-              <Link className="tr" role="row" key={m.id} to={`/notes/${m.id}`} aria-label={`${m.label} note market`}>
+              <TapLink i={ri} press={0.99} className="tr" role="row" key={m.id} to={`/notes/${m.id}`} aria-label={`${m.label} note market`}>
                 <span role="cell" className="cell-name">
                   <span className="glyph" aria-hidden="true">
                     <img src={m.id === "GOLD" ? "/art/gold-2x.webp" : "/art/cap.webp"} alt="" width={36} height={36} />
@@ -97,7 +97,7 @@ export default function NotesPage() {
                 <span role="cell" className="arrow-disc" aria-hidden="true">
                   <IconArrow size={18} />
                 </span>
-              </Link>
+              </TapLink>
             );
           })}
         </div>
@@ -137,10 +137,10 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
       </div>
       {loading && <div className="tr"><Shimmer w="100%" h={16} /></div>}
       {!loading && notes.length === 0 && <StateCard kind="empty" title={empty} compact />}
-      {notes.map((n) => {
+      {notes.map((n, ri) => {
         const exp = Number(n.expiry);
         return (
-          <Link className="tr" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
+          <TapLink i={ri} press={0.99} className="tr" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
             <span role="cell" className="cell-name">
               <span className="mono">#{String(n.id)}</span>
               <span>
@@ -166,7 +166,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
             <span role="cell" className="mono">
               {n.settled ? `paid ${n7(n.payout).toFixed(4)}` : `${n7(n.max_payout).toFixed(4)} locked`}
             </span>
-          </Link>
+          </TapLink>
         );
       })}
     </div>

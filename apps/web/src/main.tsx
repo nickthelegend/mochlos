@@ -10,6 +10,7 @@ import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-
 import { WalletProvider } from "./lib/wallet";
 import { BottomTabs, Footer, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
 import { Landing } from "./pages/Landing";
+import { MotionRoot, RouteFade } from "./motion/kit";
 
 const Funds = lazy(() => import("./pages/Funds"));
 const FundDetail = lazy(() => import("./pages/FundDetail"));
@@ -19,6 +20,15 @@ const Vault = lazy(() => import("./pages/Vault"));
 const Keeper = lazy(() => import("./pages/Keeper"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+
+/** After the old page has faded out: scroll to the hash target, or focus the new page's heading. */
+function settleRoute() {
+  requestAnimationFrame(() => {
+    const hash = window.location.hash.slice(1);
+    if (hash) document.getElementById(hash)?.scrollIntoView();
+    else document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+  });
+}
 
 function Layout() {
   useRouteFocus();
@@ -31,9 +41,11 @@ function Layout() {
       </a>
       <TopBar />
       <main id="main">
-        <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
-          <Outlet />
-        </Suspense>
+        <RouteFade id={loc.pathname} onSwap={settleRoute}>
+          <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
+        </RouteFade>
       </main>
       <Footer />
       {!landing && <BottomTabs />}
@@ -44,22 +56,24 @@ function Layout() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <WalletProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Landing />} />
-            <Route path="funds" element={<Funds />} />
-            <Route path="funds/:key" element={<FundDetail />} />
-            <Route path="notes" element={<NotesPage />} />
-            <Route path="notes/:market" element={<NoteMarket />} />
-            <Route path="vault" element={<Vault />} />
-            <Route path="keeper" element={<Keeper />} />
-            <Route path="docs" element={<Docs />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </WalletProvider>
+    <MotionRoot>
+      <WalletProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Landing />} />
+              <Route path="funds" element={<Funds />} />
+              <Route path="funds/:key" element={<FundDetail />} />
+              <Route path="notes" element={<NotesPage />} />
+              <Route path="notes/:market" element={<NoteMarket />} />
+              <Route path="vault" element={<Vault />} />
+              <Route path="keeper" element={<Keeper />} />
+              <Route path="docs" element={<Docs />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </WalletProvider>
+    </MotionRoot>
   </StrictMode>,
 );

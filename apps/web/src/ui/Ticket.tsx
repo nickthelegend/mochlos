@@ -11,6 +11,7 @@ import { n7, num, pct, priceStr, px, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
 import { TxLink } from "./primitives";
+import { Btn, Indicator, TapButton, useGroupId } from "../motion/kit";
 
 export type TxState = { phase: "idle" } | { phase: "busy"; text: string } | { phase: "ok"; text: string; tx: string } | { phase: "err"; text: string };
 
@@ -73,9 +74,9 @@ function TxLine({ s }: { s: TxState }) {
   return (
     <div className="tx-line err" role="alert">
       <span>{s.text}</span>
-      <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigator.clipboard?.writeText(s.text)}>
+      <Btn type="button" className="btn btn-quiet btn-sm" onClick={() => navigator.clipboard?.writeText(s.text)}>
         Copy details
-      </button>
+      </Btn>
     </div>
   );
 }
@@ -84,9 +85,9 @@ function Pct({ max, set, digits = 2 }: { max: number; set: (v: string) => void; 
   return (
     <div className="pct-chips" role="group" aria-label="Fill amount">
       {[0.25, 0.5, 1].map((k) => (
-        <button key={k} type="button" className="pct-chip" disabled={!(max > 0)} onClick={() => set((Math.floor(max * k * 10 ** digits) / 10 ** digits).toFixed(digits))}>
+        <TapButton key={k} type="button" className="pct-chip" disabled={!(max > 0)} onClick={() => set((Math.floor(max * k * 10 ** digits) / 10 ** digits).toFixed(digits))}>
           {k === 1 ? "Max" : `${k * 100}%`}
-        </button>
+        </TapButton>
       ))}
     </div>
   );
@@ -113,22 +114,25 @@ function Shell({ seg, children, cta, foot, aria }: { seg: ReactNode; children: R
       {seg}
       {children}
       <div className="ticket-foot">{foot}</div>
-      <button type="button" className="btn btn-primary btn-lg ticket-cta" disabled={cta.disabled} onClick={cta.onClick}>
+      <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={cta.disabled} onClick={cta.onClick}>
         {cta.text}
-      </button>
+      </Btn>
     </section>
   );
 }
 
 function Seg2<T extends string>({ value, a, b, onChange, label, disabledB, disabledA }: { value: T; a: [T, string]; b: [T, string]; onChange: (v: T) => void; label: string; disabledA?: boolean; disabledB?: boolean }) {
+  const group = useGroupId("seg2");
   return (
     <div className="seg seg-lg ticket-seg" role="tablist" aria-label={label}>
-      <button type="button" role="tab" aria-selected={value === a[0]} className={value === a[0] ? "on" : ""} disabled={disabledA} onClick={() => onChange(a[0])}>
+      <TapButton type="button" role="tab" aria-selected={value === a[0]} className={value === a[0] ? "on" : ""} disabled={disabledA} onClick={() => onChange(a[0])}>
+        {value === a[0] && <Indicator group={group} />}
         {a[1]}
-      </button>
-      <button type="button" role="tab" aria-selected={value === b[0]} className={value === b[0] ? "on" : ""} disabled={disabledB} onClick={() => onChange(b[0])}>
+      </TapButton>
+      <TapButton type="button" role="tab" aria-selected={value === b[0]} className={value === b[0] ? "on" : ""} disabled={disabledB} onClick={() => onChange(b[0])}>
+        {value === b[0] && <Indicator group={group} />}
         {b[1]}
-      </button>
+      </TapButton>
     </div>
   );
 }
@@ -263,14 +267,16 @@ export function termsOf(market: "XLM" | "GOLD", t: TermsState): NoteTerms | null
 }
 
 function Choice<T extends number | boolean>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const group = useGroupId("choice");
   return (
     <div className="choice">
       <span className="choice-label">{label}</span>
       <div className="choice-row" role="radiogroup" aria-label={label}>
         {options.map(([v, l]) => (
-          <button key={String(v)} type="button" role="radio" aria-checked={v === value} className={`pct-chip ${v === value ? "on" : ""}`} onClick={() => onChange(v)}>
+          <TapButton key={String(v)} type="button" role="radio" aria-checked={v === value} className={`pct-chip ${v === value ? "on" : ""}`} onClick={() => onChange(v)}>
+            {v === value && <Indicator group={group} />}
             {l}
-          </button>
+          </TapButton>
         ))}
       </div>
     </div>

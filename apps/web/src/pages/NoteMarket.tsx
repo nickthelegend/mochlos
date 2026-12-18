@@ -13,6 +13,7 @@ import { Sheet } from "../ui/Shell";
 import { ErrorLine, StateCard } from "../ui/StateCard";
 import { NoteTicket, termsOf, type TermsState } from "../ui/Ticket";
 import { NoteBook } from "./Notes";
+import { Btn, BtnLink, Indicator, TapButton } from "../motion/kit";
 
 export default function NoteMarket() {
   const { market = "" } = useParams();
@@ -20,7 +21,7 @@ export default function NoteMarket() {
   if (!m)
     return (
       <div className="page wrap">
-        <StateCard kind="empty" title="No such market" action={<Link to="/notes" className="btn btn-ghost btn-sm">All notes</Link>}>
+        <StateCard kind="empty" title="No such market" action={<BtnLink to="/notes" className="btn btn-ghost btn-sm">All notes</BtnLink>}>
           Live markets are XLM and Gold. Stocks need a Pyth Pro key.
         </StateCard>
       </div>
@@ -144,10 +145,11 @@ function LiveMarket({ id, label, feed }: { id: "XLM" | "GOLD"; label: string; fe
                   ["oracle", "Oracle reads", hist.length],
                 ] as const
               ).map(([k, l, n]) => (
-                <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+                <TapButton key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+                  {tab === k && <Indicator group="market-tab" />}
                   {l}
                   <span className="count">{n}</span>
-                </button>
+                </TapButton>
               ))}
             </div>
             {tab === "mine" && (w.address ? <NoteBook notes={mine} now={now} loading={holdings.loading} empty="No notes held yet." /> : <p className="klog-empty">Connect a wallet to see your notes.</p>)}
@@ -183,9 +185,9 @@ function LiveMarket({ id, label, feed }: { id: "XLM" | "GOLD"; label: string; fe
           <strong>{label} note</strong>
           <span className="mono muted">{q.data ? `premium ${n7(q.data.premium).toFixed(4)} USDC` : "quoting…"}</span>
         </div>
-        <button type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
+        <Btn type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
           Buy note
-        </button>
+        </Btn>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title={`Buy a ${label} note`}>
         <NoteTicket market={id} terms={terms} setTerms={setTerms} quote={q.data} quoteError={q.error?.message} quoting={q.loading} holdings={holdings.data} onDone={book.reload} />
@@ -234,9 +236,9 @@ function HeldNote({ note, feed, spot, onSettled }: { note: Note; feed: string; s
             <strong>This note has expired.</strong>
             <p className="muted">Anyone can settle it: the contract reads Reflector's recorded price for the expiry slot and pays the owner from the locked USDC.</p>
           </div>
-          <button type="button" className="btn btn-primary btn-md" onClick={settle} disabled={busy}>
+          <Btn type="button" className="btn btn-primary btn-md" onClick={settle} disabled={busy}>
             {busy ? "Settling…" : w.address ? "Settle note" : "Connect to settle"}
-          </button>
+          </Btn>
           {res && (
             <p className={res.ok ? "ok-line" : "error-line"} role={res.ok ? "status" : "alert"}>
               {res.text} {res.tx && <TxLink hash={res.tx} />}

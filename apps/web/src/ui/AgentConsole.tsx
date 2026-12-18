@@ -1,6 +1,7 @@
 /** Component 8: the keeper agent (Claude Haiku) with every tool call visible. Talks to packages/keeper's local server. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconSend } from "./icons";
+import { AnimatePresence, Btn, Enter, motion, TapButton, usePulse } from "../motion/kit";
 
 /** Haiku answers in light markdown: render paragraphs, "-" bullets and **bold** as React nodes (no HTML injection). */
 function inline(text: string): ReactNode[] {
@@ -109,6 +110,7 @@ export function AgentConsole() {
   };
 
   const ready = health.state === "ready";
+  const dotPulse = usePulse<HTMLSpanElement>(health.state);
   return (
     <section className="agent" aria-label="Keeper agent">
       <header className="agent-head">
@@ -117,7 +119,7 @@ export function AgentConsole() {
           <strong>Keeper agent · Claude Haiku</strong>
           <span className="mono muted">{ready ? (health as { model: string }).model : health.state === "checking" ? "checking the agent server…" : "offline"}</span>
         </div>
-        <span className={`status-dot ${ready ? "on" : ""}`} aria-label={ready ? "online" : "offline"} />
+        <span ref={dotPulse} className={`status-dot ${ready ? "on" : ""}`} aria-label={ready ? "online" : "offline"} />
       </header>
       <div className="agent-body" aria-live="polite">
         {health.state === "down" && (
@@ -127,9 +129,9 @@ export function AgentConsole() {
             <p>
               The agent server isn't running. Start it with <code>pnpm --filter @mochlos/keeper serve</code> and an <code>ANTHROPIC_API_KEY</code> (loaded from the environment or <code>~/.config/grokbot/anthropic.env</code>). It listens on <code>127.0.0.1:8787</code>.
             </p>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={check}>
+            <Btn type="button" className="btn btn-ghost btn-sm" onClick={check}>
               Check again
-            </button>
+            </Btn>
           </div>
         )}
         {health.state === "setup" && (
@@ -146,11 +148,11 @@ export function AgentConsole() {
         )}
         {msgs.map((m, i) =>
           m.role === "user" ? (
-            <p className="bubble-user" key={i}>
+            <Enter as="p" className="bubble-user" key={i}>
               {m.content}
-            </p>
+            </Enter>
           ) : (
-            <div className="bubble-agent" key={i}>
+            <Enter className="bubble-agent" key={i}>
               {m.steps && m.steps.length > 0 && (
                 <div className="tool-calls">
                   {m.steps.map((s, j) => (
@@ -165,16 +167,18 @@ export function AgentConsole() {
                 </div>
               )}
               <div className="agent-reply">{renderReply(m.content)}</div>
-            </div>
+            </Enter>
           ),
         )}
-        {busy && (
-          <p className="thinking" aria-label="The agent is working">
-            <span />
-            <span />
-            <span />
-          </p>
-        )}
+        <AnimatePresence>
+          {busy && (
+            <motion.p className="thinking" aria-label="The agent is working" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+              <span />
+              <span />
+              <span />
+            </motion.p>
+          )}
+        </AnimatePresence>
         {err && (
           <p className="error-line" role="alert">
             {err}
@@ -194,16 +198,16 @@ export function AgentConsole() {
           Ask the keeper agent
         </label>
         <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={ready ? "Ask about a fund, note or the vault" : "Agent offline"} disabled={!ready || busy} autoComplete="off" />
-        <button type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
+        <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
           <IconSend size={18} />
-        </button>
+        </TapButton>
       </form>
       <div className="agent-try">
         <span>Try:</span>
         {TRY.map((t) => (
-          <button key={t} type="button" className="try-chip" disabled={!ready || busy} onClick={() => send(t)}>
+          <TapButton key={t} type="button" className="try-chip" disabled={!ready || busy} onClick={() => send(t)}>
             {t}
-          </button>
+          </TapButton>
         ))}
       </div>
     </section>

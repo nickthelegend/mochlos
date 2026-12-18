@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useHoldings, useNotesBook } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
 import { countdown, n7, num, utc } from "../lib/format";
@@ -10,6 +9,7 @@ import { Sheet } from "../ui/Shell";
 import { SolvencyMeter } from "../ui/SolvencyMeter";
 import { ErrorLine, StateCard } from "../ui/StateCard";
 import { VaultTicket } from "../ui/Ticket";
+import { Btn, TapLink } from "../motion/kit";
 
 export default function Vault() {
   const book = useNotesBook();
@@ -54,8 +54,8 @@ export default function Vault() {
                 </div>
               )}
               {b && b.open.length === 0 && <StateCard kind="empty" title="No open liabilities. The vault is fully free." compact />}
-              {b?.open.map((n) => (
-                <Link className="tr" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
+              {b?.open.map((n, ri) => (
+                <TapLink i={ri} press={0.99} className="tr" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
                   <span className="mono">#{String(n.id)}</span>
                   <span>
                     {n.market} {n.up ? "up" : "down"} · {(Number(n.leverage) / 1e7).toFixed(0)}× · cap {(n.cap_bps / 100).toFixed(0)}%
@@ -63,7 +63,7 @@ export default function Vault() {
                   <span className="mono">{n7(n.max_payout).toFixed(4)} USDC</span>
                   <span className="mono">{n7(n.premium).toFixed(4)} USDC</span>
                   <span className="mono">{Number(n.expiry) * 1000 <= now ? `expired ${utc(Number(n.expiry) * 1000)} · settle open` : countdown(Number(n.expiry), now)}</span>
-                </Link>
+                </TapLink>
               ))}
             </div>
           </section>
@@ -130,9 +130,9 @@ export default function Vault() {
           <strong>Writer vault</strong>
           <span className="mono muted">{b ? `${n7(b.vault.free).toFixed(2)} USDC free` : "…"}</span>
         </div>
-        <button type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
+        <Btn type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
           Deposit
-        </button>
+        </Btn>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Writer vault · deposit or withdraw">
         <VaultTicket vault={b?.vault} holdings={holdings.data} onDone={book.reload} />

@@ -17,10 +17,13 @@ import { Sheet } from "../ui/Shell";
 import { SpecSheet } from "../ui/SpecSheet";
 import { ErrorLine, StateCard } from "../ui/StateCard";
 import { FundTicket } from "../ui/Ticket";
+import { Btn, BtnLink, Indicator, useGroupId } from "../motion/kit";
 
 export default function FundDetail() {
   const { key } = useParams();
   const info = FUNDS.find((f) => f.key === key);
+  // each fund page is its own route, so its switch indicator is its own (no slide across the page change)
+  const levGroup = useGroupId("lev-switch");
   const fund = useLive(info ? `fund:${info.key}` : null, () => readFund(info!), 20_000);
   const pool = usePool();
   const oracle = useOracle(info ? (info.asset === "Gold" ? "GOLD" : "XLM") : null);
@@ -34,7 +37,7 @@ export default function FundDetail() {
   if (!info)
     return (
       <div className="page wrap">
-        <StateCard kind="empty" title="No such fund" art="/art/empty.webp" action={<Link to="/funds" className="btn btn-ghost btn-sm">All funds</Link>}>
+        <StateCard kind="empty" title="No such fund" art="/art/empty.webp" action={<BtnLink to="/funds" className="btn btn-ghost btn-sm">All funds</BtnLink>}>
           Mochlos has three funds on testnet: 3× XLM, −2× XLM and 2× Gold.
         </StateCard>
       </div>
@@ -92,6 +95,7 @@ export default function FundDetail() {
           <nav className="seg lev-switch" aria-label="Switch fund">
             {FUNDS.map((f) => (
               <Link key={f.key} to={fundPath(f.key)} className={f.key === info.key ? "on" : ""} aria-current={f.key === info.key ? "page" : undefined}>
+                {f.key === info.key && <Indicator group={levGroup} />}
                 {fundName(f)}
               </Link>
             ))}
@@ -273,12 +277,12 @@ export default function FundDetail() {
           <strong>{fundName(info)}</strong>
           <span className="mono muted">{s ? usd(n7(s.nav_per_share), 4) : "…"}</span>
         </div>
-        <button type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
+        <Btn type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
           Mint
-        </button>
-        <button type="button" className="btn btn-ghost btn-md" onClick={() => setSheet(true)}>
+        </Btn>
+        <Btn type="button" className="btn btn-ghost btn-md" onClick={() => setSheet(true)}>
           Redeem
-        </button>
+        </Btn>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title={`${fundName(info)} · mint or redeem`}>
         {v && <FundTicket view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} />}

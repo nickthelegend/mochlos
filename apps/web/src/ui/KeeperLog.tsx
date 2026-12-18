@@ -9,6 +9,7 @@ import { stateLabel, stateTone } from "./BandGauge";
 import { fundName } from "./FundPlate";
 import { Chip, TxLink } from "./primitives";
 import { ErrorLine } from "./StateCard";
+import { Btn, Indicator, TapButton } from "../motion/kit";
 
 type Tab = "all" | "rebalance" | "ripcord" | "settle" | "wind" | "flows" | "notes" | "deploy";
 
@@ -51,10 +52,11 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
       {!compact && (
         <div className="tabstrip" role="tablist" aria-label="Filter the log">
           {TABS.map((t) => (
-            <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+            <TapButton key={t.id} role="tab" type="button" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+              {tab === t.id && <Indicator group="klog-tab" />}
               {t.label}
               <span className="count">{rows.filter((r) => t.match(r.kind)).length}</span>
-            </button>
+            </TapButton>
           ))}
         </div>
       )}
@@ -107,9 +109,9 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
       </div>
       <ErrorLine error={error} retry={retry} />
       {!limit && filtered.length > 12 && (
-        <button type="button" className="btn btn-quiet btn-sm klog-more" onClick={() => setMore(!more)}>
+        <Btn type="button" className="btn btn-quiet btn-sm klog-more" onClick={() => setMore(!more)}>
           {more ? "Show fewer" : `Show all ${filtered.length}`}
-        </button>
+        </Btn>
       )}
     </section>
   );
@@ -155,9 +157,9 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
         {stateLabel(state)}
       </Chip>
       <div className="crank-act">
-        <button type="button" className="btn btn-primary btn-sm" disabled={!action || busy} onClick={run} title={action ? undefined : reason}>
+        <Btn type="button" className="btn btn-primary btn-sm" disabled={!action || busy} onClick={run} title={action ? undefined : reason}>
           {busy ? "Sending…" : action === "ripcord" ? "Pull ripcord" : action === "unwind" ? "Unwind" : "Crank"}
-        </button>
+        </Btn>
         {!action && <span className="crank-why">{reason}</span>}
       </div>
       {msg && (
