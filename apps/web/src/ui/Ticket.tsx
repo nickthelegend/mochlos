@@ -62,12 +62,13 @@ function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
   );
 }
 
-function TxLine({ s }: { s: TxState }) {
+function TxLine({ s, art }: { s: TxState; art?: string }) {
   if (s.phase === "idle") return null;
   if (s.phase === "busy") return <p className="tx-line busy" role="status">{s.text}</p>;
   if (s.phase === "ok")
     return (
       <p className="tx-line ok" role="status">
+        {art && <img className="tx-art" src={art} alt="" width={28} height={28} decoding="async" />}
         {s.text} <TxLink hash={s.tx} />
       </p>
     );
@@ -236,7 +237,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
           ["Oracle max age", cfg ? `${Number(cfg.max_age)} s` : "…"],
         ]}
       />
-      <TxLine s={tx} />
+      <TxLine s={tx} art="/art/more/fund-token.webp" />
     </Shell>
   );
 }
@@ -329,7 +330,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
         ]}
       />
       {quoteError && <p className="tx-line err" role="alert">{quoteError}</p>}
-      <TxLine s={tx} />
+      <TxLine s={tx} art="/art/more/note-capsule.webp" />
     </Shell>
   );
 }
@@ -385,7 +386,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
           ["Your position", lp !== undefined && Number.isFinite(sp) ? `${num(lp * sp, 4)} USDC` : w.address ? "…" : "connect a wallet"],
         ]}
       />
-      <TxLine s={tx} />
+      <TxLine s={tx} art="/art/more/premium-coins.webp" />
     </Shell>
   );
 }

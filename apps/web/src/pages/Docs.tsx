@@ -25,8 +25,12 @@ export default function Docs() {
       <article className="docs-body">
         <h1 tabIndex={-1}>How Mochlos works</h1>
         <p className="lede">Two kinds of leverage on Stellar in one app: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium. Everything here runs on Stellar testnet.</p>
+        <div className="bezel docs-banner">
+          <img src="/art/more/docs-bench.webp" alt="The Mochlos instrument set on a porcelain bench: lever, note capsule, vault, keeper crank and dial (3D render)" width={1536} height={440} decoding="async" />
+        </div>
 
         <h2 id="funds">How funds work</h2>
+        <img className="docs-spot float" src="/art/more/fund-token.webp" alt="A porcelain fund share token with a lever emblem (3D render)" width={103} height={120} loading="lazy" decoding="async" />
         <p>
           Each fund is a Soroban contract that is also a SEP-41 token. It holds one leveraged position in our own Blend v2 pool: 3× XLM posts XLM as collateral and borrows USDC; −2× XLM posts USDC and borrows XLM; 2× Gold posts a GOLD stand-in token and borrows USDC. NAV is collateral value minus debt value, both priced by Reflector through an adapter contract that has no admin and no price setter.
         </p>
@@ -49,6 +53,7 @@ export default function Docs() {
         </ul>
 
         <h2 id="notes">How notes work</h2>
+        <img className="docs-spot float" src="/art/more/note-capsule.webp" alt="A sealed porcelain note capsule (3D render)" width={120} height={83} loading="lazy" decoding="async" />
         <p>A capped note pays a multiple of the move from the strike, up to a cap, at expiry. You choose direction, multiplier (1–5×), cap (1–100% up, 1–90% down), notional and tenor (10 minutes to 60 days).</p>
         <ul>
           <li>
@@ -66,10 +71,12 @@ export default function Docs() {
         </ul>
 
         <h2 id="contracts">Contracts on testnet</h2>
+        <img className="docs-spot float" src="/art/more/chain-link.webp" alt="Three interlocking porcelain, steel and ultramarine chain links (3D render)" width={120} height={101} loading="lazy" decoding="async" />
         <p>From packages/sdk/src/deployment.ts. Each id links to stellar.expert.</p>
         <SpecSheet groups={deploymentGroups()} rev="DEC 2026" />
 
         <h2 id="risks">Risks</h2>
+        <img className="docs-spot float" src="/art/more/risk-gauge.webp" alt="A porcelain pressure gauge with an ultramarine needle (3D render)" width={90} height={120} loading="lazy" decoding="async" />
         <ul>
           <li>
             <strong>Oracle staleness:</strong> funds refuse to act on a Reflector price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
@@ -86,11 +93,13 @@ export default function Docs() {
         </ul>
 
         <h2 id="agent">Agent and keeper</h2>
+        <img className="docs-spot float" src="/art/more/agent-chat.webp" alt="Two speech-bubble pebbles, porcelain and ultramarine (3D render)" width={120} height={94} loading="lazy" decoding="async" />
         <p>
           The keeper (<code>pnpm keeper</code>) reads every fund and open note and sends rebalance, ripcord, unwind or settle transactions when they are due. The Keeper page runs a Claude Haiku agent through <code>pnpm --filter @mochlos/keeper serve</code>; every tool call it makes (list_funds, get_fund, get_price, quote_note, get_vault, keeper_check…) is shown in the console with its input and output.
         </p>
 
         <h2 id="credit">Prior art and credit</h2>
+        <img className="docs-spot float" src="/art/more/credit-blocks.webp" alt="Porcelain and steel building blocks topped by an ultramarine cube (3D render)" width={114} height={120} loading="lazy" decoding="async" />
         <ul>
           <li>
             <strong>moor.fund</strong> (Solana): leverage fund tokens with a rebalance band; the layout of our funds pages follows it.

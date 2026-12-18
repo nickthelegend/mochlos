@@ -143,6 +143,7 @@ export function AgentConsole() {
         )}
         {ready && msgs.length === 0 && (
           <div className="agent-intro">
+            <img className="agent-intro-art float" src="/art/more/agent-chat.webp" alt="" width={96} height={96} loading="lazy" decoding="async" />
             <p>Ask about a fund, a note or the vault. Every number comes from a tool call against Stellar testnet, and each call is shown below the answer.</p>
           </div>
         )}

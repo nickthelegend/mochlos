@@ -53,7 +53,7 @@ export default function Vault() {
                   <Shimmer w="100%" h={16} />
                 </div>
               )}
-              {b && b.open.length === 0 && <StateCard kind="empty" title="No open liabilities. The vault is fully free." compact />}
+              {b && b.open.length === 0 && <StateCard kind="empty" title="No open liabilities. The vault is fully free." art="/art/more/vault-open.webp" compact />}
               {b?.open.map((n, ri) => (
                 <TapLink i={ri} press={0.99} className="tr" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
                   <span className="mono">#{String(n.id)}</span>
@@ -68,7 +68,8 @@ export default function Vault() {
             </div>
           </section>
           <section className="card" aria-labelledby="income-title">
-            <h2 id="income-title" className="card-title">
+            <h2 id="income-title" className="card-title with-icon">
+              <img className="title-icon" src="/art/more/premium-coins.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
               Premium income and vault moves
             </h2>
             <div className="table income-table" role="table" aria-label="Premiums and vault moves">

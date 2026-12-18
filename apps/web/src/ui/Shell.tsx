@@ -203,11 +203,13 @@ export function WalletPanel() {
     <Sheet open={w.panelOpen} onClose={close} title={w.address ? "Wallet" : "Connect a testnet wallet"}>
       {!w.address && (
         <div className="wallet-options">
-          <TapButton type="button" className="wallet-opt" onClick={() => w.connectFreighter()} disabled={w.connecting}>
+          <TapButton type="button" className="wallet-opt with-art" onClick={() => w.connectFreighter()} disabled={w.connecting}>
+            <img className="wallet-opt-art" src="/art/more/wallet-plug.webp" alt="" width={52} height={52} decoding="async" />
             <strong>Freighter</strong>
             <span>Browser extension. Switch it to Testnet; every write is signed in Freighter.</span>
           </TapButton>
-          <TapButton type="button" className="wallet-opt" onClick={() => w.connectBurner()} disabled={w.connecting}>
+          <TapButton type="button" className="wallet-opt with-art" onClick={() => w.connectBurner()} disabled={w.connecting}>
+            <img className="wallet-opt-art" src="/art/more/wallet-key.webp" alt="" width={52} height={52} decoding="async" />
             <strong>Testnet burner</strong>
             <span>A fresh key kept in this browser. Friendbot funds it, then 300 XLM is swapped to USDC on the testnet DEX. Testnet only; clearing site data loses it.</span>
           </TapButton>
@@ -272,6 +274,7 @@ export function WalletPanel() {
           </dl>
           <div className="wallet-actions">
             <Btn type="button" className="btn btn-ghost btn-sm" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
+              <img className="btn-art" src="/art/more/faucet-tap.webp" alt="" width={22} height={22} decoding="async" />
               {w.connecting ? "Working…" : "Get 300 XLM of USDC"}
             </Btn>
             <Btn type="button" className="btn btn-quiet btn-sm" onClick={w.disconnect}>

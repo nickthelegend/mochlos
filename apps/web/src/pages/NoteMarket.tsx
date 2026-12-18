@@ -21,7 +21,7 @@ export default function NoteMarket() {
   if (!m)
     return (
       <div className="page wrap">
-        <StateCard kind="empty" title="No such market" action={<BtnLink to="/notes" className="btn btn-ghost btn-sm">All notes</BtnLink>}>
+        <StateCard kind="empty" title="No such market" art="/art/more/lost-pivot.webp" action={<BtnLink to="/notes" className="btn btn-ghost btn-sm">All notes</BtnLink>}>
           Live markets are XLM and Gold. Stocks need a Pyth Pro key.
         </StateCard>
       </div>
@@ -32,9 +32,12 @@ export default function NoteMarket() {
         <nav className="crumbs" aria-label="Breadcrumb">
           <Link to="/notes">Notes</Link> <span aria-hidden="true">/</span> <span aria-current="page">{m.label}</span>
         </nav>
-        <header className="page-head">
-          <h1 tabIndex={-1}>{m.label} notes</h1>
-          <p className="lede">{m.feed}</p>
+        <header className="page-head with-art">
+          <div>
+            <h1 tabIndex={-1}>{m.label} notes</h1>
+            <p className="lede">{m.feed}</p>
+          </div>
+          <img className="page-head-art float" src="/art/more/stock-index.webp" alt="Porcelain index blocks (3D render); no live price until the Pyth Pro key is set" width={160} height={120} decoding="async" />
         </header>
         <PayoffCard title={`${m.label} up to +X% by a date`} feed={m.feed} setup={BLOCKED_REASON} />
       </div>
@@ -153,7 +156,7 @@ function LiveMarket({ id, label, feed }: { id: "XLM" | "GOLD"; label: string; fe
               ))}
             </div>
             {tab === "mine" && (w.address ? <NoteBook notes={mine} now={now} loading={holdings.loading} empty="No notes held yet." /> : <p className="klog-empty">Connect a wallet to see your notes.</p>)}
-            {tab === "settled" && <NoteBook notes={settled} now={now} empty="No settlements on this market yet." />}
+            {tab === "settled" && <NoteBook notes={settled} now={now} empty="No settlements on this market yet." art="/art/more/note-settled.webp" />}
             {tab === "oracle" && (
               <div className="table oracle-table" role="table" aria-label="Reflector records">
                 <div className="tr th" role="row">

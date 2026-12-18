@@ -39,9 +39,12 @@ export default function Funds() {
 
   return (
     <div className="page wrap">
-      <header className="page-head">
-        <h1 tabIndex={-1}>Leverage funds</h1>
-        <p className="lede">Tokens that hold their leverage. Mint and redeem at NAV, inside our own Blend v2 pool priced by Reflector.</p>
+      <header className="page-head with-art">
+        <div>
+          <h1 tabIndex={-1}>Leverage funds</h1>
+          <p className="lede">Tokens that hold their leverage. Mint and redeem at NAV, inside our own Blend v2 pool priced by Reflector.</p>
+        </div>
+        <img className="page-head-art float" src="/art/more/funds-rack.webp" alt="Three porcelain lever instruments on a steel rail (3D render)" width={160} height={120} decoding="async" />
       </header>
 
       <section className="card summary" aria-label="Fund totals">
@@ -134,7 +137,7 @@ export default function Funds() {
                 Stocks <span className="mono muted">0 live</span>
               </div>
               <div className="tr">
-                <StateRow kind="setup" title="3× Nasdaq-100 fund · needs a priced stock token" detail="Setup required: Pyth Pro key" />
+                <StateRow kind="setup" title="3× Nasdaq-100 fund · needs a priced stock token" detail="Setup required: Pyth Pro key" art="/art/more/stock-index.webp" />
               </div>
             </div>
           )}

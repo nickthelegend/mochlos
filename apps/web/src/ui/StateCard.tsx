@@ -7,7 +7,7 @@ export type StateKind = "setup" | "empty" | "error" | "stale" | "loading";
 const ART: Record<StateKind, string> = {
   setup: "/art/ui/setup-lock.webp",
   empty: "/art/ui/empty-dome.webp",
-  error: "/art/no-liq.webp",
+  error: "/art/more/error-jammed.webp",
   stale: "/art/ui/oracle-beacon.webp",
   loading: "/art/ui/dial-knob.webp",
 };
@@ -23,7 +23,7 @@ const TAG: Record<StateKind, string> = {
 export function StateCard({ kind, title, children, action, art, compact = false }: { kind: StateKind; title: ReactNode; children?: ReactNode; action?: ReactNode; art?: string; compact?: boolean }) {
   return (
     <div className={`state-card state-${kind} ${compact ? "compact" : ""}`} role={kind === "error" ? "alert" : "status"}>
-      <img className="state-art" src={art ?? ART[kind]} alt="" width={120} height={120} loading="lazy" />
+      <img className="state-art" src={art ?? ART[kind]} alt="" width={120} height={120} loading="lazy" decoding="async" />
       <div className="state-body">
         <span className={`state-tag tag-${kind}`}>{TAG[kind]}</span>
         <h3 className="state-title">{title}</h3>
@@ -35,10 +35,10 @@ export function StateCard({ kind, title, children, action, art, compact = false 
 }
 
 /** Inline 56 px row variant for tables (stock markets, missing funds). */
-export function StateRow({ kind, title, detail }: { kind: StateKind; title: ReactNode; detail: ReactNode }) {
+export function StateRow({ kind, title, detail, art }: { kind: StateKind; title: ReactNode; detail: ReactNode; art?: string }) {
   return (
     <div className={`state-row state-${kind}`}>
-      <img src={ART[kind]} alt="" width={36} height={36} loading="lazy" />
+      <img src={art ?? ART[kind]} alt="" width={36} height={36} loading="lazy" decoding="async" />
       <span className="state-row-title">{title}</span>
       <span className={`state-tag tag-${kind}`}>{detail}</span>
     </div>

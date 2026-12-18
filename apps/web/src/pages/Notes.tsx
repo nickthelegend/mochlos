@@ -21,9 +21,12 @@ export default function NotesPage() {
 
   return (
     <div className="page wrap">
-      <header className="page-head">
-        <h1 tabIndex={-1}>Capped notes</h1>
-        <p className="lede">Up to +X% by a date, at a multiplier. Your loss is the premium. Nothing is liquidated.</p>
+      <header className="page-head with-art">
+        <div>
+          <h1 tabIndex={-1}>Capped notes</h1>
+          <p className="lede">Up to +X% by a date, at a multiplier. Your loss is the premium. Nothing is liquidated.</p>
+        </div>
+        <img className="page-head-art float" src="/art/more/note-capsule.webp" alt="A sealed porcelain note capsule (3D render)" width={160} height={120} decoding="async" />
       </header>
 
       <section className="card kpi-row kpi-card" aria-label="Notes totals">
@@ -66,7 +69,7 @@ export default function NotesPage() {
             if (!m.live)
               return (
                 <div className="tr" role="row" key={m.id}>
-                  <StateRow kind="setup" title={`${m.label} · ${m.feed}`} detail={BLOCKED_REASON} />
+                  <StateRow kind="setup" title={`${m.label} · ${m.feed}`} detail={BLOCKED_REASON} art="/art/more/stock-index.webp" />
                 </div>
               );
             const q = m.id === "XLM" ? xq : gq;
@@ -118,13 +121,13 @@ export default function NotesPage() {
             ]}
           />
         </div>
-        <NoteBook notes={list} now={now} loading={book.loading} empty={tab === "open" ? "No notes open right now. Buy one from a market above." : "No note has settled yet. Anyone can settle one after expiry."} />
+        <NoteBook notes={list} now={now} loading={book.loading} empty={tab === "open" ? "No notes open right now. Buy one from a market above." : "No note has settled yet. Anyone can settle one after expiry."} art={tab === "settled" ? "/art/more/note-settled.webp" : undefined} />
       </section>
     </div>
   );
 }
 
-export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: number; loading?: boolean; empty: string }) {
+export function NoteBook({ notes, now, loading, empty, art }: { notes: Note[]; now: number; loading?: boolean; empty: string; art?: string }) {
   return (
     <div className="table book-table" role="table" aria-label="Notes">
       <div className="tr th" role="row">
@@ -136,7 +139,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
         <span role="columnheader">Max payout</span>
       </div>
       {loading && <div className="tr"><Shimmer w="100%" h={16} /></div>}
-      {!loading && notes.length === 0 && <StateCard kind="empty" title={empty} compact />}
+      {!loading && notes.length === 0 && <StateCard kind="empty" title={empty} art={art} compact />}
       {notes.map((n, ri) => {
         const exp = Number(n.expiry);
         return (

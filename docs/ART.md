@@ -28,3 +28,39 @@ or real brands. Full prompts: `apps/web/public/art/PROMPTS.md`.
 
 Sizes: every WebP is under 40 KB (cutouts trimmed to their alpha box and resized to 640 px). Sources (PNG, 1024 px)
 live outside the repo in `grokbot/assets-gen/mochlos-v2-ui/`.
+
+## More art (Dec 18 2026)
+
+22 more renders from the same tool and model, in the same material set and with the same rules (no text, logos, real
+brands or people). They live in `apps/web/public/art/more/`. Cutouts are trimmed to their alpha box and fit in 512 px
+(16 to 38 KB each). The bench banner is 1536x440 (20 KB). Prompts: the "More art" section of
+`apps/web/public/art/PROMPTS.md`. Sources (PNG, 1024 px) are outside the repo, with the generation log.
+
+| File | Subject | Used in |
+|---|---|---|
+| `more/perp-snap.webp` | Lever beam snapped past its fulcrum, its steel disc slid off | Landing problem band, "A 3x perp over a wick" rail (the note rail uses `cap.webp`) |
+| `more/fund-token.webp` | Porcelain share coin with an ultramarine inset and a tiny lever emblem | Landing how-it-works "fund" item, mint/redeem receipt, Docs "How funds work" |
+| `more/note-capsule.webp` | Sealed porcelain capsule, ultramarine end caps, steel band | Notes page header, how-it-works "note" item, note receipt, Docs "How notes work" |
+| `more/note-settled.webp` | Opened capsule, end cap aside, a steel disc rolled out | Empty "Settled" tabs (Notes, note market) |
+| `more/funds-rack.webp` | Three small levers on a steel rail (up steep, down, up) | Funds page header |
+| `more/stock-index.webp` | Porcelain bar-chart blocks with an ultramarine top block | Stock note pages (header, setup payoff card), stock "Setup required" rows |
+| `more/vault-open.webp` | Porcelain safe, round ultramarine door open, empty inside | Vault "No open liabilities" state |
+| `more/premium-coins.webp` | Porcelain dish with a stack of steel coins | Vault "Premium income" card title, vault receipt |
+| `more/stopwatch.webp` | Porcelain stopwatch, ultramarine crown and hand, blank dial | Keeper "Open notes and their expiry" card title |
+| `more/log-tape.webp` | Porcelain spool unwinding blank ultramarine tape | Keeper log title, landing "Last on chain", empty log tabs |
+| `more/agent-chat.webp` | Two speech-bubble pebbles, porcelain and ultramarine | Keeper agent intro (agent online, no messages), Docs "Agent and keeper" |
+| `more/error-jammed.webp` | Two steel gears stopped by an ultramarine wedge | Error state cards |
+| `more/lost-pivot.webp` | Beam lying apart from its empty fulcrum, pivot pin rolled out | 404, "No such fund", "No such market" |
+| `more/caliper.webp` | Steel caliper with porcelain grips closed on a porcelain cube | Landing comparison section |
+| `more/chain-link.webp` | Porcelain, steel and ultramarine links | Landing "Every contract, with a link.", Docs "Contracts on testnet" |
+| `more/loupe.webp` | Porcelain loupe with an ultramarine ring and a steel pin | Landing FAQ ("What this is not.") |
+| `more/risk-gauge.webp` | Porcelain pressure gauge, blank dial, ultramarine needle | Docs "Risks" |
+| `more/credit-blocks.webp` | Porcelain and steel blocks topped by an ultramarine cube | Docs "Prior art and credit" |
+| `more/wallet-plug.webp` | Porcelain puzzle-piece connector (generic, no Freighter logo) | Wallet sheet, Freighter option |
+| `more/wallet-key.webp` | Porcelain key with an ultramarine bow | Wallet sheet, testnet burner option |
+| `more/faucet-tap.webp` | Steel tap with an ultramarine handle dropping a steel coin | Wallet sheet, "Get 300 XLM of USDC" |
+| `more/docs-bench.webp` | Porcelain bench carrying lever, capsule, safe, crank and dial | Docs header (in a bezel card) |
+
+Motion: the larger new pieces (page heads, section asides, rails, FAQ, docs spots, agent intro) use the existing
+`.float` drift; small icons stay still. Everything is static under `prefers-reduced-motion`, through the global rule
+in `tokens.css`.

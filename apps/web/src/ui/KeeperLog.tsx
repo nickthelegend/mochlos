@@ -79,7 +79,12 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
               <span className="shimmer" style={{ width: "40%", height: 12 }} />
             </div>
           ))}
-        {!loading && shown.length === 0 && <p className="klog-empty">{EMPTY[tab]}</p>}
+        {!loading && shown.length === 0 && (
+          <p className="klog-empty">
+            <img src="/art/more/log-tape.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
+            {EMPTY[tab]}
+          </p>
+        )}
         {shown.map((r) => (
           <div className="klog-row" role="row" key={r.id}>
             <span role="cell" className="mono t-time">

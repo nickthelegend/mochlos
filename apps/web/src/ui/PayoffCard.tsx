@@ -54,7 +54,7 @@ export function PayoffCard({
       <section className="card payoff is-setup" aria-label="Payoff">
         <div className="weld weld-setup">{setup}</div>
         <div className="payoff-head">
-          <img src="/art/cap.webp" alt="" width={56} height={56} />
+          <img className="art-fit" src="/art/more/stock-index.webp" alt="" width={56} height={56} decoding="async" />
           <h3>{title}</h3>
         </div>
         <StateCard kind="setup" title="No live price for this market">

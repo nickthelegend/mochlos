@@ -37,7 +37,7 @@ export default function FundDetail() {
   if (!info)
     return (
       <div className="page wrap">
-        <StateCard kind="empty" title="No such fund" art="/art/empty.webp" action={<BtnLink to="/funds" className="btn btn-ghost btn-sm">All funds</BtnLink>}>
+        <StateCard kind="empty" title="No such fund" art="/art/more/lost-pivot.webp" action={<BtnLink to="/funds" className="btn btn-ghost btn-sm">All funds</BtnLink>}>
           Mochlos has three funds on testnet: 3× XLM, −2× XLM and 2× Gold.
         </StateCard>
       </div>

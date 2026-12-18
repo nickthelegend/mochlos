@@ -69,14 +69,22 @@ export function Landing() {
 
       <section className="band" aria-labelledby="testnet-title">
         <div className="wrap">
-          <SectionHead id="testnet-title" title="Every contract, with a link." lede="Our own Blend v2 instance (deployed from Blend's unmodified wasm), the Reflector adapter, three funds, the swap desk and the notes contract. The lenders, desk inventory and vault LPs are the Mochlos team plus anyone who joins." />
+          <SectionHead
+            id="testnet-title"
+            title="Every contract, with a link."
+            lede="Our own Blend v2 instance (deployed from Blend's unmodified wasm), the Reflector adapter, three funds, the swap desk and the notes contract. The lenders, desk inventory and vault LPs are the Mochlos team plus anyone who joins."
+            aside={<img className="aside-art sq float" src="/art/more/chain-link.webp" alt="" width={170} height={144} loading="lazy" decoding="async" />}
+          />
           <div className="testnet-grid">
             <Reveal>
               <SpecSheet groups={deploymentGroups()} title="Contracts" rev="DEC 2026" />
             </Reveal>
             <Reveal className="mini-log">
               <div className="mini-log-head">
-                <h3 className="card-title">Last on chain</h3>
+                <h3 className="card-title with-icon">
+                  <img className="title-icon" src="/art/more/log-tape.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
+                  Last on chain
+                </h3>
                 <Link to="/keeper" className="text-link">
                   Full keeper log <IconArrow size={16} />
                 </Link>
@@ -197,8 +205,8 @@ function ProblemBand() {
           Leverage usually fails at the worst moment. <span>A wick closes the position, and the recovery happens without you.</span>
         </h2>
         <div className="rail-cols">
-          <Rail title="A 3× perp over a wick" steps={perp} tone="down" />
-          <Rail title="A Mochlos 3× note" steps={note} tone="teal" />
+          <Rail title="A 3× perp over a wick" steps={perp} tone="down" art="/art/more/perp-snap.webp" />
+          <Rail title="A Mochlos 3× note" steps={note} tone="teal" art="/art/cap.webp" />
         </div>
         <p className="caption">Worked example with fixed illustrative numbers, not live prices. Live notes are priced by the contract on the notes pages.</p>
       </div>
@@ -206,10 +214,13 @@ function ProblemBand() {
   );
 }
 
-function Rail({ title, steps, tone }: { title: string; steps: string[][]; tone: "down" | "teal" }) {
+function Rail({ title, steps, tone, art }: { title: string; steps: string[][]; tone: "down" | "teal"; art: string }) {
   return (
     <Reveal className={`rail rail-${tone}`}>
-      <h3>{title}</h3>
+      <div className="rail-head">
+        <h3>{title}</h3>
+        <img className="rail-art float" src={art} alt="" width={96} height={72} loading="lazy" decoding="async" />
+      </div>
       <ol>
         {steps.map(([k, v]) => (
           <li key={k}>
@@ -228,21 +239,24 @@ type Q = ReturnType<typeof useQuote>;
 function HowItWorks({ funds, pool, xq, book }: { funds?: FundView[]; pool?: ReturnType<typeof usePool>["data"]; xq: Q; book: ReturnType<typeof useNotesBook> }) {
   const [open, setOpen] = useState<"fund" | "note" | "vault">("fund");
   const x3 = funds?.find((f) => f.info.key === "XLM3L");
-  const items: { id: "fund" | "note" | "vault"; title: string; body: ReactNode; link: [string, string] }[] = [
+  const items: { id: "fund" | "note" | "vault"; title: string; art: string; body: ReactNode; link: [string, string] }[] = [
     {
       id: "fund",
+      art: "/art/more/fund-token.webp",
       title: "A fund holds its leverage for you",
       body: "You pay USDC. The fund flash-borrows from its Blend pool, swaps at the Reflector price and posts collateral at the target. Shares mint at NAV, and leaving the band is a public job anyone can do.",
       link: ["/funds/XLM3L", "Open 3× XLM"],
     },
     {
       id: "note",
+      art: "/art/more/note-capsule.webp",
       title: "A note caps the loss at the premium",
       body: "The contract prices a capped call or put from Reflector's own last 20 records plus the writers' margin. Nobody types a price, and there is no margin to call.",
       link: ["/notes/XLM", "Price an XLM note"],
     },
     {
       id: "vault",
+      art: "/art/ui/vault.webp",
       title: "The vault locks every payout first",
       body: "A note only sells if the writer vault has free USDC for the full max payout. That USDC stays locked until anyone calls settle after expiry.",
       link: ["/vault", "Open the vault"],
@@ -257,7 +271,10 @@ function HowItWorks({ funds, pool, xq, book }: { funds?: FundView[]; pool?: Retu
             {items.map((it) => (
               <div key={it.id} className={`how-item ${open === it.id ? "open" : ""}`}>
                 <button type="button" aria-expanded={open === it.id} aria-controls={`how-${it.id}`} onClick={() => setOpen(it.id)}>
-                  <span>{it.title}</span>
+                  <span className="how-t">
+                    <img src={it.art} alt="" width={44} height={44} loading="lazy" decoding="async" />
+                    <span>{it.title}</span>
+                  </span>
                   <IconChevron size={20} />
                 </button>
                 <div id={`how-${it.id}`} className="how-body" hidden={open !== it.id}>
@@ -409,7 +426,12 @@ function Compare() {
   return (
     <section className="band" aria-labelledby="compare-title">
       <div className="wrap">
-        <SectionHead id="compare-title" title="Same leverage. A different failure mode." lede="Turbolong (Blend leverage loops on Stellar) is prior art we credit: it is a UI over your own Blend position, where Mochlos issues a token and a note." />
+        <SectionHead
+          id="compare-title"
+          title="Same leverage. A different failure mode."
+          lede="Turbolong (Blend leverage loops on Stellar) is prior art we credit: it is a UI over your own Blend position, where Mochlos issues a token and a note."
+          aside={<img className="aside-art float" src="/art/more/caliper.webp" alt="" width={200} height={130} loading="lazy" decoding="async" />}
+        />
         <Reveal className="card compare">
           <div className="compare-scroll" tabIndex={0} role="region" aria-label="Comparison table, scrolls sideways on small screens">
             <table>
@@ -457,7 +479,10 @@ function Faq({ marginBps }: { marginBps?: number }) {
   return (
     <section className="band" aria-labelledby="faq-title">
       <div className="wrap faq">
-        <SectionHead id="faq-title" title="What this is not." lede="Straight answers on what runs on testnet, what is a stand-in, and what still needs a key." />
+        <div>
+          <SectionHead id="faq-title" title="What this is not." lede="Straight answers on what runs on testnet, what is a stand-in, and what still needs a key." />
+          <img className="faq-art float" src="/art/more/loupe.webp" alt="" width={180} height={172} loading="lazy" decoding="async" />
+        </div>
         <div className="accordion big">
           {items.map(([q, a]) => (
             <details key={q}>

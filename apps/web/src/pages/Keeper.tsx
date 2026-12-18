@@ -48,13 +48,17 @@ export default function Keeper() {
             </div>
           </section>
           <section className="card" aria-labelledby="open-title">
-            <h2 id="open-title" className="card-title">
+            <h2 id="open-title" className="card-title with-icon">
+              <img className="title-icon" src="/art/more/stopwatch.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
               Open notes and their expiry
             </h2>
             <NoteBook notes={book.data?.open ?? []} now={now} loading={book.loading} empty="No open notes, so nothing to settle." />
           </section>
           <div>
-            <h2 className="section-title">Keeper log</h2>
+            <h2 className="section-title with-icon">
+              <img className="title-icon" src="/art/more/log-tape.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
+              Keeper log
+            </h2>
             <p className="muted small">Live contract events from Soroban RPC since the deployment ledger, plus the repo's own deployment and keeper logs bundled with this build. Every row links to stellar.expert.</p>
             <KeeperLog rows={rows} loading={events.loading} error={events.error} retry={events.reload} />
           </div>
