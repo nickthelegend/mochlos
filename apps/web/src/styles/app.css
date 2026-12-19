@@ -4423,3 +4423,31 @@ input[type="range"]::-moz-range-thumb {
     order: -1;
   }
 }
+
+/* Phone topbar (<= 480 px): the brand shrank below its wordmark, so "MOCHLOS" ran under the Testnet chip, and with a
+   wallet connected the address button ran ~30 px past a 375-390 px screen. The brand keeps its width; gaps and the
+   chip's padding tighten and the connect button drops its wallet icon (the label or address stays). Layout fix only. */
+@media (max-width: 480px) {
+  .brand {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .topbar-in {
+    gap: var(--s2);
+    padding-left: 12px;
+  }
+  .net-chip {
+    padding: 0 8px;
+  }
+  .connect svg {
+    display: none;
+  }
+}
+/* Below 390 px (375 px phones) there is no room for the chip's word with a wallet connected: keep the pulsing
+   testnet dot; the word stays in the DOM for screen readers, and the wallet sheet and footer still say testnet. */
+@media (max-width: 389px) {
+  .net-chip {
+    font-size: 0;
+    gap: 0;
+  }
+}
