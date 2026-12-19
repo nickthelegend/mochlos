@@ -13,6 +13,16 @@ Counts below are from real runs on Dec 17 2026. Rerun them with the commands sho
 | Live read checks (no keys) | `pnpm verify` step 4 | 8 checks | 8 ok |
 | **Total automated tests** | | **52** | |
 
+## Fresh-clone run (Dec 19 2026)
+
+From a clean `git clone` (see [JUDGE-FRESH-CLONE.md](JUDGE-FRESH-CLONE.md)): `pnpm verify` passed (Blend wasm hashes,
+contract tests 3 + 6 + 15 + 16 = 40, SDK 7, live reads 8 ok); `pnpm keeper` settled expired note #3 from Reflector's
+recorded price ([`2d4a279b…`](https://stellar.expert/explorer/testnet/tx/2d4a279be5f4b98a90cc952053394e5ec1a04cda6cf925a5e2d6bb98a8539cbb));
+a testnet burner in headless Chrome at 390 px got friendbot funds, swapped to USDC and minted 5 and then 2 USDC of the 3x
+fund from the UI ([`ece65517…`](https://stellar.expert/explorer/testnet/tx/ece6551775185ec3742d4884a6d1988c2d4c936691df868de0a5c5f4034c52b5),
+[`d44fb0d5…`](https://stellar.expert/explorer/testnet/tx/d44fb0d594593a50807435edae95ff9273c199c87deb2d94759c1cbacdd41880)).
+`pnpm test:testnet` (about 25 minutes) was not re-run.
+
 ## What the Rust tests run against
 
 - **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet,
