@@ -118,9 +118,40 @@ Notes on the Nasdaq-100 (QQQ) and single stocks need a **Pyth Pro API key**. The
 | `apps/web` | the web app (funds, notes, vault, keeper + agent, docs) |
 | `scripts/` | `deploy-blend.sh`, `deploy-app.sh`, `verify.sh`, `tx-table.mjs` |
 
-Run the web app: `pnpm install && pnpm --filter @mochlos/sdk build && pnpm --filter @mochlos/web dev`.
-To use it, connect Freighter (testnet) or a testnet burner wallet. The burner is a key kept in the
-browser, funded by friendbot, and it buys USDC on the testnet DEX.
+
+## How to run
+
+Needs Node 22+ and pnpm 10; the contract tests need Rust stable. No keys are needed for anything below except the agent.
+
+```bash
+pnpm install
+pnpm build                      # @mochlos/sdk, then the web app
+pnpm test                       # SDK unit tests (7)
+pnpm verify                     # Blend wasm hashes, contract tests (40), SDK tests, live testnet reads; no keys
+pnpm --filter @mochlos/web dev  # the app on http://localhost:5190 (MOCHLOS_WEB_PORT to change)
+pnpm keeper --dry-run           # what a keeper would do right now (--loop 60 to keep running, no flag to send)
+pnpm test:testnet               # real testnet transactions with fresh friendbot accounts, about 25 minutes
+```
+
+- **Wallet:** press **Connect** and pick Freighter (set to Testnet) or a **testnet burner**: a key kept in the browser,
+  funded by friendbot, which buys USDC on the testnet DEX. Without the Freighter extension the app says
+  "Freighter is not installed" and the burner still works.
+- **Agent (optional):** `pnpm --filter @mochlos/keeper serve` with `ANTHROPIC_API_KEY` in `.env` (see
+  [.env.example](.env.example)) powers the Keeper page's agent on 127.0.0.1:8787; `pnpm agent "explain the 3x fund"`
+  is the CLI. Without a key both say "Setup required".
+
+## What's real vs BLOCKED
+
+| Part | State |
+|---|---|
+| Three leverage funds, mint/redeem at NAV, keeper rebalance and ripcord | **Real**, on testnet (claims table above; `pnpm verify` reads them live) |
+| Capped notes, on-chain premium, writer vault, settlement from Reflector | **Real**, on testnet |
+| Blend v2 pool | **Real Blend wasm**, but our own instance: lenders, backstop and desk inventory are the Mochlos team's tokens ([docs/feasibility.md](docs/feasibility.md)) |
+| 2x Gold | priced by Reflector's real XAU feed; the `GOLD` token is our testnet stand-in |
+| Testnet burner wallet | **Real**, tested end to end |
+| Freighter | wired, but **not tested** with the extension in this repo's runs |
+| Stocks and the Nasdaq-100 | **BLOCKED** on a Pyth Pro API key (below) |
+| Haiku agent | needs `ANTHROPIC_API_KEY`; "Setup required" without it |
 
 ## Prior art and credit
 
