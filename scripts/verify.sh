@@ -7,7 +7,11 @@ cd "$(dirname "$0")/.."
 echo "== 1/4 Blend wasm matches the hashes Blend publishes"
 (cd contracts/vendor/blend && shasum -a 256 -c SHA256SUMS)
 echo "== 2/4 contract tests (cargo test)"
-(cd contracts && cargo test -q 2>&1 | grep -E "^test result")
+log="$(mktemp)"
+if ! (cd contracts && cargo test -q >"$log" 2>&1); then
+  tail -40 "$log"; rm -f "$log"; echo "FAIL: cargo test (output above)" >&2; exit 1
+fi
+grep -E "^test result" "$log"; rm -f "$log"
 echo "== 3/4 SDK unit tests"
 pnpm install --frozen-lockfile >/dev/null
 pnpm --filter @mochlos/sdk run build >/dev/null
