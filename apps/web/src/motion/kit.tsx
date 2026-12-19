@@ -250,8 +250,14 @@ export function usePulse<T extends HTMLElement>(key: unknown) {
       first.current = false;
       return;
     }
-    if (reduce || !scope.current) return;
-    run(scope.current, { transform: ["scale(1)", "scale(1.06)", "scale(1)"] }, { duration: 0.32, ease: [...EASE] });
+    // a display:none element (e.g. the agent's status dot at phone width) can't be animated: WAAPI's commitStyles
+    // throws "Target element is not rendered", and an error in an effect unmounts the whole app
+    if (reduce || !scope.current || scope.current.getClientRects().length === 0) return;
+    try {
+      run(scope.current, { transform: ["scale(1)", "scale(1.06)", "scale(1)"] }, { duration: 0.32, ease: [...EASE] });
+    } catch {
+      /* a pulse is decoration; never let it take the page down */
+    }
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return scope;
 }
