@@ -13,7 +13,7 @@
 //! post collateral in one Blend call.
 #![no_std]
 
-use mochlos_common::{fresh_price, mul_div_floor, Asset, BPS};
+use mochlos_common::{fresh_price, lever, Asset};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token::TokenClient, Address,
     Env, Vec,
@@ -211,8 +211,7 @@ fn quote(env: &Env, c: &Config, token_in: &Address, token_out: &Address, amount_
         .unwrap_or_else(|| panic_with_error!(env, Error::StaleOracle));
     let p_out = fresh_price(env, &c.oracle, &Asset::Stellar(token_out.clone()), c.max_age)
         .unwrap_or_else(|| panic_with_error!(env, Error::StaleOracle));
-    let gross = mul_div_floor(amount_in, p_in, p_out);
-    mul_div_floor(gross, BPS - c.fee_bps as i128, BPS)
+    lever::swap_out(amount_in, p_in, p_out, c.fee_bps)
 }
 
 fn swap(env: &Env, token_in: &Address, token_out: &Address, min_out: i128, to: &Address) -> i128 {

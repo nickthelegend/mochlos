@@ -11,12 +11,18 @@
 //! swapping and posting collateral happen in one pool call.
 //!
 //! Leverage is kept inside a band (3x fund: 2.85-3.15). Anyone may call
-//! `rebalance` once leverage leaves the band, and `ripcord` once it passes the
-//! ripcord (3.6x), which pays the caller a bounty. In wind-down no new shares
-//! mint, anyone may `unwind` the debt, and holders redeem pro rata.
+//! `rebalance` once leverage leaves the band, or once `period` has passed and
+//! it drifted by at least `min_drift_bps`; the caller earns `crank_bps` of the
+//! value the crank trades. Past the ripcord (3.6x) anyone may pull `ripcord`,
+//! which pays a cut of NAV. In wind-down no new shares mint, anyone may
+//! `unwind` the debt, and holders redeem pro rata.
 #![no_std]
 
-use mochlos_common::{amount_for, fresh_price, mul_div_ceil, mul_div_floor, value_of, Asset, BPS, SCALAR_7};
+use mochlos_common::{
+    amount_for, fresh_price,
+    lever::{self, Due, Rules},
+    mul_div_ceil, mul_div_floor, value_of, Asset, BPS, SCALAR_7,
+};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, symbol_short,
     token::TokenClient, vec, Address, Env, String, Symbol, Vec,
@@ -40,6 +46,7 @@ use blend::{FlashLoan, Request};
 const SCALAR_12: i128 = 1_000_000_000_000;
 const SUPPLY_COLLATERAL: u32 = 2;
 const WITHDRAW_COLLATERAL: u32 = 3;
+const BORROW: u32 = 4;
 const REPAY: u32 = 5;
 const DUST: i128 = 10;
 const TTL: u32 = 535_680;
@@ -64,6 +71,12 @@ pub struct Config {
     pub ripcord: i128,
     /// Ripcord bounty in bps of NAV, paid in USDC to the caller.
     pub bounty_bps: u32,
+    /// Crank bounty in bps of the USD value a `rebalance` trades, paid in USDC.
+    pub crank_bps: u32,
+    /// Seconds after the last crank when a drift inside the band may be re-centred.
+    pub period: u64,
+    /// Smallest drift from target (bps of target) a scheduled crank may trade.
+    pub min_drift_bps: u32,
     /// Oldest Reflector price (seconds) the fund acts on.
     pub max_age: u64,
     pub name: String,
@@ -93,10 +106,31 @@ pub struct Snapshot {
     pub wind_down: bool,
 }
 
+/// What a crank would do right now (read only).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CrankView {
+    /// "ripcord", "band", "schedule" or "none".
+    pub due: Symbol,
+    /// true: the crank buys exposure. false: it sells.
+    pub grow: bool,
+    /// USD value it would trade, 7 decimals.
+    pub trade: i128,
+    /// USDC the caller would earn, 7 decimals.
+    pub bounty: i128,
+    /// Distance from target, bps of target.
+    pub drift_bps: u32,
+    pub last: u64,
+    /// When a scheduled crank can next open.
+    pub next: u64,
+    pub fresh: bool,
+}
+
 #[contracttype]
 #[derive(Clone)]
 enum Key {
     Config,
+    LastCrank,
     WindDown,
     Supply,
     Balance(Address),
@@ -204,6 +238,9 @@ impl Fund {
             && config.band_hi > config.target
             && config.ripcord > config.band_hi
             && config.bounty_bps <= 100
+            && config.crank_bps <= 100
+            && config.period >= 300
+            && config.min_drift_bps >= 10
             && (config.collateral == config.usdc) != config.long
             && (config.debt == config.usdc) == config.long;
         if !ok {
@@ -212,6 +249,7 @@ impl Fund {
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::WindDown, &false);
         env.storage().instance().set(&Key::Supply, &0i128);
+        env.storage().instance().set(&Key::LastCrank, &env.ledger().timestamp());
         bump(&env);
     }
 
@@ -247,10 +285,10 @@ impl Fund {
             // pay the deposit to the desk first; the flash loan adds the rest
             TokenClient::new(&env, &c.usdc).transfer(&env.current_contract_address(), &c.desk, &usdc_in);
             let borrow = amount_for(mul_div_floor(equity, c.target - SCALAR_7, SCALAR_7), before.debt_price);
-            increase(&env, &c, usdc_in, borrow, 0);
+            increase(&env, &c, usdc_in, borrow, 0, 0);
         } else {
             let borrow = amount_for(mul_div_floor(equity, c.target, SCALAR_7), before.debt_price);
-            increase(&env, &c, 0, borrow, usdc_in);
+            increase(&env, &c, 0, borrow, usdc_in, 0);
         }
 
         let after = snapshot(&env, &c, true);
@@ -299,23 +337,57 @@ impl Fund {
 
     // ------------------------------------------------------------ keeper paths
 
-    /// Brings leverage back to target once it has left the band. Anyone may call.
+    /// Brings leverage back to target once it has left the band, or once the
+    /// period has passed and it drifted. Anyone may call; the caller earns
+    /// `crank_bps` of the value traded, in USDC. Returns the new leverage.
     pub fn rebalance(env: Env, caller: Address) -> i128 {
         caller.require_auth();
         let c = cfg(&env);
         let s = snapshot(&env, &c, true);
-        let lev = s.leverage.abs();
-        if s.supply == 0 || (lev >= c.band_lo && lev <= c.band_hi) {
+        if s.supply == 0 || open_crank(&env, &c, &s).is_none() {
             panic_with_error!(&env, Error::InBand);
         }
         if wind_down(&env) {
             panic_with_error!(&env, Error::WindDown);
         }
-        let kind = to_target(&env, &c, &s, 0);
+        let (_, trade) = lever::gap(exposure(&c, &s), s.nav, c.target);
+        let bounty = amount_for(lever::cut(trade, c.crank_bps), usdc_price(&c, &s));
+        let (kind, paid) = crank(&env, &c, &s, bounty, &caller);
         let after = snapshot(&env, &c, false);
-        Rebalanced { kind, caller, leverage_before: s.leverage, leverage_after: after.leverage, bounty: 0 }
+        Rebalanced { kind, caller, leverage_before: s.leverage, leverage_after: after.leverage, bounty: paid }
             .publish(&env);
         after.leverage
+    }
+
+    /// What `rebalance` or `ripcord` would do and pay right now.
+    pub fn crank(env: Env) -> CrankView {
+        let c = cfg(&env);
+        let s = snapshot(&env, &c, false);
+        let last = last_crank(&env);
+        let (grow, trade) = lever::gap(exposure(&c, &s), s.nav, c.target);
+        let due = if s.supply == 0 || wind_down(&env) { None } else { open_crank(&env, &c, &s) };
+        let usdc = usdc_price(&c, &s);
+        let bounty = match due {
+            _ if usdc == 0 => 0,
+            Some(Due::Ripcord) => mul_div_floor(amount_for(s.nav, usdc), c.bounty_bps as i128, BPS),
+            Some(_) => amount_for(lever::cut(trade, c.crank_bps), usdc),
+            None => 0,
+        };
+        CrankView {
+            due: match due {
+                Some(Due::Ripcord) => symbol_short!("ripcord"),
+                Some(Due::Band) => symbol_short!("band"),
+                Some(Due::Schedule) => symbol_short!("schedule"),
+                None => symbol_short!("none"),
+            },
+            grow,
+            trade,
+            bounty,
+            drift_bps: if s.nav > 0 { lever::drift_bps(s.leverage.abs(), c.target) as u32 } else { 0 },
+            last,
+            next: last + c.period,
+            fresh: s.fresh,
+        }
     }
 
     /// Emergency delever once |leverage| >= ripcord. Pays the caller
@@ -327,15 +399,8 @@ impl Fund {
         if s.supply == 0 || s.leverage.abs() < c.ripcord {
             panic_with_error!(&env, Error::BelowRipcord);
         }
-        let bounty = mul_div_floor(amount_for(s.nav, if c.long { s.debt_price } else { s.collateral_price }), c.bounty_bps as i128, BPS);
-        let usdc = TokenClient::new(&env, &c.usdc);
-        let before = usdc.balance(&env.current_contract_address());
-        to_target(&env, &c, &s, bounty);
-        let got = usdc.balance(&env.current_contract_address()) - before;
-        let paid = if got < bounty { got.max(0) } else { bounty };
-        if paid > 0 {
-            usdc.transfer(&env.current_contract_address(), &caller, &paid);
-        }
+        let bounty = mul_div_floor(amount_for(s.nav, usdc_price(&c, &s)), c.bounty_bps as i128, BPS);
+        let (_, paid) = crank(&env, &c, &s, bounty, &caller);
         let after = snapshot(&env, &c, false);
         Rebalanced {
             kind: symbol_short!("ripcord"),
@@ -462,6 +527,57 @@ fn wind_down(env: &Env) -> bool {
     env.storage().instance().get(&Key::WindDown).unwrap_or(false)
 }
 
+fn last_crank(env: &Env) -> u64 {
+    env.storage().instance().get(&Key::LastCrank).unwrap_or(0)
+}
+
+fn rules(c: &Config) -> Rules {
+    Rules {
+        target: c.target,
+        band_lo: c.band_lo,
+        band_hi: c.band_hi,
+        ripcord: c.ripcord,
+        period: c.period,
+        min_drift_bps: c.min_drift_bps,
+    }
+}
+
+fn open_crank(env: &Env, c: &Config, s: &Snapshot) -> Option<Due> {
+    lever::due(s.leverage.abs(), env.ledger().timestamp().saturating_sub(last_crank(env)), &rules(c))
+}
+
+/// USD value of the leg that carries the fund's exposure.
+fn exposure(c: &Config, s: &Snapshot) -> i128 {
+    if c.long {
+        s.collateral_value
+    } else {
+        s.debt_value
+    }
+}
+
+fn usdc_price(c: &Config, s: &Snapshot) -> i128 {
+    if c.long {
+        s.debt_price
+    } else {
+        s.collateral_price
+    }
+}
+
+/// Trades back to target and pays the caller up to `bounty` USDC out of the trade.
+fn crank(env: &Env, c: &Config, s: &Snapshot, bounty: i128, caller: &Address) -> (Symbol, i128) {
+    let usdc = TokenClient::new(env, &c.usdc);
+    let me = env.current_contract_address();
+    let before = usdc.balance(&me);
+    let kind = to_target(env, c, s, bounty);
+    let paid = (usdc.balance(&me) - before).clamp(0, bounty);
+    if paid > 0 {
+        usdc.transfer(&me, caller, &paid);
+    }
+    env.storage().instance().set(&Key::LastCrank, &env.ledger().timestamp());
+    bump(env);
+    (kind, paid)
+}
+
 fn supply(env: &Env) -> i128 {
     env.storage().instance().get(&Key::Supply).unwrap_or(0)
 }
@@ -508,8 +624,7 @@ fn snapshot(env: &Env, c: &Config, require_fresh: bool) -> Snapshot {
     let debt_value = value_of(debt, pd) - value_of(idle_debt, pd);
     let nav = collateral_value - debt_value;
     let s = supply(env);
-    let exposure = if c.long { collateral_value } else { -debt_value };
-    let leverage = if nav > 0 { mul_div_floor(exposure, SCALAR_7, nav) } else { 0 };
+    let leverage = lever::leverage(if c.long { collateral_value } else { -debt_value }, nav);
     let nav_per_share = if s > 0 { mul_div_floor(nav, SCALAR_7, s) } else { SCALAR_7 };
     if require_fresh && nav <= 0 && s > 0 {
         panic_with_error!(env, Error::Insolvent);
@@ -540,8 +655,10 @@ fn approve_pool(env: &Env, c: &Config, token: &Address, amount: i128) {
 
 /// Borrows `borrow` of the debt token by flash loan, swaps it (plus any
 /// `prepaid` already sent to the desk) into collateral and posts all of it,
-/// plus `extra` collateral the fund already holds.
-fn increase(env: &Env, c: &Config, prepaid: i128, borrow: i128, extra: i128) {
+/// plus `extra` collateral the fund already holds. `keep` USDC stays in the
+/// fund (crank bounty): borrowed on top by a long fund, held back from the new
+/// collateral by an inverse one.
+fn increase(env: &Env, c: &Config, prepaid: i128, borrow: i128, extra: i128, keep: i128) {
     if borrow <= 0 {
         panic_with_error!(env, Error::BadAmount);
     }
@@ -549,12 +666,16 @@ fn increase(env: &Env, c: &Config, prepaid: i128, borrow: i128, extra: i128) {
     let out = d.quote(&c.debt, &c.collateral, &(borrow + prepaid));
     let me = env.current_contract_address();
     d.prime(&me, &c.collateral, &out);
-    let post = out + extra;
+    let post = if c.long { out + extra } else { out + extra - keep };
     approve_pool(env, c, &c.collateral, post);
+    let mut reqs = vec![env, Request { address: c.collateral.clone(), amount: post, request_type: SUPPLY_COLLATERAL }];
+    if c.long && keep > 0 {
+        reqs.push_back(Request { address: c.debt.clone(), amount: keep, request_type: BORROW });
+    }
     blend::Client::new(env, &c.pool).flash_loan(
         &me,
         &FlashLoan { contract: c.desk.clone(), asset: c.debt.clone(), amount: borrow },
-        &vec![env, Request { address: c.collateral.clone(), amount: post, request_type: SUPPLY_COLLATERAL }],
+        &reqs,
     );
 }
 
@@ -624,22 +745,19 @@ fn decrease(env: &Env, c: &Config, s: &Snapshot, coll_part: i128, debt_part: i12
     }
 }
 
-/// Moves leverage to target. `keep` USDC is left in the fund (ripcord bounty).
+/// Moves leverage to target. `keep` USDC is left in the fund (the bounty).
 fn to_target(env: &Env, c: &Config, s: &Snapshot, keep: i128) -> Symbol {
-    let exposure = if c.long { s.collateral_value } else { s.debt_value };
-    let want = mul_div_floor(s.nav, c.target, SCALAR_7);
-    if exposure < want {
-        let add = want - exposure;
-        increase(env, c, 0, amount_for(add, s.debt_price), 0);
+    let (grow, trade) = lever::gap(exposure(c, s), s.nav, c.target);
+    if grow {
+        increase(env, c, 0, amount_for(trade, s.debt_price), 0, keep);
         symbol_short!("relever")
     } else {
-        let cut = exposure - want;
         if c.long {
-            let flash = amount_for(cut, s.collateral_price);
+            let flash = amount_for(trade, s.collateral_price);
             let out = desk::Client::new(env, &c.desk).quote(&c.collateral, &c.debt, &flash);
             decrease_raw(env, c, flash, out - keep, flash + DUST);
         } else {
-            let debt_cut = amount_for(cut, s.debt_price);
+            let debt_cut = amount_for(trade, s.debt_price);
             let flash = collateral_for_debt(env, c, s, debt_cut);
             let out = desk::Client::new(env, &c.desk).quote(&c.collateral, &c.debt, &flash);
             decrease_raw(env, c, flash, out, flash + DUST + keep);

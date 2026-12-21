@@ -191,6 +191,9 @@ fn world() -> World {
         band_hi: if long { 31_500_000 } else { 21_000_000 },
         ripcord: if long { 36_000_000 } else { 24_000_000 },
         bounty_bps: 10,
+        crank_bps: 20,
+        period: 600,
+        min_drift_bps: 25,
         max_age: 900,
         name: String::from_str(&env, if long { "Mochlos 3x XLM" } else { "Mochlos -2x XLM" }),
         symbol: String::from_str(&env, if long { "XLM3L" } else { "XLM2S" }),
@@ -356,6 +359,128 @@ fn ripcord_pays_the_keeper_a_bounty() {
     assert_eq!(w.usdc_of(&keeper), bounty);
     let after = w.long.snapshot();
     assert!(near(after.leverage, 30_000_000, 50_000), "lev after {}", after.leverage);
+}
+
+// ------------------------------------------------------------------ crank bounty
+
+#[test]
+fn a_band_crank_pays_a_cut_of_what_it_trades() {
+    let w = world();
+    let alice = w.user(1_000 * U);
+    w.long.mint(&alice, &(1_000 * U), &0);
+    let keeper = Address::generate(&w.env);
+    // relever: buys XLM, the bounty is borrowed on top
+    w.price(XLM_P * 105 / 100);
+    let v = w.long.crank();
+    assert_eq!((v.due.clone(), v.grow), (symbol_short!("band"), true));
+    assert!(near(v.bounty, v.trade * 20 / 10_000, 2), "bounty {} trade {}", v.bounty, v.trade);
+    let after = w.long.rebalance(&keeper);
+    assert!(near(w.usdc_of(&keeper), v.bounty, 2), "paid {} quoted {}", w.usdc_of(&keeper), v.bounty);
+    assert!(near(after, 30_000_000, 30_000), "lev {}", after);
+    // delever: sells XLM, the bounty is held back from the repayment
+    w.price(XLM_P * 105 / 100 * 97 / 100);
+    let v = w.long.crank();
+    assert_eq!((v.due.clone(), v.grow), (symbol_short!("band"), false));
+    let had = w.usdc_of(&keeper);
+    w.long.rebalance(&keeper);
+    assert!(near(w.usdc_of(&keeper) - had, v.bounty, 2), "quoted {}", v.bounty);
+}
+
+#[test]
+fn the_inverse_fund_pays_both_ways_too() {
+    let w = world();
+    let alice = w.user(1_000 * U);
+    w.short.mint(&alice, &(1_000 * U), &0);
+    let keeper = Address::generate(&w.env);
+    let mut had = 0;
+    for p in [XLM_P * 105 / 100, XLM_P * 97 / 100] {
+        w.price(p);
+        let v = w.short.crank();
+        assert_eq!(v.due, symbol_short!("band"));
+        let after = w.short.rebalance(&keeper);
+        assert!(near(after, -20_000_000, 30_000), "lev {}", after);
+        let paid = w.usdc_of(&keeper) - had;
+        assert!(v.bounty > 0 && near(paid, v.bounty, 2), "paid {} quoted {}", paid, v.bounty);
+        had += paid;
+    }
+}
+
+#[test]
+fn a_scheduled_crank_waits_for_the_period_and_a_real_drift() {
+    let w = world();
+    let alice = w.user(1_000 * U);
+    w.long.mint(&alice, &(1_000 * U), &0);
+    let keeper = Address::generate(&w.env);
+    w.price(XLM_P * 101 / 100); // ~2.94x: drifted, in band
+    assert_eq!(w.long.crank().due, symbol_short!("none"));
+    assert_eq!(w.long.try_rebalance(&keeper), Err(Ok(err(Error::InBand))));
+    w.later(600);
+    w.price(XLM_P * 101 / 100);
+    let v = w.long.crank();
+    assert_eq!(v.due, symbol_short!("schedule"));
+    assert!(v.drift_bps >= 25 && v.bounty > 0);
+    let after = w.long.rebalance(&keeper);
+    assert!(near(after, 30_000_000, 30_000), "lev {}", after);
+    assert!(near(w.usdc_of(&keeper), v.bounty, 2));
+    // the clock restarted, and there is nothing left to earn
+    assert_eq!(w.long.try_rebalance(&keeper), Err(Ok(err(Error::InBand))));
+    w.later(600);
+    w.price(XLM_P * 101 / 100);
+    assert_eq!(w.long.crank().due, symbol_short!("none"));
+    assert_eq!(w.long.try_rebalance(&keeper), Err(Ok(err(Error::InBand))));
+}
+
+/// Attack: mint to push the fund off target, crank for the bounty, redeem.
+/// Mint and redeem trade at the fund's current leverage, so they do not move it.
+#[test]
+fn minting_and_redeeming_cannot_open_a_crank() {
+    let w = world();
+    let alice = w.user(1_000 * U);
+    let mallory = w.user(50_000 * U);
+    w.long.mint(&alice, &(1_000 * U), &0);
+    w.later(600);
+    w.price(XLM_P);
+    let start = w.usdc_of(&mallory);
+    let shares = w.long.mint(&mallory, &(50_000 * U), &0);
+    assert_eq!(w.long.crank().due, symbol_short!("none"), "drift {}", w.long.crank().drift_bps);
+    assert_eq!(w.long.try_rebalance(&mallory), Err(Ok(err(Error::InBand))));
+    w.long.redeem(&mallory, &(shares / 2), &0);
+    assert_eq!(w.long.try_rebalance(&mallory), Err(Ok(err(Error::InBand))));
+    w.long.redeem(&mallory, &(shares - shares / 2), &0);
+    assert_eq!(w.long.try_rebalance(&mallory), Err(Ok(err(Error::InBand))));
+    assert!(w.usdc_of(&mallory) < start, "a round trip must cost, not earn");
+}
+
+/// Attack: a holder who owns the whole fund cranks it for the bounty. The
+/// bounty comes out of the same NAV, so the crank never prints money.
+#[test]
+fn a_crank_costs_nav_what_it_pays_plus_the_swap_fee() {
+    let w = world();
+    let alice = w.user(1_000 * U);
+    w.long.mint(&alice, &(1_000 * U), &0);
+    w.price(XLM_P * 106 / 100);
+    let s0 = w.long.snapshot();
+    let v = w.long.crank();
+    w.long.rebalance(&alice);
+    let s1 = w.long.snapshot();
+    let lost = s0.nav - s1.nav;
+    let fee = v.trade * 10 / 10_000;
+    assert!(near(lost, v.bounty + fee, 50), "lost {} bounty {} fee {}", lost, v.bounty, fee);
+    assert!(w.usdc_of(&alice) < lost);
+}
+
+#[test]
+fn no_crank_in_wind_down_or_on_an_empty_fund() {
+    let w = world();
+    assert_eq!(w.long.crank().due, symbol_short!("none"));
+    let keeper = Address::generate(&w.env);
+    assert_eq!(w.long.try_rebalance(&keeper), Err(Ok(err(Error::InBand))));
+    let alice = w.user(1_000 * U);
+    w.long.mint(&alice, &(1_000 * U), &0);
+    w.price(XLM_P * 106 / 100);
+    w.long.set_wind_down(&true);
+    assert_eq!(w.long.crank().due, symbol_short!("none"));
+    assert_eq!(w.long.try_rebalance(&keeper), Err(Ok(err(Error::WindDown))));
 }
 
 // ------------------------------------------------------------------ oracle
