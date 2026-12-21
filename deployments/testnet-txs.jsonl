@@ -54,3 +54,65 @@
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"de463177ce11fb951208f3b4370491278f85bbf15ac3577d2886547a3df8dc55","at":"2026-12-17T17:41:40.783Z"}
 {"label":"notes: buy a 10-minute XLM note, up to +2% at 3x","hash":"a1c4534692339351936f6ca35be15f55bf10cb66acf975a1dd6cf17beeb6b5b0","at":"2026-12-17T17:41:46.077Z"}
 {"label":"notes: settle note 4 from Reflector","hash":"2e8d0fba3948e3dcd74fc308f0d36249826c462b64bd460715c27ce83ff76c3d","at":"2026-12-17T17:55:41.167Z"}
+{"label":"SAC BTC","hash":"7da45682887b4bf9b1ad9815b65781bbd5cd60bb3803df455a3ac489de056762","at":"2026-12-21T23:36:12Z"}
+{"label":"SAC ETH","hash":"3a53a74984a83b40d0496c237e5315044e5a4fd43f41ae43b62537fd3534567f","at":"2026-12-21T23:36:28Z"}
+{"label":"deploy Reflector adapter v2 (XLM, USDC, XAU, BTC, ETH)","hash":"c8d71349b53b4c42c16f5959a73ef9e7c7a5ce84d40fd8df88b68e6fcdbd7ad1","at":"2026-12-21T23:36:37Z"}
+{"label":"deploy swap desk v2","hash":"e66b586bcdccb25656bd3c3de0d523effd03f9d52c0af4ab8b3935760696af77","at":"2026-12-21T23:36:47Z"}
+{"label":"desk v2 add USDC","hash":"59f850499992deafb37bd782bd11aa50efdea41a7e37688b1e965640e1ab85fe","at":"2026-12-21T23:36:53Z"}
+{"label":"desk v2 inventory (us): 6000 USDC","hash":"88a9f443b8e6f1213ef5078b14d69501c2e7596bdd66493a169b4a1f5ed6baa2","at":"2026-12-21T23:37:02Z"}
+{"label":"desk v2 add XLM","hash":"1aeb5587c65b7da186819ed7b85aa9d65f980f26235ae296de966d15722f819e","at":"2026-12-21T23:37:09Z"}
+{"label":"desk v2 inventory (us): 20000 XLM","hash":"28ce5e4349f5c5264f2df0e440f6d90d375879139621595d28c014eb726c987a","at":"2026-12-21T23:37:18Z"}
+{"label":"desk v2 add GOLD","hash":"5eae250b8998d49e37697226ce1f5f9c19ddef5b1c0ec6923156b44be6b561df","at":"2026-12-21T23:37:22Z"}
+{"label":"desk v2 inventory (us): 100 GOLD","hash":"e3056ce8ec758ac2d1b251d02daae8d6723b26837130b4e4f1f174264c4f111b","at":"2026-12-21T23:37:29Z"}
+{"label":"desk v2 add BTC","hash":"6a555f63f89745c7342c396849784196ea3f362c88b1783ac256a783d4807a1e","at":"2026-12-21T23:37:38Z"}
+{"label":"desk v2 inventory (us): 5 BTC","hash":"911c594835f25dbe152e47cc131527f567e94e653fd00a68131b0c5639d17ec3","at":"2026-12-21T23:37:42Z"}
+{"label":"desk v2 add ETH","hash":"b7f26cd17d9cbd5883d6ec7983d3d30636ed23d605bba844503acba22364277f","at":"2026-12-21T23:37:48Z"}
+{"label":"desk v2 inventory (us): 100 ETH","hash":"5615f378c284917460d169910f533f987e4c52fe0b15d2958f59d2fd792f9152","at":"2026-12-21T23:37:57Z"}
+{"label":"factory deploy Mochlos pool v2","hash":"8db20b45e0b51bddb6fbae84c8d360c4dac18816549ec174439c804b6e6c2485","at":"2026-12-21T23:38:04Z"}
+{"label":"pool v2 queue reserve USDC","hash":"88054498ff8342517abc2f254d4eb130295070d6bf10e0d6c2f17080969c7fd3","at":"2026-12-21T23:38:13Z"}
+{"label":"pool v2 set reserve USDC","hash":"890c0374be1121d6649fbdbe7cdc19eded914b1bd9ecac303d24074dd5ac9067","at":"2026-12-21T23:38:18Z"}
+{"label":"pool v2 queue reserve XLM","hash":"5b307de8afa75d854e7f63665da0d61bb786183d60587aa759180cf3bc1df8aa","at":"2026-12-21T23:38:31Z"}
+{"label":"pool v2 set reserve XLM","hash":"1cac8d6b981a83e6b9f062ad2d4d762dc733b812b02dc7f2bf041f1ac01162c3","at":"2026-12-21T23:38:38Z"}
+{"label":"pool v2 queue reserve GOLD","hash":"0b3de9b2d2a0bcc84c550aa808ce3cad4860b1c549ad530c9b0d1922a0ffc5e8","at":"2026-12-21T23:38:44Z"}
+{"label":"pool v2 set reserve GOLD","hash":"245386a494b42164f9dbd6b96035cd4f3ce966b2529c99d558e48cd7d2a9d5d1","at":"2026-12-21T23:38:53Z"}
+{"label":"pool v2 queue reserve BTC","hash":"22a87da90977c60be5603e3a4d92f32591fac9f2359d363916a03b92a90c801b","at":"2026-12-21T23:38:57Z"}
+{"label":"pool v2 set reserve BTC","hash":"47840f9fc91bcd61f1086c8302e07cd9acd6535cbeffcba5b1f665f1ac9d9d19","at":"2026-12-21T23:39:04Z"}
+{"label":"pool v2 queue reserve ETH","hash":"07bdfcf414402510a7e1a677813e6c2e49bc73af94f8711cee2d8ef87b700682","at":"2026-12-21T23:39:13Z"}
+{"label":"pool v2 set reserve ETH","hash":"e219520461da0f634855b33315b70f934181aa0b62bed30e559a9121d0b3e375","at":"2026-12-21T23:39:17Z"}
+{"label":"comet join: 99.9 LP for pool v2","hash":"a7f57bc569e4ffe7897ca9eb0c4f2f6155af9972cf2247700c3f3f68747d1101","at":"2026-12-21T23:39:23Z"}
+{"label":"backstop deposit for pool v2","hash":"1a6e9f8cdf467db4d32d537fea999fe7e9d847a4d41562f880986c842854b801","at":"2026-12-21T23:39:32Z"}
+{"label":"pool v2 set_status active","hash":"4a745758aee17a30e8ef312edbe46ab73a31eee62498777a2060336f1ff69251","at":"2026-12-21T23:39:38Z"}
+{"label":"lend to pool v2 (us): 8000 USDC, 12000 XLM, 20 GOLD, 5 BTC, 100 ETH","hash":"2808cf36638aae2facf7d01d617f698e601b19b09e92b181c80ddd3e75795389","at":"2026-12-21T23:39:42Z"}
+{"label":"deploy fund XLM3L v2","hash":"6e874ba50d282bf015c27c4b0f69453c1cc0247da929b3fab9b7fc2524d12a4d","at":"2026-12-21T23:39:52Z"}
+{"label":"seed XLM3L v2 (us): 200 USDC","hash":"f3029fed82602bb8d7436a802695dfc7191d015fa242dad331b30462d5e8680f","at":"2026-12-21T23:39:59Z"}
+{"label":"deploy fund XLM2S v2","hash":"e009f93ddbf8e9b12161d74422a850080408b6cc685365faddb6b9cdb8166ac0","at":"2026-12-21T23:40:09Z"}
+{"label":"seed XLM2S v2 (us): 200 USDC","hash":"b3d1603f29d1c1f4a77691f118a36e7c09306b632a5101bf85cf2e07a4de47f1","at":"2026-12-21T23:40:18Z"}
+{"label":"deploy fund BTC3L v2","hash":"50c89411cc4ad679f7f2f0db54efefdbd41bfbb4bf0aa6b634fd54fb1ed4ad88","at":"2026-12-21T23:40:28Z"}
+{"label":"seed BTC3L v2 (us): 200 USDC","hash":"5cddef74573608b5ee593cc17c1845b275f9d5c7191e4bc6024bbd276ff70cb3","at":"2026-12-21T23:40:37Z"}
+{"label":"deploy fund BTC2S v2","hash":"cc07d40fa25502a79792c9747808256dae9a6a5746fb0787d7eccb9145e3729b","at":"2026-12-21T23:40:48Z"}
+{"label":"seed BTC2S v2 (us): 200 USDC","hash":"2cb4525353d954ee7c49af49fd075dbea5d86254b8bd4ec5f97e6fe62e898d4b","at":"2026-12-21T23:40:52Z"}
+{"label":"deploy fund ETH3L v2","hash":"1083b5fd345c409f5067683e26e9f5032553fa4a905b7c93f52bdbb9cf2acd33","at":"2026-12-21T23:41:02Z"}
+{"label":"seed ETH3L v2 (us): 200 USDC","hash":"2adca1ebcf4cf0d962acedcd3e7f8fe0035dd5e4c3b64682ef89b19497847cb3","at":"2026-12-21T23:41:07Z"}
+{"label":"deploy fund GOLD2L v2","hash":"9ff24be399cdf8dff174d8b0b124025cd00999fcecbccaa3890e9faaf46bdbf9","at":"2026-12-21T23:41:17Z"}
+{"label":"seed GOLD2L v2 (us): 200 USDC","hash":"4c3f6230a9c50f487b70ca4b0422933d08589a3885854e9207d786a66a25cd00","at":"2026-12-21T23:41:24Z"}
+{"label":"deploy stress replay","hash":"8c078b2af3db9cb1ef093356b29e8d7c8c3a5421d9bdbc982d6d93dace21fd75","at":"2026-12-21T23:41:37Z"}
+{"label":"deploy lens","hash":"1afc679530798f5d23625f78a1a8f2f1339a098465d7c47316a8bb82babbce3e","at":"2026-12-21T23:42:23Z"}
+{"label":"list market BTC (Reflector BTC, 40% vol floor)","hash":"12132a87e0797f950a2047123a89d35e83e03e1762050a1e0549f08d091c4877","at":"2026-12-21T23:46:19Z"}
+{"label":"list market ETH (Reflector ETH, 50% vol floor)","hash":"de6736a13e7953e56ce6460b41895efa4c0565be846d53dd7ee1f7a0cd4f441b","at":"2026-12-21T23:46:28Z"}
+{"label":"list market SOL (Reflector SOL, 60% vol floor)","hash":"f7835250a71aa9b7187207244588a4a8b5952d9d1df6206bf1a54b5f5917d393","at":"2026-12-21T23:46:33Z"}
+{"label":"list market XRP (Reflector XRP, 50% vol floor)","hash":"29f5b022341794caf472462f08444f8779e134f3d07833e7c78689c48e3599c2","at":"2026-12-21T23:46:37Z"}
+{"label":"list market ADA (Reflector ADA, 60% vol floor)","hash":"93225d49537daf25030e7a13478d691186b9081c5acdad3927152766a52b31aa","at":"2026-12-21T23:46:43Z"}
+{"label":"list market AVAX (Reflector AVAX, 60% vol floor)","hash":"d927480c0c8e9dee79ac268f064fa68b5ce8e5f9403c59080fd323a5a0dfae8f","at":"2026-12-21T23:46:49Z"}
+{"label":"list market LINK (Reflector LINK, 60% vol floor)","hash":"79564b9a682c215a4d10674fbd15a24757d041825a683c9b44463a6ea2e75fd9","at":"2026-12-21T23:46:57Z"}
+{"label":"list market DOT (Reflector DOT, 60% vol floor)","hash":"3e331a87b32c62cab3c32bcc79bcd8176cd89f24384cec4ff4d588b2765bea69","at":"2026-12-21T23:47:03Z"}
+{"label":"list market ATOM (Reflector ATOM, 60% vol floor)","hash":"6385463d4b2e9ae28d0fa4d9143bbf18e49ad357635e265b92d8056064e805e6","at":"2026-12-21T23:47:07Z"}
+{"label":"list market UNI (Reflector UNI, 60% vol floor)","hash":"0e97531dad69be10c6e5592ad99771f524902c94e378c0c6cd119013aa61529b","at":"2026-12-21T23:47:12Z"}
+{"label":"list market EURC (Reflector EURC, 9% vol floor)","hash":"5639ed7e9ed87e52ca9e4a936e122fbd415a686cb91b19ba9431039403e8eb13","at":"2026-12-21T23:47:18Z"}
+{"label":"list market EUR (Reflector EUR, 9% vol floor)","hash":"bdb761899f35e0aab5955066b0b7f577eb38d4dab6af721685d67a8ea1bcffbe","at":"2026-12-21T23:47:22Z"}
+{"label":"list market GBP (Reflector GBP, 10% vol floor)","hash":"543ddedf4f61e8f04697b3cd5a49b5953af12c4802436b0e17fcbe0b919cc50f","at":"2026-12-21T23:47:28Z"}
+{"label":"list market CHF (Reflector CHF, 9% vol floor)","hash":"73483967145acb1d8e0318c9159376d96b5fd194fc0fa2b6ae1906eed5cf220e","at":"2026-12-21T23:47:32Z"}
+{"label":"list market CAD (Reflector CAD, 8% vol floor)","hash":"aead19c9682718602a3f004fef1ce8bcb4aaf5a0c13542ce8a41b1adb04f7b75","at":"2026-12-21T23:47:38Z"}
+{"label":"list market MXN (Reflector MXN, 14% vol floor)","hash":"203317c48309fdbc690d23cd3ba5da39cea316cf40ca0a63251c34b16b520589","at":"2026-12-21T23:47:43Z"}
+{"label":"list market BRL (Reflector BRL, 16% vol floor)","hash":"b641e7cb282c0ae14fa58ee3ba4a13e5d9eb8c56b6c6ef8ae9f195f7f222c4ad","at":"2026-12-21T23:47:48Z"}
+{"label":"list market THB (Reflector THB, 9% vol floor)","hash":"ef0c893ebb0a016fd27c1bf8dc44e09b10a52111c0fa8506b27bedcd2ba622c0","at":"2026-12-21T23:47:52Z"}
+{"label":"list market ARS (Reflector ARS, 25% vol floor)","hash":"6224bfc225ea1b6aa582c8da9082630c3e3d7b48f4a4e0467bd4214d2a4e4f96","at":"2026-12-21T23:47:58Z"}
