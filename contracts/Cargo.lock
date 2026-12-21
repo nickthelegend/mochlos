@@ -1228,6 +1228,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mochlos-stress"
+version = "0.1.0"
+dependencies = [
+ "mochlos-common",
+ "mochlos-desk",
+ "mochlos-fund",
+ "mochlos-oracle-adapter",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "module-lattice"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
