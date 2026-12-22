@@ -1,3 +1,6 @@
 packages:
   - "packages/*"
   - "apps/*"
+overrides:
+  # Stellar Wallets Kit 2.8.0 pins 6.0.0, which never tells Freighter which account to sign with
+  "@stellar/freighter-api": 6.0.2
