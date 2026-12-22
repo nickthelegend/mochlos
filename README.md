@@ -67,14 +67,15 @@ Check the live contracts yourself, without keys: `pnpm verify`.
 |---|---|
 | Funds, notes, keeper bounties, stress contract | Real contracts on testnet, real Reflector prices |
 | Other people's money | None yet. The lenders, the swap desk's stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins |
+| Swap desk | Finite: a 3x XLM buy takes three times its money in XLM out of it. The app reads the desk's stock and what Blend can lend, offers no size above that, and says "Sold out for now" when nothing is left. On Dec 22 2026 our own test buys had emptied it and a $25 buy failed; it was refilled from throwaway accounts ([`3d95e0f6`](https://stellar.expert/explorer/testnet/tx/3d95e0f62430253b9212f6690bf2c0a0b945a202847c8ba28e1fdf2ebf49edf6)). [How to restock](#restock-the-swap-desk) |
 | BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
 | Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
-| Stress slider | Assumes someone levels the fund at every 15-minute price, and leaves out interest and Blend's auction penalty. It does not promise profit: in a violent day a fund can end with less than the loan had left |
-| Keeper pay | Less than it costs today. With about 200 USDC in a fund a crank pays 0.004 to 0.05 USDC. Its network fee was 0.005 to 0.1 test XLM until Dec 22 2026, when testnet's storage passed its 7 GB target and rent jumped. A first buy then cost 15.47 XLM, because the first caller after a quiet spell paid the overdue rent. With that rent paid ahead (see Testnet storage) it was 5.17. The app shows the fee before you sign, and a keeper that cannot pay it stops. The pay grows with the fund; the fee does not |
+| Stress slider | Shows the day with and without costs. With: today's Blend interest, and Blend's own auction when the loan breaks. Checked on a real loan we let Blend liquidate: the model said the auction would take $0.8995 and it took $0.8995 ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)). Without: exactly what the stress contract answers. Both assume someone levels the fund at every 15-minute price. It does not promise profit: in a violent day a fund can end with less than the loan had left |
+| Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. After a quiet day the first caller also pays the shared storage's overdue rent, about 10 XLM ($1.13). Our keeper skips a turn that would lose money, unless the fund has left its band |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
 | Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
-| Varial (the new Freighter), xBull, Rabet, Hana and Albedo | Wired through Stellar Wallets Kit, the same path the burner uses. We signed with the burner only; the extensions are **not tested** |
+| Wallets | **Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.** With that wallet the app bought ([`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26)), sold ([`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e)), wrote a note ([`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed)) and filled the vault ([`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d)), and handled a refusal, a locked wallet, a wrong network and a changed account ([TESTING.md](TESTING.md#a-wallet-that-speaks-freighters-protocol)). The Freighter extension (now called Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit and **not tested** |
 | Audit, mainnet | Neither |
 
 ## How it works
@@ -127,10 +128,13 @@ The full list is in [deployments/testnet.json](deployments/testnet.json) and on 
 pnpm start             # the whole app on one port (add --fresh to rebuild)
 pnpm verify            # Blend hashes, contract tests, unit tests, live testnet reads. Needs Rust; no keys
 pnpm test              # SDK and keeper unit tests
-pnpm test:testnet      # real testnet transactions from fresh accounts, about 20 minutes
+pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
+pnpm test:widths       # every screen at seven widths in Chrome: nothing cut, nothing outside its box
+pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks Reflector for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
-pnpm extend:storage    # when each contract's storage runs out on testnet, and what more costs; --send pays it
+pnpm restock:desk      # the largest 3x XLM buy the swap desk can fill, and how to refill it
+pnpm extend:storage    # when each contract's storage runs out on testnet, and what more costs; --send pays it, --max-price N stops above N
 pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
 pnpm dev               # the web app with hot reload
 ```
@@ -138,6 +142,10 @@ pnpm dev               # the web app with hot reload
 **Testnet storage, Dec 22 2026.** Paid from outside with `pnpm extend:storage`: the stress replay, the batch reader and our
 three test tokens run to Jan 31 2027; the funds, desk, notes and adapter to Feb 24. Every payment is in
 [deployments/extend-storage.jsonl](deployments/extend-storage.jsonl). The first version's funds were left to run out.
+
+Testnet's storage price more than doubled in three hours that day. We scaled that day's real fees to 4,000 XLM per KB, 30 times
+the evening's price, and every step can still be paid: high fees go out in a fee bump, and the app gets more test XLM by itself (tried live: [`e6c24c08`](https://stellar.expert/explorer/testnet/tx/e6c24c083e80a62f3fb573ebfdda606f977ed128bdfdb9187504ccf69e9dee73), then [`796c3540`](https://stellar.expert/explorer/testnet/tx/796c35402e40a0331c44daa05dcd31b7b688b4b4a5a4cece35183743b63906f4)). The
+table is in [TESTING.md](TESTING.md#when-testnet-storage-is-dear).
 
 **Deploying.** `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
 app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example).
@@ -151,6 +159,16 @@ app alone as a static site; the chat then says it needs the server. Settings are
 | `packages/sdk` | typed clients, the replay in TypeScript, the keeper's job list |
 | `packages/keeper` | command-line keeper, agent, and the one server behind `pnpm start` |
 | `apps/web` | the app |
+
+### Restock the swap desk
+
+```sh
+pnpm restock:desk             # what the desk holds and the largest 3x XLM buy it can fill; sends nothing
+pnpm restock:desk --send 4    # swaps in 9,900 test XLM from each of 4 new accounts
+```
+
+Anyone can run it. The desk swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. `pnpm verify` prints the
+largest buy of each fund, warns under $1,000 and fails under $100.
 
 ## Prior art and credit
 

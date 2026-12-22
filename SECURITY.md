@@ -44,7 +44,8 @@ contracts do about each:
     wants leverage that can't be.
 - **Swap leg.** The swap leg is our desk. It quotes at Reflector's price minus 10 bps, from inventory we
   deposit.
-  - It cannot be sandwiched or moved by trade size, but its inventory caps fund size (#5 `Inventory`).
+  - It cannot be sandwiched or moved by trade size, but its inventory caps fund size (#5 `Inventory`): when it runs
+    short, buys fail and nothing is lost. Anyone can sell it the token it lacks (`pnpm restock:desk`).
   - On mainnet this leg would route through a DEX aggregator, and the price impact would have to be
     bounded by the fund (`min_out` is already enforced).
 - **Flash-loan receiver.** `exec_op` on the desk only swaps the unbooked balance into the route the
@@ -92,6 +93,12 @@ contracts do about each:
 
 - **Keys.** The browser wallet is a testnet key in this browser's local storage. Never put a mainnet key there. The
   server holds no wallet; the Anthropic key stays on the server and is never sent to the page.
+- **Extra test XLM.** When a step costs more than the paying account holds, the app or the keeper makes a throwaway
+  account, has Friendbot fund it, and merges it into the payer. Above 429 XLM, the most an ordinary transaction can offer,
+  a throwaway pays a browser wallet's fee in a fee bump. Its key stays in memory, a wallet gets at most four, counted from the
+  ledger, and the code refuses any network but testnet.
+- **What a wallet returns** is checked before it is sent: the same transaction, signed by the account the app shows. This was
+  tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.
 - **The server** (`packages/keeper/src/server.ts`) listens on 127.0.0.1 unless `MOCHLOS_HOST` says otherwise, serves
   only files inside the built app, sends no CORS headers, limits a request to 64 KB, answers one chat at a time and at
   most `MOCHLOS_AGENT_DAILY` a day.

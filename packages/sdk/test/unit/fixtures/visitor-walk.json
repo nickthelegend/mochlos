@@ -1,0 +1,47 @@
+{
+ "about": "One brand-new wallet's walk on Stellar testnet: what each call's simulation asked and what the network took, in stroops. `price` is XLM for a new 1 KB entry for 30 days at that moment. `quietKb` is the size of the shared entries (tokens, Blend pool) each call finds, which it tops up by one day for every day nobody used them.",
+ "at": "2026-12-22T15:21:05.295Z",
+ "account": "GBE4QJXVBWJ67HYUJEWSXK4ALG2OYGAMNDCE36GCJ6TME5M5I4OMMYVI",
+ "price": 121.45,
+ "steps": {
+  "buy": {
+   "fee": 208930712,
+   "charged": 181679985,
+   "hash": "9e97812dea240e8fcfcb7dc8c548e7f3f035a6158d3252e69362e6c1524ca029"
+  },
+  "level": {
+   "fee": 324138,
+   "charged": 282236,
+   "hash": "e888d0b7c650e2ced4931613e3b0f27c8e883deee380cb7145da12ab75446673"
+  },
+  "note": {
+   "fee": 1128604682,
+   "charged": 981393670,
+   "hash": "3d8b5037e9f4ad77aa1177004c2331705843f7d74ae8fc3e89fea03a370974d4"
+  },
+  "deposit": {
+   "fee": 208618454,
+   "charged": 181404743,
+   "hash": "41da4f96256f83d2aaa4cab8aa89cd037cb1adc18a62af9c293e31de69e9349b"
+  },
+  "withdraw": {
+   "fee": 17796,
+   "charged": 14430,
+   "hash": "fd78dda8b5c0617cddb5abc0aef71a01e4b3b2d60d8676d3c5ca28b62d905d24"
+  },
+  "redeem": {
+   "fee": 336307,
+   "charged": 293938,
+   "hash": "a8024c42129412505c74f9a32e64f31c0baee56ee8f1ef93478296efe78b9ee2"
+  },
+  "second note": {
+   "fee": 931279978
+  }
+ },
+ "quietKb": {
+  "buy": 5.012,
+  "level": 2.384,
+  "note": 0.328,
+  "deposit": 0.328
+ }
+}

@@ -10,15 +10,18 @@ Every count below is from a real run on Dec 22 2026. Rerun them with the command
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK and server, offline | `pnpm test` | 30 | 30 passed |
-| **Stellar testnet**: SDK, real transactions from fresh accounts | `pnpm test:testnet` | 25 | 25 passed |
+| SDK, keeper and server, offline | `pnpm test` | 69 | 69 passed |
+| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts | `pnpm test:testnet` | 31 | 31 passed |
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
-| **Total** | | **120** | |
+| **Total** | | **165** | |
 
-`pnpm verify` runs the first seven rows plus 19 read-only checks of the live contracts. The same tests, the typecheck,
+The app itself, in Chrome with a test wallet: `pnpm test:wallet`, 35 of 35 checks
+([below](#a-wallet-that-speaks-freighters-protocol)).
+
+`pnpm verify` runs the first seven rows plus 25 read-only checks of the live contracts. The same tests, the typecheck,
 the web build, the start command and the Docker image run in
 [GitHub Actions](.github/workflows/ci.yml) on every push. The testnet suites are not in CI, because they need friendbot
-and about 20 minutes.
+and about 40 minutes.
 
 ## What the contract tests run against
 
@@ -50,7 +53,8 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
 
 - **Funds** (9 tests, one per fund): a fresh friendbot account buys USDC on the testnet DEX, buys 20 USDC of the fund,
   checks the leverage and the shares' value, redeems everything, and checks that the round trip cost under 0.3 USDC.
-- **Stress** (9 tests): the app's replay equals the contract's for each fund at 1x, 6x and 20x, on that minute's prices.
+- **Stress** (10 tests): the app's replay equals the contract's for each fund at 1x, 6x and 20x, on that minute's prices, and
+  still does when Reflector drops its oldest price in between.
 - **Keeper** (2 tests): the scan agrees with every fund's own quote; a fresh account cranks an open fund and its USDC
   balance rises by exactly the bounty in the event. This one is skipped when no paid crank is open.
 - **Notes** (3 tests): the contract's volatility matches the SDK's from the same Reflector records; all 21 markets give
@@ -58,21 +62,82 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   the lock.
 - **Network fees** (2 tests): a first buy costs what the simulation showed, within a tenth; a try signed too low on
   purpose is refused by testnet with `INSUFFICIENT_REFUNDABLE_FEE`, and the one retry lands.
+- **Fees when storage is dear** (2 tests, and 2 for the keeper): an offer above 429 XLM goes out in a fee bump and pays only the real fee; an
+  account that can't cover an offer gets a throwaway's XLM merged in first; a wallet that only signs ordinary transactions has
+  its fee paid by a throwaway. A keeper with no XLM left tops up, opens its USDC trustline
+  and settles the notes that are due (skipped when none is).
+- **Interest and Blend's auction** (1 test, about 20 minutes, waits for Reflector to move): two throwaway accounts borrow at
+  Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
+  Bought 186 ledgers later ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
+  to the fourth decimal. The interest it owed was within 5% of the model.
 - **Agent tools** (12 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 
 Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
 Horizon into [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
 
+## A wallet that speaks Freighter's protocol
+
+`apps/web/test/wallet/freighter.mjs` stands where the Freighter extension would. It answers the messages
+`@stellar/freighter-api` posts to the page, with the rules read from the extension's source: a site is allowed per account and
+network, and a wallet on another network can't sign. The app, Stellar Wallets Kit and the library run unchanged. The keys are
+throwaway testnet keys that stay in the test's own process. **The app is
+tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
+
+`pnpm start`, then `pnpm test:wallet`. Eight visitors, 35 checks, ten transactions read back from the ledger, Dec 22 2026:
+
+| The person | What the app did | On testnet |
+|---|---|---|
+| says no, or closes the window, when connecting | stays disconnected: "Cancelled in the wallet. Nothing was sent." | |
+| connects an account the ledger has never seen | has Friendbot fund it, then swaps XLM for USDC | [`988500d8`](https://stellar.expert/explorer/testnet/tx/988500d8781563baf7a4de9f1968bb83a6e0fb952053771ed19ad11a573e73fc) |
+| refuses to sign a buy | says so; the account's sequence number did not move | |
+| buys $25 of 3x XLM, then sells it all | both land | [`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26), [`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e) |
+| buys a BTC note; puts $25 in the vault | both land | [`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed), [`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d) |
+| has the wallet on mainnet | the button reads "Switch Varial to Testnet", and works after the switch | [`426795cb`](https://stellar.expert/explorer/testnet/tx/426795cbd5e988c63a0dc1fdba1358b96f53bfb373ce20663b3526bfe8f67787) |
+| changes network just before signing | the wallet refuses, nothing is sent | |
+| changes to another account in the wallet | the wallet signs with the account the app shows | [`6ede716b`](https://stellar.expert/explorer/testnet/tx/6ede716b89f37a2e815f00adc64a91879ea91094468f51371c12530b00e189bc) |
+| removes the app's account from the wallet | the app sees the wrong signature: "Switch it back to GCBA…SDVQ. Nothing was sent." | |
+| has the wallet locked: when connecting, on reload, when signing | unlocks in the wallet's window; a reload opens no window | [`97470070`](https://stellar.expert/explorer/testnet/tx/9747007051c13ce970f30e23bf3b9d74746dbd0b2ecf328c7e68e7c4889df7d8) |
+| meets a fee above 429 XLM | signs an ordinary transaction; a throwaway account pays in a fee bump | [`69f832a9`](https://stellar.expert/explorer/testnet/tx/69f832a990b61ffc332be82eb118e63f5f54c31bf699f1528b54549b3a6e71af) |
+| is handed a fee bump by the page | the protocol carries it, signed, and it lands | [`ff037435`](https://stellar.expert/explorer/testnet/tx/ff0374359d5155e0945af61f8fb9012ed616356891ca916f2efb447bf1246ba6) |
+
+The high fee is made in the test browser, by multiplying what the simulation answers; the transaction is real. Writing and running it
+found three faults, now fixed: Stellar Wallets Kit 2.8.0 ships `@stellar/freighter-api` 6.0.0, which never tells the wallet which
+account to sign with (pinned to 6.0.2 in `pnpm-workspace.yaml`); the app did not notice a changed account or network; and a
+locked wallet would have opened its window on every page load.
+
+Read in the wallets' source, not run: the app only ever asks for a signature on an ordinary transaction, never a fee bump or a
+separate authorization, because Rabet can sign neither. Hana's source is not public.
+
+## When testnet storage is dear
+
+Network fees in XLM for a new visitor's walk, by the price of 1 KB for 30 days. It was 131 on Dec 22 2026 at 15:53 UTC. The
+fees are one real walk's, scaled with the price; `packages/sdk/test/unit/prices.test.ts` checks every row. *Quiet days* is
+how long nobody had used the app: the first caller pays the shared storage's overdue rent, and each step here pays its own.
+*bump*: more than an ordinary transaction can offer, so it goes out in a fee bump. *top-up*: a throwaway account's XLM is
+merged in first. *past run*: it can't be paid, so the app shows the price and a real past run instead.
+
+| Price | Quiet before | Buy | Level | Note | Deposit | Second note | Withdraw | Redeem |
+|---:|---|---|---|---|---|---|---|---|
+| 500 | none | 86 | under 1 | 465 (bump) | 86 | 383 | under 1 | under 1 |
+| 500 | 7 days | 671 (bump) | 278 | 503 (bump) | 124 | 383 | under 1 | under 1 |
+| 1,500 | none | 258 | under 1 | 1,394 (bump) | 258 | 1,150 (bump) | under 1 | under 1 |
+| 1,500 | 7 days | 2,012 (bump) | 835 (bump) | 1,509 (bump) | 372 | 1,150 (bump) | under 1 | under 1 |
+| 4,000 | none | 688 (bump) | 1 | 3,717 (bump) | 687 (bump) | 3,067 (bump) | under 1 | 1 |
+| 4,000 | 7 days | 5,366 (bump) | 2,226 (bump) | 4,023 (bump) +1 top-up | 993 (bump) | 3,067 (bump) | under 1 | 1 |
+| 60,000 | none | 10,322 (bump) +1 top-up | 16 | 55,757 (bump) past run | 10,306 (bump) +1 top-up | 46,008 (bump) past run | under 1 | 17 |
+
+What a visitor stores lives for the 31 days the deployed contracts set. The app adds none.
+
 ## Done by hand in a real browser
 
 With `pnpm start` and headless Chrome, using the app's own testnet wallet: the whole `/try` path (wallet, buy, stress,
 two paid cranks) in under a minute, a redeem, two notes, a vault deposit, and a chat question with its tool calls. Every
-route was checked at 1440 and 390 px, with and without a wallet, for overflow, text size, contrast, tap targets and
+route was checked at 375, 390, 768, 1000, 1180, 1280 and 1440 px, with and without a wallet, for overflow, text size, contrast, tap targets and
 console errors.
 
 ## Not covered
 
-- **Wallet extensions.** Varial (the new Freighter), xBull, Rabet, Hana and Albedo go through the same Stellar Wallets
-  Kit path as the burner, but nobody has signed with one of them yet.
+- **The real wallet extensions.** Freighter (now Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit,
+  but nobody has signed with one of them yet. Only Freighter's protocol was tested, with a test wallet.
 - **Stocks and the Nasdaq-100.** BLOCKED: setup required, Pyth Pro key.

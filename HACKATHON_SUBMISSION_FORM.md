@@ -52,7 +52,8 @@ Stellar), OrbitSpread (collateralised option spreads on Stellar).
 - Stocks and the Nasdaq-100 are **BLOCKED: setup required, Pyth Pro key**. Nothing is quoted.
 - The lenders, the swap desk's stock and most of the writer vault are ours. BTC, ETH and gold inside the funds are test
   tokens we issue, priced by Reflector.
-- Wallet extensions are wired but not tested; we signed with the in-app testnet wallet.
+- Wallets: tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension. xBull, Rabet, Hana and
+  Albedo are wired and not tested either.
 - No audit, no mainnet.
 
 ## Links

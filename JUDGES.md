@@ -12,6 +12,8 @@ slider, run the keeper. Everything is sent to Stellar testnet and every step end
 - **No fund may be open for a paid crank when you get to step 4.** XLM needs to move about 0.25% first, which usually
   takes 10 to 30 minutes after the last crank. The keeper looks again every minute while the tab is open. It also
   levels the three first-version funds when they leave their band; those calls pay nothing.
+- **Testnet's storage price moves a lot.** The fee is on screen before you press. If a step costs more than the test
+  wallet holds, the app gets more test XLM first; if even that is not enough, it shows the price and a past run with its links.
 - The chat on the Keeper page needs `ANTHROPIC_API_KEY` in `.env`. Without it the page says so and the rest works.
 
 ## Check the contracts
@@ -30,8 +32,10 @@ pnpm verify       # also needs Rust; no keys, sends nothing
 More, if you want it:
 
 - `pnpm test:testnet` sends real transactions from fresh accounts: buys and redeems all nine funds, sells and settles
-  notes on three markets, cranks a fund for its bounty, and compares the stress replay with the contract. About 20
-  minutes, mostly waiting for notes to expire.
+  notes on three markets, cranks a fund for its bounty, and compares the stress replay with the contract. It also borrows at Blend's limit until
+  Blend liquidates the loan. About 40 minutes, mostly waiting for notes to expire and prices to move.
+- `pnpm test:wallet` drives the running app in Chrome with a wallet of our own. The app is
+  tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.
 - `pnpm check:feeds` asks Reflector for all 21 listed markets.
 - `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
 
