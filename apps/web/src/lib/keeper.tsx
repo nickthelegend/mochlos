@@ -8,6 +8,7 @@ import { FeeError, receipt, runJob, scan, type FundInfo, type Job } from "@mochl
 import { NET } from "./chain";
 import { invalidate } from "./store";
 import { useWallet } from "./wallet";
+import { why } from "./net";
 
 const EVERY = 60_000;
 
@@ -99,7 +100,7 @@ export function KeeperProvider({ children }: { children: ReactNode }) {
             for (const key of ["fund:", "funds", "events", "notes", "holdings:"]) invalidate(key);
             await wait(900); // let the lever settle before the next fund takes the stage
           } catch (e) {
-            patch({ state: "error", text: (e as Error).message });
+            patch({ state: "error", text: why(e) });
             // the fee cannot be paid: stop instead of trying again every minute
             if (e instanceof FeeError && !over()) {
               stop();
@@ -110,7 +111,7 @@ export function KeeperProvider({ children }: { children: ReactNode }) {
         }
         if (open.length && !over()) setJobs(await scan(NET));
       } catch (e) {
-        if (!over()) setError(`Could not read testnet: ${(e as Error).message}`);
+        if (!over()) setError(why(e));
       }
       if (over()) return;
       setPhase("waiting");

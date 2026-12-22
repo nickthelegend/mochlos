@@ -1,6 +1,7 @@
 /** The network fee of a call, simulated before anyone is asked to sign it. */
 import { useEffect, useRef, useState } from "react";
 import { feeLimitText, xlm, type NetworkCost } from "@mochlos/sdk";
+import { why } from "./net";
 
 export interface Price {
   cost?: NetworkCost;
@@ -20,7 +21,7 @@ export function useCost(key: string | null, run: () => Promise<NetworkCost>): Pr
     const look = () =>
       call.current().then(
         (cost) => !over && setSeen({ key, cost }),
-        (e) => !over && setSeen({ key, error: (e as Error).message }),
+        (e) => !over && setSeen({ key, error: why(e) }),
       );
     const soon = window.setTimeout(look, 350);
     const again = window.setInterval(look, 60_000);

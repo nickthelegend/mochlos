@@ -16,6 +16,7 @@ import { ErrorLine } from "../ui/ErrorLine";
 import { capsFor, NoteTicket, termsOf, type TermsState } from "../ui/Ticket";
 import { NoteBook } from "./Notes";
 import { Btn } from "../motion/kit";
+import { why } from "../lib/net";
 
 export default function NoteMarket() {
   const { market = "" } = useParams();
@@ -229,7 +230,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
       onSettled();
       w.refresh();
     } catch (e) {
-      setRes({ ok: false, text: (e as Error).message });
+      setRes({ ok: false, text: why(e) });
     } finally {
       setBusy(false);
     }

@@ -13,6 +13,7 @@ import { Num, Shimmer, TxLink } from "./primitives";
 import { IconCheck } from "./icons";
 import { ErrorLine } from "./ErrorLine";
 import { Btn, Indicator, TapButton } from "../motion/kit";
+import { why } from "../lib/net";
 
 type Tab = "all" | "rebalance" | "ripcord" | "settle" | "wind" | "flows" | "notes" | "deploy";
 
@@ -160,7 +161,7 @@ export function useCrank(view: FundView, onDone?: () => unknown) {
       setMsg({ ok: true, text: action === "unwind" ? "Debt unwound" : "Levelled", tx: r.txHash });
       w.refresh();
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message });
+      setMsg({ ok: false, text: why(e) });
     } finally {
       setBusy(false);
     }

@@ -12,6 +12,7 @@ import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
 import { TxLink } from "./primitives";
 import { Btn, Indicator, TapButton, useGroupId } from "../motion/kit";
+import { why } from "../lib/net";
 
 export type TxState = { phase: "idle" } | { phase: "busy"; text: string } | { phase: "ok"; text: string; tx: string } | { phase: "err"; text: string };
 
@@ -206,7 +207,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       w.refresh();
       onDone?.();
     } catch (e) {
-      setTx({ phase: "err", text: (e as Error).message });
+      setTx({ phase: "err", text: why(e) });
     }
   };
   const c = cta({
@@ -330,7 +331,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
       w.refresh();
       onDone?.();
     } catch (e) {
-      setTx({ phase: "err", text: (e as Error).message });
+      setTx({ phase: "err", text: why(e) });
     }
   };
   const c = cta({
@@ -407,7 +408,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
       w.refresh();
       onDone?.();
     } catch (e) {
-      setTx({ phase: "err", text: (e as Error).message });
+      setTx({ phase: "err", text: why(e) });
     }
   };
   const c = cta({

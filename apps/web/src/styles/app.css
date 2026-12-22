@@ -748,7 +748,7 @@ main h1:focus {
   margin-bottom: var(--s4);
   padding: var(--s3) var(--s4);
   border-radius: 12px;
-  background: var(--down-12);
+  background: linear-gradient(var(--down-12), var(--down-12)), var(--surface); /* 4.5:1 for the text */
   color: var(--down-ink);
   font-size: 15px;
 }

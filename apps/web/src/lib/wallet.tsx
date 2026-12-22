@@ -9,6 +9,7 @@ import { BURNER_ID, burnerKeypair, forgetBurnerKey } from "./burner";
 import { NET, accountExists } from "./chain";
 import type { ISupportedWallet } from "./kit";
 import { invalidate } from "./store";
+import { why } from "./net";
 
 export interface SetupStep {
   label: string;
@@ -77,7 +78,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       return await job();
     } catch (e) {
-      const text = (e as Error).message;
+      const text = why(e);
       setError(text);
       setSteps((s) => s.map((x) => (x.state === "doing" ? { ...x, state: "error" } : x)));
       return undefined;

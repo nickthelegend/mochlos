@@ -25,3 +25,6 @@ export function reachable(): Promise<boolean> {
 
 /** The browser's own words for a dead line, in ours. */
 export const plain = (e: Error) => (/failed to fetch|network ?error|load failed|timed? ?out|ECONN/i.test(e.message) ? new Error(DOWN) : e);
+
+/** What went wrong with a call, in words for the screen. */
+export const why = (e: unknown) => plain(e instanceof Error ? e : new Error(String(e))).message;
