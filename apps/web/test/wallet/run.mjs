@@ -62,6 +62,21 @@ async function picture(page, name) {
   }
 }
 
+/** The fee the screen shows once the button can be pressed, with a picture of it. */
+async function feeOn(v, name, line, cta) {
+  await v.page.locator(cta).filter({ visible: true }).first().waitFor();
+  const at = v.page.locator(line, { hasText: /\d XLM/ }).filter({ visible: true }).first();
+  await at.waitFor();
+  const said = (await at.innerText()).replace(/\s+/g, " ");
+  if (process.env.SHOTS) {
+    mkdirSync(process.env.SHOTS, { recursive: true });
+    await v.page.screenshot({ path: `${process.env.SHOTS}/fee-${name}-1440.png` });
+  }
+  return { said, xlm: Number(said.match(/([\d.,]+) XLM/)[1].replace(/,/g, "")) };
+}
+/** Testnet may charge what the screen said, plus the 0.1 XLM the app offers on top for a ledger that moved on. */
+const charged = (fee, tx) => tx && check(tx.fee_charged / 1e7 <= fee.xlm + 0.1, `the screen said "${fee.said}", testnet charged ${tx.fee_charged / 1e7} XLM`);
+
 /** In this browser only, the swap desk says it holds `units` of `token`. Every other answer is testnet's own. */
 async function pretend(context, token, units) {
   const held = nativeToScVal(units, { type: "i128" });
@@ -175,7 +190,8 @@ const parts = {
     await v.refused("buy, person says no", "Buy", CANCELLED);
     v.wallet.answer = "approve";
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
-    await v.send("bought $25 of 3x XLM", "Buy");
+    const fee = await feeOn(v, "fund", ".ticket .fee-rows div", ".ticket-cta:not([disabled])");
+    charged(fee, await v.send("bought $25 of 3x XLM", "Buy"));
     await v.page.locator(".ticket-seg button", { hasText: "Redeem" }).click();
     await v.page.locator(".ticket .pct-chip", { hasText: "Max" }).click();
     await v.send("sold all of it", "Redeem");
@@ -187,7 +203,13 @@ const parts = {
     await v.open("/notes/BTC");
     await v.connect();
     await v.page.locator(".note-ticket .pct-chip", { hasText: "10 min" }).first().click();
-    await v.send("bought a BTC note", "Buy note");
+    const fee = await feeOn(v, "note", ".note-ticket .field-top .num", ".note-ticket .ticket-cta:not([disabled])");
+    charged(fee, await v.send("bought a BTC note", "Buy note"));
+    // the guided path, up to its button; the app connects the wallet it knows by itself
+    await v.open("/try");
+    await v.page.locator(".try-say .btn-primary", { hasText: "Next" }).click();
+    const path = await feeOn(v, "try", ".try-say .kbot-fee", ".try-say .btn-primary:not([disabled])");
+    check(path.xlm > 0, `the guided path says "${path.said}" before you press`);
     await v.close();
   },
 
