@@ -1,6 +1,6 @@
 /** Thin wrapper over @stellar/stellar-sdk's contract client: reads simulate, writes sign + send. */
 import { Keypair, SorobanDataBuilder, contract, rpc, type xdr } from "@stellar/stellar-sdk";
-import { explain, MochlosError } from "./errors.js";
+import { explain, MochlosError, whyRefused } from "./errors.js";
 import { FeeError, feeLimitText, networkCost, refundableTooLow, spendableXlm, xlm, type NetworkCost } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
 import { queueRead, simulateOne } from "./read.js";
@@ -144,7 +144,10 @@ export class ContractHandle {
       const sent = await tx.signAndSend();
       const resp = sent.getTransactionResponse;
       const txHash = (resp as { txHash?: string } | undefined)?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
-      if (resp?.status === rpc.Api.GetTransactionStatus.FAILED && refundableTooLow(resp.resultXdr)) return "fee";
+      if (resp?.status === rpc.Api.GetTransactionStatus.FAILED) {
+        if (refundableTooLow(resp.resultXdr)) return "fee";
+        throw whyRefused(resp.diagnosticEventsXdr, this.errors);
+      }
       if (resp?.status === rpc.Api.GetTransactionStatus.SUCCESS && resp.returnValue === undefined) return { result: undefined as T, txHash };
       return { result: sent.result as T, txHash };
     } catch (e) {

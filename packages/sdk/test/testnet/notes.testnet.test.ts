@@ -35,7 +35,9 @@ describe("capped notes on testnet", () => {
     const ids: bigint[] = [];
     for (const [market, up] of [["XLM", true], ["BTC", false], ["EUR", true]] as const) {
       const v0 = await notes.vault();
-      const bought = await notes.buy(t.address, { market, up, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 });
+      const buy = () => notes.buy(t.address, { market, up, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 });
+      // Reflector publishes every five minutes; a buy that lands on that second is refused, and signing again is the answer
+      const bought = await buy().catch((e: Error) => (/price moved/.test(e.message) ? buy() : Promise.reject(e)));
       record(`notes: buy a 10-minute ${market} note, ${up ? "up" : "down"} to 2% at 3x`, bought.txHash);
       expect((await horizonTx(bought.txHash)).successful).toBe(true);
       const id = BigInt(bought.result);

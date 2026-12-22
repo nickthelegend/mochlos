@@ -62,6 +62,17 @@ const BLEND_ERRORS: Record<number, string> = {
 /** The USDC token contract's own refusal; no Mochlos error has this number. */
 const NO_TRUSTLINE = 13;
 
+/** Why a transaction that simulated fine was refused in its ledger, from the network's own diagnostic events. */
+export function whyRefused(events: unknown[] | undefined, errors: Record<number, string>): MochlosError {
+  const raw = (events ?? []).map((e) => JSON.stringify(e)).join("\n");
+  const last = raw.slice(raw.lastIndexOf('"host_fn_failed"'));
+  const code = /"error":\{"contract":(\d+)\}/.exec(last)?.[1];
+  if (code) return explain(`Error(Contract, #${code})`, errors);
+  // a price published in between lives under a key the simulation could not have declared
+  if (/"error":\{"storage":"exceeded_limit"\}/.test(last)) return new MochlosError("The price moved while this was being sent. Nothing changed; try again.", undefined, raw);
+  return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
+}
+
 export function explain(e: unknown, errors: Record<number, string>): MochlosError {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
   const m = /Error\(Contract, #(\d+)\)/.exec(raw);
