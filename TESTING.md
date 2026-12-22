@@ -15,8 +15,9 @@ Every count below is from a real run on Dec 22 2026. Rerun them with the command
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
 | **Total** | | **165** | |
 
-The app itself, in Chrome with a test wallet: `pnpm test:wallet`, 35 of 35 checks
-([below](#a-wallet-that-speaks-freighters-protocol)).
+The app itself, in Chrome: `pnpm test:wallet`, 44 of 44 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
+`pnpm test:widths`, 88 of 88 screens ([below](#every-screen-at-eight-widths)). Both also run in
+[GitHub Actions](.github/workflows/browser.yml), by hand or on a `browser/` branch.
 
 `pnpm verify` runs the first seven rows plus 25 read-only checks of the live contracts. The same tests, the typecheck,
 the web build, the start command and the Docker image run in
@@ -84,7 +85,7 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. Eight visitors, 35 checks, ten transactions read back from the ledger, Dec 22 2026:
+`pnpm start`, then `pnpm test:wallet`. Eleven visitors, 44 checks, ten transactions read back from the ledger, Dec 22 2026:
 
 | The person | What the app did | On testnet |
 |---|---|---|
@@ -100,14 +101,23 @@ tested with our own wallet that speaks Freighter's protocol, not with the Freigh
 | has the wallet locked: when connecting, on reload, when signing | unlocks in the wallet's window; a reload opens no window | [`97470070`](https://stellar.expert/explorer/testnet/tx/9747007051c13ce970f30e23bf3b9d74746dbd0b2ecf328c7e68e7c4889df7d8) |
 | meets a fee above 429 XLM | signs an ordinary transaction; a throwaway account pays in a fee bump | [`69f832a9`](https://stellar.expert/explorer/testnet/tx/69f832a990b61ffc332be82eb118e63f5f54c31bf699f1528b54549b3a6e71af) |
 | is handed a fee bump by the page | the protocol carries it, signed, and it lands | [`ff037435`](https://stellar.expert/explorer/testnet/tx/ff0374359d5155e0945af61f8fb9012ed616356891ca916f2efb447bf1246ba6) |
+| asks for more 3x XLM than the desk can fill | "Largest size now: $1,309", and one tap puts that in the box | |
+| comes when the desk is nearly empty, or empty | $25, $100 and $500 are off and it says "Largest size now: $12"; empty, "The desk is out of XLM." The guided path buys 3x BTC instead | |
 
-The high fee is made in the test browser, by multiplying what the simulation answers; the transaction is real. Writing and running it
+The high fee and the low stock are made in the test browser, by changing what the simulation answers; every transaction is real. Writing and running it
 found three faults, now fixed: Stellar Wallets Kit 2.8.0 ships `@stellar/freighter-api` 6.0.0, which never tells the wallet which
 account to sign with (pinned to 6.0.2 in `pnpm-workspace.yaml`); the app did not notice a changed account or network; and a
 locked wallet would have opened its window on every page load.
 
 Read in the wallets' source, not run: the app only ever asks for a signature on an ordinary transaction, never a fee bump or a
 separate authorization, because Rabet can sign neither. Hana's source is not public.
+
+## Every screen at eight widths
+
+`pnpm start`, then `pnpm test:widths`: 11 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
+screen fails when text is cut, leaves the page or its box, or is printed over other text, when the page scrolls sideways or
+throws an error, or when the first screen has more than 45 words (35 on the landing page; the docs have no limit). It leaves
+a picture of every screen.
 
 ## When testnet storage is dear
 
