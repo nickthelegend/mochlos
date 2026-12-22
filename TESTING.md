@@ -25,6 +25,24 @@ the web build, the start command and the Docker image run in
 there too, by hand or on a `testnet/` branch ([testnet.yml](.github/workflows/testnet.yml), about 20 minutes), all but one: the
 real loan that waits for the market to break it, which can take over an hour.
 
+## A fresh clone
+
+[GitHub Actions](.github/workflows/fresh-clone.yml) does what the README says on a clean Linux machine: it clones `main`, and has
+no cache, no pnpm, no Rust and no keys. Dec 22 2026, commit [`5e32743`](https://github.com/nickthelegend/mochlos/commit/5e32743), nothing failed:
+
+| Step | Time |
+|---|---:|
+| `git clone`, then `npm install -g pnpm@10` | 2 s |
+| `pnpm start`, until the app answers: 530 packages and the build | 26 s |
+| The four buttons of /try in Chrome: a wallet, a $25 buy, the slider, a levelling that paid 0.0050 USDC | 26 s |
+| Rust, with rustup | 8 s |
+| `pnpm verify`, the first time: most of it compiles the contracts and Blend's test host | 117 s |
+| `pnpm verify`, the second time | 28 s |
+| Instead of pnpm: `docker compose up --build` | 63 s |
+
+The first run, on [`1529ae1`](https://github.com/nickthelegend/mochlos/commit/1529ae1), passed too. It showed what was missing: the README didn't say how to get pnpm and Rust, pnpm
+asked about build scripts nobody needs, and `pnpm verify` was silent for a minute and a half while it compiled. All three are fixed.
+
 ## What the contract tests run against
 
 - **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet, emitter, pool
@@ -116,9 +134,9 @@ separate authorization, because Rabet can sign neither. Hana's source is not pub
 ## Every screen at eight widths
 
 `pnpm start`, then `pnpm test:widths`: 11 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
-screen fails when text is cut, leaves the page or its box, or is printed over other text, when the page scrolls sideways or
-throws an error, or when the first screen has more than 45 words (35 on the landing page; the docs have no limit). It leaves
-a picture of every screen.
+screen fails when text is cut, leaves the page or its box, or is printed over other text, when a fee or a reward reads as
+nothing, when a choice stands alone on a last line, when the page scrolls sideways or throws an error, or when the first
+screen has more than 45 words (35 on the landing page; the docs have no limit). It leaves a picture of every screen.
 
 ## When testnet storage is dear
 
