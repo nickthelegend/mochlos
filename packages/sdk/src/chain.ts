@@ -6,6 +6,7 @@ import { FeeError, INCLUSION, networkCost, refundableTooLow, topUpsNeeded, type 
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
 import { queueRead, rpcServer, simulateOne } from "./read.js";
 import { SPECS } from "./specs.js";
+import { askWallet } from "./signed.js";
 import { payFor, sponsorFor, sponsorsNeeded } from "./sponsor.js";
 import { EACH, OutOfReachError, topUp, topUpsFor } from "./top-up.js";
 
@@ -188,8 +189,7 @@ export class ContractHandle {
   /** An ordinary transaction, signed by the wallet that pays for it. */
   private async ordinary(signer: Signer, tx: Transaction, sim: rpc.Api.SimulateTransactionSuccessResponse, resourceFee: number): Promise<Payable> {
     sim.transactionData.setResourceFee(resourceFee);
-    const { signedTxXdr } = await signer.signTransaction(rpc.assembleTransaction(tx, sim).build().toXDR(), { networkPassphrase: this.net.passphrase, address: signer.publicKey });
-    return TransactionBuilder.fromXDR(signedTxXdr, this.net.passphrase);
+    return askWallet(signer, rpc.assembleTransaction(tx, sim).build(), this.net.passphrase);
   }
 }
 

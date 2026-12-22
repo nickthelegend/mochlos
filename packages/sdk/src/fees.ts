@@ -31,7 +31,11 @@ export function networkCost(resourceFee: bigint, times: bigint = 1n): Offer {
   return { fee, max: fee + (resourceFee / 20n) * times };
 }
 
-export const xlm = (stroops: bigint) => (Number(stroops) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const xlm = (stroops: bigint) => {
+  // a call right after somebody else's pays no rent: 0.0049, not 0.00
+  const digits = stroops >= 1_000n * 10_000_000n ? 0 : stroops < 100_000n ? 4 : 2;
+  return (Number(stroops) / 1e7).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 
 /** The network fee is more than this account can pay, even after every top-up it may have. Nothing was sent. */
 export class FeeError extends MochlosError {

@@ -27,8 +27,9 @@ describe("network fee", () => {
     const c = networkCost(40_000_000_000n);
     expect(c.max).toBe(40_000_000_100n + 2_000_000_000n);
     expect(c.max).toBeGreaterThan(FEE_LIMIT);
-    expect(new FeeError(c.fee).message).toBe("Too dear today: 4,000.00 XLM in fees.");
+    expect(new FeeError(c.fee).message).toBe("Too dear today: 4,000 XLM in fees.");
     expect(xlm(148_000_000n)).toBe("14.80");
+    expect(xlm(48_780n)).toBe("0.0049");
   });
   it("retries on INSUFFICIENT_REFUNDABLE_FEE and on no other failure", () => {
     for (const make of [failed, failedInBump]) {

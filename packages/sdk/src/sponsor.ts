@@ -8,6 +8,7 @@ import { Keypair, Networks, Transaction, TransactionBuilder, xdr, type rpc } fro
 import { friendbot, type Signer } from "./chain.js";
 import { payWith, spendable, type Payable } from "./fee-bump.js";
 import type { MochlosNetwork } from "./network.js";
+import { askWallet } from "./signed.js";
 import { MOST, OutOfReachError, topUp, topUpsFor, topUpsUsed } from "./top-up.js";
 
 const sponsors = new Map<string, Keypair>();
@@ -60,9 +61,7 @@ export async function payFor(signer: Signer, sponsor: Keypair, tx: Transaction, 
   const env = draft.innerTransaction.toEnvelope();
   if (env.type !== "envelopeTypeTx") throw new Error("not a v1 transaction");
   const bare = new Transaction(xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx: env.value.tx, signatures: [] })), tx.networkPassphrase);
-  const { signedTxXdr } = await signer.signTransaction(bare.toXDR(), { networkPassphrase: tx.networkPassphrase, address: signer.publicKey });
-  const inner = TransactionBuilder.fromXDR(signedTxXdr, tx.networkPassphrase);
-  if ("innerTransaction" in inner || String(inner.hash()) !== String(bare.hash())) throw new Error("The wallet signed something else. Nothing was sent.");
+  const inner = await askWallet(signer, bare, tx.networkPassphrase);
   const outer = TransactionBuilder.buildFeeBumpTransaction(sponsor, "100", inner, tx.networkPassphrase);
   outer.sign(sponsor);
   return outer;

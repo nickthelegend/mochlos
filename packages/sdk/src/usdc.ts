@@ -7,6 +7,7 @@ import { ContractHandle, type Signer } from "./chain.js";
 import { spendable } from "./fee-bump.js";
 import type { MochlosNetwork } from "./network.js";
 import { rpcServer } from "./read.js";
+import { askWallet } from "./signed.js";
 import { topUp } from "./top-up.js";
 
 export const USDC_ISSUER_TESTNET = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
@@ -30,8 +31,7 @@ export async function trustUsdc(net: MochlosNetwork, signer: Signer): Promise<{ 
     .addOperation(Operation.changeTrust({ asset: usdcAsset }))
     .setTimeout(120)
     .build();
-  const signed = await signer.signTransaction(tx.toXDR(), { networkPassphrase: net.passphrase });
-  return { hash: (await horizon.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, net.passphrase))).hash };
+  return { hash: (await horizon.submitTransaction(await askWallet(signer, tx, net.passphrase))).hash };
 }
 
 /** Adds the USDC trustline if missing, then swaps `xlm` XLM for USDC on the testnet DEX. */
@@ -59,7 +59,5 @@ export async function buyUsdc(net: MochlosNetwork, signer: Signer, xlm: string):
       path: best.path.map((p) => (p.asset_type === "native" ? Asset.native() : new Asset(p.asset_code, p.asset_issuer))),
     }),
   );
-  const signed = await signer.signTransaction(b.setTimeout(120).build().toXDR(), { networkPassphrase: net.passphrase });
-  const res = await horizon.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, net.passphrase));
-  return { hash: res.hash };
+  return { hash: (await horizon.submitTransaction(await askWallet(signer, b.setTimeout(300).build(), net.passphrase))).hash };
 }
