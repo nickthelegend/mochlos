@@ -7,7 +7,7 @@ import { readEvents } from "./events.js";
 import { fromUnits } from "./format.js";
 import { Fund, funds, type CrankView, type FundInfo, type FundSnapshot } from "./fund.js";
 import type { NetworkCost } from "./fees.js";
-import type { MochlosNetwork } from "./network.js";
+import { REFLECTOR, type MochlosNetwork } from "./network.js";
 import { Notes, type Note } from "./notes.js";
 import { Reflector } from "./oracle.js";
 import { rpcServer } from "./read.js";
@@ -115,6 +115,44 @@ export async function jobCost(net: MochlosNetwork, signer: Signer, job: Job): Pr
   if (job.action === "settle") return (await Notes.connect(net, signer)).h.cost("settle", { id: job.note!.id });
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
   return (await Fund.connect(net, job.fund, signer)).h.cost(job.action, { caller: signer.publicKey });
+}
+
+export interface Worth {
+  cost: NetworkCost;
+  /** The network fee in dollars, at Reflector's prices. */
+  fee: number;
+  /** What the fund pays for the turn, in dollars. */
+  pay: number;
+  /** Dollars the fund would have to hold for the pay to cover the fee, with today's drift. Undefined: the turn pays nothing. */
+  breakEven?: number;
+  /** The fund is in danger, or somebody is waiting for their money: it has to be done whatever it costs. */
+  needed: boolean;
+  /** A keeper that minds its money sends it. */
+  go: boolean;
+}
+
+/** Leverage above the band is a fund on its way to Blend's line. Below it a fund only moves too little. */
+const inDanger = (job: Job) => job.action === "ripcord" || job.action === "unwind" || (!!job.snap && !!job.fund && Math.abs(fromUnits(job.snap.leverage)) > Math.max(...job.fund.band.map(Math.abs)));
+
+/** What sending `job` from `signer` earns and costs right now. The fee is the simulation's, a little above what the network keeps. */
+export async function jobWorth(net: MochlosNetwork, signer: Signer, job: Job): Promise<Worth> {
+  const feed = async (ticker: string) => {
+    const p = await (await Reflector.connect(net, REFLECTOR.external, ticker)).last();
+    if (!p) throw new Error(`Reflector has no ${ticker} price`);
+    return Number(p.price) / 1e14;
+  };
+  const [cost, xlmUsd, usdcUsd] = await Promise.all([jobCost(net, signer, job), feed("XLM"), feed("USDC")]);
+  return worth(job, cost, xlmUsd, usdcUsd);
+}
+
+/** `jobWorth` without the reads. Prices in dollars. */
+export function worth(job: Job, cost: NetworkCost, xlmUsd: number, usdcUsd: number): Worth {
+  const fee = fromUnits(cost.fee) * xlmUsd;
+  const pay = job.bounty * usdcUsd;
+  const size = job.snap ? fromUnits(job.snap.nav) : 0;
+  const needed = job.action === "settle" || inDanger(job);
+  // the pay is a share of the trade, and the trade a share of the fund, so it grows with the fund; the fee does not
+  return { cost, fee, pay, breakEven: pay > 0 && size > 0 ? (size * fee) / pay : undefined, needed, go: needed || pay >= fee };
 }
 
 /** Sends the job's transaction from `signer` and waits for it to land. */

@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
-import { friendbot, keypairSigner, TESTNET } from "@mochlos/sdk";
+import { friendbot, keypairSigner, TESTNET, type Signer } from "@mochlos/sdk";
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -48,5 +48,7 @@ export async function keeperKey() {
     writeFileSync(file, kp.secret() + "\n", { mode: 0o600 });
     await friendbot(TESTNET, kp.publicKey());
   }
-  return { kp, address: kp.publicKey(), signer: keypairSigner(kp, TESTNET.passphrase) };
+  const signer: Signer = keypairSigner(kp, TESTNET.passphrase);
+  signer.onTopUp = (busy) => busy && console.log("getting more test XLM for the keeper");
+  return { kp, address: kp.publicKey(), signer };
 }

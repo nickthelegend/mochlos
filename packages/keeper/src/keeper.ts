@@ -3,10 +3,13 @@
  * note. The job list and the calls live in the SDK (`scan`, `runJob`), so this
  * keeper and the one in the browser do exactly the same thing.
  * Every action is a real testnet transaction, logged with its hash.
+ *
+ * It minds its money: a turn whose fee is more than its pay is left for later, unless the fund is over its band or at
+ * the ripcord, or a note is due. Its own account gets more test XLM when a step needs it, up to four times.
  */
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { FeeError, fromUnits, jobCost, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type JobAction, type Signer } from "@mochlos/sdk";
+import { FeeError, fromUnits, jobWorth, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type JobAction, type Signer } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 export interface KeeperAction {
@@ -18,6 +21,8 @@ export interface KeeperAction {
   /** USDC the contract quoted for the call. */
   bounty?: number;
   tx?: string;
+  /** Open, but its fee is more than it pays. */
+  skipped?: boolean;
   /** The network fee could not be paid, so the pass stopped here. */
   paused?: boolean;
 }
@@ -54,12 +59,16 @@ export async function runOnce(signer: Signer, opts: { dryRun?: boolean; persist?
   for (const j of jobs) {
     const a: KeeperAction = { at: new Date().toISOString(), target: j.target, check: j.why, action: "none", detail: "nothing to do" };
     if (j.error) Object.assign(a, { action: "error", detail: j.error });
-    else if (j.action !== "none" && opts.dryRun) {
-      const fee = await jobCost(TESTNET, signer, j).then((c) => `${xlm(c.fee)} XLM`, (e) => `unknown (${(e as Error).message})`);
-      a.detail = `would ${j.action}${j.bounty ? ` for ${j.bounty} USDC` : ""}, network fee ${fee}`;
-    }
     else if (j.action !== "none") {
       try {
+        const w = await jobWorth(TESTNET, signer, j);
+        if (!w.go || opts.dryRun) {
+          const sum = `pays $${w.pay.toFixed(4)}, fee ${xlm(w.cost.fee)} XLM ($${w.fee.toFixed(4)})`;
+          const even = w.breakEven ? `, breaks even with $${Math.ceil(w.breakEven).toLocaleString("en-US")} in the fund` : "";
+          Object.assign(a, { detail: `${w.go ? `would ${j.action}` : "left for later"}: ${sum}${even}`, skipped: !w.go || undefined });
+          actions.push(a);
+          continue;
+        }
         const r = await runJob(TESTNET, signer, j);
         Object.assign(a, { action: j.action, detail: r.outcome, tx: r.txHash, bounty: j.bounty || undefined });
       } catch (e) {
