@@ -1,67 +1,56 @@
 /**
- * What a call costs in network fees. A Soroban call pays rent for the storage it writes or extends, and the
- * network raises the price of rent as its storage fills up, so the same call can cost 0.1 XLM one day and 15 the next.
+ * What a call costs in network fees, and who can pay it. A Soroban call pays rent for the storage it writes or extends,
+ * and the network raises the price of rent as its storage fills up: the same call can cost 0.1 XLM one day and 700 the next.
+ * So there is no fixed cap here. The limit is what the paying account can hold after its top-ups.
  */
-import { Horizon } from "@stellar/stellar-sdk";
+import type { rpc } from "@stellar/stellar-sdk";
 import { MochlosError } from "./errors.js";
-import type { MochlosNetwork } from "./network.js";
+import { spendable } from "./fee-bump.js";
+import { topUpsFor, topUpsUsed } from "./top-up.js";
 
-const XLM = 10_000_000n;
-/** The fee field of a transaction is an unsigned 32-bit number of stroops: 429.4967295 XLM. */
-export const MAX_FEE = 4_294_967_295n;
-/** Added to every simulated fee on top of 25%. The network returns what a call does not use. */
-export const FLAT_MARGIN = 2n * XLM;
-const INCLUSION = 100n;
+export const INCLUSION = 100n;
 
-export interface NetworkCost {
+export interface Offer {
   /** What the simulation says the call costs, in stroops. */
   fee: bigint;
   /** The most the signed transaction lets the network take. */
   max: bigint;
-  /** Dearer than any transaction can pay. */
-  tooHigh: boolean;
+}
+export interface NetworkCost extends Offer {
+  /** Extra test XLM the paying account needs first, in top-ups of 10,000. Undefined: more than it may have. */
+  topUps?: number;
 }
 
-/** The fee to show and the fee to sign for a simulated resource fee. `times` widens the margin for a second try. */
-export function networkCost(resourceFee: bigint, times: bigint = 1n): NetworkCost {
+/**
+ * The fee to show and the fee to sign for a simulated resource fee: 5% more, because the price moves with every ledger.
+ * The simulation already leaves room of its own, and the network gives back what a call does not use. `times` widens
+ * the margin for a second try.
+ */
+export function networkCost(resourceFee: bigint, times: bigint = 1n): Offer {
   const fee = resourceFee + INCLUSION;
-  const want = fee + (resourceFee / 4n + FLAT_MARGIN) * times;
-  return { fee, max: want > MAX_FEE ? MAX_FEE : want, tooHigh: fee > MAX_FEE };
+  return { fee, max: fee + (resourceFee / 20n) * times };
 }
 
-export const xlm = (stroops: bigint) => (Number(stroops) / 1e7).toFixed(2);
+export const xlm = (stroops: bigint) => (Number(stroops) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** The network fee cannot be paid: the call is dearer than a transaction can carry, or the account holds too little XLM. */
+/** The network fee is more than this account can pay, even after every top-up it may have. Nothing was sent. */
 export class FeeError extends MochlosError {
-  constructor(
-    message: string,
-    readonly why: "limit" | "balance",
-  ) {
-    super(message);
+  constructor(readonly fee: bigint) {
+    super(`Too dear today: ${xlm(fee)} XLM in fees.`);
     this.name = "FeeError";
   }
 }
 
-export const feeLimitText = (fee: bigint) => `Testnet storage is too dear right now: this needs ${xlm(fee)} XLM and a transaction can carry ${xlm(MAX_FEE)}.`;
-
-/** True when a transaction failed only because rent rose past the refundable part of its fee. */
-export function refundableTooLow(resultXdr: unknown): boolean {
-  const r = resultXdr as { result?: { results?: { tr?: { invokeHostFunctionResult?: { type?: string } } }[] } } | undefined;
-  return r?.result?.results?.[0]?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee";
+/** How many top-ups `account` needs before it can offer `max` stroops. Undefined: more than it may have. */
+export async function topUpsNeeded(server: rpc.Server, account: string, max: bigint): Promise<number | undefined> {
+  const short = max - (await spendable(server, account));
+  return short > 0n ? topUpsFor(short, await topUpsUsed(account)) : 0;
 }
 
-/** XLM an account can spend on fees, in stroops: its balance less the reserve and open offers. Undefined if Horizon does not answer. */
-export async function spendableXlm(net: MochlosNetwork, account: string): Promise<bigint | undefined> {
-  try {
-    const a = await new Horizon.Server(net.horizonUrl).loadAccount(account);
-    const b = a.balances.find((x) => x.asset_type === "native");
-    if (!b) return undefined;
-    const units = (s: string) => BigInt(s.replace(".", ""));
-    const more = a as unknown as { num_sponsoring?: number; num_sponsored?: number };
-    const entries = BigInt(2 + a.subentry_count + (more.num_sponsoring ?? 0) - (more.num_sponsored ?? 0));
-    const left = units(b.balance) - (entries * XLM) / 2n - units((b as { selling_liabilities?: string }).selling_liabilities ?? "0.0000000");
-    return left > 0n ? left : 0n;
-  } catch {
-    return undefined;
-  }
+/** True when a transaction failed only because rent rose past the refundable part of its fee, inside a fee bump or not. */
+export function refundableTooLow(resultXdr: unknown): boolean {
+  type Result = { results?: { tr?: { invokeHostFunctionResult?: { type?: string } } }[]; innerResultPair?: { result?: { result?: Result } } };
+  const r = (resultXdr as { result?: Result } | undefined)?.result;
+  const own = r?.innerResultPair?.result?.result ?? r;
+  return own?.results?.[0]?.tr?.invokeHostFunctionResult?.type === "invokeHostFunctionInsufficientRefundableFee";
 }

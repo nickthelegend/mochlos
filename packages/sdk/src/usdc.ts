@@ -4,7 +4,10 @@
  */
 import { Asset, Horizon, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ContractHandle, type Signer } from "./chain.js";
+import { spendable } from "./fee-bump.js";
 import type { MochlosNetwork } from "./network.js";
+import { rpcServer } from "./read.js";
+import { topUp } from "./top-up.js";
 
 export const USDC_ISSUER_TESTNET = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 export const usdcAsset = new Asset("USDC", USDC_ISSUER_TESTNET);
@@ -35,6 +38,12 @@ export async function trustUsdc(net: MochlosNetwork, signer: Signer): Promise<{ 
 export async function buyUsdc(net: MochlosNetwork, signer: Signer, xlm: string): Promise<{ hash: string }> {
   const horizon = new Horizon.Server(net.horizonUrl);
   const me = signer.publicKey;
+  const server = rpcServer(net);
+  const short = BigInt(Math.ceil((Number(xlm) + 1) * 1e7)) - (await spendable(server, me));
+  if (short > 0n) {
+    signer.onTopUp?.(true);
+    await topUp(server, me, short, { horizon: net.horizonUrl }).finally(() => signer.onTopUp?.(false));
+  }
   const paths = await horizon.strictSendPaths(Asset.native(), xlm, [usdcAsset]).call();
   const best = paths.records[0];
   if (!best) throw new Error("no XLM -> USDC path on the testnet DEX right now");

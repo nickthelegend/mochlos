@@ -1,34 +1,40 @@
 import { xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { FLAT_MARGIN, MAX_FEE, networkCost, refundableTooLow, xlm } from "../../src/index.js";
+import { FEE_LIMIT, FeeError, networkCost, refundableTooLow, xlm } from "../../src/index.js";
 
+const bytes = (v: number[]) => {
+  const b = Buffer.alloc(v.length * 4);
+  v.forEach((n, i) => b.writeInt32BE(n, i * 4));
+  return b;
+};
 /** A real TransactionResult: one failed invoke_host_function operation with this result code. */
-function failed(code: number) {
-  const b = Buffer.alloc(32);
-  let o = b.writeBigInt64BE(1000n, 0);
-  for (const v of [-1, 1, 0, 24, code, 0]) o = b.writeInt32BE(v, o);
-  return xdr.TransactionResult.fromXdr(b.toString("base64"), "base64");
-}
+const body = (code: number) => bytes([0, 1000, -1, 1, 0, 24, code, 0]);
+const failed = (code: number) => xdr.TransactionResult.fromXdr(body(code).toString("base64"), "base64");
+/** The same failure inside a fee bump: txFEE_BUMP_INNER_FAILED, the inner hash, the inner result. */
+const failedInBump = (code: number) => xdr.TransactionResult.fromXdr(Buffer.concat([bytes([0, 1000, -13]), Buffer.alloc(32, 7), body(code), bytes([0])]).toString("base64"), "base64");
 
 describe("network fee", () => {
-  it("shows the simulated fee and signs for 25% plus a flat 2 XLM more", () => {
+  it("shows the simulated fee and signs for 5% more", () => {
     const c = networkCost(148_000_000n);
     expect(c.fee).toBe(148_000_100n);
-    expect(c.max).toBe(148_000_100n + 37_000_000n + FLAT_MARGIN);
-    expect(c.tooHigh).toBe(false);
+    expect(c.max).toBe(148_000_100n + 7_400_000n);
   });
-  it("leaves room on a tiny fee too, and more on the second try", () => {
-    expect(networkCost(50_000n).max).toBe(50_100n + 12_500n + FLAT_MARGIN);
-    expect(networkCost(50_000n, 3n).max).toBe(50_100n + 3n * (12_500n + FLAT_MARGIN));
+  it("adds nothing flat to a tiny fee, and leaves more room on the second try", () => {
+    expect(networkCost(50_000n).max).toBe(50_100n + 2_500n);
+    expect(networkCost(50_000n, 3n).max).toBe(50_100n + 7_500n);
   });
-  it("never signs for more than a transaction can carry, and says when a call is dearer", () => {
-    expect(networkCost(4_000_000_000n)).toMatchObject({ max: MAX_FEE, tooHigh: false });
-    expect(networkCost(MAX_FEE)).toMatchObject({ max: MAX_FEE, tooHigh: true });
-    expect(xlm(MAX_FEE)).toBe("429.50");
+  it("has no cap: a call dearer than an ordinary transaction can offer keeps its margin", () => {
+    const c = networkCost(40_000_000_000n);
+    expect(c.max).toBe(40_000_000_100n + 2_000_000_000n);
+    expect(c.max).toBeGreaterThan(FEE_LIMIT);
+    expect(new FeeError(c.fee).message).toBe("Too dear today: 4,000.00 XLM in fees.");
+    expect(xlm(148_000_000n)).toBe("14.80");
   });
   it("retries on INSUFFICIENT_REFUNDABLE_FEE and on no other failure", () => {
-    expect(refundableTooLow(failed(-5))).toBe(true);
-    for (const code of [-1, -2, -3, -4]) expect(refundableTooLow(failed(code))).toBe(false);
+    for (const make of [failed, failedInBump]) {
+      expect(refundableTooLow(make(-5))).toBe(true);
+      for (const code of [-1, -2, -3, -4]) expect(refundableTooLow(make(code))).toBe(false);
+    }
     expect(refundableTooLow(undefined)).toBe(false);
   });
 });

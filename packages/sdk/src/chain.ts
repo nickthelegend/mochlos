@@ -1,19 +1,26 @@
-/** Thin wrapper over @stellar/stellar-sdk's contract client: reads simulate, writes sign + send. */
-import { Keypair, SorobanDataBuilder, contract, rpc, type xdr } from "@stellar/stellar-sdk";
+/** One Soroban contract: reads simulate, writes simulate, make sure the fee can be paid, sign and send. */
+import { Contract, Keypair, TransactionBuilder, contract, rpc, type Transaction, type xdr } from "@stellar/stellar-sdk";
 import { explain, MochlosError, whyRefused } from "./errors.js";
-import { FeeError, feeLimitText, networkCost, refundableTooLow, spendableXlm, xlm, type NetworkCost } from "./fees.js";
+import { FEE_LIMIT, payWith, sendOnce, SentError, spendable, type Payable } from "./fee-bump.js";
+import { FeeError, INCLUSION, networkCost, refundableTooLow, topUpsNeeded, type NetworkCost, type Offer } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
-import { queueRead, simulateOne } from "./read.js";
+import { queueRead, rpcServer, simulateOne } from "./read.js";
 import { SPECS } from "./specs.js";
+import { payFor, sponsorFor, sponsorsNeeded } from "./sponsor.js";
+import { EACH, OutOfReachError, topUp, topUpsFor } from "./top-up.js";
 
 export interface Signer {
   publicKey: string;
   signTransaction: contract.SignTransaction;
   signAuthEntry?: contract.SignAuthEntry;
+  /** Set when the key is ours to use (the test wallet, the keeper): it can sign and pay a fee bump itself. */
+  keypair?: Keypair;
+  /** Told when more test XLM is on its way, and when that is over. */
+  onTopUp?: (busy: boolean) => void;
 }
 
 export function keypairSigner(kp: Keypair, passphrase: string): Signer {
-  return { publicKey: kp.publicKey(), ...contract.basicNodeSigner(kp, passphrase) };
+  return { publicKey: kp.publicKey(), keypair: kp, ...contract.basicNodeSigner(kp, passphrase) };
 }
 
 export interface Sent<T> {
@@ -50,6 +57,7 @@ export class ContractHandle {
     readonly contractId: string,
     readonly client: contract.Client,
     private readonly errors: Record<number, string>,
+    private readonly signer?: Signer,
   ) {}
 
   static async connect(net: MochlosNetwork, contractId: string, errors: Record<number, string>, signer?: Signer) {
@@ -70,19 +78,7 @@ export class ContractHandle {
     // a contract we do not know: read its interface from chain
     const client = spec ? new contract.Client(spec, opts) : await contract.Client.from(opts);
     if (!spec) specs.set(key, client.spec);
-    return new ContractHandle(net, contractId, client, errors);
-  }
-
-  private method(name: string) {
-    const fn = (this.client as unknown as Record<string, unknown>)[name];
-    if (typeof fn !== "function") throw new Error(`contract ${this.contractId} has no method ${name}`);
-    return fn as (args?: object, opts?: object) => Promise<contract.AssembledTransaction<unknown>>;
-  }
-
-  private simError(tx: contract.AssembledTransaction<unknown>): MochlosError | null {
-    const sim = tx.simulation;
-    if (sim && rpc.Api.isSimulationError(sim)) return explain(sim.error, this.errors);
-    return null;
+    return new ContractHandle(net, contractId, client, errors, signer);
   }
 
   /**
@@ -102,22 +98,31 @@ export class ContractHandle {
     }
   }
 
-  /** Simulates a call from the signer's account; throws the contract's reason when it would be refused. */
-  private async assemble(name: string, args?: object) {
+  /** The call from the signer's own account, with its simulation; throws the contract's reason when it would be refused. */
+  private async simulate(name: string, args?: object) {
     try {
-      const tx = await this.method(name)(args);
-      const err = this.simError(tx);
-      if (err) throw err;
-      return tx;
+      const server = rpcServer(this.net);
+      const from = this.signer?.publicKey ?? this.net.readAccount;
+      const tx = new TransactionBuilder(await server.getAccount(from), { fee: String(INCLUSION), networkPassphrase: this.net.passphrase })
+        .addOperation(new Contract(this.contractId).call(name, ...this.client.spec.funcArgsToScVals(name, args ?? {})))
+        .setTimeout(this.signer?.keypair ? 60 : 300) // a person needs time to read what their wallet shows
+        .build();
+      const sim = await server.simulateTransaction(tx);
+      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error);
+      return { tx, sim, fee: BigInt(sim.minResourceFee) };
     } catch (e) {
-      if (e instanceof MochlosError) throw e;
       throw explain(e, this.errors);
     }
   }
 
-  /** What this call would cost in network fees right now (a simulation, nothing is sent). */
+  /** What this call would cost in network fees right now, and how much extra XLM it needs first. Nothing is sent. */
   async cost(name: string, args?: object): Promise<NetworkCost> {
-    return networkCost(resourceFee(await this.assemble(name, args)));
+    const offer = networkCost((await this.simulate(name, args)).fee);
+    const server = rpcServer(this.net);
+    const { signer } = this;
+    // nobody connected yet: a new wallet, which starts with friendbot's first 10,000
+    if (!signer) return { ...offer, topUps: topUpsFor(offer.max - EACH) };
+    return { ...offer, topUps: signer.keypair || fits(offer.max) ? await topUpsNeeded(server, signer.publicKey, offer.max) : await sponsorsNeeded(this.net, server, signer.publicKey, offer.max) };
   }
 
   /**
@@ -133,37 +138,63 @@ export class ContractHandle {
     throw new MochlosError("Testnet storage got dearer twice while sending. Nothing changed; try again.");
   }
 
-  private async attempt<T>(name: string, args: object | undefined, price: (resourceFee: bigint) => NetworkCost): Promise<Sent<T> | "fee"> {
-    const tx = await this.assemble(name, args);
-    const { fee, max, tooHigh } = price(resourceFee(tx));
-    if (tooHigh) throw new FeeError(feeLimitText(fee), "limit");
-    const have = await spendableXlm(this.net, tx.options.publicKey ?? "");
-    if (have !== undefined && have < max) throw new FeeError(`Not enough XLM for the network fee: it can take ${xlm(max)} and this account can spend ${xlm(have)}.`, "balance");
-    setResourceFee(tx, max);
+  private async attempt<T>(name: string, args: object | undefined, price: (resourceFee: bigint) => Offer): Promise<Sent<T> | "fee"> {
+    const { signer } = this;
+    if (!signer) throw new Error("a signer is needed to send a transaction");
+    const server = rpcServer(this.net);
     try {
-      const sent = await tx.signAndSend();
-      const resp = sent.getTransactionResponse;
-      const txHash = (resp as { txHash?: string } | undefined)?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
-      if (resp?.status === rpc.Api.GetTransactionStatus.FAILED) {
-        if (refundableTooLow(resp.resultXdr)) return "fee";
-        throw whyRefused(resp.diagnosticEventsXdr, this.errors);
+      let { tx, sim, fee } = await this.simulate(name, args);
+      let sponsor: Keypair | undefined;
+      // getting more XLM takes some seconds and the price moves with every ledger, so the call is simulated again after it
+      for (let i = 0; i < 3; i++) {
+        const got = await this.makeRoom(signer, price(fee)).catch((e: unknown) => {
+          throw e instanceof OutOfReachError ? new FeeError(price(fee).fee) : e;
+        });
+        sponsor = got.sponsor;
+        if (!got.waited) break;
+        ({ tx, sim, fee } = await this.simulate(name, args));
       }
-      if (resp?.status === rpc.Api.GetTransactionStatus.SUCCESS && resp.returnValue === undefined) return { result: undefined as T, txHash };
-      return { result: sent.result as T, txHash };
+      if (sim.result?.auth.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) throw new MochlosError("This call needs somebody else's signature too.");
+      const offer = Number(price(fee).max - INCLUSION);
+      const ready = signer.keypair ? payWith(signer.keypair, tx, sim, offer) : sponsor ? await payFor(signer, sponsor, tx, sim, offer) : await this.ordinary(signer, tx, sim, offer);
+      const { hash, got } = await sendOnce(server, ready);
+      if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
+        if (refundableTooLow(got.resultXdr)) return "fee";
+        throw whyRefused(got.diagnosticEventsXdr, this.errors);
+      }
+      return { result: (got.returnValue && got.returnValue.type !== "scvVoid" ? this.client.spec.funcResToNative(name, got.returnValue) : undefined) as T, txHash: hash };
     } catch (e) {
-      if (e instanceof MochlosError) throw e;
+      // SentError: it may be on the ledger, and its hash says where to look
+      if (e instanceof MochlosError || e instanceof SentError) throw e;
       throw explain(e, this.errors);
     }
   }
+
+  /** The paying account can offer `max` after this. `waited`: it had to get more test XLM first. */
+  private async makeRoom(signer: Signer, { max }: Offer): Promise<{ waited: boolean; sponsor?: Keypair }> {
+    const server = rpcServer(this.net);
+    const wide = !signer.keypair && !fits(max);
+    const missing = wide ? await sponsorsNeeded(this.net, server, signer.publicKey, max) : await topUpsNeeded(server, signer.publicKey, max);
+    if (missing !== 0) signer.onTopUp?.(true);
+    try {
+      if (wide) return { waited: missing !== 0, sponsor: await sponsorFor(this.net, server, signer.publicKey, max) };
+      if (missing !== 0) await topUp(server, signer.publicKey, max - (await spendable(server, signer.publicKey)), { horizon: this.net.horizonUrl });
+      return { waited: missing !== 0 };
+    } finally {
+      if (missing !== 0) signer.onTopUp?.(false);
+    }
+  }
+
+  /** An ordinary transaction, signed by the wallet that pays for it. */
+  private async ordinary(signer: Signer, tx: Transaction, sim: rpc.Api.SimulateTransactionSuccessResponse, resourceFee: number): Promise<Payable> {
+    sim.transactionData.setResourceFee(resourceFee);
+    const { signedTxXdr } = await signer.signTransaction(rpc.assembleTransaction(tx, sim).build().toXDR(), { networkPassphrase: this.net.passphrase, address: signer.publicKey });
+    return TransactionBuilder.fromXDR(signedTxXdr, this.net.passphrase);
+  }
 }
 
-const resourceFee = (tx: contract.AssembledTransaction<unknown>) => BigInt((tx.simulationData.transactionData as unknown as { resourceFee?: bigint }).resourceFee ?? 0);
-
-/** Signs for at most `max` stroops. The client library has no option for this, so it sets the data the signer will use. */
-function setResourceFee(tx: contract.AssembledTransaction<unknown>, max: bigint) {
-  const t = tx as unknown as { simulationTransactionData: xdr.SorobanTransactionData };
-  t.simulationTransactionData = new SorobanDataBuilder(tx.simulationData.transactionData).setResourceFee(max - 100n).build();
-}
+/** Whether an ordinary transaction can offer this much. */
+const fits = (max: bigint) => max <= BigInt(FEE_LIMIT);
 
 /** Funds a testnet account with friendbot (retries on network errors). */
 export async function friendbot(net: MochlosNetwork, address: string): Promise<void> {
