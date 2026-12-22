@@ -15,7 +15,7 @@ Every count below is from a real run on Dec 22 2026. Rerun them with the command
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
 | **Total** | | **168** | |
 
-The app itself, in Chrome: `pnpm test:wallet`, 44 of 44 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
+The app itself, in Chrome: `pnpm test:wallet`, 47 of 47 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 88 of 88 screens ([below](#every-screen-at-eight-widths)). Both also run in
 [GitHub Actions](.github/workflows/browser.yml), by hand or on a `browser/` branch.
 
@@ -104,7 +104,7 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. Eleven visitors, 44 checks, ten transactions read back from the ledger, Dec 22 2026:
+`pnpm start`, then `pnpm test:wallet`. Eleven visitors, 47 checks, ten transactions read back from the ledger, Dec 22 2026:
 
 | The person | What the app did | On testnet |
 |---|---|---|
@@ -113,6 +113,7 @@ tested with our own wallet that speaks Freighter's protocol, not with the Freigh
 | refuses to sign a buy | says so; the account's sequence number did not move | |
 | buys $25 of 3x XLM, then sells it all | both land | [`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26), [`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e) |
 | buys a BTC note; puts $25 in the vault | both land | [`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed), [`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d) |
+| reads the network fee before buying a fund and a note, 20 minutes after storage got cheap | 0.04 and 0.20 XLM on screen; testnet charged 0.035 and 0.174. The guided path says "under 0.01 XLM" | [`e215206c`](https://stellar.expert/explorer/testnet/tx/e215206c41c889b85858a04c4611b2925faf500cd8387d45db168b68472c0f70), [`8695952f`](https://stellar.expert/explorer/testnet/tx/8695952fb026fa85b2f8ef775e4d5b079c71445bedb485fedbda62dbee026c4c) |
 | has the wallet on mainnet | the button reads "Switch Varial to Testnet", and works after the switch | [`426795cb`](https://stellar.expert/explorer/testnet/tx/426795cbd5e988c63a0dc1fdba1358b96f53bfb373ce20663b3526bfe8f67787) |
 | changes network just before signing | the wallet refuses, nothing is sent | |
 | changes to another account in the wallet | the wallet signs with the account the app shows | [`6ede716b`](https://stellar.expert/explorer/testnet/tx/6ede716b89f37a2e815f00adc64a91879ea91094468f51371c12530b00e189bc) |
