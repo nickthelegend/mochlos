@@ -173,17 +173,19 @@
   gap: var(--s6);
   padding-top: 28px;
 }
+/* all the markets on one line, a little smaller when it is tight */
 .coins {
-  display: flex;
-  flex-wrap: wrap;
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 44px);
   gap: 3px;
 }
 .coin {
   position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -198,6 +200,8 @@
 }
 .coin > :last-child {
   position: relative;
+  width: 91%;
+  height: auto;
 }
 .note-terms {
   flex: none;
@@ -289,6 +293,13 @@
     font-size: 62px;
   }
 }
+/* 21 markets no longer fit one line: 11 and 10 */
+@media (max-width: 1179px) {
+  .coins {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(11, 44px);
+  }
+}
 
 /* ------------------------------------------------------------------ footer: logo and links */
 .footer-in {
@@ -378,8 +389,8 @@
     align-items: flex-start;
   }
   .coins {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, 44px);
+    justify-content: space-between;
     width: 100%;
   }
   .worse {
