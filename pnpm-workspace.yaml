@@ -1,6 +1,13 @@
 packages:
   - "packages/*"
   - "apps/*"
+# These have install scripts we don't need. Naming them keeps pnpm from asking about it on the first install.
+ignoredBuiltDependencies:
+  - "@reown/appkit"
+  - bufferutil
+  - esbuild
+  - secp256k1
+  - utf-8-validate
 overrides:
   # Stellar Wallets Kit 2.8.0 pins 6.0.0, which never tells Freighter which account to sign with
   "@stellar/freighter-api": 6.0.2
