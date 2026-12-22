@@ -1,0 +1,246 @@
+/* ------------------------------------------------------------------ the ticket: one plate, no boxes inside it */
+.ticket {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 28px 28px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow-plate);
+}
+.ticket-seg {
+  display: flex;
+  width: 100%;
+  margin-bottom: 6px;
+}
+.ticket-seg button {
+  flex: 1;
+  justify-content: center;
+}
+.ticket-seg button.on {
+  color: var(--surface);
+}
+.ticket-seg .ind {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+/* an amount: the word, the number, its unit. A hairline is all that parts two of them */
+.field {
+  padding: 20px 0 18px;
+}
+.field ~ .field {
+  border-top: 1px solid var(--line);
+}
+.field-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 500 16px / 1.25 var(--f-ui);
+  color: var(--ink-2);
+}
+.field-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 6px;
+}
+.field input,
+.field output {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: none;
+  font: 560 50px / 58px var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  caret-color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.field input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.6;
+}
+.field.is-out output {
+  color: var(--ink-2);
+}
+.field:has(input:focus-visible) .field-top label {
+  color: var(--accent-ink);
+}
+.field:has(input:focus-visible) .field-row {
+  box-shadow: 0 2px 0 var(--accent);
+}
+.field-unit {
+  font: 500 18px / 1 var(--f-ui);
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+/* quick amounts and choices: plain words until one is chosen */
+.pct-chips,
+.choice-row {
+  display: flex;
+  gap: 4px;
+}
+.field .pct-chips {
+  margin: 12px -8px 0;
+}
+.pct-chip {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: 520 17px / 1 var(--f-mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pct-chip:hover:not(:disabled) {
+  color: var(--ink);
+}
+.pct-chip:disabled {
+  color: var(--ink-3);
+  opacity: 0.6;
+}
+.pct-chip.on {
+  color: var(--accent-ink);
+}
+.pct-chip .ind {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent-12);
+}
+.choice {
+  padding: 18px 0 14px;
+  border-top: 1px solid var(--line);
+}
+.choice-row {
+  margin: 8px -8px 0;
+}
+
+.ticket .fee-rows {
+  margin: auto 0 0;
+  padding-top: 8px;
+}
+.ticket .fee-rows > div {
+  min-height: 34px;
+  border: 0;
+  font-size: 16px;
+}
+.ticket .fee-rows dd {
+  font-size: 17px;
+}
+.ticket-cta {
+  width: 100%;
+  min-height: 60px;
+  margin-top: 18px;
+  font-size: 19px;
+}
+.ticket-cta:disabled {
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+.tx-line {
+  margin-top: 10px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.tx-line.busy {
+  color: var(--ink-2);
+}
+.tx-line.ok {
+  color: var(--accent-ink);
+}
+.tx-line.err {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  color: var(--down-ink);
+}
+.need-usdc {
+  padding: 4px 0 8px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.ticket-wait {
+  gap: 18px;
+  min-height: 480px;
+}
+.sheet .ticket {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* the note's ticket lies down under its chart */
+.note-ticket .note-pay {
+  padding: 18px 0 14px;
+  border-top: 1px solid var(--line);
+}
+.note-pay p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 6px;
+  font: 560 40px / 1.1 var(--f-mono);
+  letter-spacing: -0.03em;
+  transition: opacity 140ms;
+}
+.note-pay .is-old {
+  opacity: 0.45;
+}
+@media (min-width: 1100px) {
+  .ticket.is-bar {
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr 1.35fr 1.1fr auto;
+    align-items: center;
+    padding: 14px 18px 14px 34px;
+    border-radius: 34px;
+  }
+  .is-bar > .field,
+  .is-bar > .choice,
+  .is-bar > .note-pay {
+    padding: 8px 24px 8px 0;
+    border: 0;
+  }
+  .is-bar > .choice,
+  .is-bar > .note-pay {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .is-bar .field input {
+    height: 44px;
+    font-size: 38px;
+    line-height: 44px;
+  }
+  .is-bar .choice-row {
+    margin-top: 6px;
+  }
+  .is-bar .note-pay p {
+    font-size: 34px;
+    line-height: 44px;
+  }
+  .is-bar .ticket-cta {
+    width: auto;
+    min-width: 190px;
+    min-height: 76px;
+    margin: 0;
+    padding: 0 34px;
+    border-radius: 24px;
+  }
+  .is-bar .note-say {
+    grid-column: 1 / -1;
+  }
+}

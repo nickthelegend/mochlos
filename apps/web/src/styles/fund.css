@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ a fund: one lever, one number, one buy box */
 .fundp {
-  --bh: clamp(560px, calc(100svh - 74px - 86px - 34px), 760px);
+  --bh: clamp(560px, calc(100svh - 74px - 86px - 44px), 760px);
   overflow-x: clip;
   padding-bottom: 40px;
 }
@@ -15,30 +15,10 @@
   z-index: 2;
   padding-top: 26px;
 }
-.fundp-side .ticket {
-  margin: 0;
-  padding: 20px;
-  border-radius: 28px;
-  box-shadow: var(--shadow-plate), 0 40px 70px -40px rgba(18, 26, 54, 0.35);
-}
-/* the box stands on the same rail as the lever */
+/* the plate stands on the same rail as the lever */
 .fundp-side > .ticket {
   min-height: calc(var(--bh) + 2px);
-}
-.fundp-side .well {
-  flex: 1 1 98px;
-  max-height: 156px;
-}
-.fundp-side .well-input {
-  font-size: 40px;
-}
-.fundp-side .fee-rows {
-  margin: auto 0 0;
-}
-.fundp .seam,
-.sheet .seam {
-  align-content: center;
-  margin: -6px 0;
+  box-shadow: var(--shadow-plate), 0 40px 70px -40px rgba(18, 26, 54, 0.35);
 }
 
 /* coins: the one you are on opens up into the page's name */
@@ -56,24 +36,21 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  opacity: 0.62;
-  transition: opacity 140ms;
+  transition: background 140ms;
 }
 a.bcoin:hover {
-  opacity: 1;
+  background: var(--surface);
 }
 .bcoin.on {
-  order: -1;
   display: flex;
   gap: 14px;
   width: auto;
   height: 60px;
-  margin-right: 10px;
+  margin: 0 8px 0 0;
   padding: 0 26px 0 10px;
   border-radius: 999px;
   background: var(--surface);
-  box-shadow: var(--shadow-plate);
-  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--ink), var(--shadow-plate);
 }
 .bcoin h1 {
   font-size: 34px;
@@ -103,31 +80,48 @@ a.bcoin:hover {
 }
 .bstops a {
   position: absolute;
-  top: 12px;
+  top: 26px;
   translate: -50% 0;
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  height: 46px;
-  font: 500 19px / 1 var(--f-mono);
-  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font: 560 18px / 1 var(--f-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  transition:
+    background 140ms,
+    color 140ms;
 }
+.bstops b {
+  font-size: 20px;
+  font-weight: 620;
+}
+/* a pin from the choice up to its seat on the rail */
 .bstops a::before {
   content: "";
   position: absolute;
-  top: 0;
+  bottom: 100%;
   left: 50%;
   width: 3px;
-  height: 9px;
+  height: 16px;
   margin-left: -1.5px;
-  background: currentColor;
+  background: var(--line-2);
 }
-.bstops a:hover,
-.bstops a.on {
-  color: var(--accent-ink);
+.bstops a:hover {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .bstops a.on {
-  font-weight: 640;
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--surface);
+}
+.bstops a.on::before {
+  background: var(--ink);
 }
 
 /* the number, in the free corner under the long arm */
@@ -178,10 +172,10 @@ a.bcoin:hover {
   display: block;
   flex: 1;
   min-height: 98px;
-  border-radius: var(--r-well);
+  border-radius: 16px;
 }
 .bnum-pay {
-  margin-left: 4px;
+  margin-left: 6px;
   color: var(--up);
 }
 .bnum .reads {
@@ -211,36 +205,6 @@ a.bcoin:hover {
   opacity: 0;
 }
 
-/* grip marks on the foot of a stand that can slide */
-.rig-chev {
-  position: absolute;
-  left: 0;
-  translate: -50% -50%;
-  display: flex;
-  gap: 0.9em;
-  color: var(--ink);
-  opacity: 0.72;
-  pointer-events: none;
-}
-
-/* the buy box says less */
-.fundp .well,
-.sheet .well {
-  min-height: 98px;
-}
-.presets .pct-chip {
-  flex: 1;
-  min-height: 44px;
-  font-size: 16px;
-}
-.fundp .fee-rows > div,
-.sheet .fee-rows > div {
-  font-size: 16px;
-}
-.fundp .fee-rows dd,
-.sheet .fee-rows dd {
-  font-size: 16px;
-}
 .fund-mine {
   display: flex;
   align-items: baseline;
@@ -454,9 +418,13 @@ a.bcoin:hover {
     height: 10px;
   }
   .bstops a {
-    top: 8px;
-    height: 44px;
-    font-size: 18px;
+    top: 20px;
+    height: 46px;
+    padding: 0 18px;
+    font-size: 17px;
+  }
+  .bstops a::before {
+    height: 11px;
   }
   .bnum,
   .bnum.is-right {
@@ -469,6 +437,9 @@ a.bcoin:hover {
   .bnum-now,
   .is-right .bnum-now {
     font-size: 92px;
+  }
+  .bnum .reads-ask {
+    padding-top: 6px;
   }
   .bnum .reads,
   .bnum.is-right .reads {
@@ -567,9 +538,5 @@ a.bcoin:hover {
   .bnum .reads,
   .bnum.is-right .reads {
     top: 30px;
-  }
-  .ticket .well input,
-  .ticket .well .num {
-    font-size: 32px;
   }
 }

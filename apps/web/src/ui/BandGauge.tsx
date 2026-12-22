@@ -133,6 +133,6 @@ export function stateTone(s?: BandState | "wind-down"): "teal" | "warn" | "down"
 
 /** One line on a fund's state, counting a crank that is open and paid while the fund is still in its band. */
 export function fundState(v: { state?: BandState | "wind-down"; crank?: { due: string } }): { text: string; tone: ReturnType<typeof stateTone> } {
-  if (v.state === "in-band" && v.crank && v.crank.due !== "none") return { text: "Crank open", tone: "warn" };
+  if (v.state === "in-band" && v.crank && v.crank.due !== "none") return { text: "Needs levelling", tone: "warn" };
   return { text: stateLabel(v.state), tone: stateTone(v.state) };
 }

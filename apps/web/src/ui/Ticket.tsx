@@ -1,12 +1,12 @@
 /**
- * The three tickets, in one shell: FundTicket (buy / redeem shares), NoteTicket (buy a capped
+ * The three tickets, on one calm plate: FundTicket (buy / redeem shares), NoteTicket (buy a capped
  * note) and VaultTicket (deposit / withdraw). Every write is a real Soroban transaction
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
 import { assetInfo, Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
 import { NET, type FundView, type Holdings } from "../lib/chain";
-import { n7, num, pct, priceStr, px, usd } from "../lib/format";
+import { n7, num, pct, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
 import { TxLink } from "./primitives";
@@ -14,36 +14,30 @@ import { Btn, Indicator, TapButton, useGroupId } from "../motion/kit";
 
 export type TxState = { phase: "idle" } | { phase: "busy"; text: string } | { phase: "ok"; text: string; tx: string } | { phase: "err"; text: string };
 
-export function Well({ label, value, onChange, token, sub, readOnly, id }: { label: string; value: string; onChange?: (v: string) => void; token: ReactNode; sub?: ReactNode; readOnly?: boolean; id: string }) {
+/** One amount on the plate: a word, the number, its unit. Without `onChange` it is the answer, not a box. */
+export function Field({ label, value, onChange, unit, have, id, children }: { label: string; value: string; onChange?: (v: string) => void; unit: string; have?: string; id: string; children?: ReactNode }) {
   return (
-    <div className="well">
-      <label htmlFor={id} className="well-label">
-        {label}
-      </label>
-      <div className="well-row">
-        <input
-          id={id}
-          className="well-input"
-          inputMode="decimal"
-          autoComplete="off"
-          placeholder="0"
-          value={value}
-          readOnly={readOnly}
-          tabIndex={readOnly ? -1 : 0}
-          aria-readonly={readOnly}
-          onChange={(e) => onChange?.(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))}
-        />
-        <span className="token-chip">{token}</span>
+    <div className={`field ${onChange ? "" : "is-out"}`}>
+      <div className="field-top">
+        {onChange ? <label htmlFor={id}>{label}</label> : <span id={id}>{label}</span>}
+        {have && <span className="num">{have}</span>}
       </div>
-      {sub && <span className="well-sub">{sub}</span>}
-    </div>
-  );
-}
-
-function Seam({ flipped }: { flipped: boolean }) {
-  return (
-    <div className="seam" aria-hidden="true">
-      <img src="/art/ui/dial-knob.webp" alt="" width={40} height={40} className={flipped ? "flip" : ""} />
+      <div className="field-row">
+        {onChange ? (
+          <input
+            id={id}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0"
+            value={value}
+            onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))}
+          />
+        ) : (
+          <output aria-labelledby={id}>{value || "0"}</output>
+        )}
+        <span className="field-unit">{unit}</span>
+      </div>
+      {children}
     </div>
   );
 }
@@ -54,7 +48,7 @@ function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
       {rows.map(([k, v], i) => (
         <div key={i}>
           <dt>{k}</dt>
-          <dd className="mono">{v}</dd>
+          <dd className="num">{v}</dd>
         </div>
       ))}
     </dl>
@@ -108,12 +102,11 @@ function useCta() {
   };
 }
 
-function Shell({ seg, children, cta, foot, aria }: { seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; foot?: ReactNode; aria: string }) {
+function Shell({ seg, children, cta, aria }: { seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; aria: string }) {
   return (
     <section className="ticket" aria-label={aria}>
       {seg}
       {children}
-      {foot && <div className="ticket-foot">{foot}</div>}
       <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={cta.disabled} onClick={cta.onClick}>
         {cta.text}
       </Btn>
@@ -211,10 +204,10 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       seg={<Seg2 value={side} a={["mint", "Buy"]} b={["redeem", "Redeem"]} onChange={(v) => { setOrder({ side: v, amt: v === "mint" ? "100" : "" }); setTx({ phase: "idle" }); }} label="Buy or redeem" disabledA={!!wind} />}
       cta={c}
     >
-      <Well id={`pay-${info.key}`} label="You pay" value={amt} onChange={setAmt} token={side === "mint" ? "USDC" : "Shares"} sub={side === "mint" ? (usdcBal !== undefined ? `You have ${num(usdcBal, 2)}` : undefined) : shareBal !== undefined ? `You have ${num(shareBal, 4)}` : undefined} />
-      <Seam flipped={side === "redeem"} />
-      <Well id={`get-${info.key}`} label="You get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" ? 4 : 2) : ""} readOnly token={side === "mint" ? "Shares" : "USDC"} />
-      {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
+      <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
+        {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
+      </Field>
+      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
@@ -278,7 +271,9 @@ function Choice<T extends number | boolean>({ label, value, options, onChange }:
   const group = useGroupId("choice");
   return (
     <div className="choice">
-      <span className="choice-label">{label}</span>
+      <div className="field-top">
+        <span>{label}</span>
+      </div>
       <div className="choice-row" role="radiogroup" aria-label={label}>
         {options.map(([v, l]) => (
           <TapButton key={String(v)} type="button" role="radio" aria-checked={v === value} className={`pct-chip ${v === value ? "on" : ""}`} onClick={() => onChange(v)}>
@@ -291,7 +286,7 @@ function Choice<T extends number | boolean>({ label, value, options, onChange }:
   );
 }
 
-export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone }: { market: string; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void }) {
+export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone, bar = false }: { market: string; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void; bar?: boolean }) {
   const w = useWallet();
   const cta = useCta();
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -312,32 +307,41 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
     }
   };
   const c = cta({
-    label: quote ? `Buy note · pay ${premium.toFixed(4)} USDC` : "Buy note",
+    label: "Buy note",
     amount: quote ? premium : 0,
     balance: usdcBal,
     unit: "USDC",
-    disabled: quoteError ? "Can't quote these terms" : !quote ? (quoting ? "Quoting…" : "Enter a notional") : undefined,
+    disabled: quoteError ? "Can't quote this" : !quote ? (quoting ? "Quoting…" : "Enter an amount") : undefined,
     busy: tx.phase === "busy",
     run,
   });
+  const id = `on-${bar ? "bar" : "sheet"}-${market}`;
   return (
-    <Shell aria={`Buy a capped ${market} note`} seg={<Seg2 value={terms.up ? "up" : "down"} a={["up", "Up"]} b={["down", "Down"]} onChange={(v) => setTerms({ ...terms, up: v === "up", cap: v === "down" ? Math.min(terms.cap, 20) : terms.cap })} label="Direction" />} cta={c} foot="The full payout is locked before you sign">
-      <Well id={`notional-${market}`} label="Amount" value={terms.notional} onChange={(v) => setTerms({ ...terms, notional: v })} token="USDC" sub="The multiplier applies to this. You pay only the premium." />
-      <Choice label="Multiplier" value={terms.lev} options={LEVERAGES.map((l) => [l, `${l}×`] as [number, string])} onChange={(v) => setTerms({ ...terms, lev: v })} />
-      <Choice label={`Cap on the move ${terms.up ? "up" : "down"}`} value={terms.cap} options={capsFor(market).map((c) => [c, `${terms.up ? "+" : "−"}${c}%`] as [number, string])} onChange={(v) => setTerms({ ...terms, cap: v })} />
-      <Choice label="Expiry" value={terms.tenor} options={TENORS} onChange={(v) => setTerms({ ...terms, tenor: v })} />
-      <NeedUsdc h={holdings} />
-      <Rows
-        rows={[
-          ["Premium, the most you can lose", quote ? `${premium.toFixed(4)} USDC` : quoting ? "quoting…" : "–"],
-          ["Pays up to", quote ? `${n7(quote.max_payout).toFixed(4)} USDC` : "–"],
-          ["Starts from", quote ? priceStr(px(quote.spot)) : "–"],
-          ["Swing it was priced at", quote ? `${(quote.vol_bps / 100).toFixed(0)}% a year` : "–"],
-        ]}
-      />
-      {quoteError && <p className="tx-line err" role="alert">{quoteError}</p>}
-      <TxLine s={tx} art="/art/more/note-capsule.webp" />
-    </Shell>
+    <section className={`ticket note-ticket ${bar ? "is-bar" : ""}`} aria-label={`Buy a capped ${market} note`}>
+      <Field id={id} label="Bet size" value={terms.notional} onChange={(v) => setTerms({ ...terms, notional: v })} unit="USDC" />
+      <Choice label="Times" value={terms.lev} options={LEVERAGES.map((l) => [l, `${l}×`] as [number, string])} onChange={(v) => setTerms({ ...terms, lev: v })} />
+      <Choice label="Ends in" value={terms.tenor} options={TENORS} onChange={(v) => setTerms({ ...terms, tenor: v })} />
+      <div className="note-pay">
+        <div className="field-top">
+          <span>You pay</span>
+        </div>
+        <p className={`num ${quoting ? "is-old" : ""}`}>
+          {quote ? premium.toFixed(4) : "–"} <span className="field-unit">USDC</span>
+        </p>
+      </div>
+      <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={c.disabled} onClick={c.onClick}>
+        {c.text}
+      </Btn>
+      <div className="note-say">
+        <NeedUsdc h={holdings} />
+        {quoteError && (
+          <p className="tx-line err" role="alert">
+            {quoteError}
+          </p>
+        )}
+        <TxLine s={tx} art="/art/more/note-capsule.webp" />
+      </div>
+    </section>
   );
 }
 
@@ -347,7 +351,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
   const w = useWallet();
   const cta = useCta();
   const [side, setSide] = useState<"deposit" | "withdraw">("deposit");
-  const [amt, setAmt] = useState("");
+  const [amt, setAmt] = useState("100");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   const sp = vault ? n7(vault.share_price) : NaN;
   const a = Number(amt) || 0;
@@ -361,7 +365,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
     try {
       const n = await Notes.connect(NET, w.signer);
       const r = side === "deposit" ? await n.deposit(w.address, toUnits(a.toFixed(7))) : await n.withdraw(w.address, toUnits(a.toFixed(7)));
-      setTx({ phase: "ok", text: side === "deposit" ? `Deposited, got ${num(n7(r.result), 4)} vault shares` : `Withdrew ${num(n7(r.result), 4)} USDC`, tx: r.txHash });
+      setTx({ phase: "ok", text: side === "deposit" ? `Deposited, got ${num(n7(r.result), 4)} shares` : `Withdrew ${num(n7(r.result), 4)} USDC`, tx: r.txHash });
       setAmt("");
       w.refresh();
       onDone?.();
@@ -370,26 +374,31 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
     }
   };
   const c = cta({
-    label: side === "deposit" ? "Deposit USDC" : "Withdraw USDC",
+    label: side === "deposit" ? "Deposit" : "Withdraw",
     amount: a,
     balance: side === "deposit" ? usdcBal : lp,
-    unit: side === "deposit" ? "USDC" : "vault shares",
-    disabled: !vault ? "Reading the vault…" : side === "withdraw" && receive > free ? "That USDC is locked behind open notes" : undefined,
+    unit: side === "deposit" ? "USDC" : "shares",
+    disabled: !vault ? "Reading the vault…" : side === "withdraw" && receive > free ? "Locked behind open notes" : undefined,
     busy: tx.phase === "busy",
     run,
   });
+  const worth = lp !== undefined && Number.isFinite(sp) ? lp * sp : undefined;
   return (
-    <Shell aria="Deposit to or withdraw from the writer vault" seg={<Seg2 value={side} a={["deposit", "Deposit"]} b={["withdraw", "Withdraw"]} onChange={(v) => { setSide(v); setAmt(""); setTx({ phase: "idle" }); }} label="Deposit or withdraw" />} cta={c} foot="Only free USDC can leave; locked USDC backs open notes until they settle">
-      <Well id="vault-pay" label="You pay" value={amt} onChange={setAmt} token={side === "deposit" ? "USDC" : "Vault shares"} sub={side === "deposit" ? (usdcBal !== undefined ? `You have ${num(usdcBal, 2)}` : undefined) : lp !== undefined ? `You have ${num(lp, 4)}` : undefined} />
-      <Seam flipped={side === "withdraw"} />
-      <Well id="vault-get" label="You get, about" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "deposit" ? "Vault shares" : "USDC"} sub={`share price ${Number.isFinite(sp) ? sp.toFixed(7) : "…"} USDC`} />
-      <Pct max={(side === "deposit" ? usdcBal : lp) ?? 0} set={setAmt} />
+    <Shell aria="Deposit to or withdraw from the vault" seg={<Seg2 value={side} a={["deposit", "Deposit"]} b={["withdraw", "Withdraw"]} onChange={(v) => { setSide(v); setAmt(v === "deposit" ? "100" : ""); setTx({ phase: "idle" }); }} label="Deposit or withdraw" />} cta={c}>
+      <Field id="vault-pay" label={side === "deposit" ? "Put in" : "Give back"} value={amt} onChange={setAmt} unit={side === "deposit" ? "USDC" : "shares"} have={side === "deposit" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : lp !== undefined ? `${num(lp, 4)} yours` : undefined}>
+        {side === "deposit" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={lp ?? 0} set={setAmt} digits={4} />}
+      </Field>
+      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
-          ["Withdrawable now (vault)", Number.isFinite(free) ? `${num(free, 2)} USDC` : "…"],
-          ["Locked behind open notes", vault ? `${num(n7(vault.locked), 2)} USDC` : "…"],
-          ["Your position", lp !== undefined && Number.isFinite(sp) ? `${num(lp * sp, 4)} USDC` : w.address ? "…" : "connect a wallet"],
+          ["1 share", Number.isFinite(sp) ? usd(sp, 5) : "…"],
+          ...(w.address
+            ? ([
+                ["Yours", worth !== undefined ? usd(worth) : "…"],
+                ["Free to withdraw", worth !== undefined && Number.isFinite(free) ? usd(Math.min(worth, free)) : "…"],
+              ] as [string, string][])
+            : []),
         ]}
       />
       <TxLine s={tx} art="/art/more/premium-coins.webp" />

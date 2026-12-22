@@ -12,29 +12,29 @@ import { useWidth } from "../lib/motion";
 import { AnimatePresence, motion } from "../motion/kit";
 import { fundName } from "./FundPlate";
 import { Num, Shimmer } from "./primitives";
-import { ErrorLine } from "./StateCard";
+import { ErrorLine } from "./ErrorLine";
 
 const MIN = 1;
 const MAX = 20;
 const clock = (t: bigint) => new Date(Number(t) * 1000).toISOString().slice(11, 16);
 const nav = (v: bigint) => fromUnits(v);
 
-/** The smallest whole multiple at which the loan is closed and the fund is not. */
-function breaking(t: StressTape): number | null {
-  for (let m = MIN; m <= MAX; m++) {
+/** The smallest whole multiples at which the loan and the fund are liquidated, if any. */
+function breaking(t: StressTape): { loan?: number; fund?: number } {
+  const out: { loan?: number; fund?: number } = {};
+  for (let m = MIN; m <= MAX && (!out.loan || !out.fund); m++) {
     const r = replay(t.setup, t.tape, m * 100);
-    if (r.loan_liquidated !== undefined && r.fund_liquidated === undefined) return m;
+    if (r.loan_liquidated !== undefined) out.loan ??= m;
+    if (r.fund_liquidated !== undefined) out.fund ??= m;
   }
-  return null;
+  return out;
 }
 
+/** Says which of the two ended with more, the same way round for both. */
 function verdict(r: Replay) {
-  const fund = nav(r.fund.at(-1)!);
-  const loan = nav(r.loan.at(-1)!);
-  if (r.fund_liquidated !== undefined) return `The fund breaks too, at ${clock(r.times[r.fund_liquidated])}.`;
-  if (r.loan_liquidated !== undefined) return fund >= loan ? `${r.cranks.length} cranks kept the fund alive.` : "The fund lives, but selling low cost more.";
-  if (Math.abs(fund - loan) < 3) return "Both hold.";
-  return fund > loan ? "Both hold. The fund is ahead." : "Both hold. Levelling cost a little.";
+  const gap = Math.round(nav(r.fund.at(-1)!)) - Math.round(nav(r.loan.at(-1)!));
+  if (Math.abs(gap) < 1) return "Both end level.";
+  return `The ${gap > 0 ? "fund" : "loan"} ends ${usd(Math.abs(gap), 0)} higher.`;
 }
 
 type Check = { state: "idle" | "asking" | "same" | "differs" | "error"; text?: string };
@@ -66,10 +66,11 @@ function useContractCheck(info: FundInfo, t: StressTape | undefined, mine: Repla
 export function StressCard({ info, big = false }: { info: FundInfo; big?: boolean }) {
   const tape = useStressTape(info);
   const t = tape.data;
-  const breaks = useMemo(() => (t ? breaking(t) : null), [t]);
+  const breaks = useMemo(() => (t ? breaking(t) : {}), [t]);
   const [picked, setPicked] = useState<number>();
   useEffect(() => setPicked(undefined), [info.key]);
-  const amp = picked ?? breaks ?? MIN;
+  // it opens on what really happened
+  const amp = picked ?? MIN;
   const r = useMemo(() => (t ? replay(t.setup, t.tape, Math.round(amp * 100)) : undefined), [t, amp]);
   const check = useContractCheck(info, t, r, amp);
   const move = r ? Number(r.path.at(-1)!) / 1e7 - 1 : 0;
@@ -83,13 +84,18 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         <label htmlFor={`amp-${info.key}`}>
           Wilder by <b className="num">{amp}×</b>
         </label>
-        <div className="stress-range" style={{ "--fill": pos(amp), "--brk": breaks ? pos(breaks) : "100%" } as React.CSSProperties}>
+        <div className="stress-range" style={{ "--fill": pos(amp), "--brk": breaks.loan ? pos(breaks.loan) : "100%" } as React.CSSProperties}>
           <input id={`amp-${info.key}`} type="range" min={MIN} max={MAX} step={0.5} value={amp} disabled={!t} onChange={(e) => setPicked(Number(e.target.value))} aria-valuetext={`${amp} times the real moves`} />
-          <div className={`stress-stops ${breaks && breaks < 8 ? "is-near" : ""}`} aria-hidden="true">
+          <div className={`stress-stops ${breaks.loan && breaks.loan < 8 ? "is-near" : ""}`} aria-hidden="true">
             <span style={{ left: pos(MIN) }}>real</span>
-            {breaks && breaks > 2 && (
-              <span className="is-break" style={{ left: pos(breaks) }}>
+            {breaks.loan && breaks.loan > 2 && (
+              <span className="is-break" style={{ left: pos(breaks.loan) }}>
                 loan breaks
+              </span>
+            )}
+            {breaks.fund && breaks.fund < MAX - 3 && breaks.fund > (breaks.loan ?? 0) + 4 && (
+              <span className="is-break" style={{ left: pos(breaks.fund) }}>
+                fund breaks
               </span>
             )}
             <span style={{ left: pos(MAX) }}>20×</span>

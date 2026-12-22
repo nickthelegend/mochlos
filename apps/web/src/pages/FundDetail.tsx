@@ -17,7 +17,7 @@ import { Segmented, Shimmer } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { SpecSheet } from "../ui/SpecSheet";
 import { Lost } from "../ui/Lost";
-import { ErrorLine } from "../ui/StateCard";
+import { ErrorLine } from "../ui/ErrorLine";
 import { StressCard } from "../ui/StressCard";
 import { FundTicket, Presets, type Order } from "../ui/Ticket";
 import { Btn } from "../motion/kit";
@@ -37,11 +37,7 @@ export default function FundDetail() {
   const [order, setOrder] = useState<Order>({ side: "mint", amt: "100" });
 
   if (!info)
-    return (
-      <Lost title="No such fund" to="/funds" action="All funds">
-        {null}
-      </Lost>
-    );
+    return <Lost title="No such fund." to="/funds" action="All funds" />;
 
   // switching funds keeps this page, so the lever swings over; the list already knows the next fund
   const v = fund.data ?? all.data?.find((f) => f.info.key === info.key);
@@ -56,8 +52,8 @@ export default function FundDetail() {
   const evPts = navSeries(mine.filter((e) => e.navPerShare !== undefined || e.leverage !== undefined), s);
   const merged = [...evPts, ...marks].sort((a, b) => a.t - b.t);
   const crank = lastCrank(mine);
-  const hist = oracle.data?.history ?? [];
-  const chartData = series === "price" ? hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: Number(p.price) / 1e14 })) : merged.map((p) => ({ t: p.t, v: series === "nav" ? p.nav : Math.abs(p.lev) })).filter((p) => Number.isFinite(p.v));
+  const hist = oracle.data?.history ?? []; // newest first
+  const chartData = series === "price" ? hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: Number(p.price) / 1e14 })).reverse() : merged.map((p) => ({ t: p.t, v: series === "nav" ? p.nav : Math.abs(p.lev) })).filter((p) => Number.isFinite(p.v));
   const markers = mine
     .filter((e) => (series === "nav" ? e.navPerShare !== undefined : series === "lev" ? e.leverage !== undefined : false))
     .map((e) => ({ t: e.at.getTime(), v: series === "nav" ? e.navPerShare! : Math.abs(e.leverage!), label: e.detail, href: txUrl(NET, e.tx) }));
