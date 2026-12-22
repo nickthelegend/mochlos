@@ -1,0 +1,85 @@
+# What somebody new does: clone main from GitHub on a clean machine and follow the README, with nothing cached and nothing
+# preinstalled but what the README asks for. Runs by hand or on a clone/ branch. The times are in the run's summary.
+name: fresh clone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["clone/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-clone-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  readme:
+    name: Clone, start, verify
+    runs-on: ubuntu-latest
+    # Node 22, git and a C compiler. No pnpm, no Rust, no browser.
+    container: node:22-bookworm
+    timeout-minutes: 45
+    steps:
+      - name: Let git read the repository while it is private
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          cat > /usr/local/bin/timed <<'EOF'
+          #!/bin/bash
+          what="$1"; shift; s=$(date +%s)
+          "$@"; code=$?
+          echo "| $what | $(( $(date +%s) - s )) s | $([ $code = 0 ] && echo ok || echo "failed ($code)") |" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+          EOF
+          chmod +x /usr/local/bin/timed
+          printf '| Step | Time | |\n|---|---:|---|\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: git clone
+        run: |
+          timed "git clone" git clone https://github.com/nickthelegend/mochlos
+          git -C mochlos log -1 --oneline
+      - name: Get pnpm
+        run: timed "npm install -g pnpm@10" npm install -g pnpm@10
+      - name: pnpm start, until the app answers
+        working-directory: mochlos
+        run: |
+          pnpm start > ../start.log 2>&1 &
+          up() { for i in $(seq 1 300); do curl -sf localhost:5190/api/agent/health > /dev/null && return 0; sleep 1; done; return 1; }
+          export -f up
+          timed "pnpm start, the first time" bash -c up; ok=$?
+          cat ../start.log
+          exit $ok
+      - name: The pages open
+        run: for p in / /try /funds /notes /vault /keeper /docs; do curl -sf "localhost:5190$p" | grep -q "<title>Mochlos" && echo "ok $p"; done
+      - name: Get Rust
+        run: |
+          timed "Rust, with rustup" bash -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: pnpm verify
+        working-directory: mochlos
+        run: timed "pnpm verify" pnpm verify
+      - name: pnpm verify, again
+        working-directory: mochlos
+        run: timed "pnpm verify, the second time" pnpm verify > /dev/null
+  docker:
+    name: Clone, docker compose up
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Clone and start
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          git clone https://github.com/nickthelegend/mochlos && cd mochlos
+          s=$(date +%s)
+          docker compose up --build > ../docker.log 2>&1 &
+          for i in $(seq 1 600); do curl -sf localhost:5190/try 2>/dev/null | grep -q "<title>Mochlos" && ok=1 && break; sleep 1; done
+          tail -30 ../docker.log
+          printf '| Step | Time |\n|---|---:|\n| docker compose up --build | %s s |\n' "$(( $(date +%s) - s ))" >> "$GITHUB_STEP_SUMMARY"
+          [ "$ok" = 1 ]
