@@ -7,7 +7,7 @@ import { fundByKey, NET, type FundView } from "../lib/chain";
 import { n7, utc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundState } from "./BandGauge";
-import { FundGlyph, fundPath, fundTitle } from "./FundPlate";
+import { FundGlyph, fundName, fundPath, fundTitle } from "./FundPlate";
 import { Num, Shimmer, TxLink } from "./primitives";
 import { ErrorLine } from "./StateCard";
 import { Btn, Indicator, TapButton } from "../motion/kit";
@@ -39,7 +39,17 @@ const EMPTY: Record<Tab, string> = {
 const kindClass = (k: EventKind) =>
   k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "k-settle" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
 
-const targetLabel = (t: string) => (t === "notes" ? "Notes" : t === "setup" ? "Deploy" : fundByKey(t) ? fundTitle(fundByKey(t)!) : t);
+function targetLabel(t: string) {
+  const f = fundByKey(t);
+  if (!f) return t === "notes" ? "Notes" : t === "setup" ? "Deploy" : t;
+  return f.version === 1 ? (
+    <>
+      {fundName(f)} <small>first version</small>
+    </>
+  ) : (
+    fundName(f)
+  );
+}
 const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Crank", RIPCORD: "Ripcord", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
 
 export function KeeperLog({ rows, loading, error, retry, limit, compact = false, initial = "all" }: { rows: LogRow[]; loading?: boolean; error?: Error; retry?: () => void; limit?: number; compact?: boolean; initial?: Tab }) {

@@ -33,24 +33,40 @@
   stroke-width: 9;
   stroke-linecap: round;
 }
-.lv-tick line {
+.lv-tick {
   stroke: var(--ink-3);
   stroke-width: 3;
 }
-.lv-tick text {
-  font: 500 27px var(--f-mono);
-  fill: var(--ink-2);
-}
-.lv-tick.is-target text {
-  fill: var(--ink);
-  font-weight: 640;
-}
-.lv-tick.is-ripcord line {
+.lv-tick.is-ripcord {
   stroke: var(--down);
   stroke-width: 7;
 }
-.lv-tick.is-ripcord text {
-  fill: var(--down-ink);
+/* the readings stay readable however small the machine is drawn */
+.lv-num {
+  position: absolute;
+  transform: translateY(-50%);
+  font: 500 max(13px, 2.1cqw) / 1 var(--f-mono);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.lv-num.is-lo {
+  transform: translateY(-66%);
+}
+.lv-num.is-hi {
+  transform: translateY(-34%);
+}
+.lv-num.is-target {
+  font-weight: 640;
+  color: var(--ink);
+}
+.lv-num.is-ripcord {
+  color: var(--down-ink);
+}
+@container (max-width: 400px) {
+  .lv-num.is-lo,
+  .lv-num.is-hi {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------ small shared parts */
@@ -753,6 +769,7 @@
 /* ------------------------------------------------------------------ keeper */
 .bench {
   position: relative;
+  padding-right: clamp(0px, 2.4vw, 34px); /* the scale hangs past the beam */
 }
 .bench-cap {
   position: absolute;
@@ -860,6 +877,11 @@
 .run-pay {
   font: 500 20px var(--f-mono);
   color: var(--up);
+}
+.run-pay.is-none {
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink-3);
 }
 .runs-last {
   margin-top: var(--s4);
@@ -1421,12 +1443,6 @@
     font-size: 19px;
     white-space: normal;
   }
-  .lv-tick text {
-    font-size: 40px;
-  }
-  .lv-tick:not(.is-target):not(.is-ripcord) text {
-    display: none;
-  }
   .fcard-stage {
     height: 224px;
   }
@@ -1753,7 +1769,12 @@
   top: 96px;
 }
 .keeper-col .klog-row {
-  grid-template-columns: 124px 92px 96px minmax(0, 1fr) auto;
+  grid-template-columns: 124px 104px 82px minmax(0, 1fr) auto;
+}
+.t-target small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 .klog.one-target .t-target {
   display: none;

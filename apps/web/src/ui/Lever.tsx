@@ -41,20 +41,14 @@ export interface LeverProps {
 export function Lever({ value, target, long, marks, className = "", label }: LeverProps) {
   const tilt = tiltOf(value, target);
   const count = Math.round(target);
-  const tick = (v: number, text: string, cls = "") => {
-    const d = tiltOf(v, target);
-    const [x1, y1] = arc(d, 590);
-    const [x2, y2] = arc(d, 616);
-    const [tx, ty] = arc(d, 626);
-    return (
-      <g className={`lv-tick ${cls}`}>
-        <line x1={x1} y1={y1} x2={x2} y2={y2} />
-        <text x={tx} y={ty} dominantBaseline="middle">
-          {text}
-        </text>
-      </g>
-    );
-  };
+  const ticks = marks
+    ? [
+        { v: marks.lo, text: marks.lo.toFixed(2), cls: "is-lo" },
+        { v: target, text: `${target.toFixed(2)}×`, cls: "is-target" },
+        { v: marks.hi, text: marks.hi.toFixed(2), cls: "is-hi" },
+        { v: marks.ripcord, text: marks.ripcord.toFixed(2), cls: "is-ripcord" },
+      ]
+    : [];
   const zone = marks && [tiltOf(marks.lo, target), tiltOf(marks.hi, target)].map((d) => arc(d, 603));
   return (
     <div className={`lever ${className}`} role="img" aria-label={label} style={{ aspectRatio: `${W} / ${H}` }}>
@@ -62,12 +56,21 @@ export function Lever({ value, target, long, marks, className = "", label }: Lev
         {marks && zone && (
           <svg className="lv-scale" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
             <path className="lv-band" d={`M${zone[0].join(" ")} A603 603 0 0 1 ${zone[1].join(" ")}`} />
-            {tick(marks.lo, marks.lo.toFixed(2))}
-            {tick(target, `${target.toFixed(2)}×`, "is-target")}
-            {tick(marks.hi, marks.hi.toFixed(2))}
-            {tick(marks.ripcord, marks.ripcord.toFixed(2), "is-ripcord")}
+            {ticks.map(({ v, cls }) => {
+              const [x1, y1] = arc(tiltOf(v, target), 590);
+              const [x2, y2] = arc(tiltOf(v, target), 616);
+              return <line key={cls} className={`lv-tick ${cls}`} x1={x1} y1={y1} x2={x2} y2={y2} />;
+            })}
           </svg>
         )}
+        {ticks.map(({ v, text, cls }) => {
+          const [x, y] = arc(tiltOf(v, target), 628);
+          return (
+            <span key={cls} className={`lv-num ${cls}`} style={{ left: u(x), top: u(y) }}>
+              {text}
+            </span>
+          );
+        })}
         <img className="lv-stand" src="/art/rig/stand.webp" alt="" style={at(PX - 484, PY - 140, 968)} draggable={false} />
         <motion.div className="lv-arm" style={{ transformOrigin: `${u(PX)} ${u(PY)}` }} initial={false} animate={{ rotate: tilt }} transition={SPRING}>
           <AnimatePresence initial={false}>

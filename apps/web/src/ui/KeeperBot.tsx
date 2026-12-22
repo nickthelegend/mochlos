@@ -106,7 +106,7 @@ function RunRow({ r }: { r: Run }) {
         <strong>{r.job.fund ? fundTitle(r.job.fund) : r.job.label}</strong>
         <span>{r.state === "sending" ? "Sending…" : r.state === "error" ? r.text : r.after !== undefined ? `${r.before!.toFixed(3)}× to ${r.after.toFixed(3)}×` : r.text}</span>
       </span>
-      <span className="run-pay num">{r.bounty ? `+${r.bounty.toFixed(4)}` : r.state === "done" ? "no bounty" : ""}</span>
+      <span className={`run-pay num ${r.bounty ? "" : "is-none"}`}>{r.bounty ? `+${r.bounty.toFixed(4)}` : r.state === "done" ? "no bounty" : ""}</span>
       <span className="run-tx">{r.tx && <TxLink hash={r.tx}>receipt</TxLink>}</span>
     </motion.li>
   );

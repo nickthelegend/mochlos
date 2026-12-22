@@ -110,7 +110,8 @@ export async function receipt(net: MochlosNetwork, txHash: string): Promise<Rece
 export async function runJob(net: MochlosNetwork, signer: Signer, job: Job): Promise<Done> {
   if (job.action === "settle") {
     const r = await (await Notes.connect(net, signer)).settle(job.note!.id);
-    return { ...r, outcome: `paid ${fromUnits(BigInt(r.result)).toFixed(4)} USDC to the holder` };
+    const paid = fromUnits(BigInt(r.result));
+    return { ...r, outcome: paid > 0 ? `paid the holder ${paid.toFixed(4)} USDC` : "the price did not move its way, so it paid nothing" };
   }
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
   const f = await Fund.connect(net, job.fund, signer);
