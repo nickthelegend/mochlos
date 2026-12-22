@@ -228,7 +228,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
         {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
       </Field>
-      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
+      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 1000 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
@@ -426,7 +426,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
       <Field id="vault-pay" label={side === "deposit" ? "Put in" : "Give back"} value={amt} onChange={setAmt} unit={side === "deposit" ? "USDC" : "shares"} have={side === "deposit" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : lp !== undefined ? `${num(lp, 4)} yours` : undefined}>
         {side === "deposit" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={lp ?? 0} set={setAmt} digits={4} />}
       </Field>
-      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
+      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(receive < 1000 ? 4 : 2) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[

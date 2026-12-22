@@ -535,6 +535,9 @@ a.bcoin:hover {
   }
 }
 @media (min-width: 900px) and (max-width: 1160px) {
+  .bnum {
+    margin-top: 12px;
+  }
   .bnum .reads,
   .bnum.is-right .reads {
     top: 30px;

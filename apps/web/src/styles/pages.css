@@ -1504,6 +1504,13 @@
   .vstage h1 {
     font-size: 56px;
   }
+  .kbench-say {
+    bottom: 8px;
+    font-size: 19px;
+  }
+  .kbench-say b {
+    font-size: 32px;
+  }
   .cranks {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2088,5 +2095,18 @@
   }
   .sheet-head h2 {
     font-size: 30px;
+  }
+}
+
+/* ------------------------------------------------------------------ upright tablets: the safe takes the width it has */
+@media (min-width: 600px) and (max-width: 899px) {
+  .vstage {
+    min-height: 0;
+  }
+  .vstage > img {
+    flex: none;
+    width: calc(100% + 32px);
+    height: auto;
+    margin: 8px 0 0 -32px;
   }
 }
