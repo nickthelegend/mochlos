@@ -92,7 +92,7 @@
 /* ------------------------------------------------------------------ funds: every row is a gauge on one scale */
 .frow {
   display: grid;
-  grid-template-columns: minmax(190px, 270px) minmax(0, 1fr) 128px 104px 104px;
+  grid-template-columns: minmax(190px, 290px) minmax(0, 1fr) 128px 104px 104px;
   align-items: center;
   gap: 0 36px;
   min-height: 82px;
