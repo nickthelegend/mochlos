@@ -15,7 +15,7 @@ import { inspect } from "./keeper.js";
 import { freePort } from "./port.js";
 
 const HOST = process.env.MOCHLOS_HOST ?? "127.0.0.1";
-const PORT = Number(process.env.MOCHLOS_PORT ?? 5190);
+const PORT = Number(process.env.MOCHLOS_PORT ?? 5260);
 /** Questions a day the agent answers, over all visitors, so a public deploy cannot drain the key. */
 const DAILY = Number(process.env.MOCHLOS_AGENT_DAILY ?? 200);
 const WEB = resolve(REPO, "apps/web/dist");

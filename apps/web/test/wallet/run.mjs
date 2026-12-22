@@ -6,7 +6,7 @@
  *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump stock.
  *                               Needs Google Chrome.
  *
- * BASE  the app's address (default http://localhost:5190).
+ * BASE  the app's address (default http://localhost:5260).
  * SHOTS a folder for pictures of the states that are hard to reach by hand.
  * KEYS  a gitignored file that keeps the throwaway testnet keys between runs. Without it they live and die in memory.
  * Keys are never printed.
@@ -17,7 +17,7 @@ import { Address, Asset, BASE_FEE, Horizon, Keypair, nativeToScVal, Networks, Op
 import { chromium } from "playwright-core";
 import { TestFreighter } from "./freighter.mjs";
 
-const BASE = process.env.BASE ?? "http://localhost:5190";
+const BASE = process.env.BASE ?? "http://localhost:5260";
 const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump", "stock"];
 const only = process.argv.slice(2).filter((x) => PARTS.includes(x));
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");

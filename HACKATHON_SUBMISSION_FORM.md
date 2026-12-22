@@ -60,7 +60,7 @@ Stellar), OrbitSpread (collateralised option spreads on Stellar).
 ## Links
 
 - Code: https://github.com/nickthelegend/mochlos
-- Try it: `pnpm start`, then open http://localhost:5190/try
+- Try it: `pnpm start`, then open http://localhost:5260/try
 - Every transaction: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md)
 - Demo video: to be added
 - Live app: to be added

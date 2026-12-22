@@ -8,7 +8,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const BASE = process.env.BASE ?? "http://localhost:5190";
+const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS ?? "test-shots";
 const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
 const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");

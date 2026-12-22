@@ -8,7 +8,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const BASE = process.env.BASE ?? "http://localhost:5190";
+const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 

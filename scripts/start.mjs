@@ -2,7 +2,7 @@
 /**
  * One command: installs what is missing, builds what changed, then serves the web app and the
  * agent API on one port. Everything on chain is already live on Stellar testnet.
- *   pnpm start            http://localhost:5190 (or the next free port)
+ *   pnpm start            http://localhost:5260 (or the next free port)
  *   pnpm start --fresh    rebuild even if nothing changed
  */
 import { spawn, spawnSync } from "node:child_process";

@@ -56,8 +56,8 @@ jobs:
       - name: The start command serves the app
         run: |
           pnpm start > start.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf localhost:5190/api/agent/health && break; sleep 1; done
-          curl -sf localhost:5190/try | grep -q "<title>Mochlos"
+          for i in $(seq 1 60); do curl -sf localhost:5260/api/agent/health && break; sleep 1; done
+          curl -sf localhost:5260/try | grep -q "<title>Mochlos"
           cat start.log
 
   docker:
@@ -70,7 +70,7 @@ jobs:
       - name: The container serves the app and stops cleanly
         run: |
           docker compose up -d --wait
-          curl -sf localhost:5190/api/agent/health
-          curl -sf localhost:5190/keeper | grep -q "<title>Mochlos"
+          curl -sf localhost:5260/api/agent/health
+          curl -sf localhost:5260/keeper | grep -q "<title>Mochlos"
           docker compose logs
           time docker compose down

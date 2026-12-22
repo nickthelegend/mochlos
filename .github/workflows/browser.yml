@@ -31,7 +31,7 @@ jobs:
       - name: Start the app
         run: |
           pnpm start > start.log 2>&1 &
-          for i in $(seq 1 90); do curl -sf localhost:5190/api/agent/health && exit 0; sleep 1; done
+          for i in $(seq 1 90); do curl -sf localhost:5260/api/agent/health && exit 0; sleep 1; done
           cat start.log; exit 1
       - name: Check
         run: pnpm test:${{ github.job }}

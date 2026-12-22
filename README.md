@@ -18,8 +18,8 @@ git clone https://github.com/nickthelegend/mochlos && cd mochlos
 pnpm start
 ```
 
-`pnpm start` installs, builds and prints a link (http://localhost:5190), usually in under a minute the first time. Open **/try**
-and press the buttons in order:
+`pnpm start` installs, builds and prints a link, usually in under a minute the first time: http://localhost:5260, or the next port
+if another app has that one. Open **/try** and press the buttons in order:
 
 1. **Make a wallet.** A testnet key made in your browser, funded with test XLM and test USDC.
 2. **Buy 3x XLM with 25 USDC.** One transaction. The fund borrows on Blend, swaps and posts the collateral.

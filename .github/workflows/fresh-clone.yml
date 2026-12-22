@@ -52,13 +52,13 @@ jobs:
         working-directory: mochlos
         run: |
           pnpm start > ../start.log 2>&1 &
-          up() { for i in $(seq 1 300); do curl -sf localhost:5190/api/agent/health > /dev/null && return 0; sleep 1; done; return 1; }
+          up() { for i in $(seq 1 300); do curl -sf localhost:5260/api/agent/health > /dev/null && return 0; sleep 1; done; return 1; }
           export -f up
           timed "pnpm start, the first time" bash -c up; ok=$?
           cat ../start.log
           exit $ok
       - name: The pages open
-        run: for p in / /try /funds /notes /vault /keeper /docs; do curl -sf "localhost:5190$p" | grep -q "<title>Mochlos" && echo "ok $p"; done
+        run: for p in / /try /funds /notes /vault /keeper /docs; do curl -sf "localhost:5260$p" | grep -q "<title>Mochlos" && echo "ok $p"; done
       - name: Get Rust
         run: |
           timed "Rust, with rustup" bash -c "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal"
@@ -83,7 +83,7 @@ jobs:
           npm install -g pnpm@10
           git clone https://github.com/nickthelegend/mochlos && cd mochlos
           pnpm start > ../start.log 2>&1 &
-          for i in $(seq 1 300); do curl -sf localhost:5190/api/agent/health && exit 0; sleep 1; done
+          for i in $(seq 1 300); do curl -sf localhost:5260/api/agent/health && exit 0; sleep 1; done
           cat ../start.log; exit 1
       - name: Make a wallet, buy, make the day worse, level
         working-directory: mochlos
@@ -110,7 +110,7 @@ jobs:
           git clone https://github.com/nickthelegend/mochlos && cd mochlos
           s=$(date +%s)
           docker compose up --build > ../docker.log 2>&1 &
-          for i in $(seq 1 600); do curl -sf localhost:5190/try 2>/dev/null | grep -q "<title>Mochlos" && ok=1 && break; sleep 1; done
+          for i in $(seq 1 600); do curl -sf localhost:5260/try 2>/dev/null | grep -q "<title>Mochlos" && ok=1 && break; sleep 1; done
           tail -30 ../docker.log
           printf '| Step | Time |\n|---|---:|\n| docker compose up --build | %s s |\n' "$(( $(date +%s) - s ))" >> "$GITHUB_STEP_SUMMARY"
           [ "$ok" = 1 ]

@@ -11,7 +11,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports:
-      - "${MOCHLOS_PORT:-5190}:5190"
+      - "${MOCHLOS_PORT:-5260}:5260"
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       MOCHLOS_AGENT_DAILY: ${MOCHLOS_AGENT_DAILY:-200}
