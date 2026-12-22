@@ -30,7 +30,7 @@ const record = (label: string, hash: string) => {
 async function show() {
   const [xlm, usdc, room] = await Promise.all([reads.read<bigint>("reserve", { token: XLM }), reads.read<bigint>("reserve", { token: USDC }), tradeRoom(TESTNET, funds(TESTNET)[0])]);
   const most = Math.floor(fromUnits(room.buy));
-  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: the largest buy of 3x XLM is $${most}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
+  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: the largest buy of 3x XLM is $${most}, the largest redeem $${Math.floor(fromUnits(room.sell))}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
 }
 
 await show();

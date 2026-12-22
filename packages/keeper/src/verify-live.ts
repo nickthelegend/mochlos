@@ -33,7 +33,8 @@ for (const info of funds(TESTNET)) {
 for (const f of funds(TESTNET).filter((x) => x.version === 2)) {
   const { buy, limit } = await tradeRoom(TESTNET, f);
   const most = Math.floor(fromUnits(buy));
-  const fix = limit === "desk" && f.assetId === "XLM" ? ". Restock the desk: pnpm restock:desk --send 4" : "";
+  // one send of the restock script adds about $350 of room
+  const fix = limit === "desk" && f.assetId === "XLM" && f.long ? `. Restock the desk: pnpm restock:desk --send ${Math.ceil((RESTOCK_BELOW - most) / 350)}` : "";
   ok(most >= 100, `${f.key} takes a buy of up to $${most.toLocaleString("en-US")} (${limit === "desk" ? "the swap desk's stock" : "what Blend can lend"})${most >= 100 ? "" : fix}`);
   if (most >= 100 && most < RESTOCK_BELOW) console.log(`WARN ${f.key} is running low: under $${RESTOCK_BELOW.toLocaleString("en-US")}${fix}`);
 }

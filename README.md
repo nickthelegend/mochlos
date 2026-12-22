@@ -164,11 +164,12 @@ app alone as a static site; the chat then says it needs the server. Settings are
 
 ```sh
 pnpm restock:desk             # what the desk holds and the largest 3x XLM buy it can fill; sends nothing
-pnpm restock:desk --send 4    # swaps in 9,900 test XLM from each of 4 new accounts
+pnpm restock:desk --send 2    # swaps in 9,900 test XLM from each of 2 new accounts
 ```
 
-Anyone can run it. The desk swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. `pnpm verify` prints the
-largest buy of each fund, warns under $1,000 and fails under $100.
+Anyone can run it. The desk swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. Each new account adds about
+$350 to the largest 3x XLM buy and takes about 1,100 USDC, which redeems and -2x buys need, so send no more than `pnpm verify`
+asks for. It prints the largest buy of each fund, warns under $1,000 and fails under $100.
 
 ## Prior art and credit
 
