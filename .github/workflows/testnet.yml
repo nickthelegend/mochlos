@@ -1,0 +1,42 @@
+# The SDK's, the keeper's and the agent tools' testnet suites: real transactions from accounts made in the run, paid by
+# Friendbot. About 20 minutes, so it runs by hand or on a testnet/ branch. One file is left out: costs.testnet.test.ts opens
+# a loan at Blend's edge and waits for the market to break it, which can take over an hour (`pnpm test:testnet` runs it).
+name: testnet
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["testnet/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testnet
+  cancel-in-progress: false
+
+jobs:
+  suites:
+    name: Real transactions on testnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mochlos/sdk run build
+      - name: SDK
+        run: pnpm --filter @mochlos/sdk run test:testnet --exclude '**/costs.testnet.test.ts'
+      - name: Keeper and agent tools
+        if: always()
+        run: pnpm --filter @mochlos/keeper run test:testnet
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: testnet-txs
+          path: deployments/testnet-txs.jsonl
+          retention-days: 7
