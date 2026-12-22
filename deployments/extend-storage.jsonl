@@ -80,3 +80,38 @@
 {"entry":"BTC token instance","hash":"b1c8ccaec81324b0f7a81aceac93c76590cd4d76075a08ec639487df4cfa5bc2","days":33.02,"xlm":13.7145,"at":"2026-12-22T10:50:32.982Z"}
 {"entry":"ETH token instance","hash":"9607eb53585d531b7ad6babf3dd440a3738a4791e82abd73ffe32718b13ac062","days":33.02,"xlm":13.7144,"at":"2026-12-22T10:50:38.035Z"}
 {"entry":"GOLD token instance","hash":"3e0a9438ed368e9eb6d9a199fe6a98b147bc36d115ce1dcf5d2c10f0b3b05ed4","days":33.02,"xlm":13.8303,"at":"2026-12-22T10:50:43.106Z"}
+{"entry":"token_USDC","entries":14,"hash":"ddac0cb61377ef2c1572433cecaab7dc080e73e557864e20e45bb8280caaec48","until":"2027-06-20 18:48","xlm":3.0908,"at":"2026-12-22T18:48:08.721Z"}
+{"entry":"notes","entries":39,"hash":"947256d64a18cb8e6db67d998dac6d09ff385cf76da0f7d7d2365b376d8ca58b","until":"2027-06-20 18:48","xlm":26.8957,"at":"2026-12-22T18:48:14.131Z"}
+{"entry":"v2_adapter","entries":1,"hash":"dcddd125722089946b069226e858dc42975c924204fbdeb1407bd2c4ae39cf20","until":"2027-06-20 18:48","xlm":1.4799,"at":"2026-12-22T18:48:19.473Z"}
+{"entry":"token_BTC","entries":5,"hash":"a8b4e7bd63faf2445c94e22ba961c045ceb01ea8307618510c0905b3ef57133d","until":"2027-06-20 18:48","xlm":1.3174,"at":"2026-12-22T18:48:23.605Z"}
+{"entry":"v2_pool","entries":19,"hash":"65799c3afdc3d60b6e40464c2a61e9d0daf84aa7371a789b873a66a454e343aa","until":"2027-06-20 18:48","xlm":5.3874,"at":"2026-12-22T18:48:28.976Z"}
+{"entry":"v2_fund_BTC3L","entries":2,"hash":"24aa14287919181fab2d569eb8ed08dab3eb2560c4d5a8ff9f6fe1e9e5b5bc28","until":"2027-06-20 18:48","xlm":0.9321,"at":"2026-12-22T18:48:34.341Z"}
+{"entry":"v2_desk","entries":1,"hash":"20b37958f0dbb78f32a2f3bfd962fa8e3c29783f41052cc06ac4ebbb6dd3d3b2","until":"2027-06-20 18:48","xlm":0.7568,"at":"2026-12-22T18:48:38.431Z"}
+{"entry":"token_XLM","entries":8,"hash":"3673f3c704745d065727da443683fad55c2a756f83a868ad603b78bd62757f3f","until":"2027-06-20 18:48","xlm":1.7661,"at":"2026-12-22T18:48:43.817Z"}
+{"entry":"v2_fund_XLM3L","entries":2,"hash":"ff50dd7afb4917cd0ac51ad8e368922eb5020d44677e1820fded9e933574df3c","until":"2027-06-20 18:48","xlm":0.9321,"at":"2026-12-22T18:48:49.203Z"}
+{"entry":"v2_fund_XLM2S","entries":2,"hash":"9b0f727084c975b8acd9fe6068c158aa37db9e71c4563acd0731c2ca409a3f52","until":"2027-06-20 18:48","xlm":0.9321,"at":"2026-12-22T18:48:54.551Z"}
+{"entry":"v2_fund_BTC2S","entries":2,"hash":"5506be1926bf474ee5270236e1a17aa74b986540698c414d4d11ae417e2e7e30","until":"2027-06-20 18:48","xlm":0.9321,"at":"2026-12-22T18:48:58.638Z"}
+{"entry":"token_ETH","entries":4,"hash":"a8235755edea6c44ac9d9b2da155c825d36398076fc9e03996157c6c29676862","until":"2027-06-20 18:48","xlm":1.0967,"at":"2026-12-22T18:49:04.011Z"}
+{"entry":"v2_fund_ETH3L","entries":2,"hash":"05f70c9fc4517954ed4fda42dfa4b008615a8ede3af0c0195bc419f5965ce33f","until":"2027-06-20 18:49","xlm":0.9321,"at":"2026-12-22T18:49:09.373Z"}
+{"entry":"token_GOLD","entries":7,"hash":"041e68c610d400586fbf70e6c707e944c6fa25b3de1d54939725808af7f9aad1","until":"2027-06-20 18:49","xlm":1.7625,"at":"2026-12-22T18:49:13.489Z"}
+{"entry":"oracleAdapter","entries":1,"hash":"66c5b50f39856f40241501278ebe4173d82964b3ad047b5e022aa56593fae8cd","until":"2027-06-20 18:49","xlm":1.2363,"at":"2026-12-22T18:49:18.841Z"}
+{"entry":"pool","entries":12,"hash":"6c2b2954d2c63243668bea5ed895518dd7cb745bd8d52e120bb05718772a78ac","until":"2027-06-20 18:49","xlm":3.4645,"at":"2026-12-22T18:49:24.195Z"}
+{"entry":"desk","entries":1,"hash":"f0ef78a611867562595414bc0fdc28e81f04289a65e259bc1413f54e7215c195","until":"2027-06-20 18:49","xlm":0.7207,"at":"2026-12-22T18:49:28.259Z"}
+{"entry":"fund_GOLD2L","entries":2,"hash":"30a35e7bc1b4608dc664b279cdb82413c4178534eea5c349a8fdfeb989ba757a","until":"2027-06-20 18:49","xlm":1.0295,"at":"2026-12-22T18:49:33.655Z"}
+{"entry":"fund_XLM2S","entries":2,"hash":"b150b754a07666310e8befdc0fbfb3c429c553293b7144c16a850b147ed29313","until":"2027-06-20 18:49","xlm":1.0295,"at":"2026-12-22T18:49:39.000Z"}
+{"entry":"fund_XLM3L","entries":2,"hash":"862908879fac5f7b7dd10bdc8076e1246f886383f3d420304d3b1f9f9017b3c0","until":"2027-06-20 18:49","xlm":1.0295,"at":"2026-12-22T18:49:44.385Z"}
+{"entry":"v2_fund_GOLD2L","entries":2,"hash":"c4aae6ba27a6af6619b9656df8e35cae8099fef5072b06c229e389ac034339ca","until":"2027-06-20 18:49","xlm":0.9321,"at":"2026-12-22T18:49:48.542Z"}
+{"entry":"lens","entries":1,"hash":"bc37d410fb004b4bc2c5d4698f3e5351fcfa5e15cee7aa86bb729b941745a5a0","until":"2027-06-20 18:49","xlm":0.0959,"at":"2026-12-22T18:49:54.036Z"}
+{"entry":"stress","entries":1,"hash":"e0ae292691529a34e7fa8ca7f343a4c6733277e7a703f33216af03ba6970aa5c","until":"2027-06-20 18:49","xlm":0.0959,"at":"2026-12-22T18:49:59.433Z"}
+{"entry":"backstop","entries":6,"hash":"992ad2bc587b7903e508e4d73ec2c4b0d6ad9248cc4320969816ddee7d4f899d","until":"2027-06-20 18:49","xlm":1.0832,"at":"2026-12-22T18:50:03.569Z"}
+{"entry":"comet","entries":6,"hash":"241f99f8c4abf87bebe5fd20f1c258727b42154f9e9ac43986257f912260609f","until":"2027-06-20 18:50","xlm":1.2093,"at":"2026-12-22T18:50:08.911Z"}
+{"entry":"poolFactory","entries":3,"hash":"e6c810ae10af65a0424c668123a630adf44dba07cbd8843318cc8d4f01b995f6","until":"2027-06-20 18:50","xlm":0.4138,"at":"2026-12-22T18:50:14.255Z"}
+{"entry":"token_MBUSD","entries":2,"hash":"d2dd5992f65da97365a62ec48b07e243be53dfb08bbfbbafbbb136737bdf37be","until":"2027-06-20 18:50","xlm":0.775,"at":"2026-12-22T18:50:18.357Z"}
+{"entry":"token_MBLND","entries":2,"hash":"cee1b75c4c894839dfdaa8deaaf9f95251406659650dac739c24459f1fe135d5","until":"2027-06-20 18:50","xlm":0.7762,"at":"2026-12-22T18:50:23.695Z"}
+{"entry":"emitter","entries":2,"hash":"fecbad32434aed94e569c72866d5f22fac15bd231fb18c72768b037845eb6ae1","until":"2027-06-20 18:50","xlm":0.4302,"at":"2026-12-22T18:50:29.016Z"}
+{"entry":"contract code","entries":1,"hash":"b1d627c77c572dcf01acc67e861057879a5456fed47244b9bfc4aaec68dc2081","until":"2027-06-20 18:50","xlm":85.7248,"at":"2026-12-22T18:50:44.202Z"}
+{"entry":"contract code","entries":1,"hash":"3a835b8550810a5ffe84df4c5643550b75533831788fbb4692b979392f877ad1","until":"2027-06-20 18:50","xlm":201.6783,"at":"2026-12-22T18:50:54.155Z"}
+{"entry":"contract code","entries":1,"hash":"ba042490c89ab0823813d29b15a9902ed146942ab8a1474cddc19432a308d3fb","until":"2027-06-20 18:50","xlm":113.1675,"at":"2026-12-22T18:50:59.491Z"}
+{"entry":"contract code","entries":3,"hash":"5af4a5871534cb9803f6bb7106abd7e5548acab086051a12cbf1ed2212915354","until":"2027-06-20 18:51","xlm":213.3867,"at":"2026-12-22T18:51:09.507Z"}
+{"entry":"contract code","entries":3,"hash":"ebbebce84538df38847fc1601164562099c54c787b8dfb53d973db73203ff319","until":"2027-06-20 18:51","xlm":300.6104,"at":"2026-12-22T18:51:19.179Z"}
+{"entry":"contract code","entries":4,"hash":"f04e0e4aa7ffc2109618e47bf8528ff7540dc8668e52024eaa44b68b89f8a8bc","until":"2027-06-20 18:51","xlm":82.3015,"at":"2026-12-22T18:51:29.334Z"}

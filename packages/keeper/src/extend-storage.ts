@@ -1,26 +1,30 @@
 /**
- * Pays testnet storage rent for the live contracts from outside. No redeploy, no admin key: anyone can extend an entry.
+ * Pays testnet storage rent ahead, from outside. No redeploy, no admin key: anyone can extend an entry.
  *
- * Every call to a fund, the desk, the notes or the adapter tops its contract up to 31 days, so after a few quiet days
- * the next caller owes that rent in one transaction. When testnet rent spikes, that can pass the 429 XLM a transaction
- * may carry, and the call fails. The stress replay and the lens never extend themselves and simply run out. This
- * moves both problems past January, in steps that each stay under 400 XLM.
+ * Every call tops the storage it uses up again (to 31 days for our contracts), so after a quiet spell the next caller owes
+ * that rent, and an entry nobody uses runs out. This pays it up front, by default for as long as the network allows:
+ * 180 days. Worth doing while storage is cheap; on Dec 22 2026 the price moved between 0.2 and 190 XLM per KB in one day.
  *
- *   pnpm extend:storage          expiry dates and today's cost, sends nothing
- *   pnpm extend:storage --send   pays it, in the order printed; add --max-price 200 to stop above that price
+ * What it covers: our contracts, their code, every note, and Blend's pools and backstop with the tokens they hold. The list is
+ * read from the ledger: every entry that a transaction in deployments/testnet-txs.jsonl has touched. Entries of the throwaway
+ * accounts that sent those transactions are left alone.
+ *
+ *   pnpm extend:storage          when each part runs out and today's cost, sends nothing
+ *   pnpm extend:storage --send   pays it; --days 60 for a shorter time, --max-price 200 to stop above that price
  *
  * The payers are throwaway accounts funded by friendbot, three at most. Their keys stay in .keeper/ (gitignored).
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Address, Keypair, Operation, rpc, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { friendbot, funds, rpcServer, TESTNET } from "@mochlos/sdk";
+import { Address, Keypair, nativeToScVal, Operation, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { friendbot, Notes, rpcServer, TESTNET } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 const DAY = 17_280; // ledgers of 5 s
 const STEP_MAX = 400; // XLM one transaction may pay
 const HEADROOM = 1.15; // the price can move before the ledger closes; what is not used comes back
 const MAX_PAYERS = 3;
+const BATCH = 40; // entries in one transaction
 const KEYS = resolve(REPO, ".keeper/extend-storage.secret");
 const LOG = resolve(REPO, "deployments/extend-storage.jsonl");
 const TXS = resolve(REPO, "deployments/testnet-txs.jsonl");
@@ -34,25 +38,60 @@ const d = TESTNET.d;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const day = (ledger: number, now: number) => new Date(Date.now() + (ledger - now) * 5000).toISOString().slice(0, 16).replace("T", " ");
 
-const REPLAY = new Date("2027-01-31T00:00:00Z");
-/** 31 days more than Jan 24: until then no call finds less than its 31 days and none pays a top-up. */
-const LIVE = new Date("2027-02-24T12:00:00Z");
+/** 180 days, less one ledger: the longest the network lets an entry live. */
+const LONGEST = 3_110_399;
+const asked = process.argv.includes("--days") ? Number(process.argv[process.argv.indexOf("--days") + 1]) : Infinity;
+if (!(asked > 0)) throw new Error("--days needs a number of days");
+const goal = Math.min(LONGEST, Math.ceil(asked * DAY));
 
-interface Entry {
-  name: string;
-  until: Date;
-  key: xdr.LedgerKey;
-}
 const instanceKey = (id: string) =>
   xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
 const codeKey = (hash: Buffer) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
+const noteKey = (id: bigint) =>
+  xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({ contract: new Address(d.notes).toScAddress(), key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Note"), nativeToScVal(id, { type: "u64" })]), durability: xdr.ContractDataDurability.persistent }),
+  );
 
-async function entry(key: xdr.LedgerKey) {
-  const res = await server.getLedgerEntries(key);
-  const e = res.entries[0];
-  if (!e?.liveUntilLedgerSeq) throw new Error("testnet returned no expiry for this entry");
-  return { e, until: e.liveUntilLedgerSeq, now: res.latestLedger };
+/** When each of these runs out. Entries the ledger does not have are left out. */
+async function lives(keys: xdr.LedgerKey[]) {
+  const out: { key: xdr.LedgerKey; until: number; val: xdr.LedgerEntryData }[] = [];
+  let now = 0;
+  for (let i = 0; i < keys.length; i += 150) {
+    const res = await server.getLedgerEntries(...keys.slice(i, i + 150));
+    now = res.latestLedger;
+    for (const e of res.entries) if (e.liveUntilLedgerSeq) out.push({ key: e.key, until: e.liveUntilLedgerSeq, val: e.val });
+  }
+  return { now, entries: out };
 }
+
+/** Every storage key our recorded transactions have read or written. */
+async function touched(): Promise<Map<string, xdr.LedgerKey>> {
+  const hashes = [...new Set(readFileSync(TXS, "utf8").split("\n").filter(Boolean).map((l) => (JSON.parse(l) as { hash: string }).hash))];
+  const keys = new Map<string, xdr.LedgerKey>();
+  const one = async (hash: string) => {
+    for (let i = 0; ; i++) {
+      const r = await fetch(`${TESTNET.horizonUrl}/transactions/${hash}`).catch(() => undefined);
+      if (r?.ok) {
+        const e = xdr.TransactionEnvelope.fromXDR(((await r.json()) as { envelope_xdr: string }).envelope_xdr, "base64") as unknown as Envelope;
+        const f = (e.feeBump?.tx.innerTx.v1 ?? e.v1)?.tx.ext.sorobanData?.resources.footprint;
+        for (const k of [...(f?.readOnly ?? []), ...(f?.readWrite ?? [])]) keys.set(k.toXDR("base64"), k);
+        return;
+      }
+      if (i === 5) throw new Error(`Horizon does not answer for ${hash}`);
+      await wait(1500 * (i + 1));
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, async () => { while (hashes.length) await one(hashes.pop()!); }));
+  return keys;
+}
+interface Inner {
+  tx: { ext: { sorobanData?: { resources: { footprint: { readOnly: xdr.LedgerKey[]; readWrite: xdr.LedgerKey[] } } } } };
+}
+interface Envelope {
+  v1?: Inner;
+  feeBump?: { tx: { innerTx: { v1: Inner } } };
+}
+type DataKey = { type: string; contractData?: { contract: xdr.ScAddress; key: xdr.ScVal; durability: unknown } };
 
 /** XLM for a new 1 KB entry for 30 days: the network's own rent formula on its live settings. */
 async function price(): Promise<number> {
@@ -80,10 +119,10 @@ async function price(): Promise<number> {
   return xlm;
 }
 
-async function simulate(key: xdr.LedgerKey, extendTo: number, source: string) {
+async function simulate(keys: xdr.LedgerKey[], extendTo: number, source: string) {
   const build = async (data: xdr.SorobanTransactionData, fee: string) =>
     new TransactionBuilder(await server.getAccount(source), { fee, networkPassphrase: TESTNET.passphrase }).addOperation(Operation.extendFootprintTtl({ extendTo })).setSorobanData(data).setTimeout(60).build();
-  const sim = await server.simulateTransaction(await build(new SorobanDataBuilder().setReadOnly([key]).build(), "100"));
+  const sim = await server.simulateTransaction(await build(new SorobanDataBuilder().setReadOnly(keys).build(), "100"));
   if (rpc.Api.isSimulationError(sim)) throw new Error(`simulation failed: ${sim.error}`);
   return {
     cost: Number(sim.minResourceFee) / 1e7,
@@ -112,43 +151,50 @@ async function payer(need: number): Promise<Keypair> {
   return k;
 }
 
-// ---- the plan: the two that run out first, then the ones that top themselves up. A shared code entry is listed once.
-const contracts: [string, string, Date][] = [
-  ["stress", d.stress, REPLAY],
-  ["lens", d.lens, REPLAY],
-  // tokens top themselves up when used, but only by a week
-  ["BTC token", d.token_BTC, REPLAY],
-  ["ETH token", d.token_ETH, REPLAY],
-  ["GOLD token", d.token_GOLD, REPLAY],
-  ...funds(TESTNET).filter((f) => f.version === 2).map((f): [string, string, Date] => [`fund ${f.symbol}`, f.id, LIVE]),
-  ["desk", d.v2_desk, LIVE],
-  ["notes", d.notes, LIVE],
-  ["adapter", d.v2_adapter, LIVE],
-];
-const plan: Entry[] = [];
-const seen = new Set<string>();
-for (const [name, id, until] of contracts) {
-  const key = instanceKey(id);
-  const { e } = await entry(key);
-  const v = e.val as unknown as { contractData: { val: { instance: { executable: { wasmHash?: { value: Uint8Array } } } } } };
-  const wasm = v.contractData.val.instance.executable.wasmHash?.value; // a Stellar asset contract has none
-  const hex = wasm && Buffer.from(wasm).toString("hex");
-  if (wasm && hex && !seen.has(hex)) {
-    plan.push({ name: `${name.startsWith("fund ") ? "funds" : name} code`, until, key: codeKey(Buffer.from(wasm)) });
-    seen.add(hex);
-  }
-  plan.push({ name: `${name} instance`, until, key });
+// ---- the plan: one group per contract, and one for all the code
+const nameOf = new Map(Object.entries(d as Record<string, string>).filter(([, v]) => /^C[A-Z2-7]{55}$/.test(v)).map(([k, v]) => [v, k]));
+const ours = new Set(Object.values(d as Record<string, string>).filter((v) => /^[CG][A-Z2-7]{55}$/.test(v)));
+const everything = await touched();
+for (const id of nameOf.keys()) {
+  const k = instanceKey(id);
+  everything.set(k.toXDR("base64"), k);
+}
+for (let id = 1n, next = await (await Notes.connect(TESTNET)).nextId(); id < next; id++) {
+  const k = noteKey(id);
+  everything.set(k.toXDR("base64"), k);
 }
 
-const goalOf = (e: Entry, now: number) => now + Math.ceil((e.until.getTime() - Date.now()) / 5000);
+const groups = new Map<string, xdr.LedgerKey[]>();
+for (const k of everything.values()) {
+  const c = (k as unknown as DataKey).contractData;
+  const name = c && nameOf.get(Address.fromScAddress(c.contract).toString());
+  if (!c || !name || !/persistent/i.test(JSON.stringify(c.durability))) continue;
+  // somebody's own balance or note list, unless it is one of our accounts or contracts
+  const people = String(JSON.stringify(scValToNative(c.key), (_, v) => (typeof v === "bigint" ? String(v) : v))).match(/[CG][A-Z2-7]{55}/g) ?? [];
+  if (people.every((a) => ours.has(a))) groups.set(name, [...(groups.get(name) ?? []), k]);
+}
+const code = new Map<string, xdr.LedgerKey>();
+for (const { val } of (await lives([...nameOf.keys()].map(instanceKey))).entries) {
+  const v = val as unknown as { contractData: { val: { instance: { executable: { wasmHash?: { value: Uint8Array } } } } } };
+  const hash = v.contractData.val.instance.executable.wasmHash?.value; // a Stellar asset contract has none
+  if (hash) code.set(Buffer.from(hash).toString("hex"), codeKey(Buffer.from(hash)));
+}
+groups.set("contract code", [...code.values()]);
+
+/** The ones that gain at least a day, soonest first. */
+async function due(keys: xdr.LedgerKey[]) {
+  const { now, entries } = await lives(keys);
+  return { now, first: Math.min(...entries.map((e) => e.until)), found: entries.length, keys: entries.filter((e) => e.until < now + goal - DAY).sort((a, b) => a.until - b.until) };
+}
+
 console.log(`a new 1 KB entry costs ${(await price()).toFixed(2)} XLM for 30 days`);
 let total = 0;
-for (const x of plan) {
-  const { until, now } = await entry(x.key);
-  const goal = goalOf(x, now);
-  const cost = goal > until ? (await simulate(x.key, goal - now, d.admin)).cost : 0;
+for (const [name, keys] of groups) {
+  const x = await due(keys);
+  let cost = 0;
+  for (let i = 0; i < x.keys.length; i += BATCH) cost += (await simulate(x.keys.slice(i, i + BATCH).map((e) => e.key), goal, d.admin)).cost;
   total += cost;
-  console.log(`${x.name.padEnd(22)} runs out ${day(until, now)}  ${goal > until ? `to ${day(goal, now)}: ${cost.toFixed(2)} XLM` : "far enough"}`);
+  console.log(`${name.padEnd(16)} ${String(x.found).padStart(3)} entries, the first runs out ${day(x.first, x.now)}  ${x.keys.length ? `${x.keys.length} to ${day(x.now + goal, x.now)}: ${cost.toFixed(2)} XLM` : "far enough"}`);
 }
 console.log(`${total.toFixed(2)} XLM in all`);
 if (!send) {
@@ -156,19 +202,24 @@ if (!send) {
   process.exit(0);
 }
 
-for (const x of plan) {
-  let spent = 0;
+/** One transaction for these entries, split when it would cost more than one may carry. */
+async function pay(name: string, keys: xdr.LedgerKey[]): Promise<number> {
   for (;;) {
-    const { until, now } = await entry(x.key);
-    const missing = goalOf(x, now) - until;
-    if (missing < 720) break; // within an hour
     const p = await price();
-    if (p > maxPrice) throw new Error(`a new 1 KB entry now costs ${p.toFixed(1)} XLM for 30 days, over ${maxPrice}; stopped before ${x.name}`);
-    const all = await simulate(x.key, until - now + missing, d.admin);
-    const step = all.cost * HEADROOM <= STEP_MAX ? missing : Math.floor((missing * STEP_MAX * 0.95) / HEADROOM / all.cost);
+    if (p > maxPrice) throw new Error(`a new 1 KB entry now costs ${p.toFixed(1)} XLM for 30 days, over ${maxPrice}; stopped before ${name}`);
+    const x = await due(keys);
+    if (!x.keys.length) return 0;
+    const all = x.keys.map((e) => e.key);
     const from = await payer(STEP_MAX);
-    const s = await simulate(x.key, until - now + step, from.publicKey());
-    if (s.cost * HEADROOM > STEP_MAX) continue; // the price rose in between: size the step again
+    let to = goal;
+    let s = await simulate(all, to, from.publicKey());
+    if (s.cost * HEADROOM > STEP_MAX) {
+      if (all.length > 1) return (await pay(name, all.slice(0, all.length >> 1))) + (await pay(name, all.slice(all.length >> 1)));
+      const left = x.first - x.now;
+      to = left + Math.floor(((goal - left) * STEP_MAX * 0.95) / HEADROOM / s.cost);
+      s = await simulate(all, to, from.publicKey());
+      if (s.cost * HEADROOM > STEP_MAX) continue; // the price rose in between: size the step again
+    }
     const before = await spare(from.publicKey());
     const tx = await s.tx();
     tx.sign(from);
@@ -177,16 +228,20 @@ for (const x of plan) {
       await wait(5000);
       continue;
     }
-    if (sent.status !== "PENDING") throw new Error(`${x.name}: testnet refused ${sent.hash}: ${sent.status}`);
+    if (sent.status !== "PENDING") throw new Error(`${name}: testnet refused ${sent.hash}: ${sent.status}`);
     const res = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
-    if (res.status !== "SUCCESS") throw new Error(`${x.name}: ${sent.hash} ended ${res.status}`);
+    if (res.status !== "SUCCESS") throw new Error(`${name}: ${sent.hash} ended ${res.status}`);
     const paid = before - (await spare(from.publicKey()));
-    spent += paid;
+    const until = day(res.ledger + to, res.ledger);
     const at = new Date().toISOString();
-    appendFileSync(LOG, JSON.stringify({ entry: x.name, hash: sent.hash, days: +(step / DAY).toFixed(2), xlm: +paid.toFixed(4), at }) + "\n");
-    appendFileSync(TXS, JSON.stringify({ label: `storage: ${x.name}, ${(step / DAY).toFixed(1)} days more`, hash: sent.hash, at }) + "\n");
-    console.log(`${x.name}: +${(step / DAY).toFixed(1)} days, paid ${paid.toFixed(2)} XLM  ${sent.hash}`);
+    appendFileSync(LOG, JSON.stringify({ entry: name, entries: all.length, hash: sent.hash, until, xlm: +paid.toFixed(4), at }) + "\n");
+    appendFileSync(TXS, JSON.stringify({ label: `storage: ${name}, ${all.length} ${all.length === 1 ? "entry" : "entries"} to ${until.slice(0, 10)}`, hash: sent.hash, at }) + "\n");
+    console.log(`${name}: ${all.length} to ${until}, paid ${paid.toFixed(2)} XLM  ${sent.hash}`);
+    if (to === goal) return paid;
   }
-  const { until, now } = await entry(x.key);
-  console.log(`${x.name.padEnd(22)} done: runs out ${day(until, now)} UTC, ${spent.toFixed(2)} XLM`);
 }
+
+let spent = 0;
+for (const [name, keys] of groups) for (let i = 0; i < keys.length; i += BATCH) spent += await pay(name, keys.slice(i, i + BATCH));
+const end = await due([...groups.values()].flat());
+console.log(`${spent.toFixed(2)} XLM paid. ${end.found} entries, the first runs out ${day(end.first, end.now)} UTC`);
