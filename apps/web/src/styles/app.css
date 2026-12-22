@@ -3185,7 +3185,10 @@ input[type="range"]::-moz-range-thumb {
     padding-left: 12px;
   }
   .net-chip {
-    padding: 0 8px;
+    padding: 0 4px;
+  }
+  .topbar .connect {
+    padding-inline: 14px;
   }
   .connect svg {
     display: none;
