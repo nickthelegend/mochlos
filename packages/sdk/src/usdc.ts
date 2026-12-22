@@ -23,9 +23,19 @@ export async function hasUsdcTrustline(net: MochlosNetwork, account: string): Pr
   return acc.balances.some((b) => "asset_code" in b && b.asset_code === "USDC" && "asset_issuer" in b && b.asset_issuer === USDC_ISSUER_TESTNET);
 }
 
+/** Brings the account up to `xlm` free XLM, with a top-up when it holds less. */
+async function haveXlm(net: MochlosNetwork, signer: Signer, xlm: number) {
+  const server = rpcServer(net);
+  const short = BigInt(Math.ceil(xlm * 1e7)) - (await spendable(server, signer.publicKey));
+  if (short <= 0n) return;
+  signer.onTopUp?.(true);
+  await topUp(server, signer.publicKey, short, { horizon: net.horizonUrl }).finally(() => signer.onTopUp?.(false));
+}
+
 /** Lets an account hold testnet USDC. Does nothing if it already can. */
 export async function trustUsdc(net: MochlosNetwork, signer: Signer): Promise<{ hash: string } | null> {
   if (await hasUsdcTrustline(net, signer.publicKey)) return null;
+  await haveXlm(net, signer, 1); // the trustline sets half an XLM aside
   const horizon = new Horizon.Server(net.horizonUrl);
   const tx = new TransactionBuilder(await horizon.loadAccount(signer.publicKey), { fee: "10000", networkPassphrase: net.passphrase })
     .addOperation(Operation.changeTrust({ asset: usdcAsset }))
@@ -38,12 +48,7 @@ export async function trustUsdc(net: MochlosNetwork, signer: Signer): Promise<{ 
 export async function buyUsdc(net: MochlosNetwork, signer: Signer, xlm: string): Promise<{ hash: string }> {
   const horizon = new Horizon.Server(net.horizonUrl);
   const me = signer.publicKey;
-  const server = rpcServer(net);
-  const short = BigInt(Math.ceil((Number(xlm) + 1) * 1e7)) - (await spendable(server, me));
-  if (short > 0n) {
-    signer.onTopUp?.(true);
-    await topUp(server, me, short, { horizon: net.horizonUrl }).finally(() => signer.onTopUp?.(false));
-  }
+  await haveXlm(net, signer, Number(xlm) + 1);
   const paths = await horizon.strictSendPaths(Asset.native(), xlm, [usdcAsset]).call();
   const best = paths.records[0];
   if (!best) throw new Error("no XLM -> USDC path on the testnet DEX right now");
