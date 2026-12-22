@@ -1,0 +1,11 @@
+.git
+.github
+.keeper
+.env
+.env.*
+**/node_modules
+**/dist
+target
+contracts
+docs
+*.log

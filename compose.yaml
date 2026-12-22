@@ -1,0 +1,17 @@
+# One container on any server with Docker. ANTHROPIC_API_KEY in .env is optional: without it the
+# chat says "Setup required" and everything else works.
+services:
+  mochlos:
+    build: .
+    image: mochlos
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${MOCHLOS_PORT:-5190}:5190"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MOCHLOS_AGENT_DAILY: ${MOCHLOS_AGENT_DAILY:-200}
