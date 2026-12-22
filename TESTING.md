@@ -10,10 +10,10 @@ Every count below is from a real run on Dec 22 2026. Rerun them with the command
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK and server, offline | `pnpm test` | 24 | 24 passed |
-| **Stellar testnet**: SDK, real transactions from fresh accounts | `pnpm test:testnet` | 23 | 23 passed |
+| SDK and server, offline | `pnpm test` | 30 | 30 passed |
+| **Stellar testnet**: SDK, real transactions from fresh accounts | `pnpm test:testnet` | 25 | 25 passed |
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
-| **Total** | | **112** | |
+| **Total** | | **120** | |
 
 `pnpm verify` runs the first seven rows plus 19 read-only checks of the live contracts. The same tests, the typecheck,
 the web build, the start command and the Docker image run in
@@ -56,6 +56,8 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
 - **Notes** (3 tests): the contract's volatility matches the SDK's from the same Reflector records; all 21 markets give
   a quote; 10-minute notes on XLM, BTC and the euro lock their payout, settle at Reflector's recorded price and release
   the lock.
+- **Network fees** (2 tests): a first buy costs what the simulation showed, within a tenth; a try signed too low on
+  purpose is refused by testnet with `INSUFFICIENT_REFUNDABLE_FEE`, and the one retry lands.
 - **Agent tools** (12 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 

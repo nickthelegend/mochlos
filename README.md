@@ -1,6 +1,7 @@
 # Mochlos
 
-**3x on Stellar in one token that keeps itself at 3x, so a bad day cannot liquidate you the way a loan does.**
+**3x on Stellar in one token. When it drifts, anyone can put it back at 3x and gets paid for it, so a bad day cannot
+liquidate you the way a loan does.**
 
 *Mochlos* (μοχλός) is Greek for "lever". It runs on Stellar testnet with real Reflector prices and Blend's own
 lending code.
@@ -69,7 +70,7 @@ Check the live contracts yourself, without keys: `pnpm verify`.
 | BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
 | Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
 | Stress slider | Assumes someone levels the fund at every 15-minute price, and leaves out interest and Blend's auction penalty. It does not promise profit: in a violent day a fund can end with less than the loan had left |
-| Keeper pay | Small today. With about 200 USDC in a fund a crank pays 0.004 to 0.01 USDC, and its network fee was 0.005 to 0.1 test XLM in our runs. One crank on an old fund cost 3.2 XLM, nearly all of it Stellar's storage rent. The pay grows with the fund; the fee does not |
+| Keeper pay | Less than it costs today. With about 200 USDC in a fund a crank pays 0.004 to 0.05 USDC. Its network fee was 0.005 to 0.1 test XLM until Dec 22 2026, when testnet's storage passed its 7 GB target and rent jumped. A first buy then cost 15.47 XLM, because the first caller after a quiet spell paid the overdue rent. With that rent paid ahead (see Testnet storage) it was 5.17. The app shows the fee before you sign, and a keeper that cannot pay it stops. The pay grows with the fund; the fee does not |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
 | Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
@@ -129,9 +130,14 @@ pnpm test              # SDK and keeper unit tests
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 20 minutes
 pnpm check:feeds       # asks Reflector for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
+pnpm extend:storage    # when each contract's storage runs out on testnet, and what more costs; --send pays it
 pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
 pnpm dev               # the web app with hot reload
 ```
+
+**Testnet storage, Dec 22 2026.** Paid from outside with `pnpm extend:storage`: the stress replay, the batch reader and our
+three test tokens run to Jan 31 2027; the funds, desk, notes and adapter to Feb 24. Every payment is in
+[deployments/extend-storage.jsonl](deployments/extend-storage.jsonl). The first version's funds were left to run out.
 
 **Deploying.** `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
 app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example).
