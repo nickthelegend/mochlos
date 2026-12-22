@@ -61,7 +61,7 @@ function useStatus() {
     case "sending":
       return k.runs[0]?.state === "sending" ? `Levelling ${k.runs[0].job.fund ? fundName(k.runs[0].job.fund) : k.runs[0].job.label}…` : "Next one…";
     case "waiting":
-      return `${k.left ? "Fee beats the pay." : "All level."} Looks again in ${Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000))} s`;
+      return `${k.left ? "Fee beats the pay." : "All level."} Looks again in ${Math.min(60, Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000)))} s`;
     default:
       return undefined;
   }
