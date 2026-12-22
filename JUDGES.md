@@ -3,7 +3,7 @@
 ## Three minutes, no keys
 
 ```bash
-pnpm start        # Node 22+ and pnpm 10
+pnpm start        # Node 22 or newer, and pnpm: npm install -g pnpm@10
 ```
 
 Open the link it prints and go to **/try**. Four buttons: make a testnet wallet, buy the 3x XLM fund, drag the stress
@@ -19,7 +19,7 @@ slider, run the keeper. Everything is sent to Stellar testnet and every step end
 ## Check the contracts
 
 ```bash
-pnpm verify       # also needs Rust; no keys, sends nothing
+pnpm verify       # also needs Rust (https://rustup.rs); no keys, sends nothing; two minutes the first time
 ```
 
 1. **Blend's wasm** in `contracts/vendor/blend` matches the hashes Blend publishes.
@@ -36,6 +36,7 @@ More, if you want it:
   Blend liquidates the loan. About 40 minutes, mostly waiting for notes to expire and prices to move.
 - `pnpm test:wallet` drives the running app in Chrome with a wallet of our own. The app is
   tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.
+- `pnpm test:try` presses the four buttons of /try in a fresh Chrome.
 - `pnpm check:feeds` asks Reflector for all 21 listed markets.
 - `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
 

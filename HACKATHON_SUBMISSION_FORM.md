@@ -1,6 +1,7 @@
 # Mochlos: Stellar Hacks, Full Orbit
 
-Text for the submission form. The first commit is Dec 17 2026.
+Text for the submission form. Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: the first commit is Dec 17.
+What was built when, with commits: [README](README.md#built-during-the-hackathon).
 
 ## Name
 

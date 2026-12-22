@@ -10,10 +10,10 @@ Every count below is from a real run on Dec 22 2026. Rerun them with the command
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper and server, offline | `pnpm test` | 69 | 69 passed |
+| SDK, keeper and server, offline | `pnpm test` | 72 | 72 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts | `pnpm test:testnet` | 31 | 31 passed |
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
-| **Total** | | **165** | |
+| **Total** | | **168** | |
 
 The app itself, in Chrome: `pnpm test:wallet`, 44 of 44 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 88 of 88 screens ([below](#every-screen-at-eight-widths)). Both also run in

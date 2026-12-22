@@ -10,12 +10,16 @@ lending code.
 
 ## Try it in 60 seconds
 
+You need Node 22 or newer and pnpm. No keys, no wallet extension.
+
 ```bash
+npm install -g pnpm@10     # if you don't have pnpm
 git clone https://github.com/nickthelegend/mochlos && cd mochlos
-pnpm start          # Node 22+ and pnpm 10. No keys, no wallet extension.
+pnpm start
 ```
 
-`pnpm start` installs, builds and prints a link (http://localhost:5190). Open **/try** and press the buttons in order:
+`pnpm start` installs, builds and prints a link (http://localhost:5190), in about half a minute the first time. Open **/try** and
+press the buttons in order:
 
 1. **Make a wallet.** A testnet key made in your browser, funded with test XLM and test USDC.
 2. **Buy 3x XLM with 25 USDC.** One transaction. The fund borrows on Blend, swaps and posts the collateral.
@@ -55,7 +59,12 @@ Each claim, its transaction or contract on testnet, and the code.
 | The lending is Blend's unmodified v2 code | [`CD3K…ULAC`](https://stellar.expert/explorer/testnet/contract/CD3KWATO7UUIJYEJNZGDUKJLORHIAASRUNTHGHSD2LW7XHPH4QDZULAC) | [contracts/vendor/blend/SHA256SUMS](contracts/vendor/blend/SHA256SUMS) |
 
 Every transaction we sent, re-checked on Horizon: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
-Check the live contracts yourself, without keys: `pnpm verify`.
+
+**Check it yourself:** `pnpm verify` runs the contract tests, the unit tests and 25 checks of the live contracts. It needs
+[Rust](https://rustup.rs), no keys, and about two minutes the first time, most of it compiling.
+
+GitHub Actions does all of this on a clean machine too: clone, start, the four buttons and verify
+([fresh-clone.yml](.github/workflows/fresh-clone.yml)).
 
 | 3x XLM fund | BTC note | Keeper |
 |---|---|---|
@@ -77,6 +86,26 @@ Check the live contracts yourself, without keys: `pnpm verify`.
 | Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
 | Wallets | **Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.** With that wallet the app bought ([`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26)), sold ([`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e)), wrote a note ([`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed)) and filled the vault ([`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d)), and handled a refusal, a locked wallet, a wrong network and a changed account ([TESTING.md](TESTING.md#a-wallet-that-speaks-freighters-protocol)). The Freighter extension (now called Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit and **not tested** |
 | Audit, mainnet | Neither |
+
+## Built during the hackathon
+
+Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: no code, no contract, no design, no art. The first
+commit is [`4236a6f`](https://github.com/nickthelegend/mochlos/commit/4236a6f) of Dec 17, and so is the first transaction on testnet. The whole
+history is here:
+
+| When | Commits | What was built |
+|---|---|---|
+| Before Dec 14 | none | Nothing |
+| Dec 17 | [`4236a6f`](https://github.com/nickthelegend/mochlos/commit/4236a6f) to [`005f80f`](https://github.com/nickthelegend/mochlos/commit/005f80f), 26 commits | The first contracts (fund, notes, swap desk, Reflector adapter) on our own Blend pool, the SDK, the keeper, the chat and the first web app |
+| Dec 18 and 19 | [`42baedc`](https://github.com/nickthelegend/mochlos/commit/42baedc) to [`eaf1e70`](https://github.com/nickthelegend/mochlos/commit/eaf1e70), 8 commits | Motion, more art, phone fixes, a first run from a fresh clone |
+| Dec 22 on | [`33a1426`](https://github.com/nickthelegend/mochlos/commit/33a1426) to the latest | The second contracts (paid levelling, the stress replay, batched reads, 21 markets), the guided path, one start command, every screen redrawn, fees at any storage price, tests with a wallet, CI |
+
+**Shared with our other Stellar projects of the same days.** The chat's loop (`packages/keeper/src/agent.ts`) and the motion
+helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fee bump and the top-up
+(`packages/sdk/src/fee-bump.ts`, `top-up.ts`) started in Orak on Dec 22.
+
+**Not ours.** Blend's contracts (their wasm, unchanged, in `contracts/vendor/blend`), Reflector's prices, the packages in
+`package.json` and `Cargo.toml`, and the fonts, coin icons and flags named [below](#prior-art-and-credit).
 
 ## How it works
 
@@ -130,6 +159,7 @@ pnpm verify            # Blend hashes, contract tests, unit tests, live testnet 
 pnpm test              # SDK and keeper unit tests
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
+pnpm test:try          # presses the four buttons of /try in a fresh Chrome, with real testnet transactions
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks Reflector for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
