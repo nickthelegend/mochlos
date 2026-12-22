@@ -142,14 +142,3 @@ export function Stat({ label, children, cap }: { label: ReactNode; children: Rea
     </div>
   );
 }
-
-export function SectionHead({ eyebrow, title, lede, id, aside }: { eyebrow?: string; title: ReactNode; lede?: ReactNode; id?: string; aside?: ReactNode }) {
-  return (
-    <header className={`section-head ${aside ? "with-aside" : ""}`}>
-      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-      <h2 id={id}>{title}</h2>
-      {lede && <p className="lede">{lede}</p>}
-      {aside && <div className="section-aside">{aside}</div>}
-    </header>
-  );
-}
