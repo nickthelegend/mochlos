@@ -33,7 +33,7 @@ export function KeeperBench({ focus }: { focus?: { info: FundInfo; value: number
         <FundGlyph info={info} size={40} />
         <span>
           <strong>{fundName(info)}</strong>
-          <Num value={focus?.value} digits={3} suffix="×" />
+          <Num value={focus?.value} digits={3} prefix={info.long ? "" : "−"} suffix="×" />
         </span>
       </div>
     </div>

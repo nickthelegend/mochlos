@@ -28,7 +28,7 @@ export default function NoteMarket() {
     );
   if (!m.live)
     return (
-      <Lost title={`${m.label} notes`} tag={BLOCKED_REASON} to="/notes/XAU" action="Price a gold note instead" art="/art/ui/setup-lock.webp">
+      <Lost title={`${m.label} notes`} tag={BLOCKED_REASON} to="/notes/GOLD" action="Price a gold note instead" art="/art/ui/setup-lock.webp">
         Stock and index prices come from Pyth Pro and are checked on chain by Pyth's Lazer verifier. Until that key is set, nothing is quoted or sold here and no price is estimated.
       </Lost>
     );
