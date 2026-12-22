@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Contracts (Blend's real wasm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-1.94-${{ hashFiles('contracts/Cargo.lock') }}-${{ hashFiles('contracts/**/*.rs') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-1.94-${{ hashFiles('contracts/Cargo.lock') }}-
+      - name: Blend wasm matches the published hashes
+        working-directory: contracts/vendor/blend
+        run: sha256sum -c SHA256SUMS
+      - name: Contract tests
+        working-directory: contracts
+        run: cargo test --locked
+
+  app:
+    name: SDK, keeper and web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: The start command serves the app
+        run: |
+          pnpm start > start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:5190/api/agent/health && break; sleep 1; done
+          curl -sf localhost:5190/try | grep -q "<title>Mochlos"
+          cat start.log
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build
+      - name: The container serves the app and stops cleanly
+        run: |
+          docker compose up -d --wait
+          curl -sf localhost:5190/api/agent/health
+          curl -sf localhost:5190/keeper | grep -q "<title>Mochlos"
+          docker compose logs
+          time docker compose down

@@ -10,7 +10,7 @@
     "start": "node scripts/start.mjs",
     "dev": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run dev",
     "build": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run build",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "pnpm --filter @mochlos/sdk run build && pnpm -r run typecheck",
     "test": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper run test",
     "test:testnet": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper --workspace-concurrency=1 run test:testnet",
     "test:contracts": "cd contracts && cargo test",
