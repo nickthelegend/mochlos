@@ -392,3 +392,152 @@
 {"label":"app /try: buy XLM3L with 25 USDC","hash":"4ba118d819c7439ebbb6da99f085415f90a2815fb180fb5156ddd907f79b042f","at":"2026-12-22T12:28:47.000Z"}
 {"label":"app /try: level ETH3L","hash":"49091a77f2e1dca6567bfa7eca7e9cd397a52c136fa19627ff087076ce50cc8b","at":"2026-12-22T12:32:02.000Z"}
 {"label":"app /try: level BTC2S","hash":"c8104f6528910083c8f023849a479a9f86afb058ac87d0014e14db0e56880642","at":"2026-12-22T12:32:12.000Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"8ba3fdab845d5eaa79fbb2fa2958e8af97859c7aa1b939896788413f0981e70b","at":"2026-12-22T15:26:33.819Z"}
+{"label":"XLM3L: a first-time buyer pays 18.37 XLM in network fees (shown 21.13)","hash":"dcb4d4ac821f569f8d41cf3b3920f60744f29e066bd966145b79050afc3ba4f4","at":"2026-12-22T15:26:39.231Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"b77958441f96c2410d6340e6b07726bb4011d14bc30d8d88b0e5b7d7b97a429a","at":"2026-12-22T15:26:48.009Z"}
+{"label":"XLM3L: signed too low on purpose, the network refuses it (0.00 XLM)","hash":"05ff7805df5caf7cb7cc1705d636e3374e079f3c63335b7811c46633cbeacf27","at":"2026-12-22T15:27:00.616Z"}
+{"label":"XLM3L: the one retry lands","hash":"150b1593b86e41c41f4aabb9963998163a6cd3fbd274e61b9820a51b81420069","at":"2026-12-22T15:27:00.619Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"452bcd539ef708d89cdd98554bb2b4b598229fbbe183c039ca1bdaff0939e882","at":"2026-12-22T15:27:08.012Z"}
+{"label":"XLM3L: a fee bump offers 500.00 XLM and pays 18.37","hash":"5a4256e43c5aee412a7b316673256b00d0ea64b721abb3b32bdd99f33af2bf0b","at":"2026-12-22T15:27:14.709Z"}
+{"label":"a top-up: a throwaway friendbot account merges into the wallet","hash":"e6c24c083e80a62f3fb573ebfdda606f977ed128bdfdb9187504ccf69e9dee73","at":"2026-12-22T15:27:34.912Z"}
+{"label":"XLM3L: bought after the top-up, offering 12,000.00 XLM and paying 0.00","hash":"796c35402e40a0331c44daa05dcd31b7b688b4b4a5a4cece35183743b63906f4","at":"2026-12-22T15:27:34.915Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f650137e46e589d08c06f74bd7ba789faa70fbba8ff19b6b1feba937b043d642","at":"2026-12-22T15:27:43.015Z"}
+{"label":"XLM3L: a wallet signs once, a throwaway pays 18.59 XLM in a fee bump","hash":"b042a2ba56dd56ac0a0063218b38177d9a77d23d84f51b178ea98f1751c40f39","at":"2026-12-22T15:27:55.287Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"dbb64ee1a552a5302ae11e315fc6f13098d40f2303481a9d12f01c3784b62989","at":"2026-12-22T15:32:53.019Z"}
+{"label":"new trader buys USDC on the testnet DEX (2500 XLM)","hash":"e86f58d4a96af77e0d16d424df0e3bdf45ca69bf0269a45b83f56d054d78584c","at":"2026-12-22T15:32:53.797Z"}
+{"label":"Blend: a loan that holds XLM and owes USDC, borrowed up to the limit","hash":"63c8d37504fb34f11978ba78ecc6c2794f412d280a1413b45b58076adc65ff68","at":"2026-12-22T15:33:03.756Z"}
+{"label":"Blend: a loan that holds USDC and owes XLM, borrowed up to the limit","hash":"7e26543ff364cc8dd6e321b652415e6c1bc147e7109d987f6924e857c3ac1431","at":"2026-12-22T15:33:07.921Z"}
+{"label":"Blend: opens a liquidation auction for 57% of a loan that holds USDC and owes XLM","hash":"cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66","at":"2026-12-22T15:35:49.787Z"}
+{"label":"keeper settle note 13","hash":"179e933b73eeef44da2a90668183c74b5db384e62322c35250390f756bb6bf67","at":"2026-12-22T15:39:27.038Z"}
+{"label":"keeper settle note 19","hash":"50cc3b038d490cdfc7a6841a33a78e7514112a9621e405acfd4832e6513e2a0d","at":"2026-12-22T15:39:44.144Z"}
+{"label":"a keeper with no XLM left gets a top-up: a throwaway merges into it","hash":"234633be44758c1583b994b8a44e1970193b34d2bf39990d962e1b833fe75ea2","at":"2026-12-22T15:39:49.456Z"}
+{"label":"Blend: buys that auction 186 ledgers in","hash":"4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765","at":"2026-12-22T15:51:24.819Z"}
+{"label":"new visitor: swapped 300 XLM for USDC","hash":"80ee4f485a9c450b724fa9783a16e094fd7bd0dc359cd6720f9cc852c5b8513e","at":"2026-12-22T15:21:17.000Z"}
+{"label":"new visitor: bought 3x XLM","hash":"9e97812dea240e8fcfcb7dc8c548e7f3f035a6158d3252e69362e6c1524ca029","at":"2026-12-22T15:21:22.000Z"}
+{"label":"new visitor: levelled a fund","hash":"e888d0b7c650e2ced4931613e3b0f27c8e883deee380cb7145da12ab75446673","at":"2026-12-22T15:21:32.000Z"}
+{"label":"new visitor: bought note 19","hash":"3d8b5037e9f4ad77aa1177004c2331705843f7d74ae8fc3e89fea03a370974d4","at":"2026-12-22T15:21:37.000Z"}
+{"label":"new visitor: vault deposit","hash":"41da4f96256f83d2aaa4cab8aa89cd037cb1adc18a62af9c293e31de69e9349b","at":"2026-12-22T15:21:42.000Z"}
+{"label":"new visitor: vault withdrawal","hash":"fd78dda8b5c0617cddb5abc0aef71a01e4b3b2d60d8676d3c5ca28b62d905d24","at":"2026-12-22T15:21:47.000Z"}
+{"label":"new visitor: redeemed the fund","hash":"a8024c42129412505c74f9a32e64f31c0baee56ee8f1ef93478296efe78b9ee2","at":"2026-12-22T15:21:52.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"988500d8781563baf7a4de9f1968bb83a6e0fb952053771ed19ad11a573e73fc","at":"2026-12-22T15:48:52.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26","at":"2026-12-22T15:49:07.000Z"}
+{"label":"wallet test: sold all of it","hash":"b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e","at":"2026-12-22T15:49:17.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed","at":"2026-12-22T15:50:37.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d","at":"2026-12-22T15:50:47.000Z"}
+{"label":"wallet test: bought after the switch","hash":"426795cbd5e988c63a0dc1fdba1358b96f53bfb373ce20663b3526bfe8f67787","at":"2026-12-22T15:50:57.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"9747007051c13ce970f30e23bf3b9d74746dbd0b2ecf328c7e68e7c4889df7d8","at":"2026-12-22T16:02:22.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"69f832a990b61ffc332be82eb118e63f5f54c31bf699f1528b54549b3a6e71af","at":"2026-12-22T16:02:42.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"ff0374359d5155e0945af61f8fb9012ed616356891ca916f2efb447bf1246ba6","at":"2026-12-22T16:02:47.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"6ede716b89f37a2e815f00adc64a91879ea91094468f51371c12530b00e189bc","at":"2026-12-22T16:03:02.000Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"27fb1d2aab598c58dec8cfa85ad6993847d025e39cf06cad6547c5bae08e82d1","at":"2026-12-22T16:11:58.756Z"}
+{"label":"notes: buy a 10-minute XLM note, up to 2% at 3x","hash":"b9342b345473a4a3974c964ec465a245e95ff58d8e61e37dbf6358a0b56343d3","at":"2026-12-22T16:12:04.531Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"fbeaace6899539d36b2e1a899c3547ff8e50c74821d3193965af564ba3f0dc46","at":"2026-12-22T16:12:15.121Z"}
+{"label":"notes: buy a 10-minute EUR note, up to 2% at 3x","hash":"1f2444bcc603d9e846cb13486da7f0b241000fbaf536b2017b950cd418b413fc","at":"2026-12-22T16:12:25.718Z"}
+{"label":"notes: settle XLM note 21 from Reflector","hash":"6c50d10c51b8e196a2381770b9eb3f47ea4e470c7ef264daab8498938a1871f2","at":"2026-12-22T16:25:39.377Z"}
+{"label":"notes: settle BTC note 22 from Reflector","hash":"d393ee95a82178e3b1f28d126f602c86658a940b9f2ceb47ea89b89a3d738a57","at":"2026-12-22T16:25:43.785Z"}
+{"label":"notes: settle EUR note 23 from Reflector","hash":"8880422b1c1f04e921086ba92a37133273f7f1c7442fc1c48329d4ccb552ac09","at":"2026-12-22T16:25:48.177Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"66b6df6e9d364a7bfc9dd56b56ed7a0502375b7fa68504b283d987e2af3e308a","at":"2026-12-22T16:25:58.773Z"}
+{"label":"XLM3L: mint with 20 USDC","hash":"8c8aa56e7eee727181833e77a839a63e03efd3240556de2313928127e8302fbb","at":"2026-12-22T16:26:03.099Z"}
+{"label":"XLM3L: redeem all shares","hash":"1c2c05a1e59a2a8f4bd7a8a5d29ef944c798bfce38e6bf9919af9dc72b69019d","at":"2026-12-22T16:26:09.663Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"ec109b19937441dc617b1e92d6e57515f5a5014b4b59d46e92af2ba15471b1f3","at":"2026-12-22T16:26:18.798Z"}
+{"label":"BTC3L: mint with 20 USDC","hash":"57714b6ccbbe95f6617a315a7580ca906e6bdc0e96babb49622bd51127cf0087","at":"2026-12-22T16:26:23.130Z"}
+{"label":"BTC3L: redeem all shares","hash":"1f34e652946c33f2a2b01cde6f4be33822d7aa91b9f0c08a475816f7837243d2","at":"2026-12-22T16:26:29.627Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"306f6a072b5992397a6524c95c282b1c7090ccb9ba6181020d73e53a5f486f6b","at":"2026-12-22T16:26:38.770Z"}
+{"label":"ETH3L: mint with 20 USDC","hash":"c47fb945f4e00e2143eca70dcc27b186f1f7c8fa9bf1e532f3bec1df6b3e3bf5","at":"2026-12-22T16:26:43.675Z"}
+{"label":"ETH3L: redeem all shares","hash":"7a92e409a25d67f636fc58a9c7b8fb6baeb1590beee559abdf84ff584a864fe0","at":"2026-12-22T16:26:48.408Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"3ed6e5a3bf68c2c0d64b8c28e71ef4c9daac16129f8dbbc8d8a6239846c9a319","at":"2026-12-22T16:26:57.991Z"}
+{"label":"XLM2S: mint with 20 USDC","hash":"01205cddcfb5091980afc37cd6de15c412f14abf1cb8ab484239325a7bcc658e","at":"2026-12-22T16:27:03.997Z"}
+{"label":"XLM2S: redeem all shares","hash":"008446dfba67893c065f7b65a71dc695958989b49bfe40239d34cf0c1a5c6a44","at":"2026-12-22T16:27:14.590Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c0e2b7090a2fe576ee4486c84758de1e36479b4d4ab8c94817544b343c493ded","at":"2026-12-22T16:27:23.772Z"}
+{"label":"BTC2S: mint with 20 USDC","hash":"a094501a54cf1f5c2e4f1b6e12739efa77a81e02a86c1c1225b64f31fdeac73f","at":"2026-12-22T16:27:28.011Z"}
+{"label":"BTC2S: redeem all shares","hash":"9468afa3319c61bda4322229d60abd9e4e05b8779369fb9f0b44947a74807a07","at":"2026-12-22T16:27:34.396Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c21baf03e2ec9134f33132cf64839c465b8b9a7a79cbe611ad8cb8435b87b1c7","at":"2026-12-22T16:27:42.993Z"}
+{"label":"GOLD2L: mint with 20 USDC","hash":"9726f68b06edec24ea578fc31a19593dcaeed3cfa15e812af75826e3c46065bc","at":"2026-12-22T16:27:49.071Z"}
+{"label":"GOLD2L: redeem all shares","hash":"ff657925c124b95282d27901962174bf1876670fcb60d8d916b8e0e7457ac1db","at":"2026-12-22T16:27:59.282Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"cbd323b5beb87db203be209c24a7767891115391500ce4ead9da614b2e12787f","at":"2026-12-22T16:28:07.928Z"}
+{"label":"XLM3L-V1: mint with 20 USDC","hash":"92f189091525867bfa7aff24e0df3db2991d2cd1aa245b984275f055d8f77b09","at":"2026-12-22T16:28:14.000Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"fc97690c7a1dc7a746e460415877b93b49e6c435d6f7aa66e3d8f7e2b975668c","at":"2026-12-22T16:28:32.927Z"}
+{"label":"XLM2S-V1: mint with 20 USDC","hash":"8b39592fa22d8b9b89df8342ddefaa3007722f621be46cbcc6520dc23303fe8a","at":"2026-12-22T16:28:39.038Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"d01151f96edacdfa9caedb39d2626dcd07350a0485713371df92711b101a13cf","at":"2026-12-22T16:29:08.705Z"}
+{"label":"GOLD2L-V1: mint with 20 USDC","hash":"9ba8b5148e209e1e53008e9bd61d4afcb4cf4b3ddf207cf792b3ad477e8e3c4f","at":"2026-12-22T16:29:13.098Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c97d1c09d013437cf1ba4523a8ca1ade52dd53c0f1ac0286c72e56b9a2eb1cb0","at":"2026-12-22T16:29:32.927Z"}
+{"label":"XLM3L: a first-time buyer pays 21.02 XLM in network fees (shown 24.18)","hash":"957f47676c17250d5c9fb8aebb1efe309d42a2bfa44c2335755993a0f705ef52","at":"2026-12-22T16:29:39.689Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"83bacf2cd0be486a3ab0ee5f4e5481fa520205455ea07ff6ad83682a94a9e848","at":"2026-12-22T16:29:48.703Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"e907437c17a9517dad411f46908988ce52e17c4a6b706be321a44eda643c027e","at":"2026-12-22T16:30:02.978Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"593b5aad5590e4c47dc300b77d1fbae568f28e341caa91384ddbe5132300deff","at":"2026-12-22T16:30:18.707Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"18a7a31a421f814dbf0e72c9824e596faffd67132487f4823b5c2c1fd512d1f6","at":"2026-12-22T16:31:03.710Z"}
+{"label":"XLM3L: a fresh keeper cranks it for the bounty","hash":"11b7bb8b3b9f5578fb5b30642e529594654d528f5150f4edd0eee9848e120b7f","at":"2026-12-22T16:31:08.366Z"}
+{"label":"desk restock 1 of 4: a throwaway sends it 9900 XLM","hash":"699b2d8b89a31115ec99422760064ca0c76860d34e0d31d3a25b655beab73232","at":"2026-12-22T16:36:44.815Z"}
+{"label":"desk restock 1 of 4: swapped for 1091.64 USDC at Reflector's price","hash":"ebc1437470645d6ce4c8008d38fc246b4e270f13953e85c00fb4545383d9d640","at":"2026-12-22T16:36:49.744Z"}
+{"label":"desk restock 2 of 4: a throwaway sends it 9900 XLM","hash":"8ff9f57b07e2080ef2464406d73d69b745743faa00230e715a4defdf189bea8a","at":"2026-12-22T16:36:58.396Z"}
+{"label":"desk restock 2 of 4: swapped for 1091.64 USDC at Reflector's price","hash":"e9d8b514ad2575a1a1b7a24f537aece0417a9694692f54cbc421cde7b99f6e1e","at":"2026-12-22T16:37:03.205Z"}
+{"label":"desk restock 3 of 4: a throwaway sends it 9900 XLM","hash":"ead20d34b6e509dff1c25a5e092f77d6aead36a4d7d226c5d786152e85df55fe","at":"2026-12-22T16:37:13.414Z"}
+{"label":"desk restock 3 of 4: swapped for 1091.64 USDC at Reflector's price","hash":"2150432f2ab57f67e47305075ccb45e261e8d7bd9c8ad47843b4a84719d11d13","at":"2026-12-22T16:37:20.059Z"}
+{"label":"desk restock 4 of 4: a throwaway sends it 9900 XLM","hash":"ad89d4d3e62ec0bc5766d136730dd76858a325f47d37a9f65e0d466e8bec4597","at":"2026-12-22T16:37:34.421Z"}
+{"label":"desk restock 4 of 4: swapped for 1091.64 USDC at Reflector's price","hash":"3d95e0f62430253b9212f6690bf2c0a0b945a202847c8ba28e1fdf2ebf49edf6","at":"2026-12-22T16:37:39.160Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f851717749c7219bd6a32706412df562c454c26a86a52bad47aa8a8b545b3115","at":"2026-12-22T16:38:03.703Z"}
+{"label":"XLM3L: a first-time buyer pays 21.48 XLM in network fees (shown 24.70)","hash":"9705a20a1becb8564a7776965fab0f86a99f7c73a7fe0bdd5b9c49fa08b7dcb0","at":"2026-12-22T16:38:08.967Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"1990c6648944a34b4ae4355054bbed064cb1df382f0a29ed65947cb9bbde8117","at":"2026-12-22T16:38:18.700Z"}
+{"label":"XLM3L: signed too low on purpose, the network refuses it (0.0041 XLM)","hash":"f8fb88f2bebc116ad3ea218325baf21d419d5848a907b6ab9ff1fc9013ada07e","at":"2026-12-22T16:38:30.200Z"}
+{"label":"XLM3L: the one retry lands","hash":"483c38565e63aa222a18487730f826b8ca6b9cf946c5cee9f72e662c97d0c651","at":"2026-12-22T16:38:30.202Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"67aa48f3c4cc26718377d2095c7b7b9761f560bc8dacd88aa1dd212bd0a930fa","at":"2026-12-22T16:38:38.706Z"}
+{"label":"XLM3L: a fee bump offers 500.00 XLM and pays 21.48","hash":"296888ecb82734224704b1c7b8d378666ecce619da1c2ca1cc2959cd425d5625","at":"2026-12-22T16:38:45.399Z"}
+{"label":"a top-up: a throwaway friendbot account merges into the wallet","hash":"995fbfc9d49e85be30eeed801319d7ce500f68ec795b76f1f366f61807f6ba9e","at":"2026-12-22T16:39:05.002Z"}
+{"label":"XLM3L: bought after the top-up, offering 12,000 XLM and paying 0.0050","hash":"ecdebf45dfc7fb7c63dee4d2b0540254c5fedafa531a4fbd5af407473ae99f5e","at":"2026-12-22T16:39:05.002Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"769f85ec4a91b1320ba4131140232cfe258a7a54319018510a138be390d8bb90","at":"2026-12-22T16:39:12.925Z"}
+{"label":"XLM3L: a wallet signs once, a throwaway pays 21.48 XLM in a fee bump","hash":"745dee319fb506ac26d98a209c9ab4022611fbfb5e2bb478aadb5383985fb43d","at":"2026-12-22T16:39:24.529Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f11c8ec29f365d73c276753da7d57044b5067be40427fd306b60f7fd09851c3c","at":"2026-12-22T16:40:08.709Z"}
+{"label":"XLM3L-V1: mint with 20 USDC","hash":"b5793f1b92a4a407ab9db90488d19e4d25faa07b00456fe1497c86c081c03f7b","at":"2026-12-22T16:40:12.895Z"}
+{"label":"XLM3L-V1: redeem all shares","hash":"6d1ad354d0bd3246be0c52935a07d85d02d0b407a06c2d8f0cb8b95b607cd317","at":"2026-12-22T16:40:19.263Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"a8aa00ab42ddb715554c504dc8177fef75ba032c666fe4a685388acc9ca4c701","at":"2026-12-22T16:40:28.921Z"}
+{"label":"XLM2S-V1: mint with 20 USDC","hash":"30886e19319e5bf4f573373b6b802a1c45f573403126f743279227e72f26d6ab","at":"2026-12-22T16:40:33.281Z"}
+{"label":"XLM2S-V1: redeem all shares","hash":"6b59d507ff81e439421ffc19be85b1785c86040123b6baaee6d6e9a2c481ab16","at":"2026-12-22T16:40:38.862Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"e7ec15d60f58a0d1b61cdc34f33c349827784e424d0260dae8bc4844d8e046ac","at":"2026-12-22T16:40:47.924Z"}
+{"label":"GOLD2L-V1: mint with 20 USDC","hash":"f4d64123a1d4676974dda66a9ceeaf0aa36a55cd1fea3805ee793aa6fba888fe","at":"2026-12-22T16:40:54.003Z"}
+{"label":"GOLD2L-V1: redeem all shares","hash":"d3bf6c5d806cf4860a9b93c05bfe2f31097f5b2aae50c40ce95aacc396503830","at":"2026-12-22T16:40:58.766Z"}
+{"label":"keeper rebalance XLM2S","hash":"5fee76025aa00dba9a8a5fc8c45a5d2b9ab660211a61b937ce0c202d6a6c4ab0","at":"2026-12-22T16:43:47.918Z"}
+{"label":"keeper settle note 20","hash":"33821a99c58ba2a024a4aaba9e1eb78eb211236308a43670c8cb63e5849cf175","at":"2026-12-22T16:43:53.863Z"}
+{"label":"a keeper with no XLM left gets a top-up: a throwaway merges into it","hash":"02b4bd151ca2961261f8c8b25edc8f161bb2844d4687b011015f0547a9dc3706","at":"2026-12-22T16:43:59.094Z"}
+{"label":"a keeper with no XLM left gets a top-up, then opens its USDC trustline","hash":"f3ac3fbdef7b7903a50c164219b992b8f35f536a1e8f128fafcd9d31c447208e","at":"2026-12-22T16:45:13.687Z"}
+{"label":"new trader buys USDC on the testnet DEX (2500 XLM)","hash":"1b52be1bd55a74a7fe4d088b0a20977b26dbaa0173d65027f4a070033bb31162","at":"2026-12-22T16:46:32.914Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"89815f7dfa477aaa544ba13ffea19618723e68aa245491bb60d6b8edfc732a3b","at":"2026-12-22T16:46:32.918Z"}
+{"label":"Blend: a loan that holds XLM and owes USDC, borrowed up to the limit","hash":"c0758458a3bfc60e295a0a5448ae1c5e488c77a8828989bf79a2bed343d5153f","at":"2026-12-22T16:46:44.448Z"}
+{"label":"Blend: a loan that holds USDC and owes XLM, borrowed up to the limit","hash":"584e44098f5e4de5567f83eb8d4f9f73646a79d0301b3e7b05bdacc91127fe49","at":"2026-12-22T16:46:48.124Z"}
+{"label":"Blend: opens a liquidation auction for 55% of a loan that holds XLM and owes USDC","hash":"03e158b97cd4687e3571f9e7d9c21804e31aa9194a01553baa4427116a4fe21c","at":"2026-12-22T16:55:38.902Z"}
+{"label":"Blend: buys that auction 187 ledgers in","hash":"5d5ca659dd8e5697ac6b9640b10c5f1178ef73ade8bb2567bda5a49788b4e8af","at":"2026-12-22T17:11:18.781Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"05816307fbf152dda5da9d4b3ab6c534319e3c23ec48fedf421502471518e15e","at":"2026-12-22T17:11:37.952Z"}
+{"label":"notes: buy a 10-minute XLM note, up to 2% at 3x","hash":"1fbe17c2f95d4f85a711169d0ef0e40e5422415d413a01ca9805c122d175e7f1","at":"2026-12-22T17:11:43.872Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"92fdc3e0dd97066b1eaa299b135e5177f0ae51a633df36458038026152d11c6e","at":"2026-12-22T17:11:49.098Z"}
+{"label":"notes: buy a 10-minute EUR note, up to 2% at 3x","hash":"7e856730317b1dda75304a02b7abd1e9b287cc8ab267551ae8278c483c5b750b","at":"2026-12-22T17:11:59.542Z"}
+{"label":"desk restock 1 of 1: a throwaway sends it 9900 XLM","hash":"3f9d509c89249f094f7e8c8726b4c88c79a34758362310b60e5d9f9bf80a5fde","at":"2026-12-22T17:17:34.092Z"}
+{"label":"desk restock 1 of 1: swapped for 1091.31 USDC at Reflector's price","hash":"6906c94f7dbe003445b069297b060175a49123d33102aac9bcc875e83253d8aa","at":"2026-12-22T17:17:38.958Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"239ea85ec703675b60ce1130381046ad57b71cfedc9ac7b3b582022a35bca3bb","at":"2026-12-22T17:08:12.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"209ecf0fa1a7e2f9782a7aa4d93c2328b666bca453b894dfb080639e172cb5cc","at":"2026-12-22T17:08:22.000Z"}
+{"label":"wallet test: sold all of it","hash":"1c1f8a78f75099a0d7928fd39fb7c4cd1413b9b238158b21c2d23e762afd0bb3","at":"2026-12-22T17:08:27.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"3366dc6bfe07cf9802b61c36abefc8658d425e538b8de4a973b20e53089f1383","at":"2026-12-22T17:08:37.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"c31def3934c30a8d05202d34deb5f3f43eaebd7ce0eeb40e5470d7c366219b67","at":"2026-12-22T17:08:47.000Z"}
+{"label":"wallet test: bought after the switch","hash":"963e8372f4d1e33ab06c91b4ca5c572ca1716125ce0348db0b37f9d4652dfb25","at":"2026-12-22T17:08:57.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"c8a8a3077ddc9708c9c435ee3a42cc0cf0ba932b9222933f239a19f971fa6b67","at":"2026-12-22T17:09:12.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"c60d0a2ae5807c6242d200c754f5581fa625b433bcaac6e8784541569173d256","at":"2026-12-22T17:09:27.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"2507797dac8a313c90966235ea5c6201681c3bf5f63878a799f2e46d0b613797","at":"2026-12-22T17:09:42.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"dfcbf0a0ac8963e7e295240afa9f0b11175bce99a9df91c81c06b3124961effb","at":"2026-12-22T17:09:47.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"b946052e17e6d9deb8478e741348f41710e65a48440cb6010b8dfee62a906953","at":"2026-12-22T17:12:17.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"cacc44138bbfcf9ddcab2a89ee8c9debc43c6488c9269cf8ca634168f5c3d898","at":"2026-12-22T17:12:27.000Z"}
+{"label":"wallet test: sold all of it","hash":"f362e68290594ac6f71f1594d1d55ceb9839a69692e7324a498eee5ab6642d72","at":"2026-12-22T17:12:32.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"67c4bf49efbc820f6118abe5fddd4cfc9e8c96e4717fb8bd746d5e3f8823c8fe","at":"2026-12-22T17:12:42.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"550d2e6bd5f6728924ac58e2357a435dfad033a70bafe6aa9a01bf97b94fa56d","at":"2026-12-22T17:12:52.000Z"}
+{"label":"wallet test: bought after the switch","hash":"aa087e6b1e7090a5b13b145ad25c7e422f5305a88a766dab1d5653794f2b6c2c","at":"2026-12-22T17:13:02.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"55ed0fb25e94286f3ab6074b4f4e950d60bcd6a8abc1bf5111e178cf5481741a","at":"2026-12-22T17:13:17.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"37afaade2cfa666ff9dbc82a98a70d64fdf453a8b1ede2d20f6b886a4ed64639","at":"2026-12-22T17:13:37.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"70fa3cfd53c8eec49b594884f195a655a9e906fc7e2ddf52934c3a9f76fc4a03","at":"2026-12-22T17:13:52.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"cf5d53593137e15f936f79f618988e1a768576137a6bc62247bcd6c1b7ae96db","at":"2026-12-22T17:13:57.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"89e2b761d8906e8a4190c5a0f2c0649ec72ea2222986ef3dc66694277577fe58","at":"2026-12-22T17:16:32.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"942d91013b452c01cdf6659d8cdabaa565ca7681dbc7f6f3c155c298e78c1c68","at":"2026-12-22T17:16:42.000Z"}
+{"label":"wallet test: sold all of it","hash":"070134dd41b984c9877b67dcfcef782ec1eb8bff1e01727a5c74a266fc51e7ad","at":"2026-12-22T17:16:47.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"1744c33d5a6ee7c8a4b14be695e13a82b41521e96cb272a263ebf44cece4f999","at":"2026-12-22T17:16:52.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"9af3600867640596a0636822b4d33da1d8fe318ae9b4a673bf15bf8e523b36a1","at":"2026-12-22T17:16:57.000Z"}
+{"label":"wallet test: bought after the switch","hash":"48556c08d79ce4af4c12af5ea30913d4de4578a6bdd649cd8f67bef7a201a061","at":"2026-12-22T17:17:07.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"cc677bfed1363f98fcd542fb41b49af6d78b216ed62ee58c9846967eb72cc571","at":"2026-12-22T17:17:17.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"34a2526bfa8cf0d79198b7666d91f0705d4452a3d6c3fd798fa00876089f9e66","at":"2026-12-22T17:17:32.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"e352b712a4128211ab9c3c980bbe935a41ac037d8e17c3d347ff8035d77cfd95","at":"2026-12-22T17:17:47.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"d4bc698d2a576771a4054a9d2cb21dea7ee8a57e8cd266dcc73d51c5433e9eab","at":"2026-12-22T17:17:52.000Z"}
