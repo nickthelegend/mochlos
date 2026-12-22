@@ -7,14 +7,18 @@
     "node": ">=22"
   },
   "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run dev",
     "build": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run build",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm --filter @mochlos/sdk run test",
-    "test:testnet": "pnpm --filter @mochlos/sdk run test:testnet",
+    "test": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper run test",
+    "test:testnet": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper --workspace-concurrency=1 run test:testnet",
     "test:contracts": "cd contracts && cargo test",
     "sync:deployment": "node scripts/sync-deployment.mjs",
     "keeper": "pnpm --filter @mochlos/keeper run keeper",
     "agent": "pnpm --filter @mochlos/keeper run agent",
+    "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
+    "snapshot:events": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run snapshot:events",
     "verify": "bash scripts/verify.sh"
   },
   "devDependencies": {
@@ -22,5 +26,6 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.0"
-  }
+  },
+  "packageManager": "pnpm@10.29.3"
 }

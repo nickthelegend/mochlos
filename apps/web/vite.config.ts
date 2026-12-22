@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
-  server: { port: Number(process.env.MOCHLOS_WEB_PORT ?? 5190), fs: { allow: ["../.."] } },
+  // `pnpm dev`: the API comes from a second terminal running `pnpm start` on MOCHLOS_PORT
+  server: { port: Number(process.env.MOCHLOS_WEB_PORT ?? 5290), fs: { allow: ["../.."] }, proxy: { "/api": `http://127.0.0.1:${process.env.MOCHLOS_PORT ?? 5190}` } },
   build: { target: "es2022", chunkSizeWarningLimit: 3000 },
 });
