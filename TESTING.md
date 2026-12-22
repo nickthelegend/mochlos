@@ -21,8 +21,9 @@ The app itself, in Chrome: `pnpm test:wallet`, 44 of 44 checks ([below](#a-walle
 
 `pnpm verify` runs the first seven rows plus 25 read-only checks of the live contracts. The same tests, the typecheck,
 the web build, the start command and the Docker image run in
-[GitHub Actions](.github/workflows/ci.yml) on every push. The testnet suites are not in CI, because they need friendbot
-and about 40 minutes.
+[GitHub Actions](.github/workflows/ci.yml) on every push. The testnet suites run
+there too, by hand or on a `testnet/` branch ([testnet.yml](.github/workflows/testnet.yml), about 20 minutes), all but one: the
+real loan that waits for the market to break it, which can take over an hour.
 
 ## What the contract tests run against
 
