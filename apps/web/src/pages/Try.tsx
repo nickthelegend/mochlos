@@ -11,8 +11,9 @@ import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
 import { fundName } from "../ui/FundPlate";
 import { IconArrow, IconCheck } from "../ui/icons";
 import { KeeperBench, KeeperControl, KeeperRuns, useBench } from "../ui/KeeperBot";
-import { TxLink } from "../ui/primitives";
+import { PastRun, TxLink } from "../ui/primitives";
 import { StressCard } from "../ui/StressCard";
+import { TOPPING_UP } from "../ui/Ticket";
 import { WalletSteps } from "../ui/WalletSteps";
 
 const FUND = fundByKey("XLM3L")!;
@@ -83,7 +84,7 @@ export default function Try() {
       id: "buy",
       name: "Buy",
       title: `Buy ${fundName(FUND)}.`,
-      act: done.buy ? next("stress") : go(buying ? "Buying…" : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || price.busy || !!price.cost?.tooHigh || (done.wallet && usdc < SPEND)),
+      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : "Buying…") : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
           <span className="num">
@@ -148,6 +149,7 @@ export default function Try() {
             {s.act}
             {at === "wallet" && <WalletSteps />}
             {at === "buy" && !bought && !err && (price.cost || price.busy || price.error) && <p className="kbot-fee num">{price.error ?? `Network fee ${feeText(price)}`}</p>}
+            {at === "buy" && !bought && !err && price.tooDear && <PastRun step="buy" />}
             {at === "buy" && err && (
               <p className="error-line" role="alert">
                 {err}

@@ -31,6 +31,8 @@ interface WalletCtx {
   address?: string;
   signer?: Signer;
   connecting: boolean;
+  /** More test XLM is on its way, because the next step costs more than the wallet holds. */
+  toppingUp: boolean;
   error?: string;
   wrongNetwork: boolean;
   steps: SetupStep[];
@@ -56,6 +58,7 @@ const swapLabel = (xlm: string) => `Swap ${xlm} XLM to USDC on the testnet DEX`;
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<Active>();
   const [connecting, setConnecting] = useState(false);
+  const [toppingUp, setToppingUp] = useState(false);
   const [error, setError] = useState<string>();
   const [wrongNetwork, setWrongNetwork] = useState(false);
   const [steps, setSteps] = useState<SetupStep[]>([]);
@@ -87,9 +90,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const attach = useCallback(async (id: string) => {
+  const attach = useCallback(async (id: string, quiet = false) => {
     const k = await kit();
-    const c = await k.connect(id);
+    const c = await k.connect(id, quiet);
+    c.signer.onTopUp = setToppingUp;
     const name = id === BURNER_ID ? "Testnet burner" : ((await k.listWallets()).find((w) => w.id === id)?.name ?? id);
     setWrongNetwork(c.wrongNetwork);
     setActive({ id, name, signer: c.signer });
@@ -169,12 +173,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const last = localStorage.getItem(LAST_KEY);
     if (!last || (last === BURNER_ID && !burnerKeypair(false))) return;
     if (last === "albedo") return; // opens a popup every time
-    attach(last).catch(() => undefined);
+    attach(last, true).catch(() => undefined);
   }, [attach]);
 
+  // back from the wallet's own window: follow the account and network it is on now
+  useEffect(() => {
+    if (!active || active.id === BURNER_ID) return;
+    const onFocus = () =>
+      void kit()
+        .then(async (k) => {
+          const now = await k.look(active.id);
+          if (!now) return;
+          if (now.address && now.address !== active.signer.publicKey) await attach(active.id, true);
+          else setWrongNetwork(now.wrongNetwork);
+        })
+        .catch(() => undefined);
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [active, attach]);
+
   const value = useMemo<WalletCtx>(
-    () => ({ name: active?.name, isBurner: active?.id === BURNER_ID, address, signer: active?.signer, connecting, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh }),
-    [active, address, connecting, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh],
+    () => ({ name: active?.name, isBurner: active?.id === BURNER_ID, address, signer: active?.signer, connecting, toppingUp, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh }),
+    [active, address, connecting, toppingUp, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,5 +1,5 @@
 /** The keeper in this tab: one button, the lever it is levelling, and what each call paid. */
-import { Fund, networkCost, type FundInfo } from "@mochlos/sdk";
+import { Fund, type FundInfo } from "@mochlos/sdk";
 import { useMemo } from "react";
 import { LIVE_FUNDS, NET, useFunds, type FundView } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
@@ -10,8 +10,9 @@ import { useNow, useSize } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, motion, SPRING } from "../motion/kit";
 import { AssetLogo, fundName, fundTitle } from "./FundPlate";
-import { Num, TxLink } from "./primitives";
+import { Num, PastRun, TxLink } from "./primitives";
 import { Rig } from "./Rig";
+import { TOPPING_UP } from "./Ticket";
 
 const open = (v: FundView) => v.crank && v.crank.due !== "none";
 
@@ -51,6 +52,7 @@ function useStatus() {
   const k = useKeeper();
   const w = useWallet();
   const now = useNow(1000);
+  if (k.phase !== "off" && w.toppingUp) return TOPPING_UP;
   switch (k.phase) {
     case "wallet":
       return w.steps.find((s) => s.state === "doing")?.label ?? "Making a test wallet…";
@@ -59,7 +61,7 @@ function useStatus() {
     case "sending":
       return k.runs[0]?.state === "sending" ? `Levelling ${k.runs[0].job.fund ? fundName(k.runs[0].job.fund) : k.runs[0].job.label}…` : "Next one…";
     case "waiting":
-      return `All level. Looks again in ${Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000))} s`;
+      return `${k.left ? "Fee beats the pay." : "All level."} Looks again in ${Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000))} s`;
     default:
       return undefined;
   }
@@ -82,7 +84,7 @@ export function KeeperControl() {
   const price = useCost(!on && waiting.length ? `all:${w.address ?? ""}:${waiting.map((v) => `${v.info.key}${v.snap?.leverage}`).join()}` : null, async () => {
     const caller = w.address ?? NET.readAccount;
     const each = await Promise.all(waiting.map(async (v) => (await Fund.connect(NET, v.info, w.signer)).h.cost(v.crank!.due === "ripcord" ? "ripcord" : "rebalance", { caller })));
-    return { ...networkCost(0n), fee: each.reduce((a, c) => a + c.fee, 0n), max: each.reduce((a, c) => a + c.max, 0n), tooHigh: each.some((c) => c.tooHigh) };
+    return { fee: each.reduce((a, c) => a + c.fee, 0n), max: each.reduce((a, c) => a + c.max, 0n), topUps: each.some((c) => c.topUps === undefined) ? undefined : Math.max(...each.map((c) => c.topUps!)) };
   });
   const say = !funds.data ? (funds.error ? "" : "Reading the funds…") : paying ? `${paying} fund${paying === 1 ? "" : "s"} to level` : waiting.length ? `${waiting.length} to level, unpaid` : "All level";
   return (
@@ -92,9 +94,10 @@ export function KeeperControl() {
         <strong>
           <Num value={mine ? k.earned : funds.data ? pay || paid : undefined} digits={4} /> <small>USDC</small>
         </strong>
-        {!on && waiting.length > 0 && <span className="kbot-fee num">{price.cost?.tooHigh ? "Network fee too high" : `Network fee ${feeText(price)}`}</span>}
+        {!on && waiting.length > 0 && <span className="kbot-fee num">{price.tooDear ? price.error : `Network fee ${feeText(price)}`}</span>}
+        {!on && price.tooDear && <PastRun step="level" />}
       </div>
-      <Btn type="button" className={`btn ${on ? "btn-ghost" : "btn-primary"} btn-lg`} disabled={!on && (price.busy || !!price.cost?.tooHigh)} onClick={on ? k.stop : k.start}>
+      <Btn type="button" className={`btn ${on ? "btn-ghost" : "btn-primary"} btn-lg`} disabled={!on && (price.busy || price.tooDear)} onClick={on ? k.stop : k.start}>
         {on ? "Stop" : "Level them all"}
       </Btn>
       <p className="kbot-status" role="status">

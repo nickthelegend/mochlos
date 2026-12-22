@@ -9,7 +9,8 @@ import { n7, utc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundState } from "./BandGauge";
 import { AssetLogo, fundName, fundPath } from "./FundPlate";
-import { Num, Shimmer, TxLink } from "./primitives";
+import { Num, PastRun, Shimmer, TxLink } from "./primitives";
+import { TOPPING_UP } from "./Ticket";
 import { IconCheck } from "./icons";
 import { ErrorLine } from "./ErrorLine";
 import { Btn, Indicator, TapButton } from "../motion/kit";
@@ -166,13 +167,13 @@ export function useCrank(view: FundView, onDone?: () => unknown) {
       setBusy(false);
     }
   };
-  return { action, pay, msg, run, busy: busy || w.connecting, price };
+  return { action, pay, msg, run, busy: busy || w.connecting, doing: w.toppingUp ? TOPPING_UP : "Sending…", price };
 }
 
 /** One fund on the keeper page: its leverage, and the call that levels it with what it pays. */
 export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void | Promise<void> }) {
   const { info, snap } = view;
-  const { action, pay, msg, run, busy, price } = useCrank(view, onDone);
+  const { action, pay, msg, run, busy, doing, price } = useCrank(view, onDone);
   const st = fundState(view);
   return (
     <div className={`crank ${action ? "is-open" : ""}`}>
@@ -182,14 +183,14 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
       </Link>
       <span className="crank-lev">{snap ? <Num value={Math.abs(n7(snap.leverage))} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : view.error ? <span className="err-text">Can't read</span> : <Shimmer w={80} h={28} />}</span>
       {action || busy ? (
-        <Btn type="button" className="btn btn-ghost btn-md" disabled={busy || price.busy || !!price.cost?.tooHigh} onClick={() => void run()}>
-          {busy ? "Sending…" : action === "ripcord" ? "Pull it back" : action === "unwind" ? "Close it down" : "Level it"}
+        <Btn type="button" className="btn btn-ghost btn-md" disabled={busy || price.busy || price.tooDear} onClick={() => void run()}>
+          {busy ? doing : action === "ripcord" ? "Pull it back" : action === "unwind" ? "Close it down" : "Level it"}
           {!busy && pay > 0 && <span className="num bnum-pay">+{pay.toFixed(4)}</span>}
         </Btn>
       ) : (
         <span className={`crank-idle tone-${st.tone}`}>{snap ? st.tone === "teal" ? <><IconCheck size={18} /> Level</> : st.text : ""}</span>
       )}
-      {action && !busy && <span className="crank-fee num">{price.cost?.tooHigh ? "Fee too high" : `Fee ${feeText(price)}`}</span>}
+      {action && !busy && <span className="crank-fee num">{price.tooDear ? <PastRun step="level" /> : `Fee ${feeText(price)}`}</span>}
       {msg && (
         <p className={msg.ok ? "ok-line" : "error-line"} role={msg.ok ? "status" : "alert"}>
           {msg.text} {msg.tx && <TxLink hash={msg.tx}>receipt</TxLink>}

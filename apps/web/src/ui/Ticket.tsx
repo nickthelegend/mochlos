@@ -10,9 +10,13 @@ import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
-import { TxLink } from "./primitives";
+import type { PastStep } from "../lib/pastRun";
+import { PastRun, TxLink } from "./primitives";
 import { Btn, Indicator, TapButton, useGroupId } from "../motion/kit";
 import { why } from "../lib/net";
+
+/** The one line a person sees while the app gets the XLM a step needs. */
+export const TOPPING_UP = "Getting more test XLM…";
 
 export type TxState = { phase: "idle" } | { phase: "busy"; text: string } | { phase: "ok"; text: string; tx: string } | { phase: "err"; text: string };
 
@@ -58,8 +62,9 @@ function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
 }
 
 function TxLine({ s, art }: { s: TxState; art?: string }) {
+  const { toppingUp } = useWallet();
   if (s.phase === "idle") return null;
-  if (s.phase === "busy") return <p className="tx-line busy" role="status">{s.text}</p>;
+  if (s.phase === "busy") return <p className="tx-line busy" role="status">{toppingUp ? TOPPING_UP : s.text}</p>;
   if (s.phase === "ok")
     return (
       <p className="tx-line ok" role="status">
@@ -90,7 +95,7 @@ function Pct({ max, set, digits = 2 }: { max: number; set: (v: string) => void; 
 }
 
 /** Wallet-aware CTA: connect, network, balance and busy states before the real action. */
-function useCta(xlm?: number) {
+function useCta() {
   const w = useWallet();
   return (opts: { label: string; amount: number; balance?: number; unit: string; disabled?: string; busy: boolean; run: () => void; price: Price }) => {
     if (!w.address)
@@ -101,9 +106,8 @@ function useCta(xlm?: number) {
     if (!(opts.amount > 0)) return { text: "Enter an amount", onClick: undefined, disabled: true };
     if (opts.balance !== undefined && opts.amount > opts.balance + 1e-9) return { text: `Not enough ${opts.unit}`, onClick: undefined, disabled: true };
     // nobody signs before the network fee is on screen
-    if (opts.price.busy) return { text: "Checking the fee…", onClick: undefined, disabled: true };
-    if (opts.price.cost?.tooHigh) return { text: "Fee too high", onClick: undefined, disabled: true };
-    if (opts.price.cost && xlm !== undefined && xlm * 1e7 < Number(opts.price.cost.max)) return { text: "Not enough XLM", onClick: undefined, disabled: true };
+    if (opts.price.busy || opts.balance === undefined) return { text: "Checking the fee…", onClick: undefined, disabled: true };
+    if (opts.price.tooDear) return { text: "Too dear today", onClick: undefined, disabled: true };
     return { text: opts.label, onClick: opts.run, disabled: false };
   };
 }
@@ -136,11 +140,12 @@ function Seg2<T extends string>({ value, a, b, onChange, label, disabledB, disab
   );
 }
 
-function PriceLine({ p }: { p: Price }) {
+function PriceLine({ p, step }: { p: Price; step: PastStep }) {
   return p.error ? (
-    <p className="tx-line err" role="alert">
-      {p.error}
-    </p>
+    <div className="tx-line err" role="alert">
+      <span>{p.error}</span>
+      {p.tooDear && <PastRun step={step} />}
+    </div>
   ) : null;
 }
 
@@ -170,7 +175,7 @@ export interface Order {
 /** Buy or redeem. The page owns the order, because the lever's weights show the same money. */
 export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder }: { view: FundView; holdings?: Holdings; borrowApr?: number; onDone?: () => void; order: Order; setOrder: (o: Order) => void }) {
   const w = useWallet();
-  const cta = useCta(holdings?.xlm);
+  const cta = useCta();
   const { side, amt } = order;
   const setAmt = (v: string) => setOrder({ side, amt: v });
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -229,7 +234,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
         {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
       </Field>
-      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 1000 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
+      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 100 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
@@ -239,7 +244,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
           ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />
-      {tx.phase === "idle" && <PriceLine p={price} />}
+      {tx.phase === "idle" && <PriceLine p={price} step={side === "mint" ? "buy" : "redeem"} />}
       <TxLine s={tx} art="/art/more/fund-token.webp" />
     </Shell>
   );
@@ -312,7 +317,7 @@ function Choice<T extends number | boolean>({ label, value, options, onChange }:
 
 export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone, bar = false }: { market: string; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void; bar?: boolean }) {
   const w = useWallet();
-  const cta = useCta(holdings?.xlm);
+  const cta = useCta();
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   const premium = quote ? n7(quote.premium) : NaN;
   const usdcBal = holdings ? n7(holdings.usdc) : undefined;
@@ -369,7 +374,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
             {quoteError}
           </p>
         )}
-        {tx.phase === "idle" && <PriceLine p={price} />}
+        {tx.phase === "idle" && <PriceLine p={price} step="note" />}
         <TxLine s={tx} art="/art/more/note-capsule.webp" />
       </div>
     </section>
@@ -380,7 +385,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
 
 export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; holdings?: Holdings; onDone?: () => void }) {
   const w = useWallet();
-  const cta = useCta(holdings?.xlm);
+  const cta = useCta();
   const [side, setSide] = useState<"deposit" | "withdraw">("deposit");
   const [amt, setAmt] = useState("100");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -427,7 +432,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
       <Field id="vault-pay" label={side === "deposit" ? "Put in" : "Give back"} value={amt} onChange={setAmt} unit={side === "deposit" ? "USDC" : "shares"} have={side === "deposit" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : lp !== undefined ? `${num(lp, 4)} yours` : undefined}>
         {side === "deposit" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={lp ?? 0} set={setAmt} digits={4} />}
       </Field>
-      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(receive < 1000 ? 4 : 2) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
+      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(receive < 100 ? 4 : 2) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
@@ -441,7 +446,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
           ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />
-      {tx.phase === "idle" && <PriceLine p={price} />}
+      {tx.phase === "idle" && <PriceLine p={price} step={side} />}
       <TxLine s={tx} art="/art/more/premium-coins.webp" />
     </Shell>
   );

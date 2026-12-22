@@ -1,12 +1,14 @@
 /** The network fee of a call, simulated before anyone is asked to sign it. */
 import { useEffect, useRef, useState } from "react";
-import { feeLimitText, xlm, type NetworkCost } from "@mochlos/sdk";
+import { FeeError, xlm, type NetworkCost } from "@mochlos/sdk";
 import { why } from "./net";
 
 export interface Price {
   cost?: NetworkCost;
   /** Why the call would be refused, or why its fee could not be read. */
   error?: string;
+  /** The wallet can't pay it, not even with every top-up it may have. */
+  tooDear: boolean;
   busy: boolean;
 }
 
@@ -32,7 +34,8 @@ export function useCost(key: string | null, run: () => Promise<NetworkCost>): Pr
     };
   }, [key]);
   const mine = key && seen?.key === key ? seen : undefined;
-  return { cost: mine?.cost, error: mine?.error ?? (mine?.cost?.tooHigh ? feeLimitText(mine.cost.fee) : undefined), busy: !!key && !mine };
+  const tooDear = !!mine?.cost && mine.cost.topUps === undefined;
+  return { cost: mine?.cost, tooDear, error: mine?.error ?? (tooDear ? new FeeError(mine!.cost!.fee).message : undefined), busy: !!key && !mine };
 }
 
 export const feeText = (p: Price) => (p.cost ? `${xlm(p.cost.fee)} XLM` : p.busy ? "…" : "–");

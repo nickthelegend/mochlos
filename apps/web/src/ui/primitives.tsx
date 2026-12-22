@@ -1,3 +1,4 @@
+import { PAST_DAY, PAST_RUN, type PastStep } from "../lib/pastRun";
 import { useState, type ReactNode } from "react";
 import { txUrl } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
@@ -104,4 +105,14 @@ export function Btn({ to, href, onClick, children, variant = "primary", size = "
 /** Mono caption line under a stat value. */
 export function Cap({ children }: { children: ReactNode }) {
   return <span className="cap">{children}</span>;
+}
+
+/** Shown instead of a step nobody can pay for today: the same step, really done, on another day. */
+export function PastRun({ step }: { step: PastStep }) {
+  const p = PAST_RUN[step];
+  return (
+    <span className="past-run">
+      Past run, {PAST_DAY}: <TxLink hash={p.tx}>{p.say}</TxLink>
+    </span>
+  );
 }

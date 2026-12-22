@@ -15,7 +15,7 @@ import { Btn, motion } from "../motion/kit";
 import { fundState } from "./BandGauge";
 import { AssetLogo, fundName, fundPath, leverLabel } from "./FundPlate";
 import { useCrank } from "./KeeperLog";
-import { Chip, Num, Shimmer, TxLink } from "./primitives";
+import { Chip, Num, PastRun, Shimmer, TxLink } from "./primitives";
 import { money, Readings } from "./Readings";
 import { balance, Rig } from "./Rig";
 
@@ -137,8 +137,8 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
                 {error}
               </p>
             ) : act.action || act.busy ? (
-              <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy || act.price.busy || !!act.price.cost?.tooHigh} onClick={() => void act.run()}>
-                {act.busy ? "Sending…" : act.action === "ripcord" ? "Pull it back" : act.action === "unwind" ? "Close it down" : `Put it back to ${target}×`}
+              <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy || act.price.busy || act.price.tooDear} onClick={() => void act.run()}>
+                {act.busy ? act.doing : act.action === "ripcord" ? "Pull it back" : act.action === "unwind" ? "Close it down" : `Put it back to ${target}×`}
                 {!act.busy && act.pay > 0 && <span className="num bnum-pay">earn {act.pay.toFixed(4)} USDC</span>}
               </Btn>
             ) : odd ? (
@@ -149,6 +149,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
               crank && <TxLink hash={crank.tx}>Levelled {ago(crank.at, now)}</TxLink>
             )}
             {act.action && !act.busy && <span className="crank-fee num">{act.price.error ?? `Network fee ${feeText(act.price)}`}</span>}
+            {act.action && !act.busy && act.price.tooDear && <PastRun step="level" />}
             {act.msg && (
               <p className={act.msg.ok ? "ok-line" : "error-line"} role={act.msg.ok ? "status" : "alert"}>
                 {act.msg.text} {act.msg.tx && <TxLink hash={act.msg.tx}>receipt</TxLink>}

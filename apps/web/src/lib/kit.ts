@@ -9,7 +9,7 @@ import { ModuleType, Networks, type ISupportedWallet, type ModuleInterface } fro
 import { AlbedoModule } from "@creit.tech/stellar-wallets-kit/modules/albedo";
 import { HanaModule } from "@creit.tech/stellar-wallets-kit/modules/hana";
 import { RabetModule } from "@creit.tech/stellar-wallets-kit/modules/rabet";
-import { VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
+import { VARIAL_ID, VarialModule } from "@creit.tech/stellar-wallets-kit/modules/varial";
 import { xBullModule } from "@creit.tech/stellar-wallets-kit/modules/xbull";
 import { Keypair } from "@stellar/stellar-sdk";
 import { keypairSigner, type Signer } from "@mochlos/sdk";
@@ -50,8 +50,12 @@ StellarWalletsKit.init({
 export type { ISupportedWallet };
 export const listWallets = () => StellarWalletsKit.refreshSupportedWallets();
 
-/** Wallets reject with plain `{ code, message }` objects. */
-const asError = (e: unknown) => (e instanceof Error ? e : new Error((e as { message?: string })?.message ?? String(e)));
+/** Wallets reject with plain `{ code, message }` objects. -4 is the kit's and Freighter's code for a person saying no, or closing the window. */
+const asError = (e: unknown) => {
+  const { code, message } = (e ?? {}) as { code?: number; message?: string };
+  if (code === -4) return new Error("Cancelled in the wallet. Nothing was sent.");
+  return e instanceof Error ? e : new Error(message ?? String(e));
+};
 
 export interface Connected {
   signer: Signer;
@@ -59,17 +63,42 @@ export interface Connected {
   wrongNetwork: boolean;
 }
 
-export async function connect(id: string): Promise<Connected> {
+/** Some wallets sign for any network and have none of their own to report. */
+const elsewhere = () =>
+  StellarWalletsKit.getNetwork().then(
+    (n) => n.networkPassphrase !== NET.passphrase,
+    () => false,
+  );
+
+/** Whether Freighter is on another network and which account it would use, without opening its window. No address: it is locked, or this site isn't allowed there yet. */
+export async function look(id: string): Promise<{ address?: string; wrongNetwork: boolean } | undefined> {
+  if (id !== VARIAL_ID) return undefined;
+  StellarWalletsKit.setWallet(id);
+  const got = await StellarWalletsKit.selectedModule.getAddress({ skipRequestAccess: true }).catch(() => undefined);
+  return { address: got?.address, wrongNetwork: await elsewhere() };
+}
+
+/** `quiet`: on page load nobody has pressed anything, so a wallet that would have to ask stays disconnected. */
+export async function connect(id: string, quiet = false): Promise<Connected> {
   try {
     StellarWalletsKit.setWallet(id);
+    if (quiet && id === VARIAL_ID && !(await look(id))?.address) throw new Error("The wallet would have to ask first");
     const { address } = await StellarWalletsKit.fetchAddress();
-    // some wallets sign for any network and have none of their own to report
-    const net = await StellarWalletsKit.getNetwork().catch(() => null);
+    const wrongNetwork = await elsewhere();
+    // Freighter allows a site per network: connected on another one, it has to be asked again before it signs here
+    let allowed = !wrongNetwork;
+    const sign = async (xdr: string) => {
+      if (!allowed) await StellarWalletsKit.fetchAddress();
+      allowed = true;
+      return StellarWalletsKit.signTransaction(xdr, { networkPassphrase: NET.passphrase, address });
+    };
     return {
-      wrongNetwork: !!net && net.networkPassphrase !== NET.passphrase,
+      wrongNetwork,
       signer: {
         publicKey: address,
-        signTransaction: (xdr) => StellarWalletsKit.signTransaction(xdr, { networkPassphrase: NET.passphrase, address }).catch((e) => Promise.reject(asError(e))),
+        // the burner's key is ours, so it can sign and pay a fee bump; a wallet only ever signs an ordinary transaction
+        ...(id === BURNER_ID && { keypair: burnerKeypair(false) ?? undefined }),
+        signTransaction: (xdr) => sign(xdr).catch((e) => Promise.reject(asError(e))),
         signAuthEntry: (entry) => StellarWalletsKit.signAuthEntry(entry, { networkPassphrase: NET.passphrase, address }).catch((e) => Promise.reject(asError(e))),
       },
     };
