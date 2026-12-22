@@ -381,3 +381,14 @@
 {"label":"XLM3L: the one retry lands","hash":"b3f8a9b5eca25513c3432bad773c48dafcab2e8342806fa8e8177c4a7a39080d","at":"2026-12-22T11:14:39.300Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"309b041458fdc132bf53bd9b8c91a5e1c4dbad5b8a78e0f4d64ee2b0e177d4ae","at":"2026-12-22T11:15:23.606Z"}
 {"label":"XLM3L: a fresh keeper cranks it for the bounty","hash":"d7fe0bb17e590821ab3db15d64458da7e79e05c09db0d0eb1f9d46142977d2b6","at":"2026-12-22T11:15:28.923Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"055c2ecbe80c35166d8be66e43b200fe20ff7e1dcec4f7bf3e81a86bd0bc089e","at":"2026-12-22T12:23:32.824Z"}
+{"label":"XLM3L: a first-time buyer pays 9.06 XLM in network fees (shown 10.41)","hash":"dcf187df0ff5d7ecddce1fc1c8b914debeb537816b42feb26572d694723b668d","at":"2026-12-22T12:23:38.551Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"121cc47669b918dcfcdadc7914c953ac51e7d5670eb9be7cca2c81e680ced042","at":"2026-12-22T12:23:48.598Z"}
+{"label":"XLM3L: signed too low on purpose, the network refuses it (0.00 XLM)","hash":"981a89151aa72a2d3cc6f57974379028e881a5609f0136ef7ee5a444882a4fb7","at":"2026-12-22T12:23:59.150Z"}
+{"label":"XLM3L: the one retry lands","hash":"57a34c5a3dec9fe94b2e97a4ce064f49d6accc0ba4fc39907873d1e960dc1acc","at":"2026-12-22T12:23:59.151Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"4ece00afec134c2a10f82fd5d9b13d5e69935c4dc2963513f9dc301c77f3e5a3","at":"2026-12-22T12:24:13.603Z"}
+{"label":"XLM3L: a fresh keeper cranks it for the bounty","hash":"8c6770f52c0f29f591316582d9e87e76d7b962cf1bd9d78618ce6e33a21596c1","at":"2026-12-22T12:24:17.806Z"}
+{"label":"app /try: buy XLM3L with 25 USDC","hash":"a4124c6606d6f3937449c3b31e6a71a3c2bff938a4f95a07864104927f024804","at":"2026-12-22T12:18:47.000Z"}
+{"label":"app /try: buy XLM3L with 25 USDC","hash":"4ba118d819c7439ebbb6da99f085415f90a2815fb180fb5156ddd907f79b042f","at":"2026-12-22T12:28:47.000Z"}
+{"label":"app /try: level ETH3L","hash":"49091a77f2e1dca6567bfa7eca7e9cd397a52c136fa19627ff087076ce50cc8b","at":"2026-12-22T12:32:02.000Z"}
+{"label":"app /try: level BTC2S","hash":"c8104f6528910083c8f023849a479a9f86afb058ac87d0014e14db0e56880642","at":"2026-12-22T12:32:12.000Z"}
