@@ -4,6 +4,7 @@
  * costs one RPC round trip instead of dozens.
  */
 import { Account, Address, BASE_FEE, Contract, rpc, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Refused } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
 
 export interface ReadCall {
@@ -43,7 +44,7 @@ export async function simulateOne(net: MochlosNetwork, c: ReadCall): Promise<xdr
       await wait(400 * 2 ** i);
       continue;
     }
-    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    if (rpc.Api.isSimulationError(sim)) throw new Refused(sim.error, sim.events);
     if (!sim.result) throw new Error(`${c.func}: the RPC returned no value`);
     return sim.result.retval;
   }

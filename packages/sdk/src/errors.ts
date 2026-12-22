@@ -45,7 +45,7 @@ export const DESK_ERRORS: Record<number, string> = {
   2: "Reflector price is stale: the desk will not trade",
   3: "Nothing sent to swap",
   4: "Slippage",
-  5: "Desk inventory too low",
+  5: "The swap desk ran short. Try a smaller amount.",
   6: "No flash-loan route primed",
   7: "Bad amount",
   8: "Same token",
@@ -62,23 +62,49 @@ const BLEND_ERRORS: Record<number, string> = {
 /** The USDC token contract's own refusal; no Mochlos error has this number. */
 const NO_TRUSTLINE = 13;
 
+type Table = Record<number, string>;
+/** The error table of a contract by its id, when it is not the one that was called. */
+export type TableOf = (contractId: string) => Table | undefined;
+
+/** A failed simulation, with the network's events: they say which contract refused. */
+export class Refused extends Error {
+  constructor(
+    message: string,
+    readonly events?: unknown[],
+  ) {
+    super(message);
+  }
+}
+
+/** The contract where error `code` started: every contract above it repeats the code, so the first to report it. */
+function startedIn(events: unknown[] | undefined, code: number): string | undefined {
+  for (const e of events ?? []) {
+    const { event } = JSON.parse(JSON.stringify(e)) as { event?: { contract_id?: string; body?: { v0?: { topics?: { symbol?: string; error?: { contract?: number } }[] } } } };
+    const [kind, what] = event?.body?.v0?.topics ?? [];
+    if (kind?.symbol === "error" && what?.error?.contract === code) return event?.contract_id;
+  }
+  return undefined;
+}
+
 /** Why a transaction that simulated fine was refused in its ledger, from the network's own diagnostic events. */
-export function whyRefused(events: unknown[] | undefined, errors: Record<number, string>): MochlosError {
+export function whyRefused(events: unknown[] | undefined, errors: Table, tableOf?: TableOf): MochlosError {
   const raw = (events ?? []).map((e) => JSON.stringify(e)).join("\n");
   const last = raw.slice(raw.lastIndexOf('"host_fn_failed"'));
   const code = /"error":\{"contract":(\d+)\}/.exec(last)?.[1];
-  if (code) return explain(`Error(Contract, #${code})`, errors);
+  if (code) return explain(new Refused(`Error(Contract, #${code})`, events), errors, tableOf);
   // a price published in between lives under a key the simulation could not have declared
   if (/"error":\{"storage":"exceeded_limit"\}/.test(last)) return new MochlosError("The price moved while this was being sent. Nothing changed; try again.", undefined, raw);
   return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
 }
 
-export function explain(e: unknown, errors: Record<number, string>): MochlosError {
+export function explain(e: unknown, errors: Table, tableOf?: TableOf): MochlosError {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
   const m = /Error\(Contract, #(\d+)\)/.exec(raw);
   if (m) {
     const code = Number(m[1]);
-    const msg = BLEND_ERRORS[code] ?? errors[code] ?? (code === NO_TRUSTLINE ? "This account has no USDC trustline, so it cannot be paid" : undefined) ?? `contract error #${code}`;
+    const from = e instanceof Refused ? startedIn(e.events, code) : undefined;
+    const table = (from && tableOf?.(from)) || errors;
+    const msg = BLEND_ERRORS[code] ?? table[code] ?? (code === NO_TRUSTLINE ? "This account has no USDC trustline, so it cannot be paid" : undefined) ?? `contract error #${code}`;
     return new MochlosError(msg, code, raw);
   }
   if (/insufficient|underfunded|balance/i.test(raw) && /trustline|resulting balance/i.test(raw)) {

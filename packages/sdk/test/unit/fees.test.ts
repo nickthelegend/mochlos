@@ -1,6 +1,6 @@
 import { xdr } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { FEE_LIMIT, FeeError, networkCost, refundableTooLow, xlm } from "../../src/index.js";
+import { FEE_LIMIT, FeeError, growthPerLedger, networkCost, refundableTooLow, xlm } from "../../src/index.js";
 
 const bytes = (v: number[]) => {
   const b = Buffer.alloc(v.length * 4);
@@ -19,9 +19,19 @@ describe("network fee", () => {
     expect(c.fee).toBe(148_000_100n);
     expect(c.max).toBe(148_000_100n + 7_400_000n);
   });
-  it("adds nothing flat to a tiny fee, and leaves more room on the second try", () => {
-    expect(networkCost(50_000n).max).toBe(50_100n + 2_500n);
-    expect(networkCost(50_000n, 3n).max).toBe(50_100n + 7_500n);
+  it("leaves at least 0.1 XLM, and more on the second try", () => {
+    expect(networkCost(50_000n).max).toBe(50_100n + 1_000_000n); // never under 0.1 XLM
+    expect(networkCost(100_000_000n, 3n).max).toBe(100_000_100n + 15_000_000n);
+  });
+  it("leaves room on the second try for what a call gets dearer per ledger", () => {
+    // redeeming −2x XLM (v1) on Dec 22 2026: testnet refused 0.0395 XLM (65758340), and then 0.2521 (487a537b)
+    const before = { fee: 376_000n, ledger: 6_386_652 }, now = { fee: 2_401_000n, ledger: 6_386_654 };
+    const growth = growthPerLedger(before, now);
+    expect(growth).toBe(1_012_500n);
+    expect(networkCost(now.fee, 3n, growth * 12n).max).toBeGreaterThan(5n * 2_521_277n);
+    expect(growthPerLedger(undefined, now)).toBe(0n);
+    expect(growthPerLedger(now, before)).toBe(0n);
+    expect(growthPerLedger(before, { ...now, ledger: before.ledger })).toBe(2_025_000n);
   });
   it("has no cap: a call dearer than an ordinary transaction can offer keeps its margin", () => {
     const c = networkCost(40_000_000_000n);

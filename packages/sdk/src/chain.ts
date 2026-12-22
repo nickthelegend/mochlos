@@ -1,8 +1,8 @@
 /** One Soroban contract: reads simulate, writes simulate, make sure the fee can be paid, sign and send. */
 import { Contract, Keypair, TransactionBuilder, contract, rpc, type Transaction, type xdr } from "@stellar/stellar-sdk";
-import { explain, MochlosError, whyRefused } from "./errors.js";
+import { DESK_ERRORS, explain, MochlosError, Refused, whyRefused } from "./errors.js";
 import { FEE_LIMIT, payWith, sendOnce, SentError, spendable, type Payable } from "./fee-bump.js";
-import { FeeError, INCLUSION, networkCost, refundableTooLow, topUpsNeeded, type NetworkCost, type Offer } from "./fees.js";
+import { FeeError, growthPerLedger, INCLUSION, networkCost, refundableTooLow, topUpsNeeded, type NetworkCost, type Offer, type Priced } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
 import { queueRead, rpcServer, simulateOne } from "./read.js";
 import { SPECS } from "./specs.js";
@@ -95,9 +95,12 @@ export class ContractHandle {
       return this.client.spec.funcResToNative(name, val) as T;
     } catch (e) {
       if (e instanceof MochlosError) throw e;
-      throw explain(e, this.errors);
+      throw explain(e, this.errors, this.tableOf);
     }
   }
+
+  /** A fund and the notes call the desk, whose error numbers mean other things. */
+  private tableOf = (id: string) => (id === this.net.d.desk || id === this.net.d.v2_desk ? DESK_ERRORS : undefined);
 
   /** The call from the signer's own account, with its simulation; throws the contract's reason when it would be refused. */
   private async simulate(name: string, args?: object) {
@@ -109,10 +112,10 @@ export class ContractHandle {
         .setTimeout(this.signer?.keypair ? 60 : 300) // a person needs time to read what their wallet shows
         .build();
       const sim = await server.simulateTransaction(tx);
-      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(sim.error);
+      if (!rpc.Api.isSimulationSuccess(sim)) throw new Refused(sim.error, sim.events);
       return { tx, sim, fee: BigInt(sim.minResourceFee) };
     } catch (e) {
-      throw explain(e, this.errors);
+      throw explain(e, this.errors, this.tableOf);
     }
   }
 
@@ -128,18 +131,21 @@ export class ContractHandle {
 
   /**
    * Simulates, signs and sends a call; resolves once it is in a ledger. Rent can rise between the simulation and
-   * the ledger: if the network says the refundable fee was too low, it is simulated and sent once more with a
-   * wider margin. Nothing else is retried.
+   * the ledger: if the network says the refundable fee was too low, it is simulated and sent once more, with
+   * room for what it got dearer in between. Nothing else is retried.
    */
   async write<T>(name: string, args?: object): Promise<Sent<T>> {
-    const first = await this.attempt<T>(name, args, networkCost);
+    const seen: Priced[] = [];
+    const first = await this.attempt<T>(name, args, (p) => (seen.push(p), networkCost(p.fee)));
     if (first !== "fee") return first;
-    const second = await this.attempt<T>(name, args, (f) => networkCost(f, 3n));
+    // as many ledgers as the signature stays good for: a minute, or five when a person reads it in a wallet
+    const ledgers = this.signer?.keypair ? 12n : 60n;
+    const second = await this.attempt<T>(name, args, (p) => networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers));
     if (second !== "fee") return second;
     throw new MochlosError("Testnet storage got dearer twice while sending. Nothing changed; try again.");
   }
 
-  private async attempt<T>(name: string, args: object | undefined, price: (resourceFee: bigint) => Offer): Promise<Sent<T> | "fee"> {
+  private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer): Promise<Sent<T> | "fee"> {
     const { signer } = this;
     if (!signer) throw new Error("a signer is needed to send a transaction");
     const server = rpcServer(this.net);
@@ -148,26 +154,27 @@ export class ContractHandle {
       let sponsor: Keypair | undefined;
       // getting more XLM takes some seconds and the price moves with every ledger, so the call is simulated again after it
       for (let i = 0; i < 3; i++) {
-        const got = await this.makeRoom(signer, price(fee)).catch((e: unknown) => {
-          throw e instanceof OutOfReachError ? new FeeError(price(fee).fee) : e;
+        const offer = price({ fee, ledger: sim.latestLedger });
+        const got = await this.makeRoom(signer, offer).catch((e: unknown) => {
+          throw e instanceof OutOfReachError ? new FeeError(offer.fee) : e;
         });
         sponsor = got.sponsor;
         if (!got.waited) break;
         ({ tx, sim, fee } = await this.simulate(name, args));
       }
       if (sim.result?.auth.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) throw new MochlosError("This call needs somebody else's signature too.");
-      const offer = Number(price(fee).max - INCLUSION);
+      const offer = Number(price({ fee, ledger: sim.latestLedger }).max - INCLUSION);
       const ready = signer.keypair ? payWith(signer.keypair, tx, sim, offer) : sponsor ? await payFor(signer, sponsor, tx, sim, offer) : await this.ordinary(signer, tx, sim, offer);
       const { hash, got } = await sendOnce(server, ready);
       if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
         if (refundableTooLow(got.resultXdr)) return "fee";
-        throw whyRefused(got.diagnosticEventsXdr, this.errors);
+        throw whyRefused(got.diagnosticEventsXdr, this.errors, this.tableOf);
       }
       return { result: (got.returnValue && got.returnValue.type !== "scvVoid" ? this.client.spec.funcResToNative(name, got.returnValue) : undefined) as T, txHash: hash };
     } catch (e) {
       // SentError: it may be on the ledger, and its hash says where to look
       if (e instanceof MochlosError || e instanceof SentError) throw e;
-      throw explain(e, this.errors);
+      throw explain(e, this.errors, this.tableOf);
     }
   }
 

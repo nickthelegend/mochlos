@@ -22,13 +22,34 @@ export interface NetworkCost extends Offer {
 }
 
 /**
- * The fee to show and the fee to sign for a simulated resource fee: 5% more, because the price moves with every ledger.
- * The simulation already leaves room of its own, and the network gives back what a call does not use. `times` widens
- * the margin for a second try.
+ * The least to offer on top, 0.1 XLM. A call simulated right after somebody else's finds the storage they share just paid
+ * for, and one ledger later it isn't: 0.005 XLM becomes 0.035, far more than 5%.
  */
-export function networkCost(resourceFee: bigint, times: bigint = 1n): Offer {
+const LEAST = 1_000_000n;
+
+/**
+ * The fee to show and the fee to sign for a simulated resource fee: 5% more, because the price moves with every ledger.
+ * The simulation already leaves room of its own, and the network gives back what a call does not use. For a second try,
+ * `times` widens the margin and `growth` adds what the call gets dearer while it is signed and sent.
+ */
+export function networkCost(resourceFee: bigint, times: bigint = 1n, growth: bigint = 0n): Offer {
   const fee = resourceFee + INCLUSION;
-  return { fee, max: fee + (resourceFee / 20n) * times };
+  const share = (resourceFee / 20n) * times;
+  return { fee, max: fee + (share > LEAST ? share : LEAST) + growth };
+}
+
+/** A simulated resource fee and the ledger it was simulated on. */
+export interface Priced {
+  fee: bigint;
+  ledger: number;
+}
+/**
+ * How much dearer a call got per ledger between two simulations. A contract that tops its storage up on every call owes
+ * rent for each ledger since the last one, so waiting costs: 0.1 XLM a ledger for the first version's funds.
+ */
+export function growthPerLedger(before: Priced | undefined, now: Priced): bigint {
+  const more = before ? now.fee - before.fee : 0n;
+  return more > 0n ? more / BigInt(Math.max(1, now.ledger - before!.ledger)) : 0n;
 }
 
 export const xlm = (stroops: bigint) => {

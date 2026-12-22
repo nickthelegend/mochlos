@@ -6,7 +6,7 @@
  * a throwaway that pays for a wallet. The network gives back what it did not use. Nothing is mocked.
  */
 import { describe, expect, it } from "vitest";
-import { FEE_LIMIT, Fund, funds, rpcServer, spendable, TESTNET, topUpsUsed, toUnits, xlm, type Offer, type Signer } from "../../src/index.js";
+import { FEE_LIMIT, Fund, funds, rpcServer, spendable, TESTNET, topUpsUsed, toUnits, xlm, type Offer, type Priced, type Signer } from "../../src/index.js";
 import { freshTrader, record } from "./helpers.js";
 
 const info = funds(TESTNET)[0];
@@ -40,11 +40,11 @@ describe("network fees on testnet", () => {
   it("retries once when the network says the refundable fee was too low", async () => {
     const t = await freshTrader();
     const f = await Fund.connect(TESTNET, info, t.signer);
-    const h = f.h as unknown as { attempt: (name: string, args: object, price: (fee: bigint) => Offer) => Promise<unknown> };
+    const h = f.h as unknown as { attempt: (name: string, args: object, price: (now: Priced) => Offer) => Promise<unknown> };
     const real = h.attempt.bind(f.h);
     let tries = 0;
     // the first try signs for 60% of what the simulation asks
-    h.attempt = (name, args, price) => real(name, args, ++tries === 1 ? (fee) => ({ fee, max: (fee * 6n) / 10n }) : price);
+    h.attempt = (name, args, price) => real(name, args, ++tries === 1 ? ({ fee }) => ({ fee, max: (fee * 6n) / 10n }) : price);
     const { txHash } = await f.mint(t.address, toUnits(25));
     const [second, first] = await sent(t.address);
     expect(tries).toBe(2);
@@ -54,11 +54,11 @@ describe("network fees on testnet", () => {
     record(`${info.key}: the one retry lands`, second.hash);
   });
 
-  type Sending = { attempt: (name: string, args: object, price: (fee: bigint) => Offer) => Promise<{ txHash: string }> };
+  type Sending = { attempt: (name: string, args: object, price: (now: Priced) => Offer) => Promise<{ txHash: string }> };
   /** The same buy, offering `stroops` instead of what the simulation asks. */
   const offering = async (signer: Signer, stroops: bigint) => {
     const f = await Fund.connect(TESTNET, info, signer);
-    return (f.h as unknown as Sending).attempt("mint", { to: signer.publicKey, usdc_in: toUnits(25), min_shares: 0n }, (fee) => ({ fee, max: stroops }));
+    return (f.h as unknown as Sending).attempt("mint", { to: signer.publicKey, usdc_in: toUnits(25), min_shares: 0n }, ({ fee }) => ({ fee, max: stroops }));
   };
   const XLM = 10_000_000n;
 
