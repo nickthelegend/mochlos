@@ -620,3 +620,25 @@
 {"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"256ec2cee1be20a226fa85ac4ac0dcc843fdf4b16b839b8c7eacfe9d1dbca221","at":"2026-12-22T17:27:57.000Z"}
 {"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"fc3ed4262b781b1082d626bf1f0962d6315af939bb19818bba61b10afafee77b","at":"2026-12-22T17:28:12.000Z"}
 {"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"6cdf672fd6464d3851466159c7708f1d7d24e785f349908e9461c0df9c6437ec","at":"2026-12-22T17:28:17.000Z"}
+{"label":"guided path: Buy 3× XLM for 25 USDC","hash":"714518044599265c5dcfcef35114622d45275646a8f06338f6fb3869a56f9b71","at":"2026-12-22T18:24:12.000Z"}
+{"label":"guided path: −2× XLM 1.988× to 2.000×, paid 0.0050 USDC","hash":"c773b9f512e3e5626c8d02955e04d6ac834ba9107ca783f19cc993a2a148c5d2","at":"2026-12-22T18:24:22.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"a68f282025e66dd2ceb9cf2b04b36e8aa952d4802c13455153254b66f56f97a1","at":"2026-12-22T18:14:37.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"9cb9889232022e0c5454d0c98e0a5b24db84355b7f1a28892a9b1eb8f652348d","at":"2026-12-22T18:14:47.000Z"}
+{"label":"wallet test: sold all of it","hash":"e0749e6118fa2abddf5bafd67a14b1589d4abaf53cac343f5c020e95c909a511","at":"2026-12-22T18:14:52.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"d19acf867f565b4db000a1a765e5f3f5f3c2d8a48ad646a4085e7ba59b8c6319","at":"2026-12-22T18:14:57.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"9669c45d4cb7e5b7c693d10c3d64350f5f5f25c6e1ad532134d5be093b056ffb","at":"2026-12-22T18:15:02.000Z"}
+{"label":"wallet test: bought after the switch","hash":"7e2142ec87fdc9c6d0e6e2a71c6a1c3c5970c4534a95366cb305c2701abff6ab","at":"2026-12-22T18:15:12.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"35d1ee9c3d690f398c2779e936ce0de78300aa312233fa0a3084fd5bb85b15be","at":"2026-12-22T18:15:22.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"51c9855ce466df522fd700a9ecfccde17044df2efa2ed7511c408d4710b6c21b","at":"2026-12-22T18:15:37.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"ce7afe0755e3bbfd3fa0c3e5d5fa7659309dfd9f4f56c8e8686c6699f9946043","at":"2026-12-22T18:15:47.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"5675afd10817cb7c3958511163b44922480f58eeeb7e9836e9fa1a672c2b4ac9","at":"2026-12-22T18:15:52.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"95882dd7fea370638b135db3e9cfe6f24ad6f16c73ed60f999076b9d9e02c4e9","at":"2026-12-22T18:20:07.000Z"}
+{"label":"wallet test: bought $25 of 3x XLM","hash":"6f8529723d9ac8cd32993a3d2b9bcfb6e7f22d83b6eaf9c1c5fcd575de65961e","at":"2026-12-22T18:20:17.000Z"}
+{"label":"wallet test: sold all of it","hash":"a3985618de8326dbdaecfa346d40c5666bfc0b16983cc29c64078f1a32cc56d1","at":"2026-12-22T18:20:27.000Z"}
+{"label":"wallet test: bought a BTC note","hash":"c9e76f474a5f44283cf70a72659df865c66623702a7cdd506214e0acc96edbcc","at":"2026-12-22T18:20:37.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"d7f135df682e74423c81a2dfc7fe6fb5f4f1b19c5e7ba5ca94fb706c2e49a7ad","at":"2026-12-22T18:20:47.000Z"}
+{"label":"wallet test: bought after the switch","hash":"243cb24267155921ee231e56d83212cb699f35bc2d2be86d342f59bfcd548907","at":"2026-12-22T18:20:57.000Z"}
+{"label":"wallet test: another account active: the wallet goes back to the app's account","hash":"81e79eca75fa2ca4e08444ad09ce04408f2c0ab83c03c68539a1a71b847f356f","at":"2026-12-22T18:21:12.000Z"}
+{"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"a04df8e2c46b0d343acbf9f02db7dec35166e22ad6bb54e7a9cd188bf17460c5","at":"2026-12-22T18:21:27.000Z"}
+{"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"603dbee2f5edd4927b27307bdfc356dcb11f9c383c8dbe9409085b0af3ee1cb2","at":"2026-12-22T18:21:42.000Z"}
+{"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"8eee73bd33401651beafe74fcd96920f20a0c7afca334eb12bf655fb6a4f1427","at":"2026-12-22T18:21:47.000Z"}
