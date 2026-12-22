@@ -30,7 +30,7 @@ pnpm verify       # also needs Rust; no keys, sends nothing
 More, if you want it:
 
 - `pnpm test:testnet` sends real transactions from fresh accounts: buys and redeems all nine funds, sells and settles
-  notes on three markets, cranks a fund for its bounty, and compares the stress replay with the contract. About 25
+  notes on three markets, cranks a fund for its bounty, and compares the stress replay with the contract. About 20
   minutes, mostly waiting for notes to expire.
 - `pnpm check:feeds` asks Reflector for all 21 listed markets.
 - `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
