@@ -2,14 +2,17 @@
  * The stress slider: the last ~22 hours of a fund's real Reflector prices, with every move
  * multiplied by what the slider says, run through the contract's own rebalance math. The fund
  * is set against an ordinary loan of the same leverage that nobody rebalances.
+ *
+ * It opens with costs: Blend's interest at today's rates, and what Blend's auction takes when a side breaks. The other
+ * way is the stress contract's own replay, which leaves both out, and is compared with it number by number.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { fromUnits, replay, sameReplay, StressLens, type FundInfo, type Replay } from "@mochlos/sdk";
+import { fromUnits, replay, sameReplay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
 import { usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
-import { AnimatePresence, motion } from "../motion/kit";
+import { AnimatePresence, Indicator, motion, TapButton, useGroupId } from "../motion/kit";
 import { fundName } from "./FundPlate";
 import { Num, Shimmer } from "./primitives";
 import { ErrorLine } from "./ErrorLine";
@@ -21,10 +24,10 @@ const clock = (t: bigint) => new Date(Number(t) * 1000).toISOString().slice(11, 
 const nav = (v: bigint) => fromUnits(v);
 
 /** The smallest whole multiples at which the loan and the fund are liquidated, if any. */
-function breaking(t: StressTape): { loan?: number; fund?: number } {
+function breaking(t: StressTape, costs?: LoanCosts): { loan?: number; fund?: number } {
   const out: { loan?: number; fund?: number } = {};
   for (let m = MIN; m <= MAX && (!out.loan || !out.fund); m++) {
-    const r = replay(t.setup, t.tape, m * 100);
+    const r = replay(t.setup, t.tape, m * 100, costs);
     if (r.loan_liquidated !== undefined) out.loan ??= m;
     if (r.fund_liquidated !== undefined) out.fund ??= m;
   }
@@ -36,6 +39,20 @@ function verdict(r: Replay) {
   const gap = Math.round(nav(r.fund.at(-1)!)) - Math.round(nav(r.loan.at(-1)!));
   if (Math.abs(gap) < 1) return "Both end level.";
   return `The ${gap > 0 ? "fund" : "loan"} ends ${usd(Math.abs(gap), 0)} higher.`;
+}
+
+/** Dollars and cents while small, dollars when not. */
+const bill = (v: bigint) => usd(Math.abs(nav(v)), Math.abs(nav(v)) < 10 ? 2 : 0);
+
+/** What the costs came to on each side. */
+function CostLine({ r }: { r: Replay }) {
+  const c = r.costs!;
+  const side = (name: string, x: { interest: bigint; penalty: bigint }) => `${name} ${bill(x.interest + x.penalty)}`;
+  return (
+    <>
+      Costs: <span className="num">{side("fund", c.fund)}</span>, <span className="num">{side("loan", c.loan)}</span>
+    </>
+  );
 }
 
 type Check = { state: "idle" | "asking" | "same" | "differs" | "error"; text?: string };
@@ -67,13 +84,16 @@ function useContractCheck(info: FundInfo, t: StressTape | undefined, mine: Repla
 export function StressCard({ info, big = false }: { info: FundInfo; big?: boolean }) {
   const tape = useStressTape(info);
   const t = tape.data;
-  const breaks = useMemo(() => (t ? breaking(t) : {}), [t]);
+  const [withCosts, setWithCosts] = useState(true);
+  const costs = withCosts ? t?.costs : undefined;
+  const group = useGroupId("costs");
+  const breaks = useMemo(() => (t ? breaking(t, costs) : {}), [t, costs]);
   const [picked, setPicked] = useState<number>();
   useEffect(() => setPicked(undefined), [info.key]);
   // it opens on what really happened
   const amp = picked ?? MIN;
-  const r = useMemo(() => (t ? replay(t.setup, t.tape, Math.round(amp * 100)) : undefined), [t, amp]);
-  const check = useContractCheck(info, t, r, amp);
+  const r = useMemo(() => (t ? replay(t.setup, t.tape, Math.round(amp * 100), costs) : undefined), [t, amp, costs]);
+  const check = useContractCheck(info, t, withCosts ? undefined : r, amp);
   const move = r ? Number(r.path.at(-1)!) / 1e7 - 1 : 0;
   const loanDead = r?.loan_liquidated !== undefined;
   const fundDead = r?.fund_liquidated !== undefined;
@@ -136,9 +156,19 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         <p className="stress-verdict" aria-live="polite">
           {r ? verdict(r) : "Reading Reflector…"}
         </p>
+        <div className="seg stress-seg" role="group" aria-label="Interest and liquidation costs">
+          {([[true, "With costs"], [false, "Without"]] as const).map(([v, l]) => (
+            <TapButton key={l} type="button" aria-pressed={withCosts === v} className={withCosts === v ? "on" : ""} onClick={() => setWithCosts(v)}>
+              {withCosts === v && <Indicator group={group} />}
+              {l}
+            </TapButton>
+          ))}
+        </div>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.p key={check.state} className={`stress-check is-${check.state}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-            {check.state === "same" && r
+          <motion.p key={withCosts ? "costs" : check.state} className={`stress-check is-${withCosts ? "costs" : check.state}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+            {withCosts
+              ? r && <CostLine r={r} />
+              : check.state === "same" && r
               ? "The contract agrees"
               : check.state === "differs"
                 ? "The contract disagrees"
@@ -167,8 +197,9 @@ function StressChart({ r, label, height }: { r: Replay; label: string; height: n
   const x = (i: number) => pad.l + (i / (n - 1)) * (w - pad.l - pad.r);
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (height - pad.t - pad.b);
   const line = (vs: number[], to = vs.length - 1) => vs.slice(0, to + 1).map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const loanEnd = r.loan_liquidated ?? n - 1;
-  const fundEnd = r.fund_liquidated ?? n - 1;
+  // the contract's replay stops a side that breaks; with costs it goes on with what the auction left
+  const loanEnd = (r.costs ? undefined : r.loan_liquidated) ?? n - 1;
+  const fundEnd = (r.costs ? undefined : r.fund_liquidated) ?? n - 1;
   const step = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000].find((s) => (hi - lo) / s <= 5) ?? 100000;
   const ticks: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
@@ -208,7 +239,7 @@ function StressChart({ r, label, height }: { r: Replay; label: string; height: n
         <path d={line(loan, loanEnd)} className="loan-line" />
         <path d={line(fund, fundEnd)} className="fund-line" />
         {r.loan_liquidated !== undefined && (
-          <g className="liq-mark" transform={`translate(${x(loanEnd)} ${y(loan[loanEnd])})`}>
+          <g className="liq-mark" transform={`translate(${x(r.loan_liquidated)} ${y(loan[r.loan_liquidated])})`}>
             <circle r="11" />
             <path d="M-4-4 4 4M4-4-4 4" />
           </g>

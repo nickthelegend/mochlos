@@ -354,6 +354,10 @@
 .stress-check {
   color: var(--ink-2);
 }
+.stress-seg {
+  justify-self: end;
+  align-self: center;
+}
 .stress-check.is-same {
   color: var(--up);
   font-weight: 500;
@@ -389,6 +393,12 @@
   }
   .stress-foot {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .stress-seg {
+    justify-self: start;
+  }
+  .stress-foot .text-link {
+    order: 1;
   }
 }
 @media (max-width: 767px) {

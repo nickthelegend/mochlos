@@ -6,24 +6,32 @@
 import {
   assetToken,
   bandState,
+  borrowApr,
+  borrowed,
   ContractHandle,
   DAY_TAPE,
+  fromUnits,
   Fund,
   funds,
+  loanCosts,
   Notes,
   poolOf,
   Reflector,
   rpcServer,
   StressLens,
+  supplied,
   TESTNET,
   tokenBalance,
+  utilization,
   type BandState,
   type CrankView,
   type FundConfig,
   type FundInfo,
   type FundSnapshot,
+  type LoanCosts,
   type Note,
   type PricePoint,
+  type Reserve,
   type StressSetup,
   type VaultState,
 } from "@mochlos/sdk";
@@ -79,33 +87,6 @@ export interface ReserveView {
   borrowed: number;
 }
 
-interface RawReserve {
-  config: { c_factor: number; l_factor: number; util: number; max_util: number; r_base: number; r_one: number; r_two: number; r_three: number };
-  data: { b_rate: bigint; b_supply: bigint; d_rate: bigint; d_supply: bigint; ir_mod: bigint };
-}
-
-const S7 = 1e7;
-const S12 = 1e12;
-
-/** Blend v2's interest rate model, evaluated on the reserve's live data. */
-export function blendBorrowApr(r: RawReserve): { util: number; apr: number; supplied: number; borrowed: number } {
-  const supplied = (Number(r.data.b_supply) * Number(r.data.b_rate)) / S12 / S7;
-  const borrowed = (Number(r.data.d_supply) * Number(r.data.d_rate)) / S12 / S7;
-  const util = supplied > 0 ? borrowed / supplied : 0;
-  const c = r.config;
-  const target = c.util / S7;
-  const rBase = c.r_base / S7;
-  const r1 = c.r_one / S7;
-  const r2 = c.r_two / S7;
-  const r3 = c.r_three / S7;
-  const irMod = Number(r.data.ir_mod) / S7;
-  let apr: number;
-  if (util <= target) apr = ((util / target) * r1 + rBase) * irMod;
-  else if (util <= 0.95) apr = (((util - target) / (0.95 - target)) * r2 + r1 + rBase) * irMod;
-  else apr = ((util - 0.95) / 0.05) * r3 + irMod * (r2 + r1 + rBase);
-  return { util, apr, supplied, borrowed };
-}
-
 /** Reserves of both Blend pools, keyed by the fund version that uses them. */
 export type Pools = Record<FundInfo["version"], ReserveView[]>;
 
@@ -116,9 +97,8 @@ async function readPool(version: FundInfo["version"]): Promise<ReserveView[]> {
   return Promise.all(
     RESERVES[version].map(async (symbol) => {
       const asset = assetToken(NET, symbol)!;
-      const r = await h.read<RawReserve>("get_reserve", { asset });
-      const m = blendBorrowApr(r);
-      return { asset, symbol, cFactor: r.config.c_factor / S7, lFactor: r.config.l_factor / S7, util: m.util, borrowApr: m.apr, supplied: m.supplied, borrowed: m.borrowed };
+      const r = await h.read<Reserve>("get_reserve", { asset });
+      return { asset, symbol, cFactor: r.config.c_factor / 1e7, lFactor: r.config.l_factor / 1e7, util: fromUnits(utilization(r)), borrowApr: fromUnits(borrowApr(r)), supplied: fromUnits(supplied(r)), borrowed: fromUnits(borrowed(r)) };
     }),
   );
 }
@@ -155,16 +135,18 @@ export interface StressTape {
   setup: StressSetup;
   /** Oldest first: the real Reflector prices the replay runs on. */
   tape: PricePoint[];
+  /** What a loan pays on this pool today: interest, and Blend's auction when it breaks. */
+  costs: LoanCosts;
 }
 
-/** The fund's own rules and the last ~22 hours of its Reflector price, both read from the stress contract. */
+/** The fund's own rules and the last ~22 hours of its Reflector price from the stress contract, and its Blend pool's costs. */
 export function useStressTape(info?: FundInfo) {
   return useLive<StressTape>(
     info ? `stress:${info.key}` : null,
     async () => {
       const lens = await StressLens.connect(NET);
-      const [setup, tape] = await Promise.all([lens.setup(info!.id), lens.tape(info!.id, DAY_TAPE)]);
-      return { setup, tape };
+      const [setup, tape, costs] = await Promise.all([lens.setup(info!.id), lens.tape(info!.id, DAY_TAPE), loanCosts(NET, info!)]);
+      return { setup, tape, costs };
     },
     900_000,
   );

@@ -142,7 +142,7 @@ export default function Docs() {
         </p>
         <ul>
           <li>
-            <strong>It assumes</strong> someone levels the fund at every point, and it leaves out borrow interest and Blend's auction penalty.
+            <strong>With costs</strong> adds today's Blend interest and, when the loan breaks, Blend's auction. <strong>Without</strong> is exactly what the contract answers. Both assume someone levels the fund at every point.
           </li>
           <li>
             <strong>It does not promise profit.</strong> In a day that swings hard, a fund sells low and buys high to stay alive. At the far end of the slider it can end with less than the loan had left when it was closed.
