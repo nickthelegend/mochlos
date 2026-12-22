@@ -41,7 +41,7 @@ export function Ruler({ info, snap, lo, hi, rip, liq }: { info: FundInfo; snap?:
   const marks = [
     { k: "Levels", m: at(lo), c: "is-lo" },
     { k: "Levels", m: at(hi), c: "is-hi" },
-    { k: "Ripcord", m: at(rip), c: "is-rip" },
+    { k: "Emergency", m: at(rip), c: "is-rip" },
     { k: "Liquidation", m: liq ? at(liq) : null, c: "is-liq" },
   ].filter((x): x is { k: string; m: number; c: string } => x.m !== null);
   if (marks.length < 2) return <p className="muted">No position to measure.</p>;

@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { contractUrl, txUrl } from "@mochlos/sdk";
+import { txUrl } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useTicker } from "../lib/motion";
-import { IconArrow, IconCheck, IconCopy, IconExternal } from "./icons";
+import { IconCheck, IconCopy, IconExternal } from "./icons";
 import { Btn as KitBtn, BtnA, BtnLink, Indicator, TapButton, useGroupId, usePulse } from "../motion/kit";
 
 /** A number in 0xProto with its decimals faded (m71-02 take). Counts up on first value. */
@@ -25,10 +24,6 @@ export function Num({ value, digits = 2, prefix = "", suffix = "", tick = true, 
   );
 }
 
-export function Stamp({ children, tone = "ink" }: { children: ReactNode; tone?: "ink" | "down" | "gold" | "teal" | "setup" }) {
-  return <span className={`stamp stamp-${tone}`}>{children}</span>;
-}
-
 export function Chip({ children, tone = "plain", dot = false }: { children: ReactNode; tone?: "plain" | "teal" | "down" | "warn" | "sand"; dot?: boolean }) {
   return (
     <span className={`chip chip-${tone}`}>
@@ -36,10 +31,6 @@ export function Chip({ children, tone = "plain", dot = false }: { children: Reac
       {children}
     </span>
   );
-}
-
-export function Label({ children }: { children: ReactNode }) {
-  return <span className="label">{children}</span>;
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: { value: T; options: { value: T; label: ReactNode; count?: number; disabled?: boolean }[]; onChange: (v: T) => void; label: string; size?: "md" | "lg" }) {
@@ -61,28 +52,10 @@ export function Shimmer({ w = "60%", h = 14 }: { w?: string | number; h?: number
   return <span className="shimmer" style={{ width: w, height: h }} aria-hidden="true" />;
 }
 
-export function ArrowDisc({ to, label }: { to: string; label: string }) {
-  return (
-    <Link className="arrow-disc" to={to} aria-label={label}>
-      <IconArrow size={18} />
-    </Link>
-  );
-}
-
 export function TxLink({ hash, children }: { hash: string; children?: ReactNode }) {
   return (
     <a className="tx-link" href={txUrl(NET, hash)} target="_blank" rel="noreferrer" aria-label={`Transaction ${hash.slice(0, 8)} on stellar.expert`}>
       <span className={children ? undefined : "mono"}>{children ?? `${hash.slice(0, 6)}…${hash.slice(-4)}`}</span>
-      <IconExternal size={14} />
-    </a>
-  );
-}
-
-export function AddrLink({ id, kind = "contract" }: { id: string; kind?: "contract" | "account" }) {
-  const href = kind === "contract" ? contractUrl(NET, id) : `${NET.explorer}/account/${id}`;
-  return (
-    <a className="tx-link" href={href} target="_blank" rel="noreferrer" aria-label={`${id} on stellar.expert`}>
-      <span className="mono">{`${id.slice(0, 4)}…${id.slice(-5)}`}</span>
       <IconExternal size={14} />
     </a>
   );
@@ -131,14 +104,4 @@ export function Btn({ to, href, onClick, children, variant = "primary", size = "
 /** Mono caption line under a stat value. */
 export function Cap({ children }: { children: ReactNode }) {
   return <span className="cap">{children}</span>;
-}
-
-export function Stat({ label, children, cap }: { label: ReactNode; children: ReactNode; cap?: ReactNode }) {
-  return (
-    <div className="stat">
-      <span className="stat-label">{label}</span>
-      <span className="stat-value">{children}</span>
-      {cap && <Cap>{cap}</Cap>}
-    </div>
-  );
 }

@@ -45,42 +45,6 @@ export function RouteFade({ id, children, onSwap }: { id: string; children: Reac
   );
 }
 
-let painted = false;
-
-/**
- * Route change for pages that render their own nav (the nav stays put, only the content moves):
- * the page body fades in with an 8 px rise, 220 ms ease-out. The first page load does not animate,
- * and the old page leaves at once so navigation is never held up.
- */
-export function PageIn({ as = "div", children, ...rest }: { as?: "div" | "main"; children: ReactNode } & Record<string, unknown>) {
-  const reduce = useReducedMotion();
-  const [first] = useState(() => !painted);
-  useEffect(() => {
-    painted = true;
-  }, []);
-  const M = motion[as] as typeof motion.div;
-  return (
-    <M
-      initial={first ? false : { opacity: 0, y: reduce ? 0 : 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: EASE }}
-      {...(rest as object)}
-    >
-      {children}
-    </M>
-  );
-}
-
-/** Inline result box (an error, a receipt) that appears after an action: a short spring up into place. */
-export function PopBox({ children, ...rest }: HTMLMotionProps<"div">) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} {...rest}>
-      {children}
-    </motion.div>
-  );
-}
-
 type Tag = "div" | "li" | "section" | "article" | "tr" | "span" | "dl" | "ul" | "ol" | "p";
 type RevealProps = { as?: Tag; i?: number; children?: ReactNode; className?: string } & Record<string, unknown>;
 
@@ -223,21 +187,6 @@ export function Indicator({ group, className = "ind" }: { group: string; classNa
 }
 export function useGroupId(name: string) {
   return `${name}-${useId()}`;
-}
-
-/** Sheets, panels, toasts: spring in and out. */
-export function Pop({ show, children, from = 8, ...rest }: { show: boolean; children: ReactNode; from?: number } & HTMLMotionProps<"div">) {
-  const reduce = useReducedMotion();
-  const off = { opacity: 0, y: reduce ? 0 : from, scale: reduce ? 1 : 0.98 };
-  return (
-    <AnimatePresence initial={false}>
-      {show && (
-        <motion.div initial={off} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ ...off, transition: { duration: 0.14, ease: EASE } }} transition={SPRING} {...rest}>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
 }
 
 /** A short scale pulse on an element whenever `key` changes (never on first render). */

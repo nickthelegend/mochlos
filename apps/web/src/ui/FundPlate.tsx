@@ -20,16 +20,6 @@ export function AssetLogo({ id, size = 40 }: { id: string; size?: number }) {
   return <img className="logo" src={`/logos/${STOCKS.has(id) ? "stock" : id.toLowerCase()}.svg`} alt="" width={size} height={size} decoding="async" />;
 }
 
-/** The asset's logo with the fund's multiplier on it. */
-export function FundGlyph({ info, size = 44 }: { info: FundInfo; size?: number }) {
-  return (
-    <span className={`fglyph ${info.long ? "" : "is-short"}`} aria-hidden="true">
-      <AssetLogo id={info.assetId} size={size} />
-      <b>{`${info.long ? "" : "−"}${Math.abs(info.target)}×`}</b>
-    </span>
-  );
-}
-
 export function leverLabel(v: FundView) {
   const now = v.snap ? `${Math.abs(n7(v.snap.leverage)).toFixed(2)} times now` : "reading";
   return `${fundName(v.info)}: ${now}, target ${Math.abs(v.info.target)} times`;

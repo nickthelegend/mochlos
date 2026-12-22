@@ -8,13 +8,6 @@ export function usd(v: number, digits = 2) {
   return `$${v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
-export function compactUsd(v: number) {
-  if (!Number.isFinite(v)) return "–";
-  if (Math.abs(v) >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
-  if (Math.abs(v) >= 1e4) return `$${(v / 1e3).toFixed(1)}K`;
-  return usd(v);
-}
-
 export function num(v: number, digits = 2) {
   if (!Number.isFinite(v)) return "–";
   return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -60,10 +53,4 @@ export function countdown(unixSeconds: number, now = Date.now()) {
 export function utc(d: Date | number) {
   const x = typeof d === "number" ? new Date(d) : d;
   return `${x.toISOString().slice(5, 10).replace("-", "/")} ${x.toISOString().slice(11, 16)} UTC`;
-}
-
-export function tenorLabel(seconds: number) {
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
-  if (seconds < 86400) return `${Math.round(seconds / 3600)} h`;
-  return `${Math.round(seconds / 86400)} d`;
 }
