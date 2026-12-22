@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
@@ -6,11 +8,76 @@ const SECTIONS: [string, string][] = [
   ["notes", "How notes work"],
   ["contracts", "Contracts on testnet"],
   ["risks", "Risks"],
+  ["compare", "Next to a perp"],
+  ["not", "What this is not"],
   ["agent", "Agent and keeper"],
   ["credit", "Prior art and credit"],
 ];
 
+/** Fixed, illustrative numbers. */
+const EXAMPLE: [string, string, string][] = [
+  ["Open", "100 USDC of margin at $0.120", "Pay 4.20 USDC: up to +10%, 100 USDC, strike $0.120"],
+  ["Drop to $0.084", "Margin nearly gone, the exchange closes you", "No margin, so nothing happens"],
+  ["Back to $0.125", "You are not there for it", "Reflector records +4.17%"],
+  ["End", "100 USDC lost, plus a fee", "Paid 12.50 USDC, 8.30 after the premium"],
+];
+
+const COMPARE: [string, string, string, string, string][] = [
+  ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "Your position"],
+  ["Liquidation", "Notes: never. Funds: ripcord far before Blend's line", "At maintenance margin", "When health < 1", "By Blend"],
+  ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
+  ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, through the UI"],
+  ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position"],
+  ["Oracle", "Reflector, for funds and notes alike", "Venue's mark price", "Pool oracle", "Pool oracle"],
+];
+
+const NOT: [string, string][] = [
+  ["A perp.", "There are no funding payments and no margin calls. Funds carry Blend's borrow rate inside their value; notes cost one premium up front."],
+  ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The pools' lenders, the swap desk's inventory and the writer vault's depositors are the Mochlos team plus anyone who joins."],
+  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund could reach Blend's line (5.0× for 3× XLM) only if its leverage ran past the 3.6× ripcord with nobody, including our keeper, pulling it."],
+  ["Stock trading yet.", "Nasdaq-100, Apple and Nvidia notes need a Pyth Pro key. No stock price is estimated."],
+  ["Real BTC, ETH or gold.", "Stellar testnet has none, so those funds hold stand-in tokens we issue, at Reflector's real prices. XLM and USDC are the real testnet assets."],
+  ["Our price opinion.", "Premiums come from the realised volatility of Reflector's own history, with a floor per market, plus the writers' margin set on chain."],
+];
+
+function Table({ head, rows, label }: { head: string[]; rows: string[][]; label: string }) {
+  return (
+    <div className="card compare">
+      <div className="compare-scroll" tabIndex={0} role="region" aria-label={`${label}, scrolls sideways on small screens`}>
+        <table>
+          <thead>
+            <tr>
+              {head.map((h, i) => (
+                <th scope="col" key={h || i} className={h === "Mochlos" ? "hl" : ""}>
+                  {h || <span className="sr-only">Property</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([k, ...v]) => (
+              <tr key={k}>
+                <th scope="row">{k}</th>
+                {v.map((x, i) => (
+                  <td key={i} className={head[i + 1] === "Mochlos" ? "hl" : ""}>
+                    {x}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export default function Docs() {
+  const { hash } = useLocation();
+  // this page loads on demand, so a link to a section has to wait for it
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   return (
     <div className="page wrap docs">
       <aside className="docs-side">
@@ -81,6 +148,10 @@ export default function Docs() {
           </li>
         </ul>
 
+        <h3>A wick, twice</h3>
+        <p>The same 3× on XLM. Fixed numbers for illustration, not live prices.</p>
+        <Table label="Worked example" head={["", "A 3× perp", "Mochlos"]} rows={EXAMPLE} />
+
         <h2 id="contracts">Contracts on testnet</h2>
         <p>Each address links to stellar.expert.</p>
         <SpecSheet groups={deploymentGroups()} />
@@ -99,6 +170,18 @@ export default function Docs() {
           <li>
             <strong>Stand-ins:</strong> the BTC, ETH and GOLD tokens are ours, priced by Reflector's real feeds. The swap desk's inventory is ours; on mainnet the swap leg would route through a DEX aggregator.
           </li>
+        </ul>
+
+        <h2 id="compare">Next to a perp</h2>
+        <Table label="Comparison table" head={["", "Mochlos", "Perp", "Blend loop by hand", "Turbolong"]} rows={COMPARE} />
+
+        <h2 id="not">What this is not</h2>
+        <ul>
+          {NOT.map(([k, v]) => (
+            <li key={k}>
+              <strong>{k}</strong> {v}
+            </li>
+          ))}
         </ul>
 
         <h2 id="agent">Agent and keeper</h2>
