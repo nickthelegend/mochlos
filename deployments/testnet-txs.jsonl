@@ -340,3 +340,44 @@
 {"label":"storage: BTC token instance, 33.0 days more","hash":"b1c8ccaec81324b0f7a81aceac93c76590cd4d76075a08ec639487df4cfa5bc2","at":"2026-12-22T10:50:32.982Z"}
 {"label":"storage: ETH token instance, 33.0 days more","hash":"9607eb53585d531b7ad6babf3dd440a3738a4791e82abd73ffe32718b13ac062","at":"2026-12-22T10:50:38.035Z"}
 {"label":"storage: GOLD token instance, 33.0 days more","hash":"3e0a9438ed368e9eb6d9a199fe6a98b147bc36d115ce1dcf5d2c10f0b3b05ed4","at":"2026-12-22T10:50:43.106Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f2a52a0901539bd8e2086650e33a144a8113f1e33d3fe45baa8c0ab62807d048","at":"2026-12-22T10:57:17.787Z"}
+{"label":"notes: buy a 10-minute XLM note, up to 2% at 3x","hash":"2ee1d5ba2e2cf16c8b3e4a51385ea644530069e7e593b955e302694e29389f2b","at":"2026-12-22T10:57:23.057Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"e57dc5001324619f7fc7e4c52fe9ed274aa8f0912d9cb1e768b095cc810e8d8f","at":"2026-12-22T10:57:28.765Z"}
+{"label":"notes: buy a 10-minute EUR note, up to 2% at 3x","hash":"ad4478f5b9c5a598db9ebf26ab2192b0b41d877d07db867c770266bfd5cb0615","at":"2026-12-22T10:57:32.736Z"}
+{"label":"notes: settle XLM note 14 from Reflector","hash":"628f468bc3178034e7e5e0a1bcadd4f8e81825144f1eace0b80fe11f452b4634","at":"2026-12-22T11:10:43.271Z"}
+{"label":"notes: settle BTC note 15 from Reflector","hash":"b122b909b0b6dd4f1594080bb74260bc7838ca70689ba9922c5c086513280a9e","at":"2026-12-22T11:10:47.998Z"}
+{"label":"notes: settle EUR note 16 from Reflector","hash":"4fc41d26df87171f6d3201151bc9d65ef8050f47b51dc382faef2e66e8fa6484","at":"2026-12-22T11:10:53.696Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"4b86d05e0b79fe71868775f0ea05a3c7fe1685af5b7c3b52099ca46f4be03c4d","at":"2026-12-22T11:11:03.608Z"}
+{"label":"XLM3L: mint with 20 USDC","hash":"be00f0cfe5149aec6a7957c12f6b46106a6ae5ce3136ecba7663cdc2271b6be3","at":"2026-12-22T11:11:07.847Z"}
+{"label":"XLM3L: redeem all shares","hash":"8f06bad720a7b47cf25da1133702f7f5d4f866eb48fb41f53311354a2ad99c21","at":"2026-12-22T11:11:13.203Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c6d76f041e9945a0a97cb9654af659665f7fe3be0ea6f71281f6b3dadfb200f2","at":"2026-12-22T11:11:22.847Z"}
+{"label":"BTC3L: mint with 20 USDC","hash":"f2694f6c4be2b59acda125163881d08a3d4d36aa3d2d4fe7fd5b0abf7a6ce161","at":"2026-12-22T11:11:28.803Z"}
+{"label":"BTC3L: redeem all shares","hash":"8f47c092a013783e666a5e555e826ad1c9837e01dd5c889951912375aebe9ce2","at":"2026-12-22T11:11:34.199Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f3428435125e8be5482aabe6038b05b60edb2c0d5edf25d619ba09b2b1d719e5","at":"2026-12-22T11:11:42.824Z"}
+{"label":"ETH3L: mint with 20 USDC","hash":"eb8b3a54608656ead1227201b2a7f862138a3da68c42013f155c9e1f299bbdf6","at":"2026-12-22T11:11:48.469Z"}
+{"label":"ETH3L: redeem all shares","hash":"e4a04a1ff47b7ae0ab8e5d4b142a229808983ca707acd307964fea320e47d148","at":"2026-12-22T11:11:53.853Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"7d96d4517fc0e6da1b3c51775623e60230fe3bc9eb934bf6ea497fdfe14c995c","at":"2026-12-22T11:12:02.834Z"}
+{"label":"XLM2S: mint with 20 USDC","hash":"ffef0813d72438351c85d9a77bf5b9c0666674981e1c29e61af8c01190f48262","at":"2026-12-22T11:12:08.505Z"}
+{"label":"XLM2S: redeem all shares","hash":"a8d787820637e3cd3f04246b1f16b9191fb7852310b94dc56905853e13d66b2b","at":"2026-12-22T11:12:13.791Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"6bc5809e1810af329b1cb0d77e6ccd476dfa8491b8da78e3390175477fb2b2cb","at":"2026-12-22T11:12:22.829Z"}
+{"label":"BTC2S: mint with 20 USDC","hash":"47c94fe8086581313119e82b34a6c1e6e513510136e61cfd38d3a7dfd77188bc","at":"2026-12-22T11:12:28.541Z"}
+{"label":"BTC2S: redeem all shares","hash":"066160016fa5542f15634b436de2b484f21b0d7000864ef3b03a495885ab5045","at":"2026-12-22T11:12:33.942Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"cb8cef6e9ab7a36f58f309b16a69bcc0f24e19b37434606b05bd1b8062d006fe","at":"2026-12-22T11:12:42.828Z"}
+{"label":"GOLD2L: mint with 20 USDC","hash":"04711316f6d30cebca2f2d8ee5f7561c78624df850c6c7caa9c43d56cb23ee13","at":"2026-12-22T11:12:50.175Z"}
+{"label":"GOLD2L: redeem all shares","hash":"cce6a318f40b0afde14e0a83806c123fe32bd7d2f6a434c2fb00cb7765fc20f0","at":"2026-12-22T11:12:58.791Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"7a39fc4acdcc493bf2c64f625edd19a00dc379ee3d79ccb0713818af70fef2c1","at":"2026-12-22T11:13:07.830Z"}
+{"label":"XLM3L-V1: mint with 20 USDC","hash":"91394df667e3d575ba249e090f35c32705a540818975115814ec6aeaf8ea1f93","at":"2026-12-22T11:13:13.444Z"}
+{"label":"XLM3L-V1: redeem all shares","hash":"1f25403fe4d837be719ebdf22178db56918f77218cfa79bb3f23f4691b4f0336","at":"2026-12-22T11:13:18.783Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"34960559c7ca7c70d8465d0a2a84f42a837572d32549654a39c70d1cb2cb372d","at":"2026-12-22T11:13:28.602Z"}
+{"label":"XLM2S-V1: mint with 20 USDC","hash":"12d7ecc515d98ff4bbda5113745b7f4ea9496c316b33e1fe3f541694927ab90c","at":"2026-12-22T11:13:34.237Z"}
+{"label":"XLM2S-V1: redeem all shares","hash":"fe02fc5e9cba7c02dd043a698a97b7d420c7891e3c73500b86ab7950de9658e4","at":"2026-12-22T11:13:37.731Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"b137ba29e31495c141827bbbf623258df5be79e6dad430dc0d2078aa140fb028","at":"2026-12-22T11:13:47.831Z"}
+{"label":"GOLD2L-V1: mint with 20 USDC","hash":"cf54d90f3b0557617484af1e283c07c22a8c8fc25ff2f4ea7085271793384fa8","at":"2026-12-22T11:13:53.544Z"}
+{"label":"GOLD2L-V1: redeem all shares","hash":"16cbe6891c5f401aac2ce4638473c2853259eaa0494cc040f33affd71487ff26","at":"2026-12-22T11:13:58.920Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"cd4b9e53a48d49ca381a081a0419a68ae34a6887a3e3ec4b7cc23692977981e4","at":"2026-12-22T11:14:07.828Z"}
+{"label":"XLM3L: a first-time buyer pays 5.17 XLM in network fees (shown 5.94)","hash":"39617b8d629af1c94fa243aa02009c19d378bcf26be5afc599181ed0e7312fdf","at":"2026-12-22T11:14:13.557Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f043dffc6557e974429e7abaf696f05e1781752ac993b6a1fc189fd151427984","at":"2026-12-22T11:14:22.830Z"}
+{"label":"XLM3L: signed too low on purpose, the network refuses it (0.00 XLM)","hash":"3ec7db55aaae5ed37a1cbe30ef33d9ffeb625fa810b78fc39e7d600b873518f5","at":"2026-12-22T11:14:39.299Z"}
+{"label":"XLM3L: the one retry lands","hash":"b3f8a9b5eca25513c3432bad773c48dafcab2e8342806fa8e8177c4a7a39080d","at":"2026-12-22T11:14:39.300Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"309b041458fdc132bf53bd9b8c91a5e1c4dbad5b8a78e0f4d64ee2b0e177d4ae","at":"2026-12-22T11:15:23.606Z"}
+{"label":"XLM3L: a fresh keeper cranks it for the bounty","hash":"d7fe0bb17e590821ab3db15d64458da7e79e05c09db0d0eb1f9d46142977d2b6","at":"2026-12-22T11:15:28.923Z"}

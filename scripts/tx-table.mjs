@@ -9,7 +9,7 @@ for (const r of rows) {
   seen.add(r.hash);
   const res = await fetch(`https://horizon-testnet.stellar.org/transactions/${r.hash}`);
   const j = res.ok ? await res.json() : null;
-  const status = j ? (j.successful ? `ok, ledger ${j.ledger}` : "FAILED") : `not found (${res.status})`;
+  const status = j ? (j.successful ? `ok, ledger ${j.ledger}` : /on purpose/.test(r.label) ? `refused as intended, ledger ${j.ledger}` : "FAILED") : `not found (${res.status})`;
   out.push(`| ${r.at.slice(0, 16).replace("T", " ")} | ${r.label.replace(/\|/g, "/")} | [${r.hash.slice(0, 10)}…](https://stellar.expert/explorer/testnet/tx/${r.hash}) | ${status} |`);
 }
 writeFileSync(new URL("../docs/TRANSACTIONS.md", import.meta.url), `# Every Mochlos testnet transaction
