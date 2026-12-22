@@ -3,19 +3,22 @@
  * read back from the ledger. This tests Freighter's protocol, not the Freighter extension.
  *
  *   pnpm start                  in one terminal
- *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump. Needs Google Chrome.
+ *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump stock.
+ *                               Needs Google Chrome.
  *
  * BASE  the app's address (default http://localhost:5190).
+ * SHOTS a folder for pictures of the states that are hard to reach by hand.
  * KEYS  a gitignored file that keeps the throwaway testnet keys between runs. Without it they live and die in memory.
  * Keys are never printed.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { fromUnits, funds, TESTNET, tradeRoom } from "@mochlos/sdk";
+import { Address, Asset, BASE_FEE, Horizon, Keypair, nativeToScVal, Networks, Operation, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { chromium } from "playwright-core";
 import { TestFreighter } from "./freighter.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5190";
-const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump"];
+const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump", "stock"];
 const only = process.argv.slice(2).filter((x) => PARTS.includes(x));
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
 const CANCELLED = "Cancelled in the wallet. Nothing was sent.";
@@ -46,6 +49,40 @@ async function ledger(hash) {
 }
 async function funded(kp) {
   if (!(await onLedger(kp.publicKey()))) await fetch(`https://friendbot.stellar.org?addr=${kp.publicKey()}`);
+}
+
+/** A picture at both widths, when SHOTS is set. */
+async function picture(page, name) {
+  if (!process.env.SHOTS) return;
+  mkdirSync(process.env.SHOTS, { recursive: true });
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${process.env.SHOTS}/${name}-${width}.png` });
+  }
+}
+
+/** In this browser only, the swap desk says it holds `units` of `token`. Every other answer is testnet's own. */
+async function pretend(context, token, units) {
+  const held = nativeToScVal(units, { type: "i128" });
+  const isIt = (contract, func, args) => contract === TESTNET.d.v2_desk && func === "reserve" && args[0] === token;
+  await context.route("https://soroban-testnet.stellar.org/**", async (r) => {
+    const q = JSON.parse(r.request().postData() ?? "{}");
+    const op = q.method === "simulateTransaction" && TransactionBuilder.fromXDR(q.params.transaction, Networks.TESTNET).operations[0];
+    const call = op && op.type === "invokeHostFunction" && op.func.invokeContract;
+    if (!call) return r.continue();
+    const name = String(call.functionName), args = call.args.map(scValToNative);
+    const alone = isIt(Address.fromScAddress(call.contractAddress).toString(), name, args);
+    // the app reads many things at once through the lens contract
+    const at = name === "read" && Array.isArray(args[0]) ? args[0].findIndex((c) => isIt(c.contract, c.func, c.args)) : -1;
+    if (!alone && at < 0) return r.continue();
+    const res = await r.fetch();
+    const j = await res.json();
+    const out = j.result?.results?.[0];
+    if (out && alone) out.xdr = held.toXDR("base64");
+    else if (out) out.xdr = xdr.ScVal.scvVec(xdr.ScVal.fromXDR(out.xdr, "base64").vec.map((row, i) => (i === at ? xdr.ScVal.scvVec([held]) : row))).toXDR("base64");
+    await r.fulfill({ response: res, json: j });
+  });
 }
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 15_000 });
@@ -101,11 +138,12 @@ async function visitor(options) {
   return { context, page, wallet, open, pick, connect, button, send, refused, focus, close };
 }
 
+// only `trade` buys 3x XLM, and it sells it again: the swap desk has little XLM to give
 const parts = {
   /** Say no, close the window, then yes with an account the ledger has never seen. */
   async connect() {
     const v = await visitor();
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/BTC3L");
     for (const answer of ["reject", "close"]) {
       v.wallet.answer = answer;
       await v.pick();
@@ -165,7 +203,7 @@ const parts = {
   /** Another network when connecting, then again in the middle. */
   async network() {
     const v = await visitor({ network: "PUBLIC" });
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/BTC3L");
     await v.connect();
     const cta = v.page.locator(".ticket-cta").first();
     check(/Switch Varial to Testnet/.test(await cta.innerText()) && (await cta.isDisabled()), `wallet on mainnet: button says "${await cta.innerText()}"`);
@@ -189,7 +227,7 @@ const parts = {
   async accounts() {
     await funded(second);
     const v = await visitor();
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/BTC3L");
     await v.connect();
     v.wallet.add(second);
     v.wallet.active = second.publicKey();
@@ -217,7 +255,7 @@ const parts = {
 
   async locked() {
     const v = await visitor({ locked: true });
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/BTC3L");
     v.wallet.answer = "close";
     await v.pick();
     await v.page.locator("[role=dialog] .error-line").first().waitFor();
@@ -255,8 +293,10 @@ const parts = {
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     await v.button("Buy").waitFor();
     console.log("     fee on screen:", (await v.page.locator(".fee-rows div", { hasText: "Network fee" }).innerText()).replace(/\s+/g, " "));
+    const told = v.page.locator(".tx-line.busy", { hasText: "Getting more test XLM" }).first().waitFor({ timeout: 45_000 }).then(() => true, () => false);
     const tx = await v.send("fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump", "Buy", { prove: (t) => t.fee_account !== t.source_account && t.fee_bump_transaction });
     if (tx) console.log(`     offered ${tx.max_fee / 1e7} XLM, charged ${tx.fee_charged / 1e7} XLM to ${tx.fee_account.slice(0, 6)}…`);
+    check(await told, 'the app said "Getting more test XLM…" while the throwaway was funded');
     check(!v.wallet.windows.at(-1).feeBump, "the wallet was never asked to sign a fee bump");
 
     // the protocol itself carries a fee bump too: sign one the way @stellar/freighter-api would send it
@@ -277,6 +317,47 @@ const parts = {
     );
     const sent = await horizon.submitTransaction(TransactionBuilder.fromXDR(back.signedTransaction, Networks.TESTNET));
     check(sent.successful && v.wallet.windows.at(-1).feeBump, "a fee bump sent straight through the protocol is signed and lands", sent.hash);
+    await v.close();
+  },
+
+  /** What the swap desk has left decides which sizes are offered. First as it is, then nearly empty, then empty. */
+  async stock() {
+    await funded(first);
+    let v = await visitor();
+    const cta = () => v.page.locator(".ticket-cta").first();
+    const line = () => v.page.locator(".ticket .need-usdc", { hasText: /Largest size|Sold out/ }).first();
+    await v.open("/funds/XLM3L");
+    await v.connect();
+    await v.page.locator(".ticket input").first().fill("99999");
+    await line().waitFor();
+    const shown = Number((await line().innerText()).match(/\$([\d,]+)/)[1].replace(/,/g, ""));
+    const real = fromUnits((await tradeRoom(TESTNET, funds(TESTNET)[0])).buy);
+    check(Math.abs(shown / real - 1) < 0.02 && (await cta().innerText()) === "Too big for now", `asked for $99,999 of 3x XLM: "${(await line().innerText()).replace(/\s+/g, " ")}"`);
+    await v.page.locator(".ticket .link-btn", { hasText: "Use it" }).click();
+    check(Number(await v.page.locator(".ticket input").first().inputValue()) === shown, `"Use it" puts $${shown} in the box`);
+    await v.close();
+
+    // 332.6979 XLM is what the desk really held on Dec 22 2026, when a $25 buy failed
+    v = await visitor();
+    await pretend(v.context, TESTNET.d.token_XLM, 3_326_979_000n);
+    await v.open("/funds/XLM3L");
+    await v.connect();
+    await line().waitFor();
+    const off = await v.page.locator(".ticket .presets .pct-chip:disabled").allInnerTexts();
+    check(/Largest size now: \$1\d /.test((await line().innerText()).replace(/\s+/g, " ")) && off.map((x) => x.trim()).join() === "$25,$100,$500", `nearly empty desk: "${(await line().innerText()).replace(/\s+/g, " ")}", ${off.length} sizes switched off`);
+    await picture(v.page, "stock-low");
+    await v.open("/try");
+    await v.page.locator(".try-rail button", { hasText: "Buy" }).click();
+    await v.page.locator("h1", { hasText: "3× BTC" }).waitFor({ timeout: 15_000 }).then(() => check(true, "the guided path buys 3x BTC instead"), () => check(false, "the guided path still wants 3x XLM"));
+    await v.close();
+
+    v = await visitor();
+    await pretend(v.context, TESTNET.d.token_XLM, 0n);
+    await v.open("/funds/XLM3L");
+    await v.connect();
+    await line().waitFor();
+    check((await cta().innerText()) === "Sold out for now" && (await cta().isDisabled()), `empty desk: "${(await line().innerText()).replace(/\s+/g, " ")}"`);
+    await picture(v.page, "stock-empty");
     await v.close();
   },
 };

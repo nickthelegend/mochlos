@@ -1,0 +1,88 @@
+/**
+ * Every screen at every width, in Chrome, on the live contracts: nothing cut off, nothing outside its box, no page error,
+ * and few words on the first screen. Leaves a full-page picture of each.
+ *
+ *   pnpm start            in one terminal
+ *   pnpm test:widths      in another; BASE, SHOTS (a folder), WIDTHS="768 1000", ROUTES="/ /vault"
+ */
+import { mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.BASE ?? "http://localhost:5190";
+const SHOTS = process.env.SHOTS ?? "test-shots";
+const widths = (process.env.WIDTHS ?? "375 390 768 1000 1180 1280 1440").split(" ").map(Number);
+const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");
+/** Words on the first screen, without the menu, numbers and addresses. */
+const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
+/** Cut on purpose: the rail of levers runs off the page's edge, and the hero lever is wider than a tablet. */
+const MEANT = /^(section|div|main)\.(rail|poster|fundp|scene)\b/;
+
+mkdirSync(SHOTS, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
+const jobs = widths.flatMap((w) => routes.map((r) => [w, r]));
+let bad = 0;
+
+function look() {
+  const W = document.documentElement.clientWidth;
+  const seen = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest(".sr-only,.skip,[aria-hidden=true]");
+  const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(" ").filter(Boolean).slice(0, 2).join(".")} "${e.textContent.trim().replace(/\s+/g, " ").slice(0, 28)}"`;
+  const scrolls = (e) => {
+    for (let q = e; q; q = q.parentElement) if (/(auto|scroll)/.test(getComputedStyle(q).overflowX)) return true;
+    return false;
+  };
+  const found = new Set();
+  let words = 0;
+  for (const e of document.querySelectorAll("body *")) {
+    if (e instanceof SVGElement || !seen(e)) continue;
+    const s = getComputedStyle(e), q = e.getBoundingClientRect();
+    if (!q.width || !q.height) continue;
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
+    if (!own.length) continue;
+    if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
+    if ((q.right > W + 1 || q.left < -1) && !scrolls(e)) found.add(`${name(e)} is off the page`);
+    const box = e.closest("button,.btn,.card,.ticket,.field,.crank,.stress,td,li,.fee-rows > div");
+    if (box && box !== e && !scrolls(e)) {
+      const z = box.getBoundingClientRect(), by = Math.max(q.right - z.right, z.left - q.left);
+      if (by > 2) found.add(`${name(e)} sticks out of its box by ${Math.round(by)}`);
+    }
+  }
+  const over = document.documentElement.scrollWidth - W;
+  if (over > 0) found.add(`the page is ${over} px too wide`);
+  return { found: [...found], words };
+}
+
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    while (jobs.length) {
+      const [width, route] = jobs.shift();
+      const context = await browser.newContext({ viewport: { width, height: width < 700 ? 844 : 900 }, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(`page error: ${e.message.slice(0, 160)}`));
+      try {
+        await page.goto(BASE + route, { waitUntil: "domcontentloaded", timeout: 30_000 });
+        await page.waitForTimeout(6000);
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += 700) {
+            scrollTo(0, y);
+            await new Promise((q) => setTimeout(q, 60));
+          }
+          scrollTo(0, 0);
+        });
+        const { found, words } = await page.evaluate(look);
+        await page.screenshot({ path: `${SHOTS}/${route === "/" ? "home" : route.slice(1).replace(/\//g, "-")}-${width}.png`, fullPage: true });
+        const wrong = [...found.filter((x) => !MEANT.test(x)), ...errors, ...(words > budget(route) ? [`${words} words on the first screen, ${budget(route)} allowed`] : [])];
+        if (wrong.length) bad++;
+        console.log(`${wrong.length ? "FAIL" : "ok  "} ${width} ${route} (${words} words)${wrong.map((x) => `\n       ${x}`).join("")}`);
+      } catch (e) {
+        bad++;
+        console.log(`FAIL ${width} ${route}: ${e.message.split("\n")[0]}`);
+      }
+      await context.close();
+    }
+  }),
+);
+await browser.close();
+console.log(bad ? `\n${bad} of ${widths.length * routes.length} screens need a look` : `\nall ${widths.length * routes.length} screens are fine`);
+process.exit(bad ? 1 : 0);

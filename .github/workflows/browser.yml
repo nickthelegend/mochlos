@@ -1,0 +1,51 @@
+# The app in Chrome, on the live testnet contracts: every screen at seven widths, and a test wallet that speaks Freighter's
+# protocol (not the Freighter extension). It sends real testnet transactions from throwaway accounts, so it runs by hand or
+# on a browser/ branch, not on every push. The wallet's keys are made in the run's memory and never printed.
+name: browser
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["browser/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  widths:
+    name: Every screen at seven widths
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps: &start
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start the app
+        run: |
+          pnpm start > start.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf localhost:5190/api/agent/health && exit 0; sleep 1; done
+          cat start.log; exit 1
+      - name: Check
+        run: pnpm test:${{ github.job }}
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ github.job }}
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
+  wallet:
+    name: A test wallet that speaks Freighter's protocol
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps: *start

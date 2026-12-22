@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { FEE_LIMIT, Fund, funds, rpcServer, spendable, TESTNET, topUpsUsed, toUnits, xlm, type Offer, type Priced, type Signer } from "../../src/index.js";
 import { freshTrader, record } from "./helpers.js";
 
-const info = funds(TESTNET)[0];
+// these buys are not sold again, and the swap desk has far more BTC to give than XLM
+const info = funds(TESTNET).find((f) => f.key === "BTC3L")!;
 interface Row {
   hash: string;
   successful: boolean;
