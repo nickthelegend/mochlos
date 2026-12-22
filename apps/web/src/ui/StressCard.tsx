@@ -87,7 +87,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         </label>
         <div className="stress-range" style={{ "--fill": pos(amp), "--brk": breaks.loan ? pos(breaks.loan) : "100%" } as React.CSSProperties}>
           <input id={`amp-${info.key}`} type="range" min={MIN} max={MAX} step={0.5} value={amp} disabled={!t} onChange={(e) => setPicked(Number(e.target.value))} aria-valuetext={`${amp} times the real moves`} />
-          <div className={`stress-stops ${breaks.loan && breaks.loan < 8 ? "is-near" : ""}`} aria-hidden="true">
+          <div className={`stress-stops ${breaks.loan && breaks.loan < 8 ? "is-near" : ""} ${breaks.loan && breaks.loan > 14 ? "is-far" : ""} ${breaks.loan && breaks.loan > 18 ? "is-end" : ""}`} aria-hidden="true">
             <span style={{ left: pos(MIN) }}>real</span>
             {breaks.loan && breaks.loan > 2 && (
               <span className="is-break" style={{ left: pos(breaks.loan) }}>

@@ -212,6 +212,16 @@
   height: 12px;
   background: var(--down);
 }
+/* a break right by the end takes the place of the end's own label */
+.stress-stops.is-end span:last-child {
+  display: none;
+}
+.stress-stops.is-end .is-break {
+  transform: translateX(calc(-100% + 20px));
+}
+.stress-stops.is-end .is-break::before {
+  left: calc(100% - 20px);
+}
 .stress-score {
   grid-area: score;
   display: flex;
@@ -391,7 +401,8 @@
   .bench .lever {
     width: 86%;
   }
-  .stress-stops.is-near span:first-child {
+  .stress-stops.is-near span:first-child,
+  .stress-stops.is-far span:last-child {
     display: none;
   }
   /* six cards side by side: swipe, with the next one peeking in */
