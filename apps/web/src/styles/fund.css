@@ -476,6 +476,10 @@ a.bcoin:hover {
     flex-direction: column;
     align-items: flex-start;
   }
+  .fchart-now {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
   .fchart-now strong {
     font-size: 56px;
   }
@@ -512,6 +516,10 @@ a.bcoin:hover {
   }
   .ruler-mark b {
     font-size: 16px;
+  }
+  .buybar .need-usdc {
+    padding: 0;
+    line-height: 1.35;
   }
   .buybar {
     position: fixed;
@@ -555,5 +563,15 @@ a.bcoin:hover {
   .bnum .reads,
   .bnum.is-right .reads {
     top: 30px;
+  }
+}
+
+/* the three middle marks sit within 50px of each other on a phone, so the one between drops to a line of its own */
+@media (max-width: 599px) {
+  .ruler {
+    height: 176px;
+  }
+  .ruler-mark.is-hi::before {
+    height: 62px;
   }
 }

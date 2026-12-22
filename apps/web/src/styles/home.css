@@ -417,8 +417,9 @@
   .six-top .text-link {
     flex: none;
   }
+  /* "$1,010" twice, side by side */
   .worse .stress-score strong {
-    font-size: 52px;
+    font-size: min(52px, 10.4vw);
   }
   .worse .stress-foot {
     grid-template-columns: minmax(0, 1fr);
