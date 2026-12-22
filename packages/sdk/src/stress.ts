@@ -178,6 +178,15 @@ export function sameReplay(a: Replay, b: Replay): boolean {
   return key(a) === key(b);
 }
 
+/**
+ * Whether the contract's answer is what this tape gives. Reflector drops its oldest price each time it publishes, so the
+ * contract may start later than a tape read some minutes ago: only the prices it still had are compared, all of them.
+ */
+export function agrees(setup: StressSetup, tape: PricePoint[], amp: number, onChain: Replay): boolean {
+  const kept = tape.slice(-onChain.times.length);
+  return kept.length > 1 && sameReplay(replay(setup, kept, amp), onChain);
+}
+
 export interface TapeWindow {
   /** Unix seconds of the last point; 0 = the latest price. */
   end: number;

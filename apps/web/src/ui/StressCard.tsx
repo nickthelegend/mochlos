@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { fromUnits, replay, sameReplay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
+import { agrees, fromUnits, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
 import { usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
@@ -68,7 +68,7 @@ function useContractCheck(info: FundInfo, t: StressTape | undefined, mine: Repla
       try {
         const lens = await StressLens.connect(NET);
         const theirs = await lens.replay(info.id, amp * 100, { end: Number(t.tape.at(-1)!.timestamp), step: 900, points: 88 });
-        if (!gone) setCheck({ state: sameReplay(mine, theirs) ? "same" : "differs" });
+        if (!gone) setCheck({ state: agrees(t.setup, t.tape, amp * 100, theirs) ? "same" : "differs" });
       } catch (e) {
         if (!gone) setCheck({ state: "error", text: why(e) });
       }

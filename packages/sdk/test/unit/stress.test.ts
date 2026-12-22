@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { replay, sameReplay, STRESS_START, type PricePoint, type Replay, type StressSetup } from "../../src/index.js";
+import { agrees, replay, sameReplay, STRESS_START, type PricePoint, type Replay, type StressSetup } from "../../src/index.js";
 
 interface Fixture {
   fund: string;
@@ -33,6 +33,13 @@ describe("stress replay", () => {
     const r = replay(xlm.setup, xlm.tape, 600);
     const off = { ...r, fund: r.fund.with(-1, r.fund.at(-1)! + 1n) };
     expect(sameReplay(r, off)).toBe(false);
+  });
+  it("agrees with a contract that starts one price later, and with nothing that differs by a unit", () => {
+    const later = replay(xlm.setup, xlm.tape.slice(1), 600);
+    expect(agrees(xlm.setup, xlm.tape, 600, later)).toBe(true);
+    expect(agrees(xlm.setup, xlm.tape, 600, { ...later, fund: later.fund.with(-1, later.fund.at(-1)! + 1n) })).toBe(false);
+    // a price missing in the middle is a different day, not a shorter one
+    expect(agrees(xlm.setup, xlm.tape, 600, replay(xlm.setup, xlm.tape.toSpliced(40, 1), 600))).toBe(false);
   });
   it("kills the untouched 3x loan at the price where Blend would, and freezes it there", () => {
     const r = replay(xlm.setup, tape(100_000, 90_000, 83_400, 83_300, 100_000), 100);
