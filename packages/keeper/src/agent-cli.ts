@@ -5,7 +5,7 @@ import { MODEL, runAgent } from "./agent.js";
 
 const key = loadAnthropicKey();
 if (!key) {
-  console.error("Setup required: ANTHROPIC_API_KEY (env, ~/.config/grokbot/anthropic.env or .env)");
+  console.error("Setup required: ANTHROPIC_API_KEY (set it in the environment or in .env)");
   process.exit(2);
 }
 const q = process.argv.slice(2).join(" ") || "Explain each Mochlos fund right now and whether a keeper needs to act.";

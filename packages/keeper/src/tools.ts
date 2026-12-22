@@ -1,5 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import {
+  ASSETS,
   BLOCKED_REASON,
   bandState,
   Fund,
@@ -10,6 +11,7 @@ import {
   price,
   realisedVol,
   Reflector,
+  StressLens,
   TESTNET,
   toUnits,
 } from "@mochlos/sdk";
@@ -17,7 +19,9 @@ import { inspect, runOnce } from "./keeper.js";
 import { keeperKey } from "./env.js";
 
 const n = (v: bigint | number | string) => fromUnits(BigInt(v));
-const fundKeys = ["XLM3L", "XLM2S", "GOLD2L"];
+const fundKeys = funds(TESTNET).map((f) => f.key);
+const assetIds = ASSETS.map((a) => a.id);
+const marketIds = NOTE_MARKETS.map((m) => m.id);
 
 export const KEEPER_WRITES = process.env.MOCHLOS_AGENT_KEEPER === "1";
 
@@ -29,6 +33,16 @@ export const tools: Anthropic.Tool[] = [
     input_schema: { type: "object", properties: { fund: { type: "string", enum: fundKeys } }, required: ["fund"] },
   },
   {
+    name: "stress_fund",
+    description:
+      "Replays Reflector's last ~22 hours of prices through the fund's own rebalance math on chain, next to an untouched loan at the same leverage. multiplier 1 is the real tape; higher multiplies every 15-minute return.",
+    input_schema: {
+      type: "object",
+      properties: { fund: { type: "string", enum: fundKeys }, multiplier: { type: "number", description: "1 to 20" } },
+      required: ["fund", "multiplier"],
+    },
+  },
+  {
     name: "holdings",
     description: "A Stellar address's fund shares (with USD value at NAV) and capped notes.",
     input_schema: { type: "object", properties: { address: { type: "string" } }, required: ["address"] },
@@ -36,15 +50,15 @@ export const tools: Anthropic.Tool[] = [
   {
     name: "get_price",
     description: "Reflector's latest price and realised volatility from its last 20 records (5-minute slots).",
-    input_schema: { type: "object", properties: { asset: { type: "string", enum: ["XLM", "GOLD"] } }, required: ["asset"] },
+    input_schema: { type: "object", properties: { asset: { type: "string", enum: assetIds } }, required: ["asset"] },
   },
   {
     name: "quote_note",
-    description: "Contract-written premium for a capped note. Markets: XLM, GOLD (stocks need a Pyth Pro key and are not available).",
+    description: "Contract-written premium for a capped note. Every market is a live Reflector feed (stocks need a Pyth Pro key and are not available).",
     input_schema: {
       type: "object",
       properties: {
-        market: { type: "string", enum: ["XLM", "GOLD", "NDX", "AAPL", "NVDA"] },
+        market: { type: "string", enum: marketIds },
         up: { type: "boolean" },
         leverage: { type: "number", description: "1 to 5" },
         cap_pct: { type: "number", description: "max move paid, percent" },
@@ -87,7 +101,7 @@ async function fundView(key: string) {
     band: info.band,
     ripcord: info.ripcord,
     state: s.wind_down ? "wind-down" : bandState(s, c),
-    collateral: { asset: info.long ? (info.asset === "Gold" ? "GOLD (stand-in)" : "XLM") : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
+    collateral: { asset: info.long ? (info.standIn ? `${info.assetId} (stand-in)` : info.assetId) : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
     debt: { asset: info.long ? "USDC" : info.asset, amount: n(s.debt), usd: n(s.debt_value), price: price(s.debt_price) },
     price_time: new Date(Number(s.price_time) * 1000).toISOString(),
     price_fresh: s.fresh,
@@ -101,6 +115,27 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       return Promise.all(fundKeys.map(fundView));
     case "get_fund":
       return fundView(String(a.fund));
+    case "stress_fund": {
+      const info = funds(TESTNET).find((f) => f.key === a.fund);
+      if (!info) throw new Error(`unknown fund ${String(a.fund)}`);
+      const r = await (await StressLens.connect(TESTNET)).replay(info.id, Math.round(Number(a.multiplier) * 100));
+      const at = (i?: number) => (i === undefined ? null : new Date(Number(r.times[i]) * 1000).toISOString());
+      return {
+        fund: info.key,
+        multiplier: Number(a.multiplier),
+        real_tape: Number(a.multiplier) === 1,
+        from: at(0),
+        to: at(r.times.length - 1),
+        price_change_pct: (n(r.path.at(-1)!) - 1) * 100,
+        start_usd: 1000,
+        fund_end_usd: n(r.fund.at(-1)!),
+        fund_cranks: r.cranks.length,
+        fund_liquidated_at: at(r.fund_liquidated),
+        plain_loan_end_usd: n(r.loan.at(-1)!),
+        plain_loan_liquidated_at: at(r.loan_liquidated),
+        assumes: "somebody cranks at every price point; no interest; the liquidated loan pays no auction penalty",
+      };
+    }
     case "holdings": {
       const address = String(a.address);
       const out: Record<string, unknown> = {};
@@ -114,7 +149,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       return JSON.parse(JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
     }
     case "get_price": {
-      const r = a.asset === "GOLD" ? await Reflector.gold(TESTNET) : await Reflector.xlm(TESTNET);
+      const r = await Reflector.of(TESTNET, String(a.asset));
       const [last, hist] = await Promise.all([r.last(), r.history(20)]);
       return {
         asset: a.asset,
@@ -130,7 +165,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       if (!m || !m.live) return { market: a.market, available: false, reason: BLOCKED_REASON };
       const notes = await Notes.connect(TESTNET);
       const q = await notes.quote({
-        market: a.market as "XLM" | "GOLD",
+        market: m.id,
         up: Boolean(a.up),
         leverage: toUnits(Number(a.leverage)),
         capBps: Math.round(Number(a.cap_pct) * 100),

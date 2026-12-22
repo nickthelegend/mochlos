@@ -1,5 +1,5 @@
 // Read-only checks against the live testnet deployment. No keys needed.
-import { ContractHandle, Fund, funds, fromUnits, Notes, price, Reflector, TESTNET } from "@mochlos/sdk";
+import { adapterOf, ContractHandle, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, replay, sameReplay, StressLens, TESTNET } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -8,23 +8,32 @@ const ok = (cond: boolean, msg: string) => {
 };
 
 const d = TESTNET.d;
-const pool = await ContractHandle.connect(TESTNET, d.pool, {});
-const cfg = await pool.read<{ status: number; oracle: string }>("get_config");
-ok(cfg.status === 0, `Blend pool ${d.pool} is active (status ${cfg.status})`);
-ok(cfg.oracle === d.oracleAdapter, `pool oracle is the Reflector adapter ${d.oracleAdapter}`);
+for (const version of [2, 1] as const) {
+  const id = poolOf(TESTNET, { version });
+  const pool = await ContractHandle.connect(TESTNET, id, {});
+  const cfg = await pool.read<{ status: number; oracle: string }>("get_config");
+  ok(cfg.status === 0, `Blend pool ${id} is active (status ${cfg.status})`);
+  ok(cfg.oracle === adapterOf(TESTNET, { version }), `its oracle is the Reflector adapter ${cfg.oracle}`);
+}
 
-const adapter = await ContractHandle.connect(TESTNET, d.oracleAdapter, {});
-const xlmViaPool = await adapter.read<{ price: bigint }>("lastprice", { asset: { tag: "Stellar", values: [d.token_XLM] } });
-const xlm = await (await Reflector.xlm(TESTNET)).last();
-ok(xlm !== null && BigInt(xlmViaPool.price) === xlm.price, `adapter XLM price = Reflector XLM price ($${xlm ? price(xlm.price).toFixed(5) : "?"})`);
-const gold = await (await Reflector.gold(TESTNET)).last();
-const goldViaPool = await adapter.read<{ price: bigint }>("lastprice", { asset: { tag: "Stellar", values: [d.token_GOLD] } });
-ok(gold !== null && BigInt(goldViaPool.price) === gold.price, `adapter GOLD price = Reflector XAU price ($${gold ? price(gold.price).toFixed(2) : "?"})`);
+const adapter = await ContractHandle.connect(TESTNET, d.v2_adapter, {});
+for (const [id, token] of [["XLM", d.token_XLM], ["BTC", d.token_BTC], ["ETH", d.token_ETH], ["GOLD", d.token_GOLD]] as const) {
+  const [mine, theirs] = await Promise.all([
+    adapter.read<{ price: bigint }>("lastprice", { asset: { tag: "Stellar", values: [token] } }),
+    (await Reflector.of(TESTNET, id)).last(),
+  ]);
+  ok(theirs !== null && BigInt(mine.price) === theirs.price, `adapter ${id} price = Reflector's ($${theirs ? price(theirs.price).toPrecision(6) : "?"})`);
+}
 
 for (const info of funds(TESTNET)) {
   const s = await (await Fund.connect(TESTNET, info)).snapshot();
   ok(s.nav >= 0n, `${info.key} ${info.id}: NAV $${fromUnits(s.nav).toFixed(2)}, leverage ${fromUnits(s.leverage).toFixed(3)}x, price fresh=${s.fresh}`);
 }
+const lens = await StressLens.connect(TESTNET);
+const f0 = funds(TESTNET)[0];
+const [setup, tape] = await Promise.all([lens.setup(f0.id), lens.tape(f0.id)]);
+const same = sameReplay(replay(setup, tape, 600), await lens.replay(f0.id, 600, { end: Number(tape.at(-1)!.timestamp), step: 900, points: 88 }));
+ok(same, `stress replay in TypeScript = the contract's, all ${tape.length} points of ${f0.key} at 6x`);
 const v = await (await Notes.connect(TESTNET)).vault();
 ok(v.assets >= v.locked, `writer vault solvent: holds ${fromUnits(v.assets)} USDC, locked ${fromUnits(v.locked)} for ${v.open_notes} open notes`);
 if (fail) {

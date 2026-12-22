@@ -1,0 +1,32 @@
+/** Every read-only agent tool, called for real against Stellar testnet. No key, no transaction. */
+import { describe, expect, it } from "vitest";
+import { TESTNET } from "@mochlos/sdk";
+import { runTool, tools } from "../../src/tools.js";
+
+const admin = TESTNET.d.admin;
+type Row = Record<string, unknown>;
+
+const calls: [string, unknown, (r: never) => void][] = [
+  ["list_funds", {}, (r: Row[]) => expect(r.length).toBe(9)],
+  ["get_fund", { fund: "BTC3L" }, (r: Row) => expect(r.leverage as number).toBeGreaterThan(2)],
+  ["stress_fund", { fund: "BTC3L", multiplier: 6 }, (r: Row) => {
+    expect(r.fund_end_usd as number).toBeGreaterThan(0);
+    expect(new Date(r.from as string).getTime()).toBeLessThan(new Date(r.to as string).getTime());
+  }],
+  ["holdings", { address: admin }, (r: Row) => expect(r).toHaveProperty("XLM3L")],
+  ["get_price", { asset: "EUR" }, (r: Row) => expect(r.price_usd as number).toBeGreaterThan(0.5)],
+  ["quote_note", { market: "EUR", up: true, leverage: 3, cap_pct: 2, notional_usdc: 100, tenor_hours: 24 }, (r: Row) => {
+    expect(r.max_payout_usdc as number).toBeCloseTo(6, 4);
+    expect(r.premium_usdc as number).toBeLessThan(6);
+  }],
+  ["quote_note", { market: "NDX", up: true, leverage: 3, cap_pct: 2, notional_usdc: 100, tenor_hours: 24 }, (r: Row) => expect(r.available).toBe(false)],
+  ["get_vault", {}, (r: Row) => expect(r.free as number).toBeLessThanOrEqual(r.usdc_held as number)],
+  ["get_note", { id: 1 }, (r: Row) => expect(r.market).toBe("XLM")],
+  ["keeper_check", {}, (r: unknown) => expect(r).toBeTruthy()],
+  ["run_keeper", {}, (r: Row) => expect(r.enabled).toBe(false)],
+];
+
+describe("agent tools on testnet", () => {
+  for (const [name, input, check] of calls) it(`${name} ${JSON.stringify(input)}`, async () => check((await runTool(name, input)) as never));
+  it("covers every tool the agent has", () => expect(new Set(calls.map((c) => c[0]))).toEqual(new Set(tools.map((t) => t.name))));
+});

@@ -7,21 +7,28 @@ import { friendbot, keypairSigner, TESTNET } from "@mochlos/sdk";
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
+function readVar(file: string, name: string): string | null {
+  if (!existsSync(file)) return null;
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const m = new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=\\s*"?([^"\\n]+?)"?\\s*$`).exec(line);
+    if (m) return m[1];
+  }
+  return null;
+}
+
 /**
  * Loads ANTHROPIC_API_KEY without ever printing it.
- * Order: process env -> ~/.config/grokbot/anthropic.env -> <repo>/.env.
+ * Order: process env -> <repo>/.env -> the file named by MOCHLOS_ENV_FILE.
  * Returns null when no key is found; callers show "Setup required".
  */
 export function loadAnthropicKey(): string | null {
-  if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
-  for (const file of [resolve(homedir(), ".config/grokbot/anthropic.env"), resolve(REPO, ".env")]) {
-    if (!existsSync(file)) continue;
-    for (const line of readFileSync(file, "utf8").split("\n")) {
-      const m = /^\s*(?:export\s+)?ANTHROPIC_API_KEY\s*=\s*"?([^"\s]+)"?\s*$/.exec(line);
-      if (m) return m[1];
-    }
-  }
-  return null;
+  const env = resolve(REPO, ".env");
+  const extra = process.env.MOCHLOS_ENV_FILE ?? readVar(env, "MOCHLOS_ENV_FILE");
+  return (
+    process.env.ANTHROPIC_API_KEY ||
+    readVar(env, "ANTHROPIC_API_KEY") ||
+    (extra ? readVar(resolve(extra.replace(/^~(?=\/)/, homedir())), "ANTHROPIC_API_KEY") : null)
+  );
 }
 
 /**
