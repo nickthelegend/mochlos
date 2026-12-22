@@ -12,7 +12,8 @@ slider, run the keeper. Everything is sent to Stellar testnet and every step end
 - **No fund may be open for a paid crank when you get to step 4.** XLM needs to move about 0.25% first, which usually
   takes 10 to 30 minutes after the last crank. The keeper looks again every minute while the tab is open. It also
   levels the three first-version funds when they leave their band; those calls pay nothing.
-- **Testnet's storage price moves a lot.** The fee is on screen before you press. If a step costs more than the test
+- **Fees are small now, but testnet's storage price can jump.** 1 KB for 30 days cost about 190 XLM on Dec 22 2026 and 0.20 since
+  18:40 UTC that day. The fee is on screen before you press. If a step costs more than the test
   wallet holds, the app gets more test XLM first; if even that is not enough, it shows the price and a past run with its links.
 - The chat on the Keeper page needs `ANTHROPIC_API_KEY` in `.env`. Without it the page says so and the rest works.
 

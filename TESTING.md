@@ -140,9 +140,14 @@ screen has more than 45 words (35 on the landing page; the docs have no limit). 
 
 ## When testnet storage is dear
 
-Network fees in XLM for a new visitor's walk, by the price of 1 KB for 30 days. It was 131 on Dec 22 2026 at 15:53 UTC. The
+It was, on Dec 22 2026: 1 KB for 30 days cost 131 XLM at 15:53 UTC and about 190 at its peak. At 18:40 UTC (ledger 6388230) testnet
+raised its storage target from 7 to 9 GB, and the price fell to 0.20. It rises again if testnet grows past 9 GB, so the fee bump
+and the top-up stay.
+
+Network fees in XLM for a new visitor's walk, by the price of 1 KB for 30 days. The
 fees are one real walk's, scaled with the price; `packages/sdk/test/unit/prices.test.ts` checks every row. *Quiet days* is
 how long nobody had used the app: the first caller pays the shared storage's overdue rent, and each step here pays its own.
+None is due before March 12 2027, because the shared storage is paid ahead ([README](README.md#testnet-storage)).
 *bump*: more than an ordinary transaction can offer, so it goes out in a fee bump. *top-up*: a throwaway account's XLM is
 merged in first. *past run*: it can't be paid, so the app shows the price and a real past run instead.
 

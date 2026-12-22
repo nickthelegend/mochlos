@@ -80,7 +80,7 @@ GitHub Actions does all of this on a clean machine too: clone, start, the four b
 | BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
 | Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
 | Stress slider | Shows the day with and without costs. With: today's Blend interest, and Blend's own auction when the loan breaks. Checked on a real loan we let Blend liquidate: the model said the auction would take $0.8995 and it took $0.8995 ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)). Without: exactly what the stress contract answers. Both assume someone levels the fund at every 15-minute price. It does not promise profit: in a violent day a fund can end with less than the loan had left |
-| Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. After a quiet day the first caller also pays the shared storage's overdue rent, about 10 XLM ($1.13). Our keeper skips a turn that would lose money, unless the fund has left its band |
+| Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. While testnet's storage was dear, the first caller after a quiet day also paid the shared storage's overdue rent, about 10 XLM ($1.13); that storage is now paid ahead ([below](#testnet-storage)). Our keeper skips a turn that would lose money, unless the fund has left its band |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
 | Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
@@ -164,20 +164,29 @@ pnpm test:wallet       # drives the running app in Chrome with a test wallet tha
 pnpm check:feeds       # asks Reflector for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
 pnpm restock:desk      # the largest 3x XLM buy the swap desk can fill, and how to refill it
-pnpm extend:storage    # when each contract's storage runs out on testnet, and what more costs; --send pays it, --max-price N stops above N
+pnpm extend:storage    # when each contract's storage runs out on testnet, and what 180 days cost; --send pays it, --max-price N stops above N
 pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
 pnpm dev               # the web app with hot reload
 ```
 
-**Testnet storage, Dec 22 2026.** Paid from outside with `pnpm extend:storage`: the stress replay, the batch reader and our
-three test tokens run to Jan 31 2027; the funds, desk, notes and adapter to Feb 24. Every payment is in
-[deployments/extend-storage.jsonl](deployments/extend-storage.jsonl). The first version's funds were left to run out.
+### Testnet storage
 
-Testnet's storage price more than doubled in three hours that day. We scaled that day's real fees to 4,000 XLM per KB, 30 times
-the evening's price, and every step can still be paid: high fees go out in a fee bump, and the app gets more test XLM by itself (tried live: [`e6c24c08`](https://stellar.expert/explorer/testnet/tx/e6c24c083e80a62f3fb573ebfdda606f977ed128bdfdb9187504ccf69e9dee73), then [`796c3540`](https://stellar.expert/explorer/testnet/tx/796c35402e40a0331c44daa05dcd31b7b688b4b4a5a4cece35183743b63906f4)). The
-table is in [TESTING.md](TESTING.md#when-testnet-storage-is-dear).
+**Paid ahead to June 20 2027**, the longest testnet allows (180 days), on Dec 22 2026 with `pnpm extend:storage`: both versions'
+funds, desks and oracle adapters, the notes and their vault, the stress replay, the batch reader, our test tokens, and
+Blend's pools and backstop. That is 168 entries: 35 transactions and 1,059 XLM from friendbot accounts, listed in
+[deployments/extend-storage.jsonl](deployments/extend-storage.jsonl). Our contracts renew their own storage from May 20. Blend renews
+sooner: its loan records from March 12, its reserves from May 6. The keeper is an ordinary account and stores nothing that runs out.
 
-**Deploying.** `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
+**The high price is history, and it can come back.** On Dec 22 2026 testnet held more than its 7 GB target, and 1 KB for 30 days
+rose to about 190 XLM. At 18:40 UTC (ledger 6388230) the target became 9 GB and the price fell to 0.20 XLM. It rises
+again if testnet grows past 9 GB. The app is ready for that: we scaled that day's real fees to 4,000 XLM per KB, about 20 times the peak,
+and every step can still be paid. High fees go out in a fee bump, and the app gets more test XLM by itself (tried live:
+[`e6c24c08`](https://stellar.expert/explorer/testnet/tx/e6c24c083e80a62f3fb573ebfdda606f977ed128bdfdb9187504ccf69e9dee73), then [`796c3540`](https://stellar.expert/explorer/testnet/tx/796c35402e40a0331c44daa05dcd31b7b688b4b4a5a4cece35183743b63906f4)). The table is in
+[TESTING.md](TESTING.md#when-testnet-storage-is-dear).
+
+### Deploying
+
+`docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
 app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example).
 
 | Path | What |
