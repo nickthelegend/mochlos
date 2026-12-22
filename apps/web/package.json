@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test:wallet": "node test/wallet/run.mjs",
-    "test:widths": "node test/widths.mjs"
+    "test:widths": "node test/widths.mjs",
+    "test:try": "node test/try.mjs"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
