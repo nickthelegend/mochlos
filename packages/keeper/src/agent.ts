@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { setting } from "./env.js";
 import { runTool, tools } from "./tools.js";
 
-export const MODEL = process.env.MOCHLOS_AGENT_MODEL ?? "claude-haiku-5-5";
+export const MODEL = setting("MOCHLOS_AGENT_MODEL") ?? "claude-haiku-5-5";
 
 const SYSTEM = `You are the Mochlos explainer. Mochlos gives leverage on Stellar testnet in two forms:
 1. Leverage funds (3x XLM, 3x BTC, 3x ETH, -2x XLM, -2x BTC, 2x Gold): a SEP-41 token whose NAV is collateral minus debt in a Blend v2 pool priced by Reflector. Anyone can crank a fund back to target when leverage leaves its band, or after ten minutes if it drifted, and earns 0.2% of what the crank trades; past the ripcord the bounty is 0.1% of NAV. The first three funds (keys ending -V1) still work but pay only at the ripcord. Funds can be liquidated by Blend only if leverage ran far past the ripcord unattended.

@@ -9,15 +9,15 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
-import { loadAnthropicKey, REPO } from "./env.js";
+import { loadAnthropicKey, numberSetting, REPO, setting } from "./env.js";
 import { MODEL, runAgent } from "./agent.js";
 import { inspect } from "./keeper.js";
 import { freePort } from "./port.js";
 
-const HOST = process.env.MOCHLOS_HOST ?? "127.0.0.1";
-const PORT = Number(process.env.MOCHLOS_PORT ?? 5260);
+const HOST = setting("MOCHLOS_HOST") ?? "127.0.0.1";
+const PORT = numberSetting("MOCHLOS_PORT", 5260, 1, 65_535);
 /** Questions a day the agent answers, over all visitors, so a public deploy cannot drain the key. */
-const DAILY = Number(process.env.MOCHLOS_AGENT_DAILY ?? 200);
+const DAILY = numberSetting("MOCHLOS_AGENT_DAILY", 200, 0);
 const WEB = resolve(REPO, "apps/web/dist");
 const MAX_BODY = 64 * 1024;
 

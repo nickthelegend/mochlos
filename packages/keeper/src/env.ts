@@ -2,33 +2,33 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
 import { friendbot, keypairSigner, TESTNET, type Signer } from "@mochlos/sdk";
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-function readVar(file: string, name: string): string | null {
-  if (!existsSync(file)) return null;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
-    const m = new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=\\s*"?([^"\\n]+?)"?\\s*$`).exec(line);
-    if (m) return m[1];
-  }
-  return null;
+const read = (file: string) => (existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {});
+const ENV = read(resolve(REPO, ".env"));
+
+/** One line of .env.example: the real environment variable, else what <repo>/.env says. Empty counts as not set. */
+export const setting = (name: string): string | undefined => process.env[name] || ENV[name] || undefined;
+
+/** A setting that is a whole number, from `least` to `most`. */
+export function numberSetting(name: string, usual: number, least: number, most = Number.MAX_SAFE_INTEGER): number {
+  const n = Number(setting(name) ?? usual);
+  if (Number.isInteger(n) && n >= least && n <= most) return n;
+  console.error(`${name} has to be a whole number${most < Number.MAX_SAFE_INTEGER ? ` from ${least} to ${most}` : ""}. Look in .env and in your environment.`);
+  process.exit(1);
 }
 
 /**
- * Loads ANTHROPIC_API_KEY without ever printing it.
- * Order: process env -> <repo>/.env -> the file named by MOCHLOS_ENV_FILE.
+ * Loads ANTHROPIC_API_KEY without ever printing it: the setting, or the same name in the file that MOCHLOS_ENV_FILE names.
  * Returns null when no key is found; callers show "Setup required".
  */
 export function loadAnthropicKey(): string | null {
-  const env = resolve(REPO, ".env");
-  const extra = process.env.MOCHLOS_ENV_FILE ?? readVar(env, "MOCHLOS_ENV_FILE");
-  return (
-    process.env.ANTHROPIC_API_KEY ||
-    readVar(env, "ANTHROPIC_API_KEY") ||
-    (extra ? readVar(resolve(extra.replace(/^~(?=\/)/, homedir())), "ANTHROPIC_API_KEY") : null)
-  );
+  const other = setting("MOCHLOS_ENV_FILE");
+  return setting("ANTHROPIC_API_KEY") || (other && read(resolve(REPO, other.replace(/^~(?=\/)/, homedir()))).ANTHROPIC_API_KEY) || null;
 }
 
 /**
@@ -37,7 +37,7 @@ export function loadAnthropicKey(): string | null {
  * first use. Anyone can run a keeper: every keeper call is permissionless.
  */
 export async function keeperKey() {
-  let secret = process.env.MOCHLOS_KEEPER_SECRET;
+  let secret = setting("MOCHLOS_KEEPER_SECRET");
   const file = resolve(REPO, ".keeper/keeper.secret");
   if (!secret && existsSync(file)) secret = readFileSync(file, "utf8").trim();
   let kp: Keypair;

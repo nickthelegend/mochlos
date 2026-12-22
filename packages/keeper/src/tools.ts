@@ -16,14 +16,14 @@ import {
   toUnits,
 } from "@mochlos/sdk";
 import { inspect, runOnce } from "./keeper.js";
-import { keeperKey } from "./env.js";
+import { keeperKey, setting } from "./env.js";
 
 const n = (v: bigint | number | string) => fromUnits(BigInt(v));
 const fundKeys = funds(TESTNET).map((f) => f.key);
 const assetIds = ASSETS.map((a) => a.id);
 const marketIds = NOTE_MARKETS.map((m) => m.id);
 
-export const KEEPER_WRITES = process.env.MOCHLOS_AGENT_KEEPER === "1";
+export const KEEPER_WRITES = setting("MOCHLOS_AGENT_KEEPER") === "1";
 
 export const tools: Anthropic.Tool[] = [
   { name: "list_funds", description: "All Mochlos leverage funds with live NAV, leverage, band and Reflector price time.", input_schema: { type: "object", properties: {} } },

@@ -187,7 +187,8 @@ and every step can still be paid. High fees go out in a fee bump, and the app ge
 ### Deploying
 
 `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
-app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example).
+app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example):
+copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
 
 | Path | What |
 |---|---|
