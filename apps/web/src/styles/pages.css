@@ -2167,3 +2167,18 @@
     padding: 0 12px;
   }
 }
+
+/* between a tablet and a laptop: the longest name and the two-digit prices keep their room */
+@media (min-width: 900px) and (max-width: 1180px) {
+  .frow.is-blocked {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+@media (min-width: 900px) and (max-width: 1339px) {
+  .mk {
+    padding-inline: 13px;
+  }
+  .mk-bet em {
+    font-size: 17px;
+  }
+}
