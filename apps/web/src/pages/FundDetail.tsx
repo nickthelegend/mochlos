@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { assetInfo, txUrl } from "@mochlos/sdk";
 import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools, useRoom } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
-import { lev, n7, num, priceStr, signedPct, usd } from "../lib/format";
+import { lev, n7, num, priceStr, signedPct, trend, usd } from "../lib/format";
 import { markSeries, navSeries } from "../lib/math";
 import { useLive } from "../lib/store";
 import { useWallet } from "../lib/wallet";
@@ -113,7 +113,7 @@ export default function FundDetail() {
         <div className="fchart-head">
           <p className="fchart-now">
             <strong className="num">{lastV !== undefined ? fmt(lastV) : <Shimmer w={220} h={64} />}</strong>
-            {first !== undefined && lastV !== undefined && series !== "lev" && <span className={`num ${lastV >= first ? "up" : "down"}`}>{signedPct(lastV / first - 1)}</span>}
+            {first !== undefined && lastV !== undefined && series !== "lev" && <span className={`num ${trend(lastV / first - 1)}`}>{signedPct(lastV / first - 1)}</span>}
           </p>
           <Segmented
             label="Series"

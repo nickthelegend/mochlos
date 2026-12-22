@@ -4,7 +4,7 @@
  */
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ASSETS, payoutAt } from "@mochlos/sdk";
-import { n7, signedUsd } from "../lib/format";
+import { n7, signedPct, signedUsd } from "../lib/format";
 import { useWidth } from "../lib/motion";
 import { STANDARD, standardTerms, useQuote } from "../lib/quotes";
 import { Indicator, TapButton, useGroupId } from "../motion/kit";
@@ -52,7 +52,7 @@ export function NoteLine() {
     e.preventDefault();
     setAt((v) => clamp(v + d));
   };
-  const read = `${market} ${move >= 0 ? "+" : "−"}${Math.abs(move * 100).toFixed(1)}%`;
+  const read = `${market} ${signedPct(move, 1)}`;
   const win = signedUsd(now);
   return (
     <section className="note-line" aria-labelledby="note-title">

@@ -1,5 +1,6 @@
 /** While the cord is pulled: what the price did, and what the fund and a plain loan are worth now. */
 import type { WhatIf } from "../lib/whatif";
+import { signedPct } from "../lib/format";
 
 /** $51, $1,204, $30k: short enough to stand over a weight. */
 export const money = (v: number) => (v >= 100_000 ? `$${(v / 1000).toLocaleString("en-US", { maximumFractionDigits: 0 })}k` : `$${v.toLocaleString("en-US", { maximumFractionDigits: v < 10 ? 2 : 0 })}`);
@@ -17,10 +18,7 @@ export function Readings({ x, ask, asset, amount = 100, className = "", style }:
       <dl className={`reads ${className}`} style={style} aria-hidden="true">
       <div>
         <dt>What if {asset}</dt>
-        <dd className="num">
-          {move > 0 ? "+" : "−"}
-          {Math.abs(move * 100).toFixed(0)}%
-        </dd>
+        <dd className="num">{signedPct(move, 0)}</dd>
       </div>
       <div>
         <dt>Fund</dt>

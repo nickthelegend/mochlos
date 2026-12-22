@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { assetInfo, BLOCKED_REASON, NOTE_MARKETS, Notes, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
-import { ago, countdown, n7, num, priceStr, px, signedPct, usd, utc } from "../lib/format";
+import { ago, countdown, n7, num, priceStr, px, signedPct, trend, usd, utc } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
 import { useWallet } from "../lib/wallet";
@@ -119,7 +119,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         <div className="fchart-head">
           <p className="fchart-now">
             <strong className="num">{spot !== undefined ? priceStr(spot) : <Shimmer w={220} h={64} />}</strong>
-            {first !== undefined && spot !== undefined && <span className={`num ${spot >= first ? "up" : "down"}`}>{signedPct(spot / first - 1)}</span>}
+            {first !== undefined && spot !== undefined && <span className={`num ${trend(spot / first - 1)}`}>{signedPct(spot / first - 1)}</span>}
           </p>
         </div>
         {chart.length >= 2 ? (
@@ -182,7 +182,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
                   <div className="nrow" role="row" key={String(p.timestamp)}>
                     <span role="cell" className="num">{utc(Number(p.timestamp) * 1000)}</span>
                     <span role="cell" className="num">{priceStr(px(p.price))}</span>
-                    <span role="cell" className={`num ${ch > 0 ? "up" : ch < 0 ? "down" : ""}`}>{Number.isFinite(ch) ? signedPct(ch, 3) : "–"}</span>
+                    <span role="cell" className={`num ${trend(ch, 3)}`}>{signedPct(ch, 3)}</span>
                   </div>
                 );
               })}

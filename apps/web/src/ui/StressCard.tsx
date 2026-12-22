@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { agrees, fromUnits, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
-import { usd } from "../lib/format";
+import { signedPct, usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
 import { AnimatePresence, Indicator, motion, TapButton, useGroupId } from "../motion/kit";
 import { fundName } from "./FundPlate";
@@ -143,10 +143,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         </div>
         <p>
           <span className="num">$1,000</span> each. {info.asset}{" "}
-          <span className="num">
-            {move >= 0 ? "+" : "−"}
-            {Math.abs(move * 100).toFixed(1)}%
-          </span>
+          <span className="num">{signedPct(move, 1)}</span>
         </p>
       </div>
 

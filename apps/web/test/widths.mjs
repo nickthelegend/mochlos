@@ -54,7 +54,7 @@ function look() {
       }
     }
     if ((q.right > W + 1 || q.left < -1) && !scrolls(e)) found.add(`${name(e)} is off the page`);
-    if (/(^|[^\d.,])0\.0+ XLM|\+\$?0\.0+(?!\d)/.test(e.textContent)) found.add(`${name(e)} shows a fee or a reward as nothing`);
+    if (/(^|[^\d.,])0\.0+ XLM|[+−]\$?0\.0+(?!\d)/.test(e.textContent)) found.add(`${name(e)} shows a fee or a reward as nothing`);
     const box = e.closest("button,.btn,.card,.ticket,.field,.crank,.stress,td,li,.fee-rows > div");
     if (box && box !== e && !scrolls(e)) {
       const z = box.getBoundingClientRect(), by = Math.max(q.right - z.right, z.left - q.left);

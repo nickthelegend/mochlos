@@ -20,7 +20,13 @@ export function priceStr(v: number) {
 
 export const lev = (v: number) => (Number.isFinite(v) ? `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}×` : "–");
 export const pct = (v: number, digits = 2) => (Number.isFinite(v) ? `${(v * 100).toFixed(digits)}%` : "–");
-export const signedPct = (v: number, digits = 2) => (Number.isFinite(v) ? `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(digits)}%` : "–");
+/** A change: +1.20%, −0.35%. One that rounds to nothing has no sign: 0.00%. */
+export const signedPct = (v: number, digits = 2) => (Number.isFinite(v) ? `${{ up: "+", down: "−", "": "" }[trend(v, digits)]}${Math.abs(v * 100).toFixed(digits)}%` : "–");
+/** Its colour, by what is printed. */
+export const trend = (v: number, digits = 2) => {
+  const shown = Number((v * 100).toFixed(digits));
+  return shown > 0 ? "up" : shown < 0 ? "down" : "";
+};
 
 export const shortAddr = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-5)}` : "–");
 
