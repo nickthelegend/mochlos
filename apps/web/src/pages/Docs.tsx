@@ -2,6 +2,7 @@ import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
   ["funds", "How funds work"],
+  ["stress", "The stress replay"],
   ["notes", "How notes work"],
   ["contracts", "Contracts on testnet"],
   ["risks", "Risks"],
@@ -12,9 +13,8 @@ const SECTIONS: [string, string][] = [
 export default function Docs() {
   return (
     <div className="page wrap docs">
-      <aside className="docs-side" aria-label="Docs sections">
-        <span className="label">Mochlos docs</span>
-        <nav>
+      <aside className="docs-side">
+        <nav aria-label="Docs sections">
           {SECTIONS.map(([id, t]) => (
             <a key={id} href={`#${id}`}>
               {t}
@@ -30,34 +30,45 @@ export default function Docs() {
         </div>
 
         <h2 id="funds">How funds work</h2>
-        <img className="docs-spot float" src="/art/more/fund-token.webp" alt="A porcelain fund share token with a lever emblem (3D render)" width={103} height={120} loading="lazy" decoding="async" />
         <p>
-          Each fund is a Soroban contract that is also a SEP-41 token. It holds one leveraged position in our own Blend v2 pool: 3× XLM posts XLM as collateral and borrows USDC; −2× XLM posts USDC and borrows XLM; 2× Gold posts a GOLD stand-in token and borrows USDC. NAV is collateral value minus debt value, both priced by Reflector through an adapter contract that has no admin and no price setter.
+          Each fund is a Soroban contract that is also a SEP-41 token. It holds one leveraged position in our own Blend v2 pool. A long fund posts the asset and borrows USDC; a short fund posts USDC and borrows the asset. What the fund is worth is its collateral minus its debt, both priced by Reflector through an adapter contract with no admin and no way to set a price.
         </p>
         <ul>
           <li>
-            <strong>Mint:</strong> you pay USDC; the fund flash-borrows, swaps on the desk at the Reflector price, and posts collateral at the target leverage. Shares mint at NAV in the same transaction, with a minimum-shares guard.
+            <strong>Buy:</strong> you pay USDC; the fund flash-borrows, swaps on the desk at the Reflector price, and posts collateral at its target leverage. You get shares at what the fund is worth, in the same transaction, or it fails if you would get too few.
           </li>
           <li>
-            <strong>Redeem:</strong> burns shares and pays your share of NAV in USDC, including in wind-down.
+            <strong>Redeem:</strong> burns shares and pays your part of the fund in USDC. This stays open during a wind-down.
           </li>
           <li>
-            <strong>Band:</strong> 3× rebalances outside 2.85–3.15×; −2× and 2× outside 1.9–2.1× (magnitude). Anyone may call rebalance.
+            <strong>Crank:</strong> anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one), or when ten minutes have passed and it has drifted by half a percent. The caller is paid 0.2% of what the fund trades.
           </li>
           <li>
-            <strong>Ripcord:</strong> at 3.6× (3× fund) or 2.4× (the others) anyone may pull the ripcord; the fund delevers to target at once and pays the caller 10 bps of NAV.
+            <strong>Ripcord:</strong> at 3.6× (3× fund) or 2.4× (the others) anyone may pull the ripcord; the fund delevers to target at once and pays the caller 0.1% of the fund.
           </li>
           <li>
             <strong>Wind-down:</strong> an admin switch stops new mints; anyone may unwind the debt; holders redeem at NAV.
           </li>
         </ul>
 
-        <h2 id="notes">How notes work</h2>
-        <img className="docs-spot float" src="/art/more/note-capsule.webp" alt="A sealed porcelain note capsule (3D render)" width={120} height={83} loading="lazy" decoding="async" />
-        <p>A capped note pays a multiple of the move from the strike, up to a cap, at expiry. You choose direction, multiplier (1–5×), cap (1–100% up, 1–90% down), notional and tenor (10 minutes to 60 days).</p>
+        <h2 id="stress">The stress replay</h2>
+        <p>
+          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
+        </p>
         <ul>
           <li>
-            <strong>Premium:</strong> the contract reads Reflector's last 20 records, computes realised volatility with a floor per market (XLM 50%, gold 12%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
+            <strong>It assumes</strong> someone cranks at every point, and it leaves out borrow interest and Blend's auction penalty.
+          </li>
+          <li>
+            <strong>It does not promise profit.</strong> In a day that swings hard, a fund sells low and buys high to stay alive. At the far end of the slider it can end with less than the loan had left when it was closed.
+          </li>
+        </ul>
+
+        <h2 id="notes">How notes work</h2>
+        <p>A capped note pays a multiple of the move from the strike, up to a cap, at expiry. You choose the direction, the multiplier (1 to 5×), the cap, the amount and the date, from 10 minutes to 60 days away. There are 21 markets: every crypto, currency and metal price that Reflector's testnet feeds really serve.</p>
+        <ul>
+          <li>
+            <strong>Premium:</strong> the contract reads Reflector's last 20 records, works out how much the price swings, with a floor per market (XLM 50% a year, gold 12%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
           </li>
           <li>
             <strong>Solvency:</strong> a note only sells if the writer vault has free USDC for its whole max payout; that USDC is locked until settlement.
@@ -71,35 +82,31 @@ export default function Docs() {
         </ul>
 
         <h2 id="contracts">Contracts on testnet</h2>
-        <img className="docs-spot float" src="/art/more/chain-link.webp" alt="Three interlocking porcelain, steel and ultramarine chain links (3D render)" width={120} height={101} loading="lazy" decoding="async" />
-        <p>From packages/sdk/src/deployment.ts. Each id links to stellar.expert.</p>
-        <SpecSheet groups={deploymentGroups()} rev="DEC 2026" />
+        <p>Each address links to stellar.expert.</p>
+        <SpecSheet groups={deploymentGroups()} />
 
         <h2 id="risks">Risks</h2>
-        <img className="docs-spot float" src="/art/more/risk-gauge.webp" alt="A porcelain pressure gauge with an ultramarine needle (3D render)" width={90} height={120} loading="lazy" decoding="async" />
         <ul>
           <li>
             <strong>Oracle staleness:</strong> funds refuse to act on a Reflector price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
           </li>
           <li>
-            <strong>Blend pool risk:</strong> this is our own Blend v2 instance. Its lenders and backstop are our testnet tokens. A fund could be liquidated by Blend only if its leverage ran past the ripcord to Blend's line with no keeper acting.
+            <strong>Blend pool risk:</strong> these are our own Blend v2 pools. Their lenders and backstop are us, with testnet tokens. A fund could be liquidated by Blend only if its leverage ran past the ripcord to Blend's line with no keeper acting.
           </li>
           <li>
             <strong>Writer-vault solvency:</strong> every max payout is locked at purchase, so the vault cannot owe more than it holds; LPs can only withdraw free USDC.
           </li>
           <li>
-            <strong>Stand-ins:</strong> the GOLD token is ours, priced by Reflector XAU. The swap desk's inventory is ours; on mainnet the swap leg would route through a DEX aggregator.
+            <strong>Stand-ins:</strong> the BTC, ETH and GOLD tokens are ours, priced by Reflector's real feeds. The swap desk's inventory is ours; on mainnet the swap leg would route through a DEX aggregator.
           </li>
         </ul>
 
         <h2 id="agent">Agent and keeper</h2>
-        <img className="docs-spot float" src="/art/more/agent-chat.webp" alt="Two speech-bubble pebbles, porcelain and ultramarine (3D render)" width={120} height={94} loading="lazy" decoding="async" />
         <p>
-          The keeper (<code>pnpm keeper</code>) reads every fund and open note and sends rebalance, ripcord, unwind or settle transactions when they are due. The Keeper page runs a Claude Haiku agent through <code>pnpm --filter @mochlos/keeper serve</code>; every tool call it makes (list_funds, get_fund, get_price, quote_note, get_vault, keeper_check…) is shown in the console with its input and output.
+          The Keeper page runs a keeper in your browser: it reads every fund and open note, sends each call that is due, and reads back what the fund paid. <code>pnpm keeper</code> does the same from a terminal. The agent on that page is Claude Haiku with tools that read the chain; every tool call it makes is shown with its input and output.
         </p>
 
         <h2 id="credit">Prior art and credit</h2>
-        <img className="docs-spot float" src="/art/more/credit-blocks.webp" alt="Porcelain and steel building blocks topped by an ultramarine cube (3D render)" width={114} height={120} loading="lazy" decoding="async" />
         <ul>
           <li>
             <strong>moor.fund</strong> (Solana): leverage fund tokens with a rebalance band; the layout of our funds pages follows it.
@@ -118,14 +125,6 @@ export default function Docs() {
           </li>
         </ul>
       </article>
-      <nav className="docs-toc" aria-label="On this page">
-        <span className="label">On this page</span>
-        {SECTIONS.map(([id, t]) => (
-          <a key={id} href={`#${id}`}>
-            {t}
-          </a>
-        ))}
-      </nav>
     </div>
   );
 }

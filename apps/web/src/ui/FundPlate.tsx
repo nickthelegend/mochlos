@@ -1,98 +1,89 @@
-/** Fund cards and row glyphs. Numbers come from each fund's own snapshot. */
-import type { CSSProperties } from "react";
-import type { FundInfo } from "@mochlos/sdk";
-import { Link } from "react-router-dom";
-import type { FundView } from "../lib/chain";
+/** How a fund or an asset is named and drawn, everywhere in the app. */
+import { assetInfo, type FundInfo } from "@mochlos/sdk";
+import { liquidationLeverage, type FundView, type Pools } from "../lib/chain";
 import { n7 } from "../lib/format";
-import { BandGauge, stateLabel } from "./BandGauge";
-import { IconArrow } from "./icons";
-import { Num, Shimmer, Stamp } from "./primitives";
-
-export const FUND_META: Record<FundInfo["key"], { art: string; stamp: string; tone: "ink" | "down" | "gold"; line: string; group: "Crypto" | "Commodities" }> = {
-  XLM3L: { art: "/art/3x.webp", stamp: "3× LONG XLM", tone: "ink", line: "XLM long, Mochlos Blend pool", group: "Crypto" },
-  XLM2S: { art: "/art/inverse.webp", stamp: "−2× SHORT XLM", tone: "down", line: "XLM short, Mochlos Blend pool", group: "Crypto" },
-  GOLD2L: { art: "/art/gold-2x.webp", stamp: "2× GOLD", tone: "gold", line: "Gold (XAU) long, stand-in token", group: "Commodities" },
-};
+import { TapLink } from "../motion/kit";
+import { fundState } from "./BandGauge";
+import { Lever } from "./Lever";
+import { Chip, Num, Shimmer } from "./primitives";
 
 export const fundPath = (key: string) => `/funds/${key}`;
+export const fundName = (info: Pick<FundInfo, "name">) => info.name.replace("x", "×").replace("-", "−");
+/** Same, and says so when it is one of the first contracts. */
+export const fundTitle = (info: FundInfo) => (info.version === 1 ? `${fundName(info)} (first version)` : fundName(info));
+/** "Goes up 3% when Bitcoin goes up 1%". */
+export const fundPlain = (info: FundInfo) => {
+  const n = Math.abs(info.target);
+  const what = info.assetId === "GOLD" ? "gold" : assetInfo(info.assetId).name;
+  return info.long ? `Moves ${n}% for every 1% ${what} moves` : `Gains ${n}% for every 1% ${what} falls`;
+};
 
+const STOCKS = new Set(["NDX", "AAPL", "NVDA"]);
+
+export function AssetLogo({ id, size = 40 }: { id: string; size?: number }) {
+  return <img className="logo" src={`/logos/${STOCKS.has(id) ? "stock" : id.toLowerCase()}.svg`} alt="" width={size} height={size} decoding="async" />;
+}
+
+/** The asset's logo with the fund's multiplier on it. */
 export function FundGlyph({ info, size = 44 }: { info: FundInfo; size?: number }) {
   return (
-    <span className="glyph" style={{ width: size, height: size }} aria-hidden="true">
-      <img src={FUND_META[info.key].art} alt="" width={size - 8} height={size - 8} loading="lazy" />
+    <span className={`fglyph ${info.long ? "" : "is-short"}`} aria-hidden="true">
+      <AssetLogo id={info.assetId} size={size} />
+      <b>{`${info.long ? "" : "−"}${Math.abs(info.target)}×`}</b>
     </span>
   );
 }
 
-/** Component 1: the fund card. An ink-free strip (ticker + leverage stamp) welded to a body with NAV and the live band. */
-export function FundCard({ view, liq, style }: { view: FundView; liq?: number; style?: CSSProperties }) {
-  const { info, snap, cfg, state, error } = view;
-  const m = FUND_META[info.key];
-  const levAbs = snap ? Math.abs(n7(snap.leverage)) : undefined;
+export function leverLabel(v: FundView) {
+  const now = v.snap ? `${Math.abs(n7(v.snap.leverage)).toFixed(2)} times now` : "reading";
+  return `${fundName(v.info)}: ${now}, target ${Math.abs(v.info.target)} times`;
+}
+
+/** A fund's lever at its live tilt. */
+export function FundLever({ view, pools, marks, className }: { view: FundView; pools?: Pools; marks?: boolean; className?: string }) {
+  const { info, snap, cfg } = view;
+  const liq = liquidationLeverage(info, pools);
   return (
-    <article className="fcard" style={style}>
-      <div className="fcard-strip">
-        <Stamp tone={m.tone}>{m.stamp}</Stamp>
-        <span className={`state-pill s-${state ?? "wait"}`}>{stateLabel(state)}</span>
-      </div>
-      <div className="fcard-body">
-        <img className="fcard-art" src={m.art} alt="" width={120} height={120} loading="lazy" />
-        <h3 className="fcard-name">{fundName(info)}</h3>
-        <p className="fcard-line">{m.line}</p>
-        <div className="fcard-nav">
-          <span className="fcard-k">NAV per share</span>
-          {snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" className="fcard-v" /> : error ? <span className="err-text">Can't read the fund</span> : <Shimmer w={140} h={34} />}
-        </div>
-        <div className="fcard-lev">
-          <div className="fcard-lev-row">
-            <span className="fcard-k">Leverage now</span>
-            <span className="num">{levAbs !== undefined ? `${info.long ? "" : "−"}${levAbs.toFixed(2)}×` : "…"}</span>
-          </div>
-          {cfg ? <BandGauge size="mini" value={levAbs} target={Math.abs(info.target)} lo={n7(cfg.band_lo)} hi={n7(cfg.band_hi)} ripcord={n7(cfg.ripcord)} liq={liq} state={state} /> : <Shimmer w="100%" h={10} />}
-        </div>
-        <Link className="fcard-foot" to={fundPath(info.key)} aria-label={`Mint or redeem ${fundName(info)}`}>
-          <span>Mint or redeem</span>
-          <span className="arrow-disc" aria-hidden="true">
-            <IconArrow size={18} />
-          </span>
-        </Link>
-      </div>
-    </article>
+    <Lever
+      className={className}
+      label={`${leverLabel(view)}${liq ? `, Blend would liquidate at ${liq.toFixed(1)}` : ""}`}
+      value={snap && snap.supply > 0n ? Math.abs(n7(snap.leverage)) : undefined}
+      target={Math.abs(info.target)}
+      long={info.long}
+      marks={marks && cfg ? { lo: n7(cfg.band_lo), hi: n7(cfg.band_hi), ripcord: n7(cfg.ripcord) } : undefined}
+    />
   );
 }
 
-/** The capped-note card that sits beside the funds on the landing. Numbers are the notes contract's own quote. */
-export function NoteCard({ premium, maxPayout, style }: { premium?: number; maxPayout?: number; style?: CSSProperties }) {
+/** Fund card: the lever at its live tilt is the face of the card. */
+export function FundCard({ view, i = 0 }: { view: FundView; i?: number }) {
+  const { info, snap, error } = view;
+  const st = fundState(view);
   return (
-    <article className="fcard fcard-note" style={style}>
-      <div className="fcard-strip">
-        <Stamp tone="teal">CAPPED NOTE</Stamp>
-        <span className="state-pill s-note">1 day</span>
+    <TapLink i={i} press={0.985} className="fcard" to={fundPath(info.key)} aria-label={`${fundName(info)}: open the fund`}>
+      <div className="fcard-stage">
+        <FundLever view={view} />
       </div>
       <div className="fcard-body">
-        <img className="fcard-art" src="/art/cap.webp" alt="" width={120} height={120} loading="lazy" />
-        <h3 className="fcard-name">XLM up to +10%</h3>
-        <p className="fcard-line">3× on 100 USDC notional, Reflector settles</p>
-        <div className="fcard-nav">
-          <span className="fcard-k">Premium, contract quote</span>
-          {premium !== undefined ? <Num value={premium} digits={4} suffix=" USDC" className="fcard-v" /> : <Shimmer w={140} h={34} />}
+        <div className="fcard-head">
+          <FundGlyph info={info} size={44} />
+          <h3>{fundName(info)}</h3>
+          <Chip tone={st.tone} dot>
+            {st.text}
+          </Chip>
         </div>
-        <div className="fcard-lev">
-          <div className="fcard-lev-row">
-            <span className="fcard-k">Max payout, locked first</span>
-            <span className="num">{maxPayout !== undefined ? `${maxPayout.toFixed(2)} USDC` : "…"}</span>
+        <p>{fundPlain(info)}</p>
+        <dl className="fcard-nums">
+          <div>
+            <dt>Price per share</dt>
+            <dd>{snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" /> : error ? <span className="err-text">can't read</span> : <Shimmer w={110} h={26} />}</dd>
           </div>
-          <p className="fcard-fine">The most you can lose is the premium.</p>
-        </div>
-        <Link className="fcard-foot" to="/notes/XLM" aria-label="Open the XLM note market">
-          <span>Price a note</span>
-          <span className="arrow-disc" aria-hidden="true">
-            <IconArrow size={18} />
-          </span>
-        </Link>
+          <div>
+            <dt>Leverage now</dt>
+            <dd>{snap ? <Num value={Math.abs(n7(snap.leverage))} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : <Shimmer w={70} h={26} />}</dd>
+          </div>
+        </dl>
       </div>
-    </article>
+    </TapLink>
   );
 }
-
-export const fundName = (info: Pick<FundInfo, "name">) => info.name.replace("x", "×").replace("-", "−");

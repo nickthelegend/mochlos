@@ -15,23 +15,27 @@ export function useNow(ms = 1000) {
   return now;
 }
 
-/** Counts up to the first real value over 400 ms, then follows it without animation. */
+/** Rolls to every new value (400 ms from zero the first time, 320 ms after that). */
 export function useTicker(value: number | undefined) {
   const [shown, setShown] = useState<number | undefined>(undefined);
+  const at = useRef(0);
   const started = useRef(false);
   useEffect(() => {
     if (value === undefined || !Number.isFinite(value)) return;
-    if (started.current || reducedMotion()) {
+    const from = at.current;
+    const ms = started.current ? 320 : 400;
+    started.current = true;
+    if (reducedMotion() || from === value) {
+      at.current = value;
       setShown(value);
       return;
     }
-    started.current = true;
     const t0 = performance.now();
     let raf = 0;
     const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / 400);
-      const e = 1 - Math.pow(1 - k, 3);
-      setShown(value * e);
+      const k = Math.min(1, (t - t0) / ms);
+      at.current = k === 1 ? value : from + (value - from) * (1 - Math.pow(1 - k, 3));
+      setShown(at.current);
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

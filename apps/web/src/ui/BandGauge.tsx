@@ -83,19 +83,19 @@ export function BandGauge({ value, target, lo, hi, ripcord, liq, inverse, state,
       <ul className="g-legend" aria-hidden="true">
         <li>
           <i className="z-relever" />
-          relever below {lo.toFixed(2)}×
+          adds below {lo.toFixed(2)}×
         </li>
         <li>
           <i className="z-band" />
-          in band
+          in its band
         </li>
         <li>
           <i className="z-delever" />
-          delever above {hi.toFixed(2)}×
+          sheds above {hi.toFixed(2)}×
         </li>
         <li>
           <i className="z-ripcord" />
-          ripcord + bounty
+          ripcord
         </li>
       </ul>
     </div>
@@ -105,21 +105,21 @@ export function BandGauge({ value, target, lo, hi, ripcord, liq, inverse, state,
 export function stateLabel(s?: BandState | "wind-down") {
   switch (s) {
     case "in-band":
-      return "in band";
+      return "In its band";
     case "relever":
-      return "below band · relever";
+      return "Below its band";
     case "delever":
-      return "above band · delever";
+      return "Above its band";
     case "ripcord":
-      return "past ripcord";
+      return "Past the ripcord";
     case "stale":
-      return "oracle stale";
+      return "Price is old";
     case "empty":
-      return "no shares yet";
+      return "Empty";
     case "wind-down":
-      return "winding down";
+      return "Winding down";
     default:
-      return "reading…";
+      return "Reading…";
   }
 }
 
@@ -129,4 +129,10 @@ export function stateTone(s?: BandState | "wind-down"): "teal" | "warn" | "down"
   if (s === "ripcord") return "down";
   if (s === "wind-down" || s === "empty") return "sand";
   return "plain";
+}
+
+/** One line on a fund's state, counting a crank that is open and paid while the fund is still in its band. */
+export function fundState(v: { state?: BandState | "wind-down"; crank?: { due: string } }): { text: string; tone: ReturnType<typeof stateTone> } {
+  if (v.state === "in-band" && v.crank && v.crank.due !== "none") return { text: "Crank open", tone: "warn" };
+  return { text: stateLabel(v.state), tone: stateTone(v.state) };
 }

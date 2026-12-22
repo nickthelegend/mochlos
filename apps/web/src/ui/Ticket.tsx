@@ -1,11 +1,10 @@
 /**
- * Component 3: the MintTicket family. One shell (segmented 48 px, two wells with the dial-knob seam,
- * % chips, fee rows, a CTA that overlaps the card's bottom edge) used three ways:
- * FundTicket (mint / redeem shares), NoteTicket (buy a capped note), VaultTicket (LP deposit / withdraw).
- * Every write is a real Soroban transaction through @mochlos/sdk, signed by Freighter or the burner.
+ * The three tickets, in one shell: FundTicket (buy / redeem shares), NoteTicket (buy a capped
+ * note) and VaultTicket (deposit / withdraw). Every write is a real Soroban transaction
+ * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
 import { NET, type FundView, type Holdings } from "../lib/chain";
 import { n7, num, pct, priceStr, px, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
@@ -69,7 +68,7 @@ function TxLine({ s, art }: { s: TxState; art?: string }) {
     return (
       <p className="tx-line ok" role="status">
         {art && <img className="tx-art" src={art} alt="" width={28} height={28} decoding="async" />}
-        {s.text} <TxLink hash={s.tx} />
+        {s.text} <TxLink hash={s.tx}>receipt</TxLink>
       </p>
     );
   return (
@@ -100,7 +99,7 @@ function useCta() {
   return (opts: { label: string; amount: number; balance?: number; unit: string; disabled?: string; busy: boolean; run: () => void }) => {
     if (!w.address)
       return { text: "Connect wallet", onClick: () => w.openPanel(true), disabled: false };
-    if (w.wrongNetwork) return { text: "Switch Freighter to Testnet", onClick: undefined, disabled: true };
+    if (w.wrongNetwork) return { text: `Switch ${w.name} to Testnet`, onClick: undefined, disabled: true };
     if (opts.busy) return { text: "Signing and sending…", onClick: undefined, disabled: true };
     if (opts.disabled) return { text: opts.disabled, onClick: undefined, disabled: true };
     if (!(opts.amount > 0)) return { text: "Enter an amount", onClick: undefined, disabled: true };
@@ -144,9 +143,9 @@ function NeedUsdc({ h }: { h?: Holdings }) {
   if (h.usdc > 0n) return null;
   return (
     <p className="need-usdc">
-      No testnet USDC in this wallet.{" "}
+      No test USDC in this wallet.{" "}
       <button type="button" className="link-btn" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-        {w.connecting ? "Swapping…" : "Get testnet USDC (swap 300 XLM on the DEX)"}
+        {w.connecting ? "Swapping…" : "Swap 300 test XLM for some"}
       </button>
     </p>
   );
@@ -160,7 +159,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
   const [side, setSide] = useState<"mint" | "redeem">("mint");
   const [amt, setAmt] = useState("");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
-  const { info, snap, cfg } = view;
+  const { info, snap } = view;
   const nav = snap ? n7(snap.nav_per_share) : NaN;
   const a = Number(amt) || 0;
   const usdcBal = holdings ? n7(holdings.usdc) : undefined;
@@ -177,7 +176,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
       if (side === "mint") {
         const minShares = toUnits(((receive * 0.98) || 0).toFixed(7));
         const r = await f.mint(w.address, toUnits(a.toFixed(7)), minShares);
-        setTx({ phase: "ok", text: `Minted ${num(n7(r.result), 4)} ${info.key} at NAV ${usd(nav, 4)}`, tx: r.txHash });
+        setTx({ phase: "ok", text: `Bought ${num(n7(r.result), 4)} shares at ${usd(nav, 4)}`, tx: r.txHash });
       } else {
         const minUsdc = toUnits(((receive * 0.98) || 0).toFixed(7));
         const r = await f.redeem(w.address, toUnits(a.toFixed(7)), minUsdc);
@@ -191,31 +190,31 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
     }
   };
   const c = cta({
-    label: side === "mint" ? `Mint ${info.key}` : `Redeem ${info.key}`,
+    label: side === "mint" ? `Buy ${fundName(info)}` : `Redeem ${fundName(info)}`,
     amount: a,
     balance: side === "mint" ? usdcBal : shareBal,
     unit: side === "mint" ? "USDC" : "shares",
-    disabled: !snap ? "Reading the fund…" : stale ? "Oracle stale: the fund won't act" : side === "mint" && wind ? "Winding down: no new mints" : undefined,
+    disabled: !snap ? "Reading the fund…" : stale ? "Price is old: the fund won't act" : side === "mint" && wind ? "Winding down: no new buys" : undefined,
     busy: tx.phase === "busy",
     run,
   });
   return (
     <Shell
-      aria={`Mint or redeem ${fundName(info)}`}
-      seg={<Seg2 value={side} a={["mint", "Mint"]} b={["redeem", "Redeem"]} onChange={(v) => { setSide(v); setAmt(""); setTx({ phase: "idle" }); }} label="Mint or redeem" disabledA={!!wind} />}
+      aria={`Buy or redeem ${fundName(info)}`}
+      seg={<Seg2 value={side} a={["mint", "Buy"]} b={["redeem", "Redeem"]} onChange={(v) => { setSide(v); setAmt(""); setTx({ phase: "idle" }); }} label="Buy or redeem" disabledA={!!wind} />}
       cta={c}
-      foot={side === "mint" ? "One transaction · mints at NAV from the same Reflector read" : "One transaction · redeems at NAV, works in wind-down too"}
+      foot={side === "mint" ? "One transaction, at what the fund is worth" : "One transaction, open even while a fund winds down"}
     >
-      <Well id={`pay-${info.key}`} label="You pay" value={amt} onChange={setAmt} token={side === "mint" ? "USDC" : info.key} sub={side === "mint" ? `Balance ${usdcBal !== undefined ? num(usdcBal, 2) : "–"} USDC` : `Balance ${shareBal !== undefined ? num(shareBal, 4) : "–"} shares`} />
+      <Well id={`pay-${info.key}`} label="You pay" value={amt} onChange={setAmt} token={side === "mint" ? "USDC" : "Shares"} sub={side === "mint" ? (usdcBal !== undefined ? `You have ${num(usdcBal, 2)}` : undefined) : shareBal !== undefined ? `You have ${num(shareBal, 4)}` : undefined} />
       <Seam flipped={side === "redeem"} />
-      <Well id={`get-${info.key}`} label="You receive (estimate)" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "mint" ? info.key : "USDC"} sub={`at NAV ${Number.isFinite(nav) ? usd(nav, 4) : "…"} per share`} />
+      <Well id={`get-${info.key}`} label="You get, about" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "mint" ? "Shares" : "USDC"} sub={`at ${Number.isFinite(nav) ? usd(nav, 4) : "…"} a share`} />
       <Pct max={(side === "mint" ? usdcBal : shareBal) ?? 0} set={setAmt} digits={side === "mint" ? 2 : 4} />
       <NeedUsdc h={holdings} />
       {side === "mint" && (
         <div className="exposure">
           <div className="exp-head">
             <span>
-              {info.long ? "Long" : "Short"} {info.asset} exposure
+              You will be {info.long ? "long" : "short"} {info.asset}
             </span>
             <span className="mono">{usd(a * Math.abs(info.target))}</span>
           </div>
@@ -223,18 +222,15 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
             <span className="exp-eq" style={{ width: `${(1 / (info.long ? Math.abs(info.target) : Math.abs(info.target) + 1)) * 100}%` }} />
           </div>
           <div className="exp-cap mono">
-            <span>Your equity {usd(a)}</span>
-            <span>Fund borrows {usd(borrowed)}</span>
+            <span>Yours {usd(a)}</span>
+            <span>Borrowed {usd(borrowed)}</span>
           </div>
         </div>
       )}
       <Rows
         rows={[
-          ["NAV / share", Number.isFinite(nav) ? usd(nav, 6) : "…"],
-          ["Slippage guard", side === "mint" ? "min shares = 98% of estimate" : "min USDC = 98% of estimate"],
-          ["Swap leg", "Mochlos desk at the Reflector price"],
-          ["Borrow APR", borrowApr !== undefined ? `${pct(borrowApr)} · ${info.long ? "USDC" : "XLM"} · Blend` : "…"],
-          ["Oracle max age", cfg ? `${Number(cfg.max_age)} s` : "…"],
+          ["Least you accept", a > 0 && Number.isFinite(receive) ? `${num(receive * 0.98, 4)} ${side === "mint" ? "shares" : "USDC"}` : "98% of that"],
+          ["The fund pays to borrow", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
         ]}
       />
       <TxLine s={tx} art="/art/more/fund-token.webp" />
@@ -245,7 +241,8 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
 // ------------------------------------------------------------------ notes
 
 export const LEVERAGES = [1, 2, 3, 5];
-export const CAPS = [2, 5, 10, 20];
+/** Caps offered: currencies move far less than crypto. */
+export const capsFor = (market: string) => (assetInfo(market).kind === "crypto" ? [2, 5, 10, 20] : [1, 2, 5, 10]);
 export const TENORS: [number, string][] = [
   [600, "10 min"],
   [3600, "1 h"],
@@ -261,7 +258,7 @@ export interface TermsState {
   notional: string;
 }
 
-export function termsOf(market: "XLM" | "GOLD", t: TermsState): NoteTerms | null {
+export function termsOf(market: string, t: TermsState): NoteTerms | null {
   const n = Number(t.notional);
   if (!(n >= 1)) return null;
   return { market, up: t.up, leverage: toUnits(t.lev), capBps: t.cap * 100, notional: toUnits(n.toFixed(7)), tenorSeconds: t.tenor };
@@ -284,7 +281,7 @@ function Choice<T extends number | boolean>({ label, value, options, onChange }:
   );
 }
 
-export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone }: { market: "XLM" | "GOLD"; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void }) {
+export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone }: { market: string; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void }) {
   const w = useWallet();
   const cta = useCta();
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -314,19 +311,18 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
     run,
   });
   return (
-    <Shell aria={`Buy a capped ${market} note`} seg={<Seg2 value={terms.up ? "up" : "down"} a={["up", "Up"]} b={["down", "Down"]} onChange={(v) => setTerms({ ...terms, up: v === "up", cap: v === "down" ? Math.min(terms.cap, 20) : terms.cap })} label="Direction" />} cta={c} foot="Payout locked in the writer vault before you sign">
-      <Well id={`notional-${market}`} label="Notional" value={terms.notional} onChange={(v) => setTerms({ ...terms, notional: v })} token="USDC" sub="leverage applies to this amount; you pay only the premium" />
+    <Shell aria={`Buy a capped ${market} note`} seg={<Seg2 value={terms.up ? "up" : "down"} a={["up", "Up"]} b={["down", "Down"]} onChange={(v) => setTerms({ ...terms, up: v === "up", cap: v === "down" ? Math.min(terms.cap, 20) : terms.cap })} label="Direction" />} cta={c} foot="The full payout is locked before you sign">
+      <Well id={`notional-${market}`} label="Amount" value={terms.notional} onChange={(v) => setTerms({ ...terms, notional: v })} token="USDC" sub="The multiplier applies to this. You pay only the premium." />
       <Choice label="Multiplier" value={terms.lev} options={LEVERAGES.map((l) => [l, `${l}×`] as [number, string])} onChange={(v) => setTerms({ ...terms, lev: v })} />
-      <Choice label={`Cap on the move ${terms.up ? "up" : "down"}`} value={terms.cap} options={CAPS.map((c) => [c, `${terms.up ? "+" : "−"}${c}%`] as [number, string])} onChange={(v) => setTerms({ ...terms, cap: v })} />
+      <Choice label={`Cap on the move ${terms.up ? "up" : "down"}`} value={terms.cap} options={capsFor(market).map((c) => [c, `${terms.up ? "+" : "−"}${c}%`] as [number, string])} onChange={(v) => setTerms({ ...terms, cap: v })} />
       <Choice label="Expiry" value={terms.tenor} options={TENORS} onChange={(v) => setTerms({ ...terms, tenor: v })} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
-          ["Premium", quote ? `${premium.toFixed(4)} USDC` : quoting ? "quoting…" : "–"],
-          ["Max payout locked", quote ? `${n7(quote.max_payout).toFixed(4)} USDC` : "–"],
-          ["Strike (Reflector now)", quote ? priceStr(px(quote.spot)) : "–"],
-          ["Vol used", quote ? `${(quote.vol_bps / 100).toFixed(2)}% (realised ${(quote.realised_vol_bps / 100).toFixed(2)}%, ${quote.history_points} pts)` : "–"],
-          ["Max loss", quote ? `${premium.toFixed(4)} USDC` : "–"],
+          ["Premium, the most you can lose", quote ? `${premium.toFixed(4)} USDC` : quoting ? "quoting…" : "–"],
+          ["Pays up to", quote ? `${n7(quote.max_payout).toFixed(4)} USDC` : "–"],
+          ["Starts from", quote ? priceStr(px(quote.spot)) : "–"],
+          ["Swing it was priced at", quote ? `${(quote.vol_bps / 100).toFixed(0)}% a year` : "–"],
         ]}
       />
       {quoteError && <p className="tx-line err" role="alert">{quoteError}</p>}
@@ -374,9 +370,9 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
   });
   return (
     <Shell aria="Deposit to or withdraw from the writer vault" seg={<Seg2 value={side} a={["deposit", "Deposit"]} b={["withdraw", "Withdraw"]} onChange={(v) => { setSide(v); setAmt(""); setTx({ phase: "idle" }); }} label="Deposit or withdraw" />} cta={c} foot="Only free USDC can leave; locked USDC backs open notes until they settle">
-      <Well id="vault-pay" label="You pay" value={amt} onChange={setAmt} token={side === "deposit" ? "USDC" : "Vault shares"} sub={side === "deposit" ? `Balance ${usdcBal !== undefined ? num(usdcBal, 2) : "–"} USDC` : `Your LP shares ${lp !== undefined ? num(lp, 4) : "–"}`} />
+      <Well id="vault-pay" label="You pay" value={amt} onChange={setAmt} token={side === "deposit" ? "USDC" : "Vault shares"} sub={side === "deposit" ? (usdcBal !== undefined ? `You have ${num(usdcBal, 2)}` : undefined) : lp !== undefined ? `You have ${num(lp, 4)}` : undefined} />
       <Seam flipped={side === "withdraw"} />
-      <Well id="vault-get" label="You receive (estimate)" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "deposit" ? "Vault shares" : "USDC"} sub={`share price ${Number.isFinite(sp) ? sp.toFixed(7) : "…"} USDC`} />
+      <Well id="vault-get" label="You get, about" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "deposit" ? "Vault shares" : "USDC"} sub={`share price ${Number.isFinite(sp) ? sp.toFixed(7) : "…"} USDC`} />
       <Pct max={(side === "deposit" ? usdcBal : lp) ?? 0} set={setAmt} />
       <NeedUsdc h={holdings} />
       <Rows

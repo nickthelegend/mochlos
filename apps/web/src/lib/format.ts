@@ -20,10 +20,10 @@ export function num(v: number, digits = 2) {
   return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-/** Price with sensible precision: XLM 0.1199 → 4 dp, gold 3,670.68 → 2 dp. */
+/** Price with sensible precision: gold 4,470.68, euro 1.1702, XLM 0.2199, Argentine peso 0.000681. */
 export function priceStr(v: number) {
   if (!Number.isFinite(v)) return "–";
-  return usd(v, v < 1 ? 4 : 2);
+  return usd(v, v >= 20 ? 2 : v >= 0.02 ? 4 : 6);
 }
 
 export const lev = (v: number) => (Number.isFinite(v) ? `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}×` : "–");

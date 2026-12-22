@@ -1,13 +1,14 @@
 /** Component 7: keeper / activity log with a Hyperliquid-style tab strip, plus the per-fund crank bar. */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Fund } from "@mochlos/sdk";
 import type { EventKind, LogRow } from "../lib/events";
-import { NET, type FundView } from "../lib/chain";
+import { fundByKey, NET, type FundView } from "../lib/chain";
 import { n7, utc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
-import { stateLabel, stateTone } from "./BandGauge";
-import { fundName } from "./FundPlate";
-import { Chip, TxLink } from "./primitives";
+import { fundState } from "./BandGauge";
+import { FundGlyph, fundPath, fundTitle } from "./FundPlate";
+import { Num, Shimmer, TxLink } from "./primitives";
 import { ErrorLine } from "./StateCard";
 import { Btn, Indicator, TapButton } from "../motion/kit";
 
@@ -15,13 +16,13 @@ type Tab = "all" | "rebalance" | "ripcord" | "settle" | "wind" | "flows" | "note
 
 const TABS: { id: Tab; label: string; match: (k: EventKind) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
-  { id: "rebalance", label: "Rebalance", match: (k) => k === "ROUTINE" || k === "KEEPER" },
+  { id: "rebalance", label: "Cranks", match: (k) => k === "ROUTINE" },
   { id: "ripcord", label: "Ripcord", match: (k) => k === "RIPCORD" },
-  { id: "settle", label: "Settle", match: (k) => k === "SETTLE" },
+  { id: "settle", label: "Settled", match: (k) => k === "SETTLE" },
   { id: "wind", label: "Wind-down", match: (k) => k === "WIND-DOWN" || k === "UNWIND" },
-  { id: "flows", label: "Mint / redeem", match: (k) => k === "MINT" || k === "REDEEM" },
-  { id: "notes", label: "Notes + vault", match: (k) => k === "NOTE BUY" || k === "VAULT" },
-  { id: "deploy", label: "Deploy log", match: (k) => k === "SETUP" },
+  { id: "flows", label: "Bought / redeemed", match: (k) => k === "MINT" || k === "REDEEM" },
+  { id: "notes", label: "Notes and vault", match: (k) => k === "NOTE BUY" || k === "VAULT" },
+  { id: "deploy", label: "Setup", match: (k) => k === "SETUP" },
 ];
 
 const EMPTY: Record<Tab, string> = {
@@ -36,24 +37,29 @@ const EMPTY: Record<Tab, string> = {
 };
 
 const kindClass = (k: EventKind) =>
-  k === "ROUTINE" || k === "KEEPER" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "k-settle" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
+  k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "k-settle" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
 
-const targetLabel = (t: string) => (t === "XLM3L" ? "3× XLM" : t === "XLM2S" ? "−2× XLM" : t === "GOLD2L" ? "2× Gold" : t === "notes" ? "Notes" : t === "setup" ? "Deploy" : t);
+const targetLabel = (t: string) => (t === "notes" ? "Notes" : t === "setup" ? "Deploy" : fundByKey(t) ? fundTitle(fundByKey(t)!) : t);
+const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Crank", RIPCORD: "Ripcord", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
 
 export function KeeperLog({ rows, loading, error, retry, limit, compact = false, initial = "all" }: { rows: LogRow[]; loading?: boolean; error?: Error; retry?: () => void; limit?: number; compact?: boolean; initial?: Tab }) {
   const [tab, setTab] = useState<Tab>(initial);
   const [more, setMore] = useState(false);
-  const def = TABS.find((t) => t.id === tab)!;
+  // only kinds that really happened get a tab
+  const tabs = TABS.filter((t) => t.id === "all" || rows.some((r) => t.match(r.kind)));
+  const def = tabs.find((t) => t.id === tab) ?? tabs[0];
   const filtered = rows.filter((r) => def.match(r.kind));
   const cap = limit ?? (more ? 200 : 12);
   const shown = filtered.slice(0, cap);
+  // a log about one contract does not repeat its name on every row
+  const one = new Set(rows.map((r) => r.target)).size === 1;
   return (
-    <section className={`card klog ${compact ? "compact" : ""}`} aria-label="Keeper and activity log">
-      {!compact && (
+    <section className={`card klog ${compact ? "compact" : ""} ${one ? "one-target" : ""}`} aria-label="Keeper and activity log">
+      {!compact && tabs.length > 2 && (
         <div className="tabstrip" role="tablist" aria-label="Filter the log">
-          {TABS.map((t) => (
-            <TapButton key={t.id} role="tab" type="button" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
-              {tab === t.id && <Indicator group="klog-tab" />}
+          {tabs.map((t) => (
+            <TapButton key={t.id} role="tab" type="button" aria-selected={def.id === t.id} className={def.id === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+              {def.id === t.id && <Indicator group="klog-tab" />}
               {t.label}
               <span className="count">{rows.filter((r) => t.match(r.kind)).length}</span>
             </TapButton>
@@ -63,10 +69,10 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
       <div className="klog-table" role="table" aria-label="Log rows">
         <div className="klog-row klog-headrow" role="row">
           <span role="columnheader">Time</span>
-          <span role="columnheader">Target</span>
-          <span role="columnheader">Type</span>
+          <span role="columnheader" className="t-target">Where</span>
+          <span role="columnheader">What</span>
           <span role="columnheader">Detail</span>
-          <span role="columnheader">Transaction</span>
+          <span role="columnheader">Proof</span>
         </div>
         {loading &&
           shown.length === 0 &&
@@ -81,7 +87,6 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
           ))}
         {!loading && shown.length === 0 && (
           <p className="klog-empty">
-            <img src="/art/more/log-tape.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
             {EMPTY[tab]}
           </p>
         )}
@@ -94,20 +99,13 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
               {targetLabel(r.target)}
             </span>
             <span role="cell">
-              <span className={`kind ${kindClass(r.kind)}`}>{r.kind}</span>
+              <span className={`kind ${kindClass(r.kind)}`}>{KIND_TEXT[r.kind]}</span>
             </span>
             <span role="cell" className="t-detail">
-              {r.levBefore !== undefined ? (
-                <span className="mono">
-                  {r.levBefore.toFixed(2)}× → {r.levAfter?.toFixed(2)}×{r.bounty ? ` · bounty ${r.bounty.toFixed(4)} USDC` : ""}
-                </span>
-              ) : (
-                r.detail
-              )}
-              {r.source === "log" && <span className="src">repo log</span>}
+              {r.detail}
             </span>
-            <span role="cell">
-              <TxLink hash={r.tx} />
+            <span role="cell" className="t-tx">
+              <TxLink hash={r.tx}>receipt</TxLink>
             </span>
           </div>
         ))}
@@ -122,27 +120,28 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
   );
 }
 
-/** One crank bar per fund: live state, and a real permissionless rebalance / ripcord / unwind call. */
+/** One fund on the keeper page: its lever reading, what a crank would pay, and the call itself. */
 export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void }) {
   const w = useWallet();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string }>();
-  const { info, snap, state } = view;
-  const action = state === "ripcord" ? "ripcord" : state === "relever" || state === "delever" ? "rebalance" : state === "wind-down" && snap && snap.debt > 0n ? "unwind" : null;
-  const reason =
-    state === "in-band" ? "In band, nothing to do" : state === "stale" ? "Oracle stale: the fund will not act" : state === "empty" ? "No shares yet" : state === "wind-down" ? "Wound down" : !state ? "Reading…" : "";
+  const { info, snap, state, crank } = view;
+  const action = state === "wind-down" ? (snap && snap.debt > 0n ? "unwind" : null) : crank?.due === "ripcord" ? "ripcord" : crank && crank.due !== "none" ? "rebalance" : null;
+  const pay = crank ? n7(crank.bounty) : 0;
+  const st = fundState(view);
   const run = async () => {
     if (!action) return;
-    if (!w.signer || !w.address) {
-      w.openPanel(true);
+    const signer = w.signer ?? (await w.startBurner());
+    if (!signer) {
+      setMsg({ ok: false, text: "The burner could not be funded. Try again in a minute." });
       return;
     }
     setBusy(true);
     setMsg(undefined);
     try {
-      const f = await Fund.connect(NET, info, w.signer);
-      const r = action === "ripcord" ? await f.ripcord(w.address) : action === "unwind" ? await f.unwind(w.address) : await f.rebalance(w.address);
-      setMsg({ ok: true, text: `${action} sent`, tx: r.txHash });
+      const f = await Fund.connect(NET, info, signer);
+      const r = action === "ripcord" ? await f.ripcord(signer.publicKey) : action === "unwind" ? await f.unwind(signer.publicKey) : await f.rebalance(signer.publicKey);
+      setMsg({ ok: true, text: action === "unwind" ? "Debt unwound" : "Levelled", tx: r.txHash });
       onDone?.();
       w.refresh();
     } catch (e) {
@@ -152,24 +151,39 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
     }
   };
   return (
-    <div className="crank">
-      <img src="/art/ui/keeper-crank.webp" alt="" width={48} height={48} loading="lazy" />
-      <div className="crank-name">
-        <strong>{fundName(info)}</strong>
-        <span className="mono muted">{snap ? `${n7(snap.leverage).toFixed(3)}× live` : view.error ? "can't read" : "reading…"}</span>
-      </div>
-      <Chip tone={stateTone(state)} dot>
-        {stateLabel(state)}
-      </Chip>
-      <div className="crank-act">
-        <Btn type="button" className="btn btn-primary btn-sm" disabled={!action || busy} onClick={run} title={action ? undefined : reason}>
+    <div className={`crank ${action ? "is-open" : ""}`}>
+      <Link to={fundPath(info.key)} className="crank-name">
+        <FundGlyph info={info} size={44} />
+        <span>
+          <strong>{fundTitle(info)}</strong>
+          <span className={`crank-state tone-${st.tone}`}>{st.text}</span>
+        </span>
+      </Link>
+      <span className="crank-lev">
+        {snap ? <Num value={Math.abs(n7(snap.leverage))} digits={3} prefix={info.long ? "" : "−"} suffix="×" /> : view.error ? "can't read" : <Shimmer w={80} h={20} />}
+        <small>target {Math.abs(info.target)}×</small>
+      </span>
+      <span className="crank-pay">
+        {action && pay > 0 ? (
+          <>
+            <b className="num">{pay.toFixed(4)}</b> USDC
+          </>
+        ) : action ? (
+          "pays nothing"
+        ) : (
+          ""
+        )}
+      </span>
+      {action || busy ? (
+        <Btn type="button" className="btn btn-ghost btn-sm" disabled={busy || w.connecting} onClick={() => void run()}>
           {busy ? "Sending…" : action === "ripcord" ? "Pull ripcord" : action === "unwind" ? "Unwind" : "Crank"}
         </Btn>
-        {!action && <span className="crank-why">{reason}</span>}
-      </div>
+      ) : (
+        <span className="crank-idle">{snap ? "Nothing to do" : ""}</span>
+      )}
       {msg && (
         <p className={msg.ok ? "ok-line" : "error-line"} role={msg.ok ? "status" : "alert"}>
-          {msg.text} {msg.tx && <TxLink hash={msg.tx} />}
+          {msg.text} {msg.tx && <TxLink hash={msg.tx}>receipt</TxLink>}
         </p>
       )}
     </div>

@@ -9,6 +9,9 @@ interface Entry {
   error?: Error;
   at?: number;
   inflight?: Promise<unknown>;
+  fn?: () => Promise<unknown>;
+  /** Invalidated while a read was in flight: that answer may be from before the change. */
+  again?: boolean;
   subs: Set<() => void>;
 }
 
@@ -27,6 +30,7 @@ export function load<T>(key: string, fn: () => Promise<T>, force = false): Promi
   const e = entry(key);
   if (e.inflight) return e.inflight as Promise<T>;
   if (!force && e.data !== undefined && e.at && Date.now() - e.at < 4000) return Promise.resolve(e.data as T);
+  e.fn = fn;
   const p = fn()
     .then((d) => {
       e.data = d;
@@ -41,14 +45,24 @@ export function load<T>(key: string, fn: () => Promise<T>, force = false): Promi
     .finally(() => {
       e.inflight = undefined;
       e.subs.forEach((s) => s());
+      if (e.again) {
+        e.again = false;
+        load(key, fn, true).catch(() => undefined);
+      }
     });
   e.inflight = p;
   e.subs.forEach((s) => s());
   return p;
 }
 
+/** Marks every key with this prefix out of date and re-reads the ones on screen now. */
 export function invalidate(prefix: string) {
-  for (const [k, e] of cache) if (k.startsWith(prefix)) e.at = 0;
+  for (const [k, e] of cache) {
+    if (!k.startsWith(prefix)) continue;
+    e.at = 0;
+    if (e.inflight) e.again = true;
+    else if (e.subs.size && e.fn) load(k, e.fn, true).catch(() => undefined);
+  }
 }
 
 export interface Live<T> {

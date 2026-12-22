@@ -1,13 +1,15 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { accountUrl } from "@mochlos/sdk";
-import { FUNDS, NET, useHoldings, useNotesBook } from "../lib/chain";
+import { accountUrl, ASSETS } from "@mochlos/sdk";
+import { FUNDS, LIVE_FUNDS, NET, useHoldings, useNotesBook } from "../lib/chain";
 import { n7, num, shortAddr } from "../lib/format";
+import { useKeeper } from "../lib/keeper";
 import { useWallet } from "../lib/wallet";
-import { fundName } from "./FundPlate";
+import { fundTitle } from "./FundPlate";
 import { IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
-import { CopyButton, TxLink } from "./primitives";
-import { AnimatePresence, Btn, Enter, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
+import { CopyButton } from "./primitives";
+import { WalletSteps } from "./WalletSteps";
+import { AnimatePresence, Btn, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
 
 /** The sheet comes up from the bottom on phones and in from the right on wider screens (matches the CSS breakpoint). */
 const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
@@ -22,11 +24,11 @@ function Brand() {
 }
 
 export function TopBar() {
-  const notes = useNotesBook();
   const w = useWallet();
+  const k = useKeeper();
   const tabs: { to: string; label: string; count?: number }[] = [
-    { to: "/funds", label: "Funds", count: FUNDS.length },
-    { to: "/notes", label: "Notes", count: notes.data?.open.length },
+    { to: "/funds", label: "Funds", count: LIVE_FUNDS.length },
+    { to: "/notes", label: "Notes", count: ASSETS.length },
     { to: "/vault", label: "Vault" },
     { to: "/keeper", label: "Keeper" },
     { to: "/docs", label: "Docs" },
@@ -49,8 +51,14 @@ export function TopBar() {
           ))}
         </nav>
         <div className="topbar-right">
+          {k.phase !== "off" && (
+            <Link to="/keeper" className="keeper-chip">
+              <span className="dot pulse" aria-hidden="true" />
+              Keeper on <b className="num">{k.earned.toFixed(4)}</b>
+            </Link>
+          )}
           <span className="net-chip">
-            <span className="dot pulse" aria-hidden="true" />
+            <span className="dot" aria-hidden="true" />
             Testnet
           </span>
           <Btn type="button" className={`btn ${w.address ? "btn-ghost" : "btn-primary"} btn-sm connect`} onClick={() => w.openPanel(true)} aria-haspopup="dialog">
@@ -123,7 +131,8 @@ export function Footer() {
           <a href="https://roster.finance" target="_blank" rel="noreferrer">
             Roster Finance
           </a>
-          <span>Turbolong · OrbitSpread</span>
+          <span>Turbolong</span>
+          <span>OrbitSpread</span>
         </div>
       </div>
       <div className="footer-ghost" aria-hidden="true">
@@ -203,44 +212,40 @@ export function WalletPanel() {
     <Sheet open={w.panelOpen} onClose={close} title={w.address ? "Wallet" : "Connect a testnet wallet"}>
       {!w.address && (
         <div className="wallet-options">
-          <TapButton type="button" className="wallet-opt with-art" onClick={() => w.connectFreighter()} disabled={w.connecting}>
-            <img className="wallet-opt-art" src="/art/more/wallet-plug.webp" alt="" width={52} height={52} decoding="async" />
-            <strong>Freighter</strong>
-            <span>Browser extension. Switch it to Testnet; every write is signed in Freighter.</span>
-          </TapButton>
-          <TapButton type="button" className="wallet-opt with-art" onClick={() => w.connectBurner()} disabled={w.connecting}>
-            <img className="wallet-opt-art" src="/art/more/wallet-key.webp" alt="" width={52} height={52} decoding="async" />
+          <TapButton type="button" className="wallet-opt is-burner" onClick={() => void w.startBurner()} disabled={w.connecting}>
+            <img src="/art/more/wallet-key.webp" alt="" width={56} height={56} decoding="async" />
             <strong>Testnet burner</strong>
-            <span>A fresh key kept in this browser. Friendbot funds it, then 300 XLM is swapped to USDC on the testnet DEX. Testnet only; clearing site data loses it.</span>
+            <span>Nothing to install. Makes a key in this browser and fills it with test XLM and USDC.</span>
           </TapButton>
+          {(w.wallets ?? [])
+            .filter((x) => x.id !== "burner")
+            .map((x) =>
+              x.isAvailable ? (
+                <TapButton key={x.id} type="button" className="wallet-opt" onClick={() => void w.connect(x.id)} disabled={w.connecting}>
+                  <img src={x.icon} alt="" width={40} height={40} decoding="async" />
+                  <strong>{walletName(x)}</strong>
+                </TapButton>
+              ) : (
+                <a key={x.id} className="wallet-opt is-missing" href={x.url} target="_blank" rel="noreferrer">
+                  <img src={x.icon} alt="" width={40} height={40} decoding="async" />
+                  <strong>{walletName(x)}</strong>
+                  <span>Install</span>
+                </a>
+              ),
+            )}
+          {!w.wallets && <p className="muted">Looking for wallets…</p>}
         </div>
       )}
-      {w.steps.length > 0 && (
-        <ol className="steps">
-          {w.steps.map((s, i) => (
-            <Enter as="li" key={i} className={`step-${s.state}`}>
-              <span className="step-dot" aria-hidden="true" />
-              <span>{s.label}</span>
-              {s.tx && <TxLink hash={s.tx} />}
-              {s.error && <span className="err-text">{s.error}</span>}
-            </Enter>
-          ))}
-        </ol>
-      )}
-      {w.error && (
-        <p className="error-line" role="alert">
-          {w.error}
-        </p>
-      )}
+      <WalletSteps />
       {w.wrongNetwork && (
         <p className="error-line" role="alert">
-          Freighter is on another network. Switch it to Testnet to sign.
+          {w.name} is on another network. Switch it to Testnet to sign.
         </p>
       )}
       {w.address && (
         <div className="wallet-info">
           <div className="wallet-addr">
-            <span className="label">{w.kind === "burner" ? "Testnet burner" : "Freighter"}</span>
+            <span className="label">{w.name}</span>
             <span className="mono">{shortAddr(w.address)}</span>
             <CopyButton text={w.address} label="Copy address" />
             <a className="icon-btn" href={accountUrl(NET, w.address)} target="_blank" rel="noreferrer" aria-label="Account on stellar.expert">
@@ -257,9 +262,9 @@ export function WalletPanel() {
               <dt>USDC</dt>
               <dd className="mono">{h.data ? (h.data.usdcTrust ? num(n7(h.data.usdc), 2) : "no trustline yet") : "…"}</dd>
             </div>
-            {FUNDS.map((f) => (
+            {FUNDS.filter((f) => (h.data?.shares[f.key] ?? 0n) > 0n).map((f) => (
               <div key={f.key}>
-                <dt>{fundName(f)} shares</dt>
+                <dt>{fundTitle(f)} shares</dt>
                 <dd className="mono">{h.data ? num(n7(h.data.shares[f.key] ?? 0n), 4) : "…"}</dd>
               </div>
             ))}
@@ -274,13 +279,12 @@ export function WalletPanel() {
           </dl>
           <div className="wallet-actions">
             <Btn type="button" className="btn btn-ghost btn-sm" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-              <img className="btn-art" src="/art/more/faucet-tap.webp" alt="" width={22} height={22} decoding="async" />
-              {w.connecting ? "Working…" : "Get 300 XLM of USDC"}
+              {w.connecting ? "Working…" : "Swap 300 XLM for USDC"}
             </Btn>
             <Btn type="button" className="btn btn-quiet btn-sm" onClick={w.disconnect}>
               Disconnect
             </Btn>
-            {w.kind === "burner" && (
+            {w.isBurner && (
               <Btn
                 type="button"
                 className="btn btn-quiet btn-sm"
@@ -297,6 +301,9 @@ export function WalletPanel() {
     </Sheet>
   );
 }
+
+/** Freighter was renamed Varial; people still look for the old name. */
+const walletName = (x: { id: string; name: string }) => (x.id === "varial" ? "Varial (Freighter)" : x.name);
 
 /** Resets scroll and moves focus to the page heading on route change. */
 export function useRouteFocus() {

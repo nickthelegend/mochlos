@@ -1,7 +1,8 @@
 /** Component 5: ruled parameter / contract sheet with copy + explorer links and a drafting title block. */
 import type { ReactNode } from "react";
 import { contractUrl, REFLECTOR } from "@mochlos/sdk";
-import { NET } from "../lib/chain";
+import { FIRST_FUNDS, LIVE_FUNDS, NET } from "../lib/chain";
+import { fundName } from "./FundPlate";
 import { IconExternal } from "./icons";
 import { CopyButton, Shimmer } from "./primitives";
 
@@ -18,7 +19,7 @@ export interface SpecGroup {
   rows: SpecRow[];
 }
 
-export function SpecSheet({ groups, title, rev = "TESTNET", note }: { groups: SpecGroup[]; title?: string; rev?: string; note?: ReactNode }) {
+export function SpecSheet({ groups, title, note }: { groups: SpecGroup[]; title?: string; note?: ReactNode }) {
   return (
     <section className="card spec" aria-label={title ?? "Parameters and contracts"}>
       {title && <h3 className="card-title">{title}</h3>}
@@ -51,14 +52,7 @@ export function SpecSheet({ groups, title, rev = "TESTNET", note }: { groups: Sp
           </div>
         ))}
       </div>
-      <div className="spec-foot">
-        {note && <p className="footnote">{note}</p>}
-        <div className="title-block" aria-hidden="true">
-          <span>MOCHLOS</span>
-          <span>{NET.name.toUpperCase()}</span>
-          <span>{rev}</span>
-        </div>
-      </div>
+      {note && <p className="footnote">{note}</p>}
     </section>
   );
 }
@@ -67,28 +61,21 @@ export function SpecSheet({ groups, title, rev = "TESTNET", note }: { groups: Sp
 export function deploymentGroups(): SpecGroup[] {
   const d = NET.d;
   return [
+    { head: "Funds", rows: LIVE_FUNDS.map((f) => ({ label: `${fundName(f)} (${f.symbol})`, id: f.id })) },
     {
-      head: "Leverage funds",
+      head: "Notes and helpers",
       rows: [
-        { label: "3× XLM fund (XLM3L)", id: d.fund_XLM3L },
-        { label: "−2× XLM fund (XLM2S)", id: d.fund_XLM2S },
-        { label: "2× Gold fund (GOLD2L)", id: d.fund_GOLD2L },
-        { label: "Swap desk", id: d.desk },
+        { label: "Notes and writer vault", id: d.notes },
+        { label: "Stress replay (reads only)", id: d.stress },
+        { label: "Lens (reads only)", id: d.lens },
+        { label: "Swap desk", id: d.v2_desk },
+        { label: "Deployer and admin", id: d.admin, account: true },
       ],
     },
     {
-      head: "Capped notes",
+      head: "Blend v2, our own instance",
       rows: [
-        { label: "Notes + writer vault", id: d.notes },
-        { label: "USDC (Circle testnet SAC)", id: d.token_USDC },
-        { label: "XLM (native SAC)", id: d.token_XLM },
-        { label: "GOLD stand-in token", id: d.token_GOLD },
-      ],
-    },
-    {
-      head: "Blend v2 (our instance)",
-      rows: [
-        { label: "Lending pool", id: d.pool },
+        { label: "Pool: USDC, XLM, BTC, ETH, GOLD", id: d.v2_pool },
         { label: "Pool factory", id: d.poolFactory },
         { label: "Backstop", id: d.backstop },
         { label: "Emitter", id: d.emitter },
@@ -96,13 +83,26 @@ export function deploymentGroups(): SpecGroup[] {
       ],
     },
     {
-      head: "Oracle",
+      head: "Prices",
       rows: [
-        { label: "Reflector adapter (no admin)", id: d.oracleAdapter },
-        { label: "Reflector external feed (XLM, USDC)", id: REFLECTOR.external },
-        { label: "Reflector FX feed (XAU)", id: REFLECTOR.fx },
-        { label: "Deployer / admin", id: d.admin, account: true },
+        { label: "Reflector crypto feed", id: REFLECTOR.external },
+        { label: "Reflector currency and metal feed", id: REFLECTOR.fx },
+        { label: "Adapter for Blend (no admin)", id: d.v2_adapter },
       ],
+    },
+    {
+      head: "Tokens",
+      rows: [
+        { label: "USDC (Circle testnet)", id: d.token_USDC },
+        { label: "XLM (native)", id: d.token_XLM },
+        { label: "BTC stand-in", id: d.token_BTC },
+        { label: "ETH stand-in", id: d.token_ETH },
+        { label: "GOLD stand-in", id: d.token_GOLD },
+      ],
+    },
+    {
+      head: "First version, still live",
+      rows: [...FIRST_FUNDS.map((f) => ({ label: `${fundName(f)} fund`, id: f.id })), { label: "Pool", id: d.pool }, { label: "Swap desk", id: d.desk }, { label: "Adapter", id: d.oracleAdapter }],
     },
   ];
 }

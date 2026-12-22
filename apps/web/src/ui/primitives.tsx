@@ -72,7 +72,7 @@ export function ArrowDisc({ to, label }: { to: string; label: string }) {
 export function TxLink({ hash, children }: { hash: string; children?: ReactNode }) {
   return (
     <a className="tx-link" href={txUrl(NET, hash)} target="_blank" rel="noreferrer" aria-label={`Transaction ${hash.slice(0, 8)} on stellar.expert`}>
-      <span className="mono">{children ?? `${hash.slice(0, 6)}…${hash.slice(-4)}`}</span>
+      <span className={children ? undefined : "mono"}>{children ?? `${hash.slice(0, 6)}…${hash.slice(-4)}`}</span>
       <IconExternal size={14} />
     </a>
   );

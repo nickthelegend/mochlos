@@ -1,4 +1,4 @@
-/** Component 4: capped-note payoff with a welded countdown strip and an expected-price slider. */
+/** Capped-note payoff: a countdown strip, the curve, and a slider for the price at expiry. */
 import { useState, type ReactNode } from "react";
 import { payoutAt } from "@mochlos/sdk";
 import { countdown, n7, priceStr, px, usd } from "../lib/format";
@@ -28,7 +28,6 @@ export function PayoffCard({
   settled,
   loading,
   error,
-  setup,
   empty,
   footnote,
 }: {
@@ -40,7 +39,6 @@ export function PayoffCard({
   settled?: { price: number; payout: number };
   loading?: boolean;
   error?: string;
-  setup?: string;
   empty?: ReactNode;
   footnote?: ReactNode;
 }) {
@@ -49,26 +47,11 @@ export function PayoffCard({
   const [expected, setExpected] = useState<number | null>(null);
   const h = w < 500 ? 220 : 300;
 
-  if (setup)
-    return (
-      <section className="card payoff is-setup" aria-label="Payoff">
-        <div className="weld weld-setup">{setup}</div>
-        <div className="payoff-head">
-          <img className="art-fit" src="/art/more/stock-index.webp" alt="" width={56} height={56} decoding="async" />
-          <h3>{title}</h3>
-        </div>
-        <StateCard kind="setup" title="No live price for this market">
-          Stock and index notes need a Pyth Pro key, verified on chain by the Pyth Lazer verifier. Until then nothing is quoted or sold here, and no price is estimated.
-        </StateCard>
-      </section>
-    );
-
   if (!terms) {
     return (
       <section className="card payoff" aria-label="Payoff" aria-busy={loading}>
         <div className="weld">{error ? "Can't price this note" : loading ? "Reading terms…" : feed}</div>
         <div className="payoff-head">
-          <img src="/art/cap.webp" alt="" width={56} height={56} />
           <h3>{title}</h3>
         </div>
         {error ? (
@@ -76,7 +59,7 @@ export function PayoffCard({
             {error}
           </StateCard>
         ) : loading ? (
-          <div className="payoff-plot drafting" style={{ height: h }}>
+          <div className="payoff-plot" style={{ height: h }}>
             <span className="g-wait">Reading terms…</span>
           </div>
         ) : (
@@ -98,7 +81,7 @@ export function PayoffCard({
   const be = premium <= maxPayout && exposure > 0 ? strike * (terms.up ? 1 + premium / exposure : 1 - premium / exposure) : null;
   const yMin = -premium * 1.35 - 0.0001;
   const yMax = Math.max(maxPayout - premium, premium * 0.3) * 1.15 + 0.0001;
-  const pad = { l: 12, r: 12, t: 18, b: 30 };
+  const pad = { l: 12, r: 12, t: 18, b: 48 };
   const X = (p: number) => pad.l + ((p - lo) / (hi - lo)) * (w - pad.l - pad.r);
   const Y = (v: number) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * (h - pad.t - pad.b);
   const N = 80;
@@ -109,10 +92,10 @@ export function PayoffCard({
   const expiry = Number(terms.expiry);
   const expired = expiry * 1000 <= now;
   const strip = settled
-    ? `Settled at ${priceStr(settled.price)} · paid ${settled.payout.toFixed(4)} USDC`
+    ? `Settled at ${priceStr(settled.price)}, paid ${settled.payout.toFixed(4)} USDC`
     : expired
-      ? `Expired · waiting for anyone to settle from ${feed}`
-      : `Settles in ${countdown(expiry, now)} · ${feed} · strike ${priceStr(strike)}`;
+      ? "Expired, waiting for anyone to settle it"
+      : `Settles in ${countdown(expiry, now)} from ${feed}`;
   const dir = terms.up ? "up" : "down";
   const lev = Number(terms.leverage) / 1e7;
 
@@ -120,13 +103,12 @@ export function PayoffCard({
     <section className="card payoff" aria-label="Payoff">
       <div className={`weld ${expired || settled ? "weld-sand" : ""}`}>{strip}</div>
       <div className="payoff-head">
-        <img src="/art/cap.webp" alt="" width={56} height={56} />
         <div>
           <h3>{title}</h3>
-          <p className="muted">{status === "held" ? "Your note, as written on chain" : "Live quote written by the notes contract"}</p>
+          <p className="muted">{status === "held" ? "As written on chain" : "Live quote from the notes contract"}</p>
         </div>
       </div>
-      <div className="payoff-plot drafting" ref={ref}>
+      <div className="payoff-plot" ref={ref}>
         <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Profit and loss at expiry from ${priceStr(lo)} to ${priceStr(hi)}; most you can lose is ${premium.toFixed(4)} USDC`}>
           <line className="pz-zero" x1={pad.l} x2={w - pad.r} y1={Y(0)} y2={Y(0)} />
           <line className="pz-loss" x1={pad.l} x2={w - pad.r} y1={Y(-premium)} y2={Y(-premium)} />
@@ -165,26 +147,26 @@ export function PayoffCard({
       </div>
       {!settled && (
         <label className="pz-slider">
-          <span>Expected price at expiry</span>
+          <span>If the price ends at</span>
           <input type="range" min={lo} max={hi} step={(hi - lo) / 400} value={exp} onChange={(e) => setExpected(Number(e.target.value))} aria-valuetext={`${priceStr(exp)}, result ${expPnl.toFixed(4)} USDC`} />
         </label>
       )}
       <dl className="rows">
         <div>
-          <dt>Premium (you pay)</dt>
+          <dt>You pay</dt>
           <dd className="mono">{premium.toFixed(4)} USDC</dd>
         </div>
         <div>
-          <dt>Max payout (locked in the vault)</dt>
+          <dt>Pays up to</dt>
           <dd className="mono">{maxPayout.toFixed(4)} USDC</dd>
         </div>
         <div>
-          <dt>Break-even at expiry</dt>
+          <dt>Breaks even at</dt>
           <dd className="mono">{be !== null ? priceStr(be) : "not reachable"}</dd>
         </div>
         <div>
           <dt>Most you can lose</dt>
-          <dd className="mono down">{premium.toFixed(4)} USDC</dd>
+          <dd className="mono">{premium.toFixed(4)} USDC</dd>
         </div>
       </dl>
       <p className="plain">

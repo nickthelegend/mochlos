@@ -4,9 +4,11 @@ import "@fontsource/mozilla-text/500.css";
 import "@fontsource/mozilla-text/600.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/rig.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { KeeperProvider } from "./lib/keeper";
 import { WalletProvider } from "./lib/wallet";
 import { BottomTabs, Footer, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
 import { Landing } from "./pages/Landing";
@@ -18,6 +20,7 @@ const NotesPage = lazy(() => import("./pages/Notes"));
 const NoteMarket = lazy(() => import("./pages/NoteMarket"));
 const Vault = lazy(() => import("./pages/Vault"));
 const Keeper = lazy(() => import("./pages/Keeper"));
+const Try = lazy(() => import("./pages/Try"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -58,6 +61,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MotionRoot>
       <WalletProvider>
+        <KeeperProvider>
         <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
@@ -69,10 +73,12 @@ createRoot(document.getElementById("root")!).render(
               <Route path="vault" element={<Vault />} />
               <Route path="keeper" element={<Keeper />} />
               <Route path="docs" element={<Docs />} />
+              <Route path="try" element={<Try />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </BrowserRouter>
+        </KeeperProvider>
       </WalletProvider>
     </MotionRoot>
   </StrictMode>,

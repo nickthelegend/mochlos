@@ -14,8 +14,10 @@ export interface Marker extends Pt {
 export function LineChart({ data, markers = [], height = 280, fmt, ariaLabel, xFmt }: { data: Pt[]; markers?: Marker[]; height?: number; fmt: (v: number) => string; ariaLabel: string; xFmt?: (t: number) => string }) {
   const [ref, w] = useWidth<HTMLDivElement>(720);
   const [hover, setHover] = useState<number | null>(null);
-  const pad = { l: 8, r: 72, t: 16, b: 28 };
   const all = [...data, ...markers];
+  // room for the longest price on the axis: $0.000616 needs more than $1.07
+  const widest = Math.max(0, ...all.map((p) => fmt(p.v).length));
+  const pad = { l: 8, r: Math.max(72, widest * 9 + 14), t: 16, b: 28 };
   const geo = useMemo(() => {
     if (all.length === 0) return null;
     const t0 = Math.min(...all.map((p) => p.t));

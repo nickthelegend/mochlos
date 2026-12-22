@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { FUNDS, useFunds, useNotesBook, type FundView } from "../lib/chain";
-import { DEPLOY_LOG, KEEPER_LOG, mergeLogs, useChainEvents } from "../lib/events";
+import { FIRST_FUNDS, LIVE_FUNDS, useFunds, useNotesBook, type FundView } from "../lib/chain";
+import { DEPLOY_LOG, mergeLogs, useChainEvents } from "../lib/events";
 import { useNow } from "../lib/motion";
 import { AgentConsole } from "../ui/AgentConsole";
+import { KeeperBench, KeeperControl, KeeperRuns, useBench } from "../ui/KeeperBot";
 import { CrankBar, KeeperLog } from "../ui/KeeperLog";
-import { Segmented } from "../ui/primitives";
 import { ErrorLine } from "../ui/StateCard";
 import { NoteBook } from "./Notes";
 
@@ -13,59 +12,56 @@ export default function Keeper() {
   const book = useNotesBook();
   const events = useChainEvents();
   const now = useNow(1000);
-  const [pane, setPane] = useState<"log" | "agent">("log");
-  const rows = mergeLogs(events.data, [...KEEPER_LOG, ...DEPLOY_LOG]);
-  const views: FundView[] = funds.data ?? FUNDS.map((info) => ({ info }));
+  const focus = useBench(funds.data);
+  const view = (key: string, info: FundView["info"]): FundView => funds.data?.find((v) => v.info.key === key) ?? { info };
 
   return (
     <div className="page wrap">
-      <header className="page-head">
-        <h1 tabIndex={-1}>Keeper</h1>
-        <p className="lede">Anyone can rebalance a fund that leaves its band, and is paid a bounty for a ripcord. Anyone can settle an expired note.</p>
-      </header>
-      <div className="keeper-switch">
-        <Segmented
-          label="Panel"
-          value={pane}
-          onChange={setPane}
-          options={[
-            { value: "log", label: "Log" },
-            { value: "agent", label: "Agent" },
-          ]}
-        />
-      </div>
-      <div className={`keeper-grid show-${pane}`}>
-        <div className="keeper-main">
-          <section className="card" aria-labelledby="crank-title">
-            <h2 id="crank-title" className="card-title">
-              Band state, live from chain
-            </h2>
-            <ErrorLine error={funds.error} retry={funds.reload} />
-            <div className="cranks">
-              {views.map((v) => (
-                <CrankBar key={v.info.key} view={v} onDone={funds.reload} />
-              ))}
-            </div>
-          </section>
-          <section className="card" aria-labelledby="open-title">
-            <h2 id="open-title" className="card-title with-icon">
-              <img className="title-icon" src="/art/more/stopwatch.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
-              Open notes and their expiry
-            </h2>
-            <NoteBook notes={book.data?.open ?? []} now={now} loading={book.loading} empty="No open notes, so nothing to settle." />
-          </section>
-          <div>
-            <h2 className="section-title with-icon">
-              <img className="title-icon" src="/art/more/log-tape.webp" alt="" width={40} height={40} loading="lazy" decoding="async" />
-              Keeper log
-            </h2>
-            <p className="muted small">Live contract events from Soroban RPC since the deployment ledger, plus the repo's own deployment and keeper logs bundled with this build. Every row links to stellar.expert.</p>
-            <KeeperLog rows={rows} loading={events.loading} error={events.error} retry={events.reload} />
-          </div>
+      <section className="kbot" aria-label="Keeper">
+        <div className="kbot-copy">
+          <h1 tabIndex={-1}>Level a fund. Get paid.</h1>
+          <p className="lede">A fund that drifts pays the first person to put it back. Press the button and this tab does it for every fund, until you stop it.</p>
+          <KeeperControl />
         </div>
-        <aside className="keeper-side">
-          <AgentConsole />
-        </aside>
+        <KeeperBench focus={focus} />
+      </section>
+      <KeeperRuns />
+      <ErrorLine error={funds.error} retry={funds.reload} />
+
+      <section className="card" aria-labelledby="crank-title">
+        <h2 id="crank-title" className="card-title">
+          Or crank one by hand
+        </h2>
+        <div className="cranks">
+          {LIVE_FUNDS.map((f) => (
+            <CrankBar key={f.key} view={view(f.key, f)} onDone={funds.reload} />
+          ))}
+        </div>
+        <details className="fold is-flat">
+          <summary>The first {FIRST_FUNDS.length} funds, which pay only past the ripcord</summary>
+          <div className="cranks">
+            {FIRST_FUNDS.map((f) => (
+              <CrankBar key={f.key} view={view(f.key, f)} onDone={funds.reload} />
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <div className="keeper-grid">
+        <div className="keeper-col">
+        <section className="card" aria-labelledby="open-title">
+          <h2 id="open-title" className="card-title">
+            Notes waiting to settle
+          </h2>
+          <p className="muted">Anyone can settle an expired note; the keeper above does it too. The holder is paid, not the caller.</p>
+          <NoteBook notes={book.data?.open ?? []} now={now} loading={book.loading} empty="No note is open, so there is nothing to settle." />
+        </section>
+        <section>
+          <h2 className="section-title">What keepers have done</h2>
+          <KeeperLog rows={mergeLogs(events.data, DEPLOY_LOG)} loading={events.loading} error={events.error} retry={events.reload} initial="rebalance" />
+        </section>
+        </div>
+        <AgentConsole />
       </div>
     </div>
   );

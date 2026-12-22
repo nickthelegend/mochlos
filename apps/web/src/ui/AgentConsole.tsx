@@ -1,6 +1,6 @@
-/** Component 8: the keeper agent (Claude Haiku) with every tool call visible. Talks to packages/keeper's local server. */
+/** The keeper agent (Claude Haiku) with every tool call visible. Talks to packages/keeper's server. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { IconSend } from "./icons";
+import { IconArrow, IconSend } from "./icons";
 import { AnimatePresence, Btn, Enter, motion, TapButton, usePulse } from "../motion/kit";
 
 /** Haiku answers in light markdown: render paragraphs, "-" bullets and **bold** as React nodes (no HTML injection). */
@@ -31,7 +31,7 @@ function renderReply(text: string): ReactNode[] {
   return out;
 }
 
-const AGENT = (import.meta.env.VITE_MOCHLOS_AGENT_URL as string | undefined) ?? "http://127.0.0.1:8787";
+const AGENT = (import.meta.env.VITE_MOCHLOS_AGENT_URL as string | undefined) || "";
 
 interface Step {
   name: string;
@@ -49,7 +49,7 @@ interface Msg {
 
 type Health = { state: "checking" } | { state: "ready"; model: string } | { state: "setup"; reason: string } | { state: "down" };
 
-const TRY = ["Why is 3× XLM where it is in its band?", "Quote an XLM note: up to +10% in 1 day at 3x on 100 USDC", "What would a keeper do right now?"];
+const TRY = ["What would a keeper do right now?", "Stress the 3× BTC fund at 6 times today's moves", "Quote a EUR note: up to +2% in 1 day at 3x on 100 USDC"];
 
 function summary(s: Step) {
   const args = s.input && typeof s.input === "object" ? Object.values(s.input as Record<string, unknown>).join(", ") : "";
@@ -70,18 +70,19 @@ export function AgentConsole() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
-  const end = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
 
   const check = () => {
     setHealth({ state: "checking" });
     fetch(`${AGENT}/api/agent/health`)
       .then((r) => r.json())
-      .then((j: { ready: boolean; model?: string; setup?: string }) => setHealth(j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
+      .then((j: { service?: string; ready: boolean; model?: string; setup?: string }) => setHealth(j.service !== "mochlos" ? { state: "down" } : j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
       .catch(() => setHealth({ state: "down" }));
   };
   useEffect(check, []);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    // only the chat box scrolls, never the page
+    if (msgs.length) body.current?.scrollTo({ top: body.current.scrollHeight });
   }, [msgs, busy]);
 
   const send = async (q: string) => {
@@ -99,7 +100,6 @@ export function AgentConsole() {
         body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
       });
       const j = (await r.json()) as { reply?: string; steps?: Step[]; model?: string; error?: string };
-      if (r.status === 429) throw new Error("Agent busy, try again in 20 s");
       if (!r.ok || j.error) throw new Error(j.error ?? `Agent error ${r.status}`);
       setMsgs([...next, { role: "assistant", content: j.reply ?? "", steps: j.steps ?? [], model: j.model }]);
     } catch (e) {
@@ -112,22 +112,21 @@ export function AgentConsole() {
   const ready = health.state === "ready";
   const dotPulse = usePulse<HTMLSpanElement>(health.state);
   return (
-    <section className="agent" aria-label="Keeper agent">
+    <section className={`agent ${ready ? "" : "is-off"}`} aria-label="Keeper agent">
       <header className="agent-head">
-        <img src="/art/ui/agent-puck.webp" alt="" width={40} height={40} className={ready ? "" : "dim"} />
+        <img src="/art/ui/agent-puck.webp" alt="" width={56} height={56} className={ready ? "" : "dim"} />
         <div>
-          <strong>Keeper agent · Claude Haiku</strong>
-          <span className="mono muted">{ready ? (health as { model: string }).model : health.state === "checking" ? "checking the agent server…" : "offline"}</span>
+          <h2 className="card-title">Ask the agent</h2>
+          <span className="muted">{ready ? "Claude Haiku, reading the chain with tools you can see" : health.state === "checking" ? "Looking for the agent server…" : "Needs one setup step"}</span>
         </div>
         <span ref={dotPulse} className={`status-dot ${ready ? "on" : ""}`} aria-label={ready ? "online" : "offline"} />
       </header>
-      <div className="agent-body" aria-live="polite">
+      <div className="agent-body" aria-live="polite" ref={body}>
         {health.state === "down" && (
           <div className="agent-setup">
-            <img src="/art/ui/setup-lock.webp" alt="" width={96} height={96} />
             <span className="state-tag tag-setup">Setup required</span>
             <p>
-              The agent server isn't running. Start it with <code>pnpm --filter @mochlos/keeper serve</code> and an <code>ANTHROPIC_API_KEY</code> (loaded from the environment or <code>~/.config/grokbot/anthropic.env</code>). It listens on <code>127.0.0.1:8787</code>.
+              The chat needs the app's own server. Run <code>pnpm start</code> with <code>ANTHROPIC_API_KEY</code> in <code>.env</code>. Everything else on this page works without it.
             </p>
             <Btn type="button" className="btn btn-ghost btn-sm" onClick={check}>
               Check again
@@ -136,15 +135,32 @@ export function AgentConsole() {
         )}
         {health.state === "setup" && (
           <div className="agent-setup">
-            <img src="/art/ui/setup-lock.webp" alt="" width={96} height={96} />
             <span className="state-tag tag-setup">Setup required</span>
-            <p>The agent server is up but has no Anthropic API key. Add ANTHROPIC_API_KEY to its environment and restart it.</p>
+            <p>
+              The chat has no Anthropic API key. Put <code>ANTHROPIC_API_KEY</code> in <code>.env</code> and start the app again. Everything else on this page works without it.
+            </p>
+          </div>
+        )}
+        {!ready && health.state !== "checking" && (
+          <div className="agent-asks">
+            <p>With a key it answers questions like these, and shows every tool call it makes:</p>
+            <ul>
+              {TRY.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
           </div>
         )}
         {ready && msgs.length === 0 && (
           <div className="agent-intro">
-            <img className="agent-intro-art float" src="/art/more/agent-chat.webp" alt="" width={96} height={96} loading="lazy" decoding="async" />
-            <p>Ask about a fund, a note or the vault. Every number comes from a tool call against Stellar testnet, and each call is shown below the answer.</p>
+            <p>Ask about a fund, a note or the vault. Every number comes from a tool call against Stellar testnet, and each call is shown with the answer.</p>
+            <div className="agent-try">
+              {TRY.map((t) => (
+                <TapButton key={t} type="button" className="try-chip" disabled={busy} onClick={() => send(t)}>
+                  {t} <IconArrow size={18} />
+                </TapButton>
+              ))}
+            </div>
           </div>
         )}
         {msgs.map((m, i) =>
@@ -185,8 +201,9 @@ export function AgentConsole() {
             {err}
           </p>
         )}
-        <div ref={end} />
       </div>
+      {ready && (
+        <>
       <form
         className="agent-input"
         onSubmit={(e) => {
@@ -194,23 +211,16 @@ export function AgentConsole() {
           send(text);
         }}
       >
-        <span className="model-chip">Haiku</span>
         <label className="sr-only" htmlFor="agent-q">
           Ask the keeper agent
         </label>
-        <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder={ready ? "Ask about a fund, note or the vault" : "Agent offline"} disabled={!ready || busy} autoComplete="off" />
+        <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about a fund, a note or the vault" disabled={!ready || busy} autoComplete="off" />
         <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
           <IconSend size={18} />
         </TapButton>
       </form>
-      <div className="agent-try">
-        <span>Try:</span>
-        {TRY.map((t) => (
-          <TapButton key={t} type="button" className="try-chip" disabled={!ready || busy} onClick={() => send(t)}>
-            {t}
-          </TapButton>
-        ))}
-      </div>
+        </>
+      )}
     </section>
   );
 }

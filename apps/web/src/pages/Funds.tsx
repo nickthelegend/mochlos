@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { FUNDS, NET, borrowReserve, liquidationLeverage, useFunds, useOracle, usePool, type FundView } from "../lib/chain";
-import { ago, compactUsd, n7, pct, usd } from "../lib/format";
+import { ASSETS, BLOCKED_REASON } from "@mochlos/sdk";
+import { FUNDS, borrowReserve, debtSymbol, useFunds, usePools, type FundView, type Pools } from "../lib/chain";
+import { ago, n7, pct, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
-import { FUND_META } from "../ui/FundPlate";
+import { TapLink } from "../motion/kit";
+import { BandGauge, fundState } from "../ui/BandGauge";
+import { AssetLogo, FundGlyph, fundName, fundPath, fundPlain } from "../ui/FundPlate";
 import { IconSearch } from "../ui/icons";
 import { Num, Segmented, Shimmer, Stat } from "../ui/primitives";
-import { StateCard, StateRow } from "../ui/StateCard";
-import { FundRow } from "./Landing";
+import { SceneHead } from "../ui/Scene";
+import { ErrorLine, StateCard } from "../ui/StateCard";
+import { BtnLink } from "../motion/kit";
+import { IconArrow } from "../ui/icons";
 
-const COLORS = { XLM3L: "#2e3cf6", XLM2S: "#121a36", GOLD2L: "#a98a3c" } as const;
+const kindOf = (v: FundView) => ASSETS.find((a) => a.id === v.info.assetId)!.kind;
+const sum = (vs: FundView[] | undefined, pick: (v: NonNullable<FundView["snap"]>) => bigint) => vs?.reduce((a, v) => a + (v.snap ? n7(pick(v.snap)) : 0), 0);
 
 export default function Funds() {
   const funds = useFunds();
-  const pool = usePool();
-  const xlm = useOracle("XLM");
+  const pools = usePools();
   const now = useNow(5000);
   const [side, setSide] = useState<"all" | "long" | "short">("all");
   const [q, setQ] = useState("");
@@ -29,64 +34,34 @@ export default function Funds() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
   const views: FundView[] = funds.data ?? FUNDS.map((info) => ({ info }));
-  const total = funds.data?.reduce((a, f) => a + (f.snap ? n7(f.snap.nav) : 0), 0);
-  const coll = funds.data?.reduce((a, f) => a + (f.snap ? n7(f.snap.collateral_value) : 0), 0);
-  const debt = funds.data?.reduce((a, f) => a + (f.snap ? n7(f.snap.debt_value) : 0), 0);
-  const usdcR = pool.data?.find((r) => r.symbol === "USDC");
+  const total = sum(funds.data, (s) => s.nav);
+  const coll = sum(funds.data, (s) => s.collateral_value);
+  const debt = sum(funds.data, (s) => s.debt_value);
+  const usdcR = pools.data?.[2].find((r) => r.symbol === "USDC");
   const priceTime = funds.data?.find((f) => f.snap)?.snap?.price_time;
-  const filtered = views.filter((v) => (side === "all" || (side === "long") === v.info.long) && `${v.info.name} ${v.info.key} ${v.info.asset}`.toLowerCase().includes(q.toLowerCase()));
-  const groups: ("Crypto" | "Commodities")[] = ["Crypto", "Commodities"];
+  const match = views.filter((v) => (side === "all" || (side === "long") === v.info.long) && `${v.info.name} ${v.info.symbol} ${ASSETS.find((a) => a.id === v.info.assetId)?.name}`.toLowerCase().includes(q.toLowerCase()));
+  const groups: { name: string; note?: string; rows: FundView[] }[] = [
+    { name: "Crypto", rows: match.filter((v) => v.info.version === 2 && kindOf(v) === "crypto") },
+    { name: "Metals", rows: match.filter((v) => v.info.version === 2 && kindOf(v) === "metal") },
+    { name: "First version", note: "Still live and redeemable. Cranks on these pay only past the ripcord.", rows: match.filter((v) => v.info.version === 1) },
+  ];
 
   return (
     <div className="page wrap">
-      <header className="page-head with-art">
-        <div>
-          <h1 tabIndex={-1}>Leverage funds</h1>
-          <p className="lede">Tokens that hold their leverage. Mint and redeem at NAV, inside our own Blend v2 pool priced by Reflector.</p>
-        </div>
-        <img className="page-head-art float" src="/art/more/funds-rack.webp" alt="Three porcelain lever instruments on a steel rail (3D render)" width={160} height={120} decoding="async" />
-      </header>
+      <SceneHead scene="rack" title="Leverage funds" lede="Buy one token and it holds the leverage for you. Buy and sell at what the fund is worth, whenever you like." stats={<>
+          <Stat label="In all funds" cap={priceTime ? `Prices ${ago(Number(priceTime) * 1000, now)}` : "Reading…"}>
+            {total !== undefined ? <Num value={total} prefix="$" digits={0} /> : <Shimmer w={160} h={44} />}
+          </Stat>
+          <Stat label="Exposure they hold" cap={debt !== undefined ? `${usd(debt, 0)} of it borrowed` : "Reading…"}>
+            {coll !== undefined ? <Num value={coll} prefix="$" digits={0} /> : <Shimmer w={160} h={44} />}
+          </Stat>
+          <Stat label="Cost to borrow USDC" cap={usdcR ? `a year, ${pct(usdcR.util, 0)} lent out` : "Reading…"}>
+            {usdcR ? pct(usdcR.borrowApr) : <Shimmer w={110} h={44} />}
+          </Stat>
+        </>} />
+      <ErrorLine error={funds.error} retry={funds.reload} />
 
-      <section className="card summary" aria-label="Fund totals">
-        <div className="summary-top">
-          <span className="stat-label">Total NAV</span>
-          <span className="big-num">{total !== undefined ? <Num value={total} prefix="$" digits={2} /> : funds.error ? <span className="err-text">Testnet RPC unreachable</span> : <Shimmer w={220} h={52} />}</span>
-          <span className="cap">
-            <span className="dot" aria-hidden="true" /> {priceTime ? `Reflector price ${ago(Number(priceTime) * 1000, now)}` : "reading…"} · across {FUNDS.length} funds · Blend pool {NET_POOL}
-          </span>
-          {funds.data && total ? (
-            <>
-              <div className="compo" aria-hidden="true">
-                {funds.data.map((f) => (f.snap ? <span key={f.info.key} style={{ flexGrow: n7(f.snap.nav), background: COLORS[f.info.key] }} /> : null))}
-              </div>
-              <ul className="compo-legend">
-                {funds.data.map((f) => (
-                  <li key={f.info.key}>
-                    <i style={{ background: COLORS[f.info.key] }} />
-                    {f.info.key} {f.snap ? compactUsd(n7(f.snap.nav)) : "…"}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </div>
-        <div className="kpi-row">
-          <Stat label="Funds live" cap={funds.data ? `${funds.data.filter((f) => f.snap?.wind_down).length} winding down` : "…"}>
-            {funds.data ? funds.data.filter((f) => f.snap).length : <Shimmer w={30} h={22} />}
-          </Stat>
-          <Stat label="USDC borrow APR" cap={usdcR ? `utilisation ${pct(usdcR.util, 1)} · Blend rate model` : "Mochlos Blend pool"}>
-            {usdcR ? pct(usdcR.borrowApr) : <Shimmer w={60} h={22} />}
-          </Stat>
-          <Stat label="Collateral in Blend" cap={debt !== undefined ? `against ${usd(debt)} borrowed` : "…"}>
-            {coll !== undefined ? usd(coll) : <Shimmer w={80} h={22} />}
-          </Stat>
-          <Stat label="XLM · Reflector" cap={xlm.data?.last ? `${ago(Number(xlm.data.last.timestamp) * 1000, now)} · 5-min records` : "…"}>
-            {xlm.data?.last ? usd(Number(xlm.data.last.price) / 1e14, 4) : <Shimmer w={60} h={22} />}
-          </Stat>
-        </div>
-      </section>
-
-      <section className="card fund-table" aria-label="Fund list">
+      <section className="fund-table" aria-label="Fund list">
         <div className="filter-row">
           <Segmented
             label="Direction"
@@ -99,56 +74,108 @@ export default function Funds() {
             ]}
           />
           <label className="search">
-            <IconSearch size={18} />
+            <IconSearch size={20} />
             <span className="sr-only">Search funds</span>
             <input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search funds" />
             <kbd>/</kbd>
           </label>
         </div>
-        <div className="table" role="table" aria-label="Leverage funds">
+        <div className="card table" role="table" aria-label="Leverage funds">
           <div className="tr th" role="row">
             <span role="columnheader">Fund</span>
-            <span role="columnheader">NAV / share</span>
-            <span role="columnheader">Live leverage</span>
-            <span role="columnheader">TVL</span>
-            <span role="columnheader">Borrow APR</span>
+            <span role="columnheader">Price per share</span>
+            <span role="columnheader">Leverage now</span>
+            <span role="columnheader">In the fund</span>
+            <span role="columnheader">Borrow cost</span>
             <span role="columnheader" className="sr-only">
               Open
             </span>
           </div>
-          {groups.map((g) => {
-            const rows = filtered.filter((v) => FUND_META[v.info.key].group === g);
-            if (!rows.length) return null;
-            const tvl = rows.reduce((a, v) => a + (v.snap ? n7(v.snap.nav) : 0), 0);
-            return (
-              <div key={g} role="rowgroup">
-                <div className="group-row">
-                  {g} <span className="mono muted">{rows.length} · {compactUsd(tvl)}</span>
+          {groups.map(
+            (g) =>
+              g.rows.length > 0 && (
+                <div key={g.name} role="rowgroup">
+                  <div className="group-row">
+                    <strong>{g.name}</strong> {g.note && <span>{g.note}</span>}
+                  </div>
+                  {g.rows.map((v, i) => (
+                    <FundRow key={v.info.key} v={v} pools={pools.data} total={total} i={i} />
+                  ))}
                 </div>
-                {rows.map((v) => (
-                  <FundRow key={v.info.key} v={v} liq={liquidationLeverage(v.info, pool.data)} apr={borrowReserve(v.info, pool.data)?.borrowApr} />
-                ))}
-              </div>
-            );
-          })}
-          {(side === "all" || side === "long") && !q && (
+              ),
+          )}
+          {side !== "short" && !q && (
             <div role="rowgroup">
               <div className="group-row">
-                Stocks <span className="mono muted">0 live</span>
+                <strong>Stocks</strong>
               </div>
-              <div className="tr">
-                <StateRow kind="setup" title="3× Nasdaq-100 fund · needs a priced stock token" detail="Setup required: Pyth Pro key" art="/art/more/stock-index.webp" />
+              <div className="tr is-blocked" role="row">
+                <span role="cell" className="cell-name">
+                  <AssetLogo id="NDX" size={48} />
+                  <span>
+                    <strong>3× Nasdaq-100</strong>
+                    <span className="sub">Not built until there is a live price</span>
+                  </span>
+                </span>
+                <span role="cell" className="blocked-why">
+                  {BLOCKED_REASON}
+                </span>
               </div>
             </div>
           )}
-          {filtered.length === 0 && <StateCard kind="empty" title="No fund matches" art="/art/empty.webp">Clear the search or pick All.</StateCard>}
+          {match.length === 0 && (
+            <StateCard kind="empty" title="No fund matches" art="/art/empty.webp">
+              Clear the search or pick All.
+            </StateCard>
+          )}
         </div>
       </section>
-      <p className="honest wide">
-        On testnet the Blend pool's lenders and the swap desk's inventory are the Mochlos team plus anyone who joins. The 2× Gold fund holds a GOLD stand-in token we issue, priced by Reflector's real XAU feed.
-      </p>
+
+      <div className="page-foot">
+        <p>The Blend pools' lenders and the swap desk's inventory are the Mochlos team plus anyone who joins. BTC, ETH and gold do not exist on Stellar testnet, so those funds hold stand-in tokens we issue, priced by Reflector's real feeds.</p>
+        <BtnLink to="/try" className="btn btn-primary btn-md">
+          Try one <IconArrow size={18} />
+        </BtnLink>
+      </div>
     </div>
   );
 }
 
-const NET_POOL = `${NET.d.pool.slice(0, 4)}…${NET.d.pool.slice(-5)}`;
+function FundRow({ v, pools, total, i }: { v: FundView; pools?: Pools; total?: number; i: number }) {
+  const { info, snap, cfg, state, error } = v;
+  const l = snap ? Math.abs(n7(snap.leverage)) : undefined;
+  const st = fundState(v);
+  const apr = borrowReserve(info, pools)?.borrowApr;
+  return (
+    <TapLink i={i} press={0.995} className="tr" role="row" to={fundPath(info.key)} aria-label={`${fundName(info)}: open`}>
+      <span role="cell" className="cell-name">
+        <FundGlyph info={info} size={48} />
+        <span>
+          <strong>{fundName(info)}</strong>
+          <span className="sub">{fundPlain(info)}</span>
+        </span>
+      </span>
+      <span role="cell" className="num-cell price-cell">
+        {snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" /> : error ? <span className="err-text">can't read</span> : <Shimmer w={80} h={20} />}
+      </span>
+      <span role="cell" className="lev-cell">
+        <span className="lev-top">
+          {l !== undefined ? <Num value={l} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : <Shimmer w={60} h={20} />}
+          <span className={`tone-${st.tone}`}>{st.text}</span>
+        </span>
+        {cfg && <BandGauge size="mini" value={l} target={Math.abs(info.target)} lo={n7(cfg.band_lo)} hi={n7(cfg.band_hi)} ripcord={n7(cfg.ripcord)} state={state} />}
+      </span>
+      <span role="cell" className="num-cell tvl-cell">
+        {snap ? <Num value={n7(snap.nav)} digits={0} prefix="$" /> : <Shimmer w={60} h={20} />}
+        {snap && total ? <i style={{ width: `${(n7(snap.nav) / total) * 100}%` }} aria-hidden="true" /> : null}
+      </span>
+      <span role="cell" className="num-cell cost-cell">
+        {apr !== undefined ? pct(apr) : <Shimmer w={60} h={20} />}
+        <span className="sub">in {debtSymbol(info)}</span>
+      </span>
+      <span role="cell" className="row-go" aria-hidden="true">
+        <IconArrow size={20} />
+      </span>
+    </TapLink>
+  );
+}

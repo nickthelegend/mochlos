@@ -4,34 +4,47 @@
  * getEvents for the fund / notes event log. Nothing here is mocked.
  */
 import {
+  assetToken,
   bandState,
   ContractHandle,
+  DAY_TAPE,
   Fund,
   funds,
   Notes,
+  poolOf,
   Reflector,
+  rpcServer,
+  StressLens,
   TESTNET,
   tokenBalance,
   type BandState,
+  type CrankView,
   type FundConfig,
   type FundInfo,
   type FundSnapshot,
   type Note,
   type PricePoint,
+  type StressSetup,
   type VaultState,
 } from "@mochlos/sdk";
-import { Horizon, rpc } from "@stellar/stellar-sdk";
+import { Horizon } from "@stellar/stellar-sdk";
 import { useLive } from "./store";
 
 export const NET = TESTNET;
+/** Every fund, the current set first. */
 export const FUNDS: FundInfo[] = funds(NET);
-
-export type Market = "XLM" | "GOLD";
+/** The set the app leads with: cranks pay, drift is re-centred on a schedule. */
+export const LIVE_FUNDS = FUNDS.filter((f) => f.version === 2);
+/** The first set of contracts, still live and redeemable. */
+export const FIRST_FUNDS = FUNDS.filter((f) => f.version === 1);
+export const fundByKey = (key?: string) => FUNDS.find((f) => f.key === key?.toUpperCase());
 
 export interface FundView {
   info: FundInfo;
   snap?: FundSnapshot;
   cfg?: FundConfig;
+  /** What a crank would do and pay right now. */
+  crank?: CrankView;
   state?: BandState | "wind-down";
   error?: string;
 }
@@ -39,9 +52,9 @@ export interface FundView {
 export async function readFund(info: FundInfo): Promise<FundView> {
   try {
     const f = await Fund.connect(NET, info);
-    const [snap, cfg] = await Promise.all([f.snapshot(), f.config()]);
+    const [snap, cfg, crank] = await Promise.all([f.snapshot(), f.config(), f.crank()]);
     const state = snap.wind_down ? "wind-down" : bandState(snap, cfg);
-    return { info, snap, cfg, state };
+    return { info, snap, cfg, crank, state };
   } catch (e) {
     return { info, error: (e as Error).message };
   }
@@ -57,7 +70,7 @@ export function useFunds() {
 
 export interface ReserveView {
   asset: string;
-  symbol: "XLM" | "USDC" | "GOLD";
+  symbol: "XLM" | "USDC" | "GOLD" | "BTC" | "ETH";
   cFactor: number;
   lFactor: number;
   util: number;
@@ -93,68 +106,86 @@ export function blendBorrowApr(r: RawReserve): { util: number; apr: number; supp
   return { util, apr, supplied, borrowed };
 }
 
-export async function readPool(): Promise<ReserveView[]> {
-  const h = await ContractHandle.connect(NET, NET.d.pool, {});
-  const assets: [string, ReserveView["symbol"]][] = [
-    [NET.d.token_USDC, "USDC"],
-    [NET.d.token_XLM, "XLM"],
-    [NET.d.token_GOLD, "GOLD"],
-  ];
+/** Reserves of both Blend pools, keyed by the fund version that uses them. */
+export type Pools = Record<FundInfo["version"], ReserveView[]>;
+
+const RESERVES: Record<FundInfo["version"], ReserveView["symbol"][]> = { 1: ["USDC", "XLM", "GOLD"], 2: ["USDC", "XLM", "BTC", "ETH", "GOLD"] };
+
+async function readPool(version: FundInfo["version"]): Promise<ReserveView[]> {
+  const h = await ContractHandle.connect(NET, poolOf(NET, { version }), {});
   return Promise.all(
-    assets.map(async ([asset, symbol]) => {
+    RESERVES[version].map(async (symbol) => {
+      const asset = assetToken(NET, symbol)!;
       const r = await h.read<RawReserve>("get_reserve", { asset });
       const m = blendBorrowApr(r);
-      return {
-        asset,
-        symbol,
-        cFactor: r.config.c_factor / S7,
-        lFactor: r.config.l_factor / S7,
-        util: m.util,
-        borrowApr: m.apr,
-        supplied: m.supplied,
-        borrowed: m.borrowed,
-      };
+      return { asset, symbol, cFactor: r.config.c_factor / S7, lFactor: r.config.l_factor / S7, util: m.util, borrowApr: m.apr, supplied: m.supplied, borrowed: m.borrowed };
     }),
   );
 }
 
-export function usePool() {
-  return useLive("pool", readPool, 60_000);
+export async function readPools(): Promise<Pools> {
+  const [one, two] = await Promise.all([readPool(1), readPool(2)]);
+  return { 1: one, 2: two };
+}
+
+export function usePools() {
+  return useLive("pools", readPools, 60_000);
+}
+
+export const collateralSymbol = (info: FundInfo): ReserveView["symbol"] => (info.long ? info.assetId : "USDC");
+export const debtSymbol = (info: FundInfo): ReserveView["symbol"] => (info.long ? "USDC" : info.assetId);
+
+/** The reserve a fund borrows from. */
+export function borrowReserve(info: FundInfo, pools?: Pools) {
+  return pools?.[info.version].find((r) => r.symbol === debtSymbol(info));
 }
 
 /** Leverage (magnitude) at which Blend would liquidate this fund's position. */
-export function liquidationLeverage(info: FundInfo, pool?: ReserveView[]): number | undefined {
-  if (!pool) return undefined;
-  const coll = info.long ? (info.asset === "Gold" ? "GOLD" : "XLM") : "USDC";
-  const debt = info.long ? "USDC" : "XLM";
-  const c = pool.find((r) => r.symbol === coll);
-  const d = pool.find((r) => r.symbol === debt);
+export function liquidationLeverage(info: FundInfo, pools?: Pools): number | undefined {
+  const c = pools?.[info.version].find((r) => r.symbol === collateralSymbol(info));
+  const d = borrowReserve(info, pools);
   if (!c || !d) return undefined;
   const r = c.cFactor * d.lFactor; // max debt / collateral value
   return info.long ? 1 / (1 - r) : r / (1 - r);
 }
 
-/** The reserve a fund borrows from. */
-export function borrowReserve(info: FundInfo, pool?: ReserveView[]) {
-  return pool?.find((r) => r.symbol === (info.long ? "USDC" : "XLM"));
+// ---------------------------------------------------------------- stress tape
+
+export interface StressTape {
+  setup: StressSetup;
+  /** Oldest first: the real Reflector prices the replay runs on. */
+  tape: PricePoint[];
+}
+
+/** The fund's own rules and the last ~22 hours of its Reflector price, both read from the stress contract. */
+export function useStressTape(info?: FundInfo) {
+  return useLive<StressTape>(
+    info ? `stress:${info.key}` : null,
+    async () => {
+      const lens = await StressLens.connect(NET);
+      const [setup, tape] = await Promise.all([lens.setup(info!.id), lens.tape(info!.id, DAY_TAPE)]);
+      return { setup, tape };
+    },
+    900_000,
+  );
 }
 
 // ---------------------------------------------------------------- oracle
 
 export interface OracleView {
-  market: Market;
+  market: string;
   last: PricePoint | null;
   history: PricePoint[];
 }
 
-export async function readOracle(market: Market): Promise<OracleView> {
-  const r = market === "GOLD" ? await Reflector.gold(NET) : await Reflector.xlm(NET);
+export async function readOracle(market: string): Promise<OracleView> {
+  const r = await Reflector.of(NET, market);
   const [last, history] = await Promise.all([r.last(), r.history(20)]);
   return { market, last, history };
 }
 
-export function useOracle(market: Market | null) {
-  return useLive(market ? `oracle:${market}` : null, () => readOracle(market as Market), 60_000);
+export function useOracle(market: string | null) {
+  return useLive(market ? `oracle:${market}` : null, () => readOracle(market!), 60_000);
 }
 
 // ---------------------------------------------------------------- notes + vault
@@ -216,7 +247,7 @@ export interface Holdings {
 /** Soroban RPC answers a missing account inside a 200 JSON-RPC reply, so an unfunded check doesn't log a 404. */
 export async function accountExists(address: string) {
   try {
-    await new rpc.Server(NET.rpcUrl).getAccount(address);
+    await rpcServer(NET).getAccount(address);
     return true;
   } catch (e) {
     if (/not found/i.test((e as Error).message)) return false;

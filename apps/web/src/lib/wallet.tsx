@@ -1,18 +1,14 @@
 /**
- * Two real wallets, both Stellar testnet:
- * - Freighter (browser extension): every write is signed in Freighter.
- * - Testnet burner: a fresh keypair kept in this browser's localStorage,
- *   funded by friendbot, then 300 XLM swapped to USDC on the testnet DEX.
- * Writes go through @mochlos/sdk with a Signer either way.
+ * The connected wallet. Every wallet goes through Stellar Wallets Kit (lib/kit.ts):
+ * Varial (formerly Freighter), xBull, Albedo, Rabet, Hana, or a testnet burner made in this
+ * browser. A new account is funded by friendbot, then swaps some XLM to USDC on the testnet DEX.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getAddress, getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
-import { Asset, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { buyUsdc, friendbot, hasUsdcTrustline, keypairSigner, usdcAsset, type Signer } from "@mochlos/sdk";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { buyUsdc, friendbot, hasUsdcTrustline, type Signer } from "@mochlos/sdk";
+import { BURNER_ID, burnerKeypair, forgetBurnerKey } from "./burner";
 import { NET, accountExists } from "./chain";
+import type { ISupportedWallet } from "./kit";
 import { invalidate } from "./store";
-
-export type WalletKind = "freighter" | "burner";
 
 export interface SetupStep {
   label: string;
@@ -21,18 +17,29 @@ export interface SetupStep {
   error?: string;
 }
 
+interface Active {
+  id: string;
+  name: string;
+  signer: Signer;
+}
+
 interface WalletCtx {
-  kind?: WalletKind;
+  /** The wallet's name, or undefined when nothing is connected. */
+  name?: string;
+  isBurner: boolean;
   address?: string;
   signer?: Signer;
   connecting: boolean;
   error?: string;
   wrongNetwork: boolean;
   steps: SetupStep[];
+  /** Wallets the kit knows, detected ones first; undefined until the panel asks for them. */
+  wallets?: ISupportedWallet[];
   panelOpen: boolean;
   openPanel: (open: boolean) => void;
-  connectFreighter: () => Promise<void>;
-  connectBurner: () => Promise<void>;
+  connect: (id: string) => Promise<void>;
+  /** Connects the burner (making it if needed) and funds it. Resolves with its signer once it holds USDC. */
+  startBurner: () => Promise<Signer | undefined>;
   getUsdc: (xlm?: string) => Promise<void>;
   disconnect: () => void;
   forgetBurner: () => void;
@@ -40,205 +47,133 @@ interface WalletCtx {
 }
 
 const Ctx = createContext<WalletCtx | null>(null);
-const BURNER_KEY = "mochlos:testnet-burner";
-const KIND_KEY = "mochlos:wallet";
-
-function burnerKeypair(create: boolean): Keypair | null {
-  try {
-    const s = localStorage.getItem(BURNER_KEY);
-    if (s) return Keypair.fromSecret(s);
-  } catch {
-    /* storage blocked */
-  }
-  if (!create) return null;
-  const kp = Keypair.random();
-  localStorage.setItem(BURNER_KEY, kp.secret());
-  return kp;
-}
-
-function freighterSigner(address: string): Signer {
-  return {
-    publicKey: address,
-    signTransaction: async (xdr: string) => {
-      const r = await signTransaction(xdr, { networkPassphrase: NET.passphrase, address });
-      if (r.error) throw new Error(`Freighter: ${r.error.message ?? "signing was rejected"}`);
-      return { signedTxXdr: r.signedTxXdr, signerAddress: r.signerAddress };
-    },
-  };
-}
-
-/** Same as the SDK's buyUsdc, but signed by any Signer (Freighter). */
-async function buyUsdcWithSigner(signer: Signer, xlm: string): Promise<string> {
-  const horizon = new Horizon.Server(NET.horizonUrl);
-  const paths = await horizon.strictSendPaths(Asset.native(), xlm, [usdcAsset]).call();
-  const best = paths.records[0];
-  if (!best) throw new Error("No XLM → USDC path on the testnet DEX right now");
-  const acc = await horizon.loadAccount(signer.publicKey);
-  const b = new TransactionBuilder(acc, { fee: "10000", networkPassphrase: NET.passphrase });
-  if (!(await hasUsdcTrustline(NET, signer.publicKey))) b.addOperation(Operation.changeTrust({ asset: usdcAsset }));
-  b.addOperation(
-    Operation.pathPaymentStrictSend({
-      sendAsset: Asset.native(),
-      sendAmount: xlm,
-      destination: signer.publicKey,
-      destAsset: usdcAsset,
-      destMin: (Number(best.destination_amount) * 0.97).toFixed(7),
-      path: best.path.map((p) => (p.asset_type === "native" ? Asset.native() : new Asset(p.asset_code, p.asset_issuer))),
-    }),
-  );
-  const tx = b.setTimeout(120).build();
-  const signed = await signer.signTransaction(tx.toXDR(), { networkPassphrase: NET.passphrase });
-  const res = await horizon.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, NET.passphrase));
-  return res.hash;
-}
+const LAST_KEY = "mochlos:wallet";
+const kit = () => import("./kit");
+const SWAP = "300";
+const swapLabel = (xlm: string) => `Swap ${xlm} XLM to USDC on the testnet DEX`;
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [kind, setKind] = useState<WalletKind>();
-  const [address, setAddress] = useState<string>();
-  const [signer, setSigner] = useState<Signer>();
+  const [active, setActive] = useState<Active>();
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string>();
   const [wrongNetwork, setWrongNetwork] = useState(false);
   const [steps, setSteps] = useState<SetupStep[]>([]);
-  const [panelOpen, openPanel] = useState(false);
+  const [wallets, setWallets] = useState<ISupportedWallet[]>();
+  const [panelOpen, setPanelOpen] = useState(false);
+  const address = active?.signer.publicKey;
 
   const refresh = useCallback(() => {
-    if (address) invalidate(`holdings:${address}`);
-    invalidate("funds");
-    invalidate("notes");
-    invalidate("events");
-  }, [address]);
+    for (const key of ["holdings:", "fund:", "funds", "notes", "events"]) invalidate(key);
+  }, []);
 
-  const setStep = (i: number, patch: Partial<SetupStep>) => setSteps((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const openPanel = useCallback((open: boolean) => {
+    setPanelOpen(open);
+    if (open) void kit().then(async (k) => setWallets((await k.listWallets()).sort((a, b) => Number(b.isAvailable) - Number(a.isAvailable))));
+  }, []);
 
-  const connectFreighter = useCallback(async () => {
+  const run = useCallback(async <T,>(job: () => Promise<T>): Promise<T | undefined> => {
     setConnecting(true);
     setError(undefined);
     try {
-      const c = await isConnected();
-      if (c.error || !c.isConnected) throw new Error("Freighter is not installed in this browser. Install it from freighter.app, or use a testnet burner.");
-      const r = await requestAccess();
-      if (r.error || !r.address) throw new Error(r.error?.message ?? "Freighter did not share an address");
-      const nd = await getNetworkDetails();
-      setWrongNetwork(nd.networkPassphrase !== NET.passphrase);
-      setKind("freighter");
-      setAddress(r.address);
-      setSigner(freighterSigner(r.address));
-      localStorage.setItem(KIND_KEY, "freighter");
-      if (!(await accountExists(r.address))) {
-        setSteps([{ label: "Fund this testnet account with friendbot", state: "doing" }]);
-        await friendbot(NET, r.address);
-        setSteps([{ label: "Fund this testnet account with friendbot", state: "done" }]);
-      }
+      return await job();
     } catch (e) {
-      setError((e as Error).message);
+      const text = (e as Error).message;
+      setError(text);
+      setSteps((s) => s.map((x) => (x.state === "doing" ? { ...x, state: "error" } : x)));
+      return undefined;
     } finally {
       setConnecting(false);
     }
   }, []);
 
-  const connectBurner = useCallback(async () => {
-    setConnecting(true);
-    setError(undefined);
-    setWrongNetwork(false);
-    const existing = burnerKeypair(false);
-    const kp = existing ?? burnerKeypair(true)!;
-    setKind("burner");
-    setAddress(kp.publicKey());
-    setSigner(keypairSigner(kp, NET.passphrase));
-    localStorage.setItem(KIND_KEY, "burner");
-    try {
-      const funded = await accountExists(kp.publicKey());
-      const trust = funded && (await hasUsdcTrustline(NET, kp.publicKey()));
-      if (!funded || !trust) {
-        setSteps([
-          { label: "Create a keypair in this browser (testnet only)", state: "done" },
-          { label: "Fund it with friendbot (10,000 test XLM)", state: funded ? "done" : "doing" },
-          { label: "Swap 300 XLM to USDC on the testnet DEX", state: "todo" },
-        ]);
-        if (!funded) {
-          await friendbot(NET, kp.publicKey());
-          setStep(1, { state: "done" });
-        }
-        setStep(2, { state: "doing" });
-        try {
-          const { hash } = await buyUsdc(NET, kp, "300");
-          setStep(2, { state: "done", tx: hash });
-        } catch (e) {
-          setStep(2, { state: "error", error: (e as Error).message });
-          throw e;
-        }
-      }
-      invalidate(`holdings:${kp.publicKey()}`);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setConnecting(false);
-    }
+  const attach = useCallback(async (id: string) => {
+    const k = await kit();
+    const c = await k.connect(id);
+    const name = id === BURNER_ID ? "Testnet burner" : ((await k.listWallets()).find((w) => w.id === id)?.name ?? id);
+    setWrongNetwork(c.wrongNetwork);
+    setActive({ id, name, signer: c.signer });
+    localStorage.setItem(LAST_KEY, id);
+    return c.signer;
   }, []);
+
+  /** Friendbot, trustline and USDC, skipping whatever the account already has. */
+  const prepare = useCallback(async (signer: Signer, withUsdc: boolean) => {
+    const funded = await accountExists(signer.publicKey);
+    const trust = funded && (await hasUsdcTrustline(NET, signer.publicKey));
+    if (funded && (trust || !withUsdc)) return;
+    const list: SetupStep[] = [{ label: "Fund the account with friendbot (10,000 test XLM)", state: funded ? "done" : "doing" }];
+    if (withUsdc) list.push({ label: swapLabel(SWAP), state: funded ? "doing" : "todo" });
+    setSteps(list);
+    if (!funded) {
+      await friendbot(NET, signer.publicKey);
+      setSteps(list.map((s, i) => ({ ...s, state: i === 0 ? "done" : "doing" })));
+    }
+    if (withUsdc) {
+      const { hash } = await buyUsdc(NET, signer, SWAP);
+      setSteps(list.map((s, i) => ({ ...s, state: "done", tx: i === 1 ? hash : undefined })));
+    }
+    invalidate(`holdings:${signer.publicKey}`);
+  }, []);
+
+  const connect = useCallback(
+    async (id: string) => {
+      setSteps([]);
+      await run(async () => prepare(await attach(id), id === BURNER_ID));
+    },
+    [run, attach, prepare],
+  );
+
+  const pending = useRef<Promise<Signer | undefined> | null>(null);
+  const startBurner = useCallback(() => {
+    // two buttons can ask at once; the account must only be made and funded once
+    pending.current ??= run(async () => {
+      const signer = await attach(BURNER_ID);
+      await prepare(signer, true);
+      return signer;
+    }).finally(() => {
+      pending.current = null;
+    });
+    return pending.current;
+  }, [run, attach, prepare]);
 
   const getUsdc = useCallback(
-    async (xlm = "300") => {
-      if (!signer || !address) return;
-      setConnecting(true);
-      setError(undefined);
-      setSteps([{ label: `Swap ${xlm} XLM to USDC on the testnet DEX`, state: "doing" }]);
-      try {
-        const kp = kind === "burner" ? burnerKeypair(false) : null;
-        const hash = kp ? (await buyUsdc(NET, kp, xlm)).hash : await buyUsdcWithSigner(signer, xlm);
-        setSteps([{ label: `Swap ${xlm} XLM to USDC on the testnet DEX`, state: "done", tx: hash }]);
-        invalidate(`holdings:${address}`);
-      } catch (e) {
-        setSteps([{ label: `Swap ${xlm} XLM to USDC on the testnet DEX`, state: "error", error: (e as Error).message }]);
-        setError((e as Error).message);
-      } finally {
-        setConnecting(false);
-      }
+    async (xlm = SWAP) => {
+      if (!active) return;
+      setSteps([{ label: swapLabel(xlm), state: "doing" }]);
+      await run(async () => {
+        const { hash } = await buyUsdc(NET, active.signer, xlm);
+        setSteps([{ label: swapLabel(xlm), state: "done", tx: hash }]);
+        invalidate(`holdings:${active.signer.publicKey}`);
+      });
     },
-    [signer, address, kind],
+    [active, run],
   );
 
   const disconnect = useCallback(() => {
-    setKind(undefined);
-    setAddress(undefined);
-    setSigner(undefined);
+    setActive(undefined);
     setSteps([]);
     setError(undefined);
     setWrongNetwork(false);
-    localStorage.removeItem(KIND_KEY);
+    localStorage.removeItem(LAST_KEY);
+    void kit().then((k) => k.disconnect());
   }, []);
 
   const forgetBurner = useCallback(() => {
-    localStorage.removeItem(BURNER_KEY);
+    forgetBurnerKey();
     disconnect();
   }, [disconnect]);
 
-  // restore the last session quietly (burner from storage, Freighter only if already allowed)
+  // pick up the last wallet quietly; an extension that has since been removed just stays disconnected
   useEffect(() => {
-    const last = localStorage.getItem(KIND_KEY);
-    if (last === "burner" && burnerKeypair(false)) {
-      const kp = burnerKeypair(false)!;
-      setKind("burner");
-      setAddress(kp.publicKey());
-      setSigner(keypairSigner(kp, NET.passphrase));
-    } else if (last === "freighter") {
-      getAddress()
-        .then(async (r) => {
-          if (r.address) {
-            const nd = await getNetworkDetails();
-            setWrongNetwork(nd.networkPassphrase !== NET.passphrase);
-            setKind("freighter");
-            setAddress(r.address);
-            setSigner(freighterSigner(r.address));
-          }
-        })
-        .catch(() => undefined);
-    }
-  }, []);
+    const last = localStorage.getItem(LAST_KEY);
+    if (!last || (last === BURNER_ID && !burnerKeypair(false))) return;
+    if (last === "albedo") return; // opens a popup every time
+    attach(last).catch(() => undefined);
+  }, [attach]);
 
   const value = useMemo<WalletCtx>(
-    () => ({ kind, address, signer, connecting, error, wrongNetwork, steps, panelOpen, openPanel, connectFreighter, connectBurner, getUsdc, disconnect, forgetBurner, refresh }),
-    [kind, address, signer, connecting, error, wrongNetwork, steps, panelOpen, connectFreighter, connectBurner, getUsdc, disconnect, forgetBurner, refresh],
+    () => ({ name: active?.name, isBurner: active?.id === BURNER_ID, address, signer: active?.signer, connecting, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh }),
+    [active, address, connecting, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

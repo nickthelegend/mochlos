@@ -48,7 +48,7 @@
   /* ink */
   --ink: #090c1a;
   --ink-2: #444b63;
-  --ink-3: #5d6480;
+  --ink-3: #565d78;
 
   /* the one accent: ultramarine pivot */
   --accent: #2e3cf6;
@@ -66,9 +66,9 @@
   --accent-on-deck: #9aa4ff;
 
   /* semantic only */
-  --up: #0c8b60;
+  --up: #0a7550;
   --up-12: rgba(12, 139, 96, 0.1);
-  --down: #dc3a4a;
+  --down: #c72e3e;
   --down-ink: #c42d3d;
   --down-12: rgba(220, 58, 74, 0.1);
   --gold: #8a6a1f;
@@ -95,14 +95,14 @@
   --s10: 80px;
   --s11: 112px;
 
-  --fs-display: 76px;
-  --fs-h1: 44px;
-  --fs-h2: 46px;
-  --fs-h3: 21px;
+  --fs-display: 84px;
+  --fs-h1: 60px;
+  --fs-h2: 52px;
+  --fs-h3: 22px;
   --fs-body: 16px;
-  --fs-small: 14px;
-  --fs-label: 12px;
-  --fs-stat: 30px;
+  --fs-small: 15px;
+  --fs-label: 14px;
+  --fs-stat: 34px;
   --lh-tight: 0.98;
   --lh-head: 1.04;
   --lh-body: 1.55;
@@ -118,9 +118,9 @@
   --d4: 900ms;
   --float: 6s;
 
-  --max: 1280px;
+  --max: 1320px;
   --gutter: 20px;
-  --side: 64px;
+  --side: 60px;
 
   --f-ui: "Mozilla Text", system-ui, sans-serif;
   --f-mono: "Mochlos Num", "Mozilla Text", system-ui, sans-serif;
@@ -137,10 +137,10 @@
 
 @media (max-width: 767px) {
   :root {
-    --fs-display: 44px;
-    --fs-h1: 32px;
-    --fs-h2: 32px;
-    --fs-stat: 26px;
+    --fs-display: 46px;
+    --fs-h1: 38px;
+    --fs-h2: 34px;
+    --fs-stat: 28px;
     --side: 16px;
   }
 }
