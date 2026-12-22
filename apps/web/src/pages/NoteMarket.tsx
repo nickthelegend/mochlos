@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { assetInfo, BLOCKED_REASON, NOTE_MARKETS, Notes, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
-import { ago, countdown, n7, priceStr, px, signedPct, usd, utc } from "../lib/format";
+import { ago, countdown, n7, num, priceStr, px, signedPct, usd, utc } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
 import { useWallet } from "../lib/wallet";
@@ -226,7 +226,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
       const signer = w.signer ?? (await w.startBurner());
       if (!signer) throw new Error("The test wallet could not be funded. Try again in a minute.");
       const r = await (await Notes.connect(NET, signer)).settle(note.id);
-      setRes({ ok: true, text: `Paid ${n7(r.result).toFixed(4)} USDC`, tx: r.txHash });
+      setRes({ ok: true, text: BigInt(r.result) ? `Paid ${num(n7(r.result), 4)} USDC` : "It paid nothing", tx: r.txHash });
       onSettled();
       w.refresh();
     } catch (e) {
@@ -249,7 +249,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
         <div className="ticket is-done">
           <p>
             {note.settled ? "Settled, paid" : expired ? "Ended, not settled" : "Ends in"}{" "}
-            <b className="num">{note.settled ? usd(n7(note.payout), 4) : expired ? "" : countdown(Number(note.expiry), now)}</b>
+            <b className="num">{note.settled ? (BigInt(note.payout) ? usd(n7(note.payout), 4) : "nothing") : expired ? "" : countdown(Number(note.expiry), now)}</b>
           </p>
           {expired && !note.settled && (
             <Btn type="button" className="btn btn-primary btn-lg" onClick={settle} disabled={busy}>

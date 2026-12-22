@@ -144,6 +144,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
         </div>
         {notes.slice(0, more ? 200 : 6).map((n, i) => {
           const exp = Number(n.expiry);
+          const paid = n7(n.premium);
           const got = n7(n.payout);
           return (
             <TapLink i={i} press={0.995} className="nrow" role="row" key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`}>
@@ -159,10 +160,10 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
                 {(n.cap_bps / 100).toFixed(0)}%
               </span>
               <span role="cell" className="num" data-label="Paid">
-                {usd(n7(n.premium), 4)}
+                {usd(paid, 4)}
               </span>
-              <span role="cell" className={`num ${n.settled && got > 0 ? "up" : ""}`} data-label="Got">
-                {n.settled ? usd(got, 4) : `≤ ${usd(n7(n.max_payout), 2)}`}
+              <span role="cell" className={`num ${n.settled && got > paid ? "up" : ""}`} data-label="Got">
+                {n.settled ? (got ? usd(got, 4) : "$0") : `≤ ${usd(n7(n.max_payout), 2)}`}
               </span>
               <span role="cell" className="num" data-label={n.settled ? "Ended at" : "Ends in"}>
                 {n.settled ? priceStr(px(n.settle_price)) : exp * 1000 <= now ? "Ready to settle" : countdown(exp, now)}

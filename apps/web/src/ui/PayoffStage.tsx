@@ -5,7 +5,7 @@
  */
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useSpring, useTransform } from "motion/react";
-import { priceStr } from "../lib/format";
+import { priceStr, signedUsd, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { motion, useReducedMotion } from "../motion/kit";
 import { Num, Shimmer } from "./primitives";
@@ -143,7 +143,7 @@ export function PayoffStage({
 
   return (
     <div className={`pstage ${onBend ? "" : "is-written"} ${probe !== undefined && !ended ? "is-probing" : ""}`} ref={ref} onPointerMove={ended ? undefined : seek} onPointerDown={ended ? undefined : seek} onPointerLeave={() => setProbe(undefined)}>
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={premium !== undefined && strike ? `${asset} ${bend.up ? "up" : "down"}: lose at most $${paid.toFixed(2)}, make at most $${gain.toFixed(2)}, starting from ${priceStr(strike)}` : `${asset} note, reading the quote`}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={premium !== undefined && strike ? `${asset} ${bend.up ? "up" : "down"}: lose at most ${usd(paid)}, make at most ${usd(gain)}, starting from ${priceStr(strike)}` : `${asset} note, reading the quote`}>
         <motion.path className="ps-win" d={win} />
         <motion.path className="ps-lose" d={lose} />
         <line className="ps-zero" x1={0} x2={w} y1={zero} y2={zero} />
@@ -183,9 +183,9 @@ export function PayoffStage({
         </motion.div>
       )}
       {look !== undefined && lookPrice !== undefined && (
-        <p className={`ps-tag num ${out >= 0 ? "is-win" : ""}`} style={{ left: Math.max(84, Math.min(w - 84, X(look))), top: Math.max(8, Y(out) - (phone ? 72 : 82)) }} aria-live="polite">
+        <p className={`ps-tag num ${out > 0 ? "is-win" : ""}`} style={{ left: Math.max(84, Math.min(w - 84, X(look))), top: Math.max(8, Y(out) - (phone ? 72 : 82)) }} aria-live="polite">
           <b>
-            {out >= 0 ? "+" : "−"}${Math.abs(out).toFixed(2)}
+            {signedUsd(out)}
           </b>
           {ended ? "ended " : "at "}
           {priceStr(lookPrice)}

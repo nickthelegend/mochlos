@@ -4,7 +4,7 @@
  */
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ASSETS, payoutAt } from "@mochlos/sdk";
-import { n7 } from "../lib/format";
+import { n7, signedUsd } from "../lib/format";
 import { useWidth } from "../lib/motion";
 import { STANDARD, standardTerms, useQuote } from "../lib/quotes";
 import { Indicator, TapButton, useGroupId } from "../motion/kit";
@@ -53,7 +53,7 @@ export function NoteLine() {
     setAt((v) => clamp(v + d));
   };
   const read = `${market} ${move >= 0 ? "+" : "−"}${Math.abs(move * 100).toFixed(1)}%`;
-  const win = `${now >= 0 ? "+" : "−"}$${Math.abs(now).toFixed(2)}`;
+  const win = signedUsd(now);
   return (
     <section className="note-line" aria-labelledby="note-title">
       <div className="wrap note-top">
@@ -94,7 +94,7 @@ export function NoteLine() {
             </svg>
             <span className="nl-knob" style={{ left: X(move), top: Y(now) }} aria-hidden="true" />
             <span className={`nl-tag ${at > 0.8 || (move > 0 && move < cap) ? "is-left" : at < 0.16 ? "is-right" : ""}`} style={{ left: X(move), top: Y(now) }} aria-hidden="true">
-              <b className={`num ${now >= 0 ? "is-win" : ""}`}>{win}</b>
+              <b className={`num ${now > 0 ? "is-win" : ""}`}>{win}</b>
               <span className="num">{read}</span>
             </span>
           </>

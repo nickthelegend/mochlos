@@ -5,7 +5,7 @@ import { Fund } from "@mochlos/sdk";
 import type { EventKind, LogRow } from "../lib/events";
 import { fundByKey, NET, type FundView } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
-import { n7, utc } from "../lib/format";
+import { n7, plus, utc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundState } from "./BandGauge";
 import { AssetLogo, fundName, fundPath } from "./FundPlate";
@@ -41,7 +41,7 @@ const EMPTY: Record<Tab, string> = {
 };
 
 const kindClass = (k: EventKind) =>
-  k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "k-settle" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
+  k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
 
 function targetLabel(t: string) {
   const f = fundByKey(t);
@@ -185,7 +185,7 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
       {action || busy ? (
         <Btn type="button" className="btn btn-ghost btn-md" disabled={busy || price.busy || price.tooDear} onClick={() => void run()}>
           {busy ? doing : action === "ripcord" ? "Pull it back" : action === "unwind" ? "Close it down" : "Level it"}
-          {!busy && pay > 0 && <span className="num bnum-pay">+{pay.toFixed(4)}</span>}
+          {!busy && pay > 0 && <span className="num bnum-pay">{plus(pay)}</span>}
         </Btn>
       ) : (
         <span className={`crank-idle tone-${st.tone}`}>{snap ? st.tone === "teal" ? <><IconCheck size={18} /> Level</> : st.text : ""}</span>
