@@ -7,33 +7,34 @@ import { fundByKey, NET, type FundView } from "../lib/chain";
 import { n7, utc } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundState } from "./BandGauge";
-import { FundGlyph, fundName, fundPath, fundTitle } from "./FundPlate";
+import { AssetLogo, fundName, fundPath } from "./FundPlate";
 import { Num, Shimmer, TxLink } from "./primitives";
-import { ErrorLine } from "./StateCard";
+import { IconCheck } from "./icons";
+import { ErrorLine } from "./ErrorLine";
 import { Btn, Indicator, TapButton } from "../motion/kit";
 
 type Tab = "all" | "rebalance" | "ripcord" | "settle" | "wind" | "flows" | "notes" | "deploy";
 
 const TABS: { id: Tab; label: string; match: (k: EventKind) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
-  { id: "rebalance", label: "Cranks", match: (k) => k === "ROUTINE" },
-  { id: "ripcord", label: "Ripcord", match: (k) => k === "RIPCORD" },
+  { id: "rebalance", label: "Levelled", match: (k) => k === "ROUTINE" },
+  { id: "ripcord", label: "Emergency", match: (k) => k === "RIPCORD" },
   { id: "settle", label: "Settled", match: (k) => k === "SETTLE" },
   { id: "wind", label: "Wind-down", match: (k) => k === "WIND-DOWN" || k === "UNWIND" },
-  { id: "flows", label: "Bought / redeemed", match: (k) => k === "MINT" || k === "REDEEM" },
-  { id: "notes", label: "Notes and vault", match: (k) => k === "NOTE BUY" || k === "VAULT" },
+  { id: "flows", label: "Trades", match: (k) => k === "MINT" || k === "REDEEM" },
+  { id: "notes", label: "Notes", match: (k) => k === "NOTE BUY" || k === "VAULT" },
   { id: "deploy", label: "Setup", match: (k) => k === "SETUP" },
 ];
 
 const EMPTY: Record<Tab, string> = {
-  all: "Nothing on chain yet for this view.",
-  rebalance: "No rebalances yet. The first one lands when a fund leaves its band.",
-  ripcord: "No ripcord pulled yet. It only fires past the ripcord leverage.",
-  settle: "No note settled yet. Anyone can settle a note once it expires.",
-  wind: "No fund has been wound down.",
-  flows: "No mints or redeems yet.",
-  notes: "No notes bought and no vault moves yet.",
-  deploy: "No deployment log bundled with this build.",
+  all: "Nothing here yet.",
+  rebalance: "Never levelled yet.",
+  ripcord: "No emergency yet.",
+  settle: "No note settled yet.",
+  wind: "No fund wound down.",
+  flows: "No trades yet.",
+  notes: "No notes yet.",
+  deploy: "No setup log in this build.",
 };
 
 const kindClass = (k: EventKind) =>
@@ -50,7 +51,7 @@ function targetLabel(t: string) {
     fundName(f)
   );
 }
-const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Crank", RIPCORD: "Ripcord", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
+const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Levelled", RIPCORD: "Emergency", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
 
 export function KeeperLog({ rows, loading, error, retry, limit, compact = false, initial = "all" }: { rows: LogRow[]; loading?: boolean; error?: Error; retry?: () => void; limit?: number; compact?: boolean; initial?: Tab }) {
   const [tab, setTab] = useState<Tab>(initial);
@@ -143,7 +144,7 @@ export function useCrank(view: FundView, onDone?: () => unknown) {
     if (!action) return;
     const signer = w.signer ?? (await w.startBurner());
     if (!signer) {
-      setMsg({ ok: false, text: "The burner could not be funded. Try again in a minute." });
+      setMsg({ ok: false, text: "The test wallet could not be funded. Try again in a minute." });
       return;
     }
     setBusy(true);
@@ -163,7 +164,7 @@ export function useCrank(view: FundView, onDone?: () => unknown) {
   return { action, pay, msg, run, busy: busy || w.connecting };
 }
 
-/** One fund on the keeper page: its lever reading, what a crank would pay, and the call itself. */
+/** One fund on the keeper page: its leverage, and the call that levels it with what it pays. */
 export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void | Promise<void> }) {
   const { info, snap } = view;
   const { action, pay, msg, run, busy } = useCrank(view, onDone);
@@ -171,33 +172,17 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
   return (
     <div className={`crank ${action ? "is-open" : ""}`}>
       <Link to={fundPath(info.key)} className="crank-name">
-        <FundGlyph info={info} size={44} />
-        <span>
-          <strong>{fundTitle(info)}</strong>
-          <span className={`crank-state tone-${st.tone}`}>{st.text}</span>
-        </span>
+        <AssetLogo id={info.assetId} size={44} />
+        <strong>{fundName(info)}</strong>
       </Link>
-      <span className="crank-lev">
-        {snap ? <Num value={Math.abs(n7(snap.leverage))} digits={3} prefix={info.long ? "" : "−"} suffix="×" /> : view.error ? "can't read" : <Shimmer w={80} h={20} />}
-        <small>target {Math.abs(info.target)}×</small>
-      </span>
-      <span className="crank-pay">
-        {action && pay > 0 ? (
-          <>
-            <b className="num">{pay.toFixed(4)}</b> USDC
-          </>
-        ) : action ? (
-          "pays nothing"
-        ) : (
-          ""
-        )}
-      </span>
+      <span className="crank-lev">{snap ? <Num value={Math.abs(n7(snap.leverage))} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : view.error ? <span className="err-text">Can't read</span> : <Shimmer w={80} h={28} />}</span>
       {action || busy ? (
-        <Btn type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run()}>
-          {busy ? "Sending…" : action === "ripcord" ? "Pull ripcord" : action === "unwind" ? "Unwind" : "Crank"}
+        <Btn type="button" className="btn btn-ghost btn-md" disabled={busy} onClick={() => void run()}>
+          {busy ? "Sending…" : action === "ripcord" ? "Pull it back" : action === "unwind" ? "Close it down" : "Level it"}
+          {!busy && pay > 0 && <span className="num bnum-pay">+{pay.toFixed(4)}</span>}
         </Btn>
       ) : (
-        <span className="crank-idle">{snap ? "Nothing to do" : ""}</span>
+        <span className={`crank-idle tone-${st.tone}`}>{snap ? st.tone === "teal" ? <><IconCheck size={18} /> Level</> : st.text : ""}</span>
       )}
       {msg && (
         <p className={msg.ok ? "ok-line" : "error-line"} role={msg.ok ? "status" : "alert"}>

@@ -7,7 +7,7 @@ import { useKeeper } from "../lib/keeper";
 import { useWallet } from "../lib/wallet";
 import { fundTitle } from "./FundPlate";
 import { IconArrow, IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
-import { CopyButton } from "./primitives";
+import { CopyButton, Shimmer } from "./primitives";
 import { WalletSteps } from "./WalletSteps";
 import { AnimatePresence, Btn, BtnLink, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
 
@@ -211,90 +211,95 @@ export function WalletPanel() {
   const close = () => w.openPanel(false);
   const myNotes = h.data && book.data ? book.data.all.filter((n) => h.data!.noteIds.some((id) => id === n.id)) : [];
   return (
-    <Sheet open={w.panelOpen} onClose={close} title={w.address ? "Wallet" : "Connect a testnet wallet"}>
+    <Sheet open={w.panelOpen} onClose={close} title={w.address ? w.name ?? "Wallet" : "Connect"}>
       {!w.address && (
-        <div className="wallet-options">
-          <TapButton type="button" className="wallet-opt is-burner" onClick={() => void w.startBurner()} disabled={w.connecting}>
-            <img src="/art/more/wallet-key.webp" alt="" width={56} height={56} decoding="async" />
-            <strong>Testnet burner</strong>
-            <span>Nothing to install. Makes a key in this browser and fills it with test XLM and USDC.</span>
+        <div className="wopts">
+          <TapButton type="button" className="wopt is-test" onClick={() => void w.startBurner()} disabled={w.connecting}>
+            <img src="/art/more/wallet-key.webp" alt="" width={433} height={512} decoding="async" />
+            <strong>Test wallet</strong>
+            <span>Filled with test money</span>
           </TapButton>
           {(w.wallets ?? [])
             .filter((x) => x.id !== "burner")
             .map((x) =>
               x.isAvailable ? (
-                <TapButton key={x.id} type="button" className="wallet-opt" onClick={() => void w.connect(x.id)} disabled={w.connecting}>
-                  <img src={x.icon} alt="" width={40} height={40} decoding="async" />
+                <TapButton key={x.id} type="button" className="wopt" onClick={() => void w.connect(x.id)} disabled={w.connecting}>
+                  <img src={x.icon} alt="" width={44} height={44} decoding="async" />
                   <strong>{walletName(x)}</strong>
+                  <IconArrow size={20} />
                 </TapButton>
               ) : (
-                <a key={x.id} className="wallet-opt is-missing" href={x.url} target="_blank" rel="noreferrer">
-                  <img src={x.icon} alt="" width={40} height={40} decoding="async" />
+                <a key={x.id} className="wopt is-missing" href={x.url} target="_blank" rel="noreferrer">
+                  <img src={x.icon} alt="" width={44} height={44} decoding="async" />
                   <strong>{walletName(x)}</strong>
                   <span>Install</span>
                 </a>
               ),
             )}
-          {!w.wallets && <p className="muted">Looking for wallets…</p>}
+          {!w.wallets && <Shimmer w="100%" h={64} />}
         </div>
       )}
       <WalletSteps />
       {w.wrongNetwork && (
         <p className="error-line" role="alert">
-          {w.name} is on another network. Switch it to Testnet to sign.
+          Switch {w.name} to Testnet to sign.
         </p>
       )}
       {w.address && (
-        <div className="wallet-info">
-          <div className="wallet-addr">
-            <span className="label">{w.name}</span>
-            <span className="mono">{shortAddr(w.address)}</span>
+        <div className="winfo">
+          <p className="winfo-addr">
+            <span className="num">{shortAddr(w.address)}</span>
             <CopyButton text={w.address} label="Copy address" />
             <a className="icon-btn" href={accountUrl(NET, w.address)} target="_blank" rel="noreferrer" aria-label="Account on stellar.expert">
               <IconExternal size={16} />
             </a>
-          </div>
+          </p>
           {h.error && <p className="error-line">{h.error.message}</p>}
-          <dl className="fee-rows">
+          <p className="winfo-usdc">
+            <b className="num">{h.data ? num(n7(h.data.usdc), 2) : <Shimmer w={180} h={60} />}</b> USDC
+          </p>
+          <Btn type="button" className="btn btn-ghost btn-lg" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
+            {w.connecting ? "Working…" : "Swap 300 XLM for USDC"}
+          </Btn>
+          <dl className="winfo-rows">
             <div>
               <dt>XLM</dt>
-              <dd className="mono">{h.data ? num(h.data.xlm, 2) : "…"}</dd>
-            </div>
-            <div>
-              <dt>USDC</dt>
-              <dd className="mono">{h.data ? (h.data.usdcTrust ? num(n7(h.data.usdc), 2) : "no trustline yet") : "…"}</dd>
+              <dd className="num">{h.data ? num(h.data.xlm, 2) : "…"}</dd>
             </div>
             {FUNDS.filter((f) => (h.data?.shares[f.key] ?? 0n) > 0n).map((f) => (
-              <div key={f.key}>
-                <dt>{fundTitle(f)} shares</dt>
-                <dd className="mono">{h.data ? num(n7(h.data.shares[f.key] ?? 0n), 4) : "…"}</dd>
-              </div>
+              <Link key={f.key} to={`/funds/${f.key}`} onClick={close}>
+                <dt>{fundTitle(f)}</dt>
+                <dd className="num">{num(n7(h.data!.shares[f.key]), 4)}</dd>
+              </Link>
             ))}
-            <div>
-              <dt>Writer vault shares</dt>
-              <dd className="mono">{h.data ? num(n7(h.data.lpShares), 4) : "…"}</dd>
-            </div>
-            <div>
-              <dt>Notes owned</dt>
-              <dd className="mono">{h.data ? (myNotes.length ? myNotes.map((n) => `#${n.id}`).join(", ") : "none") : "…"}</dd>
-            </div>
+            {h.data && h.data.lpShares > 0n && (
+              <Link to="/vault" onClick={close}>
+                <dt>Vault</dt>
+                <dd className="num">{num(n7(h.data.lpShares), 4)}</dd>
+              </Link>
+            )}
+            {myNotes.map((n) => (
+              <Link key={String(n.id)} to={`/notes/${n.market}?note=${n.id}`} onClick={close}>
+                <dt>Note #{String(n.id)}</dt>
+                <dd>
+                  {n.market} {n.up ? "up" : "down"}
+                </dd>
+              </Link>
+            ))}
           </dl>
-          <div className="wallet-actions">
-            <Btn type="button" className="btn btn-ghost btn-sm" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-              {w.connecting ? "Working…" : "Swap 300 XLM for USDC"}
-            </Btn>
-            <Btn type="button" className="btn btn-quiet btn-sm" onClick={w.disconnect}>
+          <div className="winfo-out">
+            <Btn type="button" className="btn btn-quiet btn-md" onClick={w.disconnect}>
               Disconnect
             </Btn>
             {w.isBurner && (
               <Btn
                 type="button"
-                className="btn btn-quiet btn-sm"
+                className="btn btn-quiet btn-md"
                 onClick={() => {
-                  if (window.confirm("Forget this testnet burner? Its key is only in this browser; anything it holds becomes unreachable.")) w.forgetBurner();
+                  if (window.confirm("Forget this test wallet? Its key is only in this browser; anything it holds becomes unreachable.")) w.forgetBurner();
                 }}
               >
-                Forget burner
+                Forget it
               </Btn>
             )}
           </div>

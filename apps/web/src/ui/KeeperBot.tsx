@@ -5,12 +5,12 @@ import { LIVE_FUNDS, useFunds, type FundView } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
 import { ago, n7 } from "../lib/format";
 import { useKeeper, type Run } from "../lib/keeper";
-import { useNow } from "../lib/motion";
+import { useNow, useSize } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, motion, SPRING } from "../motion/kit";
-import { FundGlyph, fundName, fundTitle } from "./FundPlate";
-import { Lever } from "./Lever";
+import { AssetLogo, fundName, fundTitle } from "./FundPlate";
 import { Num, TxLink } from "./primitives";
+import { Rig } from "./Rig";
 
 const open = (v: FundView) => v.crank && v.crank.due !== "none";
 
@@ -26,16 +26,22 @@ export function useBench(views?: FundView[]) {
 
 export function KeeperBench({ focus }: { focus?: { info: FundInfo; value: number } }) {
   const info = focus?.info ?? LIVE_FUNDS[0];
+  const [ref, box] = useSize<HTMLDivElement>();
+  const target = Math.abs(info.target);
+  const beam = Math.min(860, box.w);
+  const leg = beam * 0.44;
   return (
-    <div className="bench">
-      <Lever value={focus?.value} target={Math.abs(info.target)} long={info.long} label={`${fundName(info)} at ${focus ? focus.value.toFixed(2) : "…"} times, target ${Math.abs(info.target)}`} marks={{ lo: info.band.map(Math.abs).sort()[0], hi: info.band.map(Math.abs).sort()[1], ripcord: Math.abs(info.ripcord) }} />
-      <div className="bench-cap">
-        <FundGlyph info={info} size={40} />
-        <span>
-          <strong>{fundName(info)}</strong>
-          <Num value={focus?.value} digits={3} prefix={info.long ? "" : "−"} suffix="×" />
-        </span>
+    <div className="kbench" ref={ref}>
+      <div className="kbench-in" style={{ width: beam, paddingBottom: leg + 34, paddingTop: beam * 0.21 }}>
+        <Rig lev={info.target} drift={focus ? focus.value / target - 1 : 0} width={beam} scale={beam * 0.00055} leg={leg} floor label={`${fundName(info)} at ${focus ? focus.value.toFixed(2) : "…"} times, target ${target}`} />
       </div>
+      <p className={`kbench-say ${info.long ? "" : "is-short"}`}>
+        <AssetLogo id={info.assetId} size={40} />
+        {fundName(info)}
+        <b>
+          <Num value={focus?.value} digits={3} prefix={info.long ? "" : "−"} suffix="×" />
+        </b>
+      </p>
     </div>
   );
 }
@@ -46,13 +52,13 @@ function useStatus() {
   const now = useNow(1000);
   switch (k.phase) {
     case "wallet":
-      return w.steps.find((s) => s.state === "doing")?.label ?? "Getting a wallet ready…";
+      return w.steps.find((s) => s.state === "doing")?.label ?? "Making a test wallet…";
     case "scanning":
-      return "Reading every fund and note…";
+      return "Looking…";
     case "sending":
-      return k.runs[0]?.state === "sending" ? `Sending ${k.runs[0].job.action} on ${k.runs[0].job.fund ? fundName(k.runs[0].job.fund) : k.runs[0].job.label}…` : "Next one…";
+      return k.runs[0]?.state === "sending" ? `Levelling ${k.runs[0].job.fund ? fundName(k.runs[0].job.fund) : k.runs[0].job.label}…` : "Next one…";
     case "waiting":
-      return `All level. Next look in ${Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000))} s`;
+      return `All level. Looks again in ${Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000))} s`;
     default:
       return undefined;
   }
@@ -70,17 +76,17 @@ export function KeeperControl() {
   const paying = waiting.filter((v) => v.crank!.bounty > 0n).length;
   const on = k.phase !== "off";
   const mine = on || k.runs.length > 0;
-  const say = !funds.data ? "Reading the funds…" : paying ? `${paying} crank${paying === 1 ? "" : "s"} open` : waiting.length ? `${waiting.length} open, no bounty` : "All level";
+  const say = !funds.data ? (funds.error ? "" : "Reading the funds…") : paying ? `${paying} fund${paying === 1 ? "" : "s"} to level` : waiting.length ? `${waiting.length} to level, unpaid` : "All level";
   return (
     <div className="kbot-ctl">
       <div className="kbot-total">
-        <span>{mine ? "Earned" : pay > 0 || !funds.data ? "Waiting" : "Paid so far"}</span>
+        <span>{mine ? "Earned" : pay > 0 || !funds.data ? "You earn" : "Paid so far"}</span>
         <strong>
           <Num value={mine ? k.earned : funds.data ? pay || paid : undefined} digits={4} /> <small>USDC</small>
         </strong>
       </div>
       <Btn type="button" className={`btn ${on ? "btn-ghost" : "btn-primary"} btn-lg`} onClick={on ? k.stop : k.start}>
-        {on ? "Stop the keeper" : "Run the keeper"}
+        {on ? "Stop" : "Level them all"}
       </Btn>
       <p className="kbot-status" role="status">
         {status ?? say}
@@ -97,12 +103,12 @@ export function KeeperControl() {
 function RunRow({ r }: { r: Run }) {
   return (
     <motion.li layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className={`run is-${r.state}`}>
-      {r.job.fund ? <FundGlyph info={r.job.fund} size={36} /> : <img className="logo" src="/art/more/note-settled.webp" alt="" width={36} height={36} />}
+      {r.job.fund ? <AssetLogo id={r.job.fund.assetId} size={40} /> : <img className="logo" src="/art/more/note-settled.webp" alt="" width={40} height={40} />}
       <span className="run-what">
         <strong>{r.job.fund ? fundTitle(r.job.fund) : r.job.label}</strong>
         <span>{r.state === "sending" ? "Sending…" : r.state === "error" ? r.text : r.after !== undefined ? `${r.before!.toFixed(3)}× to ${r.after.toFixed(3)}×` : r.text}</span>
       </span>
-      <span className={`run-pay num ${r.bounty ? "" : "is-none"}`}>{r.bounty ? `+${r.bounty.toFixed(4)}` : r.state === "done" ? "no bounty" : ""}</span>
+      <span className={`run-pay num ${r.bounty ? "" : "is-none"}`}>{r.bounty ? `+${r.bounty.toFixed(4)}` : r.state === "done" ? "unpaid" : ""}</span>
       <span className="run-tx">{r.tx && <TxLink hash={r.tx}>receipt</TxLink>}</span>
     </motion.li>
   );
@@ -127,7 +133,7 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
   if (!last) return null;
   return (
     <p className="runs-last">
-      Last crank <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
+      Last levelled <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
     </p>
   );
 }

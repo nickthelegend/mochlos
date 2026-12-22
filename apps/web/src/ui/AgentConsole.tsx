@@ -1,7 +1,7 @@
 /** The keeper agent (Claude Haiku) with every tool call visible. Talks to packages/keeper's server. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconArrow, IconSend } from "./icons";
-import { AnimatePresence, Btn, Enter, motion, TapButton, usePulse } from "../motion/kit";
+import { AnimatePresence, Btn, Enter, motion, TapButton } from "../motion/kit";
 
 /** Haiku answers in light markdown: render paragraphs, "-" bullets and **bold** as React nodes (no HTML injection). */
 function inline(text: string): ReactNode[] {
@@ -49,7 +49,12 @@ interface Msg {
 
 type Health = { state: "checking" } | { state: "ready"; model: string } | { state: "setup"; reason: string } | { state: "down" };
 
-const TRY = ["What would a keeper do right now?", "Stress the 3× BTC fund at 6 times today's moves", "Quote a EUR note: up to +2% in 1 day at 3x on 100 USDC"];
+/** A few words to press, and the whole question they send. */
+const TRY: [string, string][] = [
+  ["What needs levelling?", "What would a keeper do right now?"],
+  ["Stress 3× BTC", "Stress the 3× BTC fund at 6 times today's moves"],
+  ["Quote a euro note", "Quote a EUR note: up to +2% in 1 day at 3x on 100 USDC"],
+];
 
 function summary(s: Step) {
   const args = s.input && typeof s.input === "object" ? Object.values(s.input as Record<string, unknown>).join(", ") : "";
@@ -110,117 +115,91 @@ export function AgentConsole() {
   };
 
   const ready = health.state === "ready";
-  const dotPulse = usePulse<HTMLSpanElement>(health.state);
+  const off = health.state === "down" || health.state === "setup";
   return (
-    <section className={`agent ${ready ? "" : "is-off"}`} aria-label="Keeper agent">
-      <header className="agent-head">
-        <img src="/art/ui/agent-puck.webp" alt="" width={56} height={56} className={ready ? "" : "dim"} />
-        <div>
-          <h2 className="card-title">Ask the agent</h2>
-          <span className="muted">{ready ? "Claude Haiku, reading the chain with tools you can see" : health.state === "checking" ? "Looking for the agent server…" : "Needs one setup step"}</span>
-        </div>
-        <span ref={dotPulse} className={`status-dot ${ready ? "on" : ""}`} aria-label={ready ? "online" : "offline"} />
-      </header>
-      <div className="agent-body" aria-live="polite" ref={body}>
-        {health.state === "down" && (
-          <div className="agent-setup">
-            <span className="state-tag tag-setup">Setup required</span>
-            <p>
-              The chat needs the app's own server. Run <code>pnpm start</code> with <code>ANTHROPIC_API_KEY</code> in <code>.env</code>. Everything else on this page works without it.
-            </p>
-            <Btn type="button" className="btn btn-ghost btn-sm" onClick={check}>
-              Check again
-            </Btn>
-          </div>
-        )}
-        {health.state === "setup" && (
-          <div className="agent-setup">
-            <span className="state-tag tag-setup">Setup required</span>
-            <p>
-              The chat has no Anthropic API key. Put <code>ANTHROPIC_API_KEY</code> in <code>.env</code> and start the app again. Everything else on this page works without it.
-            </p>
-          </div>
-        )}
-        {!ready && health.state !== "checking" && (
-          <div className="agent-asks">
-            <p>With a key it answers questions like these, and shows every tool call it makes:</p>
-            <ul>
-              {TRY.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {ready && msgs.length === 0 && (
-          <div className="agent-intro">
-            <p>Ask about a fund, a note or the vault. Every number comes from a tool call against Stellar testnet, and each call is shown with the answer.</p>
+    <section className={`agent paper ${ready ? "" : "is-off"}`} aria-labelledby="agent-title">
+      <div className="wrap agent-in">
+        <div className="agent-side">
+          <h2 id="agent-title">Ask it.</h2>
+          {off ? (
+            <div className="agent-setup">
+              <p>
+                <b>Setup required</b>
+                {health.state === "setup" ? "ANTHROPIC_API_KEY is missing." : "The agent server is off."}
+              </p>
+              <Btn type="button" className="btn btn-ghost btn-md" onClick={check}>
+                Check again
+              </Btn>
+            </div>
+          ) : (
             <div className="agent-try">
-              {TRY.map((t) => (
-                <TapButton key={t} type="button" className="try-chip" disabled={busy} onClick={() => send(t)}>
-                  {t} <IconArrow size={18} />
+              {TRY.map(([t, q]) => (
+                <TapButton key={t} type="button" disabled={!ready || busy} onClick={() => send(q)}>
+                  {t} <IconArrow size={20} />
                 </TapButton>
               ))}
             </div>
-          </div>
-        )}
-        {msgs.map((m, i) =>
-          m.role === "user" ? (
-            <Enter as="p" className="bubble-user" key={i}>
-              {m.content}
-            </Enter>
-          ) : (
-            <Enter className="bubble-agent" key={i}>
-              {m.steps && m.steps.length > 0 && (
-                <div className="tool-calls">
-                  {m.steps.map((s, j) => (
-                    <details key={j} className={`tool ${s.error ? "tool-err" : ""}`}>
-                      <summary>
-                        <span className="mono">{summary(s)}</span>
-                        <span className="mono muted">{s.ms} ms</span>
-                      </summary>
-                      <pre>{JSON.stringify({ input: s.input, output: s.output, error: s.error }, null, 2)}</pre>
-                    </details>
-                  ))}
-                </div>
-              )}
-              <div className="agent-reply">{renderReply(m.content)}</div>
-            </Enter>
-          ),
-        )}
-        <AnimatePresence>
-          {busy && (
-            <motion.p className="thinking" aria-label="The agent is working" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              <span />
-              <span />
-              <span />
-            </motion.p>
           )}
-        </AnimatePresence>
-        {err && (
-          <p className="error-line" role="alert">
-            {err}
-          </p>
-        )}
+        </div>
+        <div className="agent-chat">
+          <div className="agent-body" aria-live="polite" ref={body}>
+            {msgs.length === 0 && <img src="/art/ui/agent-puck.webp" alt="" width={220} height={220} />}
+            {msgs.map((m, i) =>
+              m.role === "user" ? (
+                <Enter as="p" className="bubble-user" key={i}>
+                  {m.content}
+                </Enter>
+              ) : (
+                <Enter className="bubble-agent" key={i}>
+                  {m.steps && m.steps.length > 0 && (
+                    <div className="tool-calls">
+                      {m.steps.map((s, j) => (
+                        <details key={j} className={`tool ${s.error ? "tool-err" : ""}`}>
+                          <summary>
+                            <span className="mono">{summary(s)}</span>
+                            <span className="mono muted">{s.ms} ms</span>
+                          </summary>
+                          <pre>{JSON.stringify({ input: s.input, output: s.output, error: s.error }, null, 2)}</pre>
+                        </details>
+                      ))}
+                    </div>
+                  )}
+                  <div className="agent-reply">{renderReply(m.content)}</div>
+                </Enter>
+              ),
+            )}
+            <AnimatePresence>
+              {busy && (
+                <motion.p className="thinking" aria-label="The agent is working" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
+                  <span />
+                  <span />
+                  <span />
+                </motion.p>
+              )}
+            </AnimatePresence>
+            {err && (
+              <p className="error-line" role="alert">
+                {err}
+              </p>
+            )}
+          </div>
+          <form
+            className="agent-input"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send(text);
+            }}
+          >
+            <label className="sr-only" htmlFor="agent-q">
+              Ask the keeper agent
+            </label>
+            <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about any fund or note" disabled={!ready || busy} autoComplete="off" />
+            <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
+              <IconSend size={20} />
+            </TapButton>
+          </form>
+        </div>
       </div>
-      {ready && (
-        <>
-      <form
-        className="agent-input"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(text);
-        }}
-      >
-        <label className="sr-only" htmlFor="agent-q">
-          Ask the keeper agent
-        </label>
-        <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about a fund, a note or the vault" disabled={!ready || busy} autoComplete="off" />
-        <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
-          <IconSend size={18} />
-        </TapButton>
-      </form>
-        </>
-      )}
     </section>
   );
 }

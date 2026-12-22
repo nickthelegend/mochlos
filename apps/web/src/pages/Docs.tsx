@@ -6,12 +6,22 @@ const SECTIONS: [string, string][] = [
   ["funds", "How funds work"],
   ["stress", "The stress replay"],
   ["notes", "How notes work"],
+  ["vault", "The vault"],
   ["contracts", "Contracts on testnet"],
   ["risks", "Risks"],
   ["compare", "Next to a perp"],
   ["not", "What this is not"],
   ["agent", "Agent and keeper"],
   ["credit", "Prior art and credit"],
+];
+
+/** The five objects on the bench, left to right, by where each one stands in the picture. */
+const BENCH: [string, string, number][] = [
+  ["funds", "Funds", 15.8],
+  ["notes", "Notes", 33.7],
+  ["vault", "Vault", 51.7],
+  ["agent", "Keeper", 68.4],
+  ["contracts", "Contracts", 87.8],
 ];
 
 /** Fixed, illustrative numbers. */
@@ -79,22 +89,30 @@ export default function Docs() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
   return (
-    <div className="page wrap docs">
-      <aside className="docs-side">
-        <nav aria-label="Docs sections">
-          {SECTIONS.map(([id, t]) => (
-            <a key={id} href={`#${id}`}>
+    <div className="page wrap">
+      <header className="docs-top">
+        <h1 tabIndex={-1}>Docs</h1>
+        <nav className="docs-bench" aria-label="Start here">
+          <img src="/art/scene/docs.webp" alt="" width={1536} height={440} decoding="async" fetchPriority="high" />
+          {BENCH.map(([id, t, x]) => (
+            <a key={id} href={`#${id}`} style={{ left: `${x}%` }}>
               {t}
             </a>
           ))}
         </nav>
-      </aside>
-      <article className="docs-body">
-        <h1 tabIndex={-1}>How Mochlos works</h1>
-        <p className="lede">Two kinds of leverage on Stellar in one app: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium. Everything here runs on Stellar testnet.</p>
-        <div className="bezel docs-banner">
-          <img src="/art/more/docs-bench.webp" alt="The Mochlos instrument set on a porcelain bench: lever, note capsule, vault, keeper crank and dial (3D render)" width={1536} height={440} decoding="async" />
-        </div>
+      </header>
+      <div className="docs">
+        <aside className="docs-side">
+          <nav aria-label="Docs sections">
+            {SECTIONS.map(([id, t]) => (
+              <a key={id} href={`#${id}`}>
+                {t}
+              </a>
+            ))}
+          </nav>
+        </aside>
+        <article className="docs-body">
+          <p className="lede">Two kinds of leverage on Stellar testnet: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium.</p>
 
         <h2 id="funds">How funds work</h2>
         <p>
@@ -108,10 +126,10 @@ export default function Docs() {
             <strong>Redeem:</strong> burns shares and pays your part of the fund in USDC. This stays open during a wind-down.
           </li>
           <li>
-            <strong>Crank:</strong> anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one), or when ten minutes have passed and it has drifted by half a percent. The caller is paid 0.2% of what the fund trades.
+            <strong>Levelling</strong> (<code>rebalance</code> in the contract): anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one), or when ten minutes have passed and it has drifted by half a percent. The caller is paid 0.2% of what the fund trades.
           </li>
           <li>
-            <strong>Ripcord:</strong> at 3.6× (3× fund) or 2.4× (the others) anyone may pull the ripcord; the fund delevers to target at once and pays the caller 0.1% of the fund.
+            <strong>Emergency, the ripcord:</strong> at 3.6× (3× fund) or 2.4× (the others) anyone may pull the ripcord; the fund delevers to target at once and pays the caller 0.1% of the fund.
           </li>
           <li>
             <strong>Wind-down:</strong> an admin switch stops new mints; anyone may unwind the debt; holders redeem at NAV.
@@ -120,11 +138,11 @@ export default function Docs() {
 
         <h2 id="stress">The stress replay</h2>
         <p>
-          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
+          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. The slider starts at the real day. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
         </p>
         <ul>
           <li>
-            <strong>It assumes</strong> someone cranks at every point, and it leaves out borrow interest and Blend's auction penalty.
+            <strong>It assumes</strong> someone levels the fund at every point, and it leaves out borrow interest and Blend's auction penalty.
           </li>
           <li>
             <strong>It does not promise profit.</strong> In a day that swings hard, a fund sells low and buys high to stay alive. At the far end of the slider it can end with less than the loan had left when it was closed.
@@ -138,15 +156,17 @@ export default function Docs() {
             <strong>Premium:</strong> the contract reads Reflector's last 20 records, works out how much the price swings, with a floor per market (XLM 50% a year, gold 12%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
           </li>
           <li>
-            <strong>Solvency:</strong> a note only sells if the writer vault has free USDC for its whole max payout; that USDC is locked until settlement.
-          </li>
-          <li>
             <strong>Settlement:</strong> after expiry anyone calls settle; the contract reads Reflector's recorded price for the expiry slot and pays the owner.
           </li>
           <li>
             <strong>Stocks:</strong> Nasdaq-100, Apple and Nvidia notes need a Pyth Pro key, verified on chain by the Pyth Lazer verifier. They show "Setup required: Pyth Pro key" and are never quoted.
           </li>
         </ul>
+
+        <h2 id="vault">The vault</h2>
+        <p>
+          Put in USDC and you earn the premiums people pay for notes. If a note pays out, the money comes from the vault. A note only sells if the vault has free USDC for its whole max payout; that USDC is locked until settlement, and only free USDC can be withdrawn.
+        </p>
 
         <h3>A wick, twice</h3>
         <p>The same 3× on XLM. Fixed numbers for illustration, not live prices.</p>
@@ -207,7 +227,8 @@ export default function Docs() {
             <strong>Blend</strong> does all the lending (pool factory, backstop, isolated pools, flash loans in v2). <strong>Reflector</strong> provides every price.
           </li>
         </ul>
-      </article>
+        </article>
+      </div>
     </div>
   );
 }

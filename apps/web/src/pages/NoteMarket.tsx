@@ -1,43 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ASSETS, assetInfo, BLOCKED_REASON, NOTE_MARKETS, Notes, realisedVol, type Note } from "@mochlos/sdk";
+import { assetInfo, BLOCKED_REASON, NOTE_MARKETS, Notes, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
-import { ago, countdown, n7, priceStr, px, utc } from "../lib/format";
+import { ago, countdown, n7, priceStr, px, signedPct, usd, utc } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
 import { useWallet } from "../lib/wallet";
 import { AssetLogo } from "../ui/FundPlate";
 import { LineChart } from "../ui/LineChart";
-import { PayoffCard } from "../ui/PayoffCard";
-import { Num, Shimmer, Stat, TxLink } from "../ui/primitives";
+import { PayoffStage } from "../ui/PayoffStage";
+import { Num, Segmented, Shimmer, TxLink } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { Lost } from "../ui/Lost";
-import { ErrorLine } from "../ui/StateCard";
-import { NoteTicket, termsOf, type TermsState } from "../ui/Ticket";
+import { ErrorLine } from "../ui/ErrorLine";
+import { capsFor, NoteTicket, termsOf, type TermsState } from "../ui/Ticket";
 import { NoteBook } from "./Notes";
-import { Btn, Indicator, TapButton } from "../motion/kit";
+import { Btn } from "../motion/kit";
 
 export default function NoteMarket() {
   const { market = "" } = useParams();
   const m = NOTE_MARKETS.find((x) => x.id === market.toUpperCase());
-  if (!m)
-    return (
-      <Lost title="No such market" to="/notes" action="All notes">
-        There are {ASSETS.length} live markets, from XLM to gold and the euro. Stocks need a Pyth Pro key.
-      </Lost>
-    );
-  if (!m.live)
-    return (
-      <Lost title={`${m.label} notes`} tag={BLOCKED_REASON} to="/notes/GOLD" action="Price a gold note instead" art="/art/ui/setup-lock.webp">
-        Stock and index prices come from Pyth Pro and are checked on chain by Pyth's Lazer verifier. Until that key is set, nothing is quoted or sold here and no price is estimated.
-      </Lost>
-    );
+  if (!m) return <Lost title="No such market." to="/notes" action="All notes" />;
+  if (!m.live) return <Lost title={`${m.label} is locked.`} tag={BLOCKED_REASON} to="/notes/GOLD" action="Try gold" art="/art/ui/setup-lock.webp" />;
   return <LiveMarket key={m.id} id={m.id} label={m.label} />;
 }
 
 function LiveMarket({ id, label }: { id: string; label: string }) {
   const asset = assetInfo(id);
-  const feed = `${label} on Reflector`;
   const [params] = useSearchParams();
   const noteParam = params.get("note");
   const oracle = useOracle(id);
@@ -47,147 +36,196 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   const now = useNow(1000);
   const [terms, setTerms] = useState<TermsState>({ up: true, lev: STANDARD.lev, cap: STANDARD.cap[asset.kind], tenor: STANDARD.tenor, notional: String(STANDARD.notional) });
   const [debounced, setDebounced] = useState(terms);
-  const [tab, setTab] = useState<"mine" | "settled" | "oracle">("mine");
+  const [tab, setTab] = useState<"mine" | "settled" | "oracle">("settled");
+  const [more, setMore] = useState(false);
   const [sheet, setSheet] = useState(false);
   useEffect(() => {
     const t = window.setTimeout(() => setDebounced(terms), 350);
     return () => window.clearTimeout(t);
   }, [terms]);
   const q = useQuote(termsOf(id, debounced), 30_000);
+  // while new terms are being quoted the chart keeps the last answer, greyed
+  const last = useRef<NoteQuote>(undefined);
+  if (q.data) last.current = q.data;
+  const quote = q.data ?? last.current;
+  const quoting = !q.error && (q.loading || debounced !== terms || !q.data);
+
   const hist = oracle.data?.history ?? [];
-  const last = oracle.data?.last;
+  const read = oracle.data?.last;
   const vol = realisedVol(hist);
-  const held = noteParam && book.data ? book.data.all.find((n) => String(n.id) === noteParam && n.market === id) : undefined;
-  const marketNotes = (book.data?.all ?? []).filter((n) => n.market === id);
-  const mine = holdings.data ? marketNotes.filter((n) => holdings.data!.noteIds.some((x) => x === n.id)) : [];
-  const settled = marketNotes.filter((n) => n.settled);
-  const spot = last ? px(last.price) : undefined;
+  const all = (book.data?.all ?? []).filter((n) => n.market === id);
+  const held = noteParam ? all.find((n) => String(n.id) === noteParam) : undefined;
+  const mine = holdings.data ? all.filter((n) => holdings.data!.noteIds.some((x) => x === n.id)) : [];
+  const settled = all.filter((n) => n.settled);
+  const spot = read ? px(read.price) : quote ? px(quote.spot) : undefined;
   // slow feeds re-stamp the same price every five minutes: say when it last really changed
   const still = hist.findIndex((p) => p.price !== hist[0]?.price);
-  const changed = still > 1 ? Number(hist[still - 1].timestamp) : undefined;
+  const changed = still > 1 ? hist[still - 1].timestamp : read?.timestamp;
+  const chart = hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: px(p.price) }));
+  const first = chart.at(-1)?.v;
+  const size = Number(terms.notional) || 0;
+  const even = quote && size > 0 ? px(quote.spot) * (1 + ((terms.up ? 1 : -1) * n7(quote.premium)) / (size * terms.lev)) : undefined;
+  const ticket = (bar: boolean) => <NoteTicket bar={bar} market={id} terms={terms} setTerms={setTerms} quote={quote} quoteError={q.error?.message} quoting={quoting} holdings={holdings.data} onDone={book.reload} />;
 
   return (
-    <div className="page wrap detail">
-      <section className="market-head" aria-label="Market">
-        <AssetLogo id={id} size={64} />
-        <div>
-          <h1 tabIndex={-1}>{label}</h1>
-          <p>{asset.name}</p>
-        </div>
-        <Stat label="Price on Reflector" cap={changed ? `last moved ${ago(changed * 1000, now)}` : last ? `read ${ago(Number(last.timestamp) * 1000, now)}` : "…"}>
-          {spot !== undefined ? priceStr(spot) : <Shimmer w={120} h={36} />}
-        </Stat>
-        <Stat label="How much it swings" cap={q.data && vol !== null && q.data.vol_bps / 10_000 > vol + 0.001 ? `priced at ${(q.data.vol_bps / 100).toFixed(0)}% a year, the floor` : "a year, from the last records"}>
-          {vol !== null ? `${(vol * 100).toFixed(0)}%` : hist.length ? "–" : <Shimmer w={80} h={36} />}
-        </Stat>
-        <Stat label="Ready to back notes" cap="USDC in the writer vault">
-          {book.data ? <Num value={n7(book.data.vault.free)} digits={0} prefix="$" /> : <Shimmer w={120} h={36} />}
-        </Stat>
-      </section>
-      <ErrorLine error={oracle.error} retry={oracle.reload} />
-
-      <div className="detail-grid">
-        <div className="detail-main">
+    <div className="notep">
+      <div className="wrap">
+        <header className="nhead">
+          <AssetLogo id={id} size={56} />
+          <h1 tabIndex={-1}>{held ? `Note ${held.id}` : label}</h1>
+          <p>
+            <b className="num">{spot !== undefined ? priceStr(spot) : <Shimmer w={110} h={26} />}</b>
+            {changed !== undefined && <span>{ago(Number(changed) * 1000, now).replace(/ s ago/, " sec ago")}</span>}
+          </p>
           {held ? (
-            <HeldNote note={held} feed={feed} spot={spot} onSettled={book.reload} />
+            <Link to={`/notes/${id}`} className="btn btn-ghost btn-md">
+              New note
+            </Link>
           ) : (
-            <PayoffCard
-              title={`${label} ${terms.up ? "up" : "down"} to ${terms.up ? "+" : "−"}${terms.cap}% in ${terms.tenor >= 86_400 ? `${terms.tenor / 86_400} d` : terms.tenor >= 3600 ? `${terms.tenor / 3600} h` : `${terms.tenor / 60} min`} at ${terms.lev}×`}
-              feed={feed}
-              terms={q.data ? { ...q.data, strike: q.data.spot } : undefined}
-              spot={spot}
-              loading={q.loading}
-              error={q.error?.message}
+            <Segmented
+              label="Direction"
+              value={terms.up ? "up" : "down"}
+              onChange={(v) => setTerms({ ...terms, up: v === "up" })}
+              size="lg"
+              options={[
+                { value: "up", label: "Up" },
+                { value: "down", label: "Down" },
+              ]}
             />
           )}
-
-          <section className="card chart-card" aria-label="Price chart">
-            <div className="chart-head">
-              <div>
-                <h2 className="card-title">{asset.name} price</h2>
-                <p className="cap">The window the contract prices from: Reflector's last {hist.length} records, 5 minutes apart</p>
-              </div>
-            </div>
-            {hist.length >= 2 ? (
-              <LineChart data={hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: px(p.price) }))} fmt={priceStr} ariaLabel={`${label} price, last ${hist.length} Reflector records`} height={240} />
-            ) : (
-              <div className="chart-wait">{oracle.loading ? "Reading Reflector's history…" : "No history"}</div>
-            )}
-          </section>
-
-          <section className="card" aria-label="Notes, settlements and oracle reads">
-            <div className="tabstrip" role="tablist" aria-label="Tables">
-              {(
-                [
-                  ["mine", "Your notes", mine.length],
-                  ["settled", "Settled", settled.length],
-                  ["oracle", "Price records", hist.length],
-                ] as const
-              ).map(([k, l, n]) => (
-                <TapButton key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
-                  {tab === k && <Indicator group="market-tab" />}
-                  {l}
-                  <span className="count">{n}</span>
-                </TapButton>
-              ))}
-            </div>
-            {tab === "mine" && (w.address ? <NoteBook notes={mine} now={now} loading={holdings.loading} empty="No notes held yet." /> : <p className="klog-empty">Connect a wallet to see your notes.</p>)}
-            {tab === "settled" && <NoteBook notes={settled} now={now} empty="No settlements on this market yet." art="/art/more/note-settled.webp" />}
-            {tab === "oracle" && (
-              <div className="table oracle-table" role="table" aria-label="Reflector records">
-                <div className="tr th" role="row">
-                  <span role="columnheader">Time (UTC)</span>
-                  <span role="columnheader">Price</span>
-                  <span role="columnheader">Change</span>
-                </div>
-                {hist.map((p, i) => {
-                  const prev = hist[i + 1];
-                  const ch = prev ? Number(p.price) / Number(prev.price) - 1 : NaN;
-                  return (
-                    <div className="tr" role="row" key={String(p.timestamp)}>
-                      <span className="mono">{utc(Number(p.timestamp) * 1000)}</span>
-                      <span className="mono">{priceStr(px(p.price))}</span>
-                      <span className={`mono ${ch >= 0 ? "up" : "down"}`}>{Number.isFinite(ch) ? `${ch >= 0 ? "+" : "−"}${Math.abs(ch * 100).toFixed(3)}%` : "–"}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
-        <aside className="detail-side">
-          <NoteTicket market={id} terms={terms} setTerms={setTerms} quote={q.data} quoteError={q.error?.message} quoting={q.loading} holdings={holdings.data} onDone={book.reload} />
-        </aside>
+        </header>
+        <ErrorLine error={oracle.error} retry={oracle.reload} />
       </div>
-      <div className="dock" aria-label="Buy bar">
-        <div>
-          <strong>{label} note</strong>
-          <span className="mono muted">{q.data ? `premium ${n7(q.data.premium).toFixed(4)} USDC` : "quoting…"}</span>
+      {held ? (
+        <Written note={held} now={now} onSettled={book.reload} />
+      ) : (
+        <>
+          <PayoffStage
+            asset={label}
+            bend={{ up: terms.up, lev: terms.lev, cap: terms.cap, notional: size }}
+            caps={capsFor(id)}
+            strike={quote ? px(quote.spot) : spot}
+            premium={quote ? n7(quote.premium) : undefined}
+            old={quoting}
+            error={q.error?.message}
+            onBend={(b) => setTerms({ ...terms, ...b })}
+          />
+          <div className="wrap nbar">{ticket(true)}</div>
+        </>
+      )}
+
+      <section className="wrap fchart" aria-label="Price chart">
+        <div className="fchart-head">
+          <p className="fchart-now">
+            <strong className="num">{spot !== undefined ? priceStr(spot) : <Shimmer w={220} h={64} />}</strong>
+            {first !== undefined && spot !== undefined && <span className={`num ${spot >= first ? "up" : "down"}`}>{signedPct(spot / first - 1)}</span>}
+          </p>
         </div>
-        <Btn type="button" className="btn btn-primary btn-md" onClick={() => setSheet(true)}>
-          Buy note
-        </Btn>
-      </div>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title={`Buy a ${label} note`}>
-        <NoteTicket market={id} terms={terms} setTerms={setTerms} quote={q.data} quoteError={q.error?.message} quoting={q.loading} holdings={holdings.data} onDone={book.reload} />
+        {chart.length >= 2 ? (
+          <LineChart data={chart} fmt={priceStr} ariaLabel={`${label} price, last ${hist.length} Reflector records`} height={320} />
+        ) : oracle.error ? null : (
+          <div className="chart-wait">{oracle.loading ? "Reading Reflector…" : "Not enough points yet"}</div>
+        )}
+        <dl className="facts">
+          <div>
+            <dt>Breaks even</dt>
+            <dd className="num">{even !== undefined ? priceStr(even) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Swings a year</dt>
+            <dd className="num">{vol !== null ? `${(vol * 100).toFixed(0)}%` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Priced for</dt>
+            <dd className="num">{quote ? `${(quote.vol_bps / 100).toFixed(0)}%` : "–"}</dd>
+          </div>
+          <div>
+            <dt>Vault free</dt>
+            <dd>{book.data ? <Num value={n7(book.data.vault.free)} digits={0} prefix="$" /> : "–"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="wrap written" aria-label="Notes, settlements and price records">
+        <div className="sec-head">
+          <Segmented
+            label="Records"
+            value={tab}
+            onChange={setTab}
+            size="lg"
+            options={[
+              { value: "settled", label: "Settled", count: settled.length },
+              { value: "mine", label: "Yours", count: mine.length },
+              { value: "oracle", label: "Prices", count: hist.length },
+            ]}
+          />
+        </div>
+        {tab === "mine" &&
+          (w.address ? (
+            <NoteBook notes={mine} now={now} loading={holdings.loading && !holdings.data} empty="You hold no notes." />
+          ) : (
+            <p className="none">
+              <button type="button" className="link-btn" onClick={() => w.openPanel(true)}>
+                Connect a wallet
+              </button>
+            </p>
+          ))}
+        {tab === "settled" && <NoteBook notes={settled} now={now} loading={book.loading && !book.data} empty={`No ${label} note has settled yet.`} />}
+        {tab === "oracle" && (
+          <>
+            <div className="nbook is-prices" role="table" aria-label="Reflector records">
+              {hist.slice(0, more ? 200 : 6).map((p, i) => {
+                const prev = hist[i + 1];
+                const ch = prev ? Number(p.price) / Number(prev.price) - 1 : NaN;
+                return (
+                  <div className="nrow" role="row" key={String(p.timestamp)}>
+                    <span role="cell" className="num">{utc(Number(p.timestamp) * 1000)}</span>
+                    <span role="cell" className="num">{priceStr(px(p.price))}</span>
+                    <span role="cell" className={`num ${ch > 0 ? "up" : ch < 0 ? "down" : ""}`}>{Number.isFinite(ch) ? signedPct(ch, 3) : "–"}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {hist.length > 6 && (
+              <Btn type="button" className="btn btn-ghost btn-md more" onClick={() => setMore(!more)}>
+                {more ? "Fewer" : `All ${hist.length}`}
+              </Btn>
+            )}
+          </>
+        )}
+      </section>
+
+      {!held && (
+        <div className="buybar is-note" role="group" aria-label="Buy bar">
+          <p className={quoting ? "is-old" : ""}>
+            Pay <b className="num">{quote ? usd(n7(quote.premium)) : "…"}</b>
+          </p>
+          <Btn type="button" className="btn btn-primary btn-lg" onClick={() => setSheet(true)}>
+            Buy
+          </Btn>
+        </div>
+      )}
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={`${label} ${terms.up ? "up" : "down"} to ${terms.up ? "+" : "−"}${terms.cap}%`}>
+        {ticket(false)}
       </Sheet>
     </div>
   );
 }
 
-function HeldNote({ note, feed, spot, onSettled }: { note: Note; feed: string; spot?: number; onSettled: () => void }) {
+/** A note that exists: the same picture, locked, with what is left to do. */
+function Written({ note, now, onSettled }: { note: Note; now: number; onSettled: () => void }) {
   const w = useWallet();
-  const now = useNow(1000);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ ok: boolean; text: string; tx?: string }>();
+  const cap = note.cap_bps / 100;
   const expired = Number(note.expiry) * 1000 <= now;
   const settle = async () => {
     setBusy(true);
     try {
       const signer = w.signer ?? (await w.startBurner());
-      if (!signer) throw new Error("The burner could not be funded. Try again in a minute.");
+      if (!signer) throw new Error("The test wallet could not be funded. Try again in a minute.");
       const r = await (await Notes.connect(NET, signer)).settle(note.id);
-      setRes({ ok: true, text: `Settled: paid ${n7(r.result).toFixed(4)} USDC`, tx: r.txHash });
+      setRes({ ok: true, text: `Paid ${n7(r.result).toFixed(4)} USDC`, tx: r.txHash });
       onSettled();
       w.refresh();
     } catch (e) {
@@ -198,35 +236,32 @@ function HeldNote({ note, feed, spot, onSettled }: { note: Note; feed: string; s
   };
   return (
     <>
-      <PayoffCard
-        title={`Note #${String(note.id)} · ${note.market} ${note.up ? "up" : "down"} to ${note.up ? "+" : "−"}${note.cap_bps / 100}% at ${(Number(note.leverage) / 1e7).toFixed(0)}×`}
-        feed={feed}
-        status="held"
-        terms={note}
-        spot={spot}
-        settled={note.settled ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
-        footnote={`Opened ${utc(Number(note.opened) * 1000)}, ${note.settled ? "settled" : expired ? "expired" : `settles in ${countdown(Number(note.expiry), now)}`}`}
+      <PayoffStage
+        asset={note.market}
+        bend={{ up: note.up, lev: Number(note.leverage) / 1e7, cap, notional: n7(note.notional) }}
+        caps={[cap]}
+        strike={px(note.strike)}
+        premium={n7(note.premium)}
+        ended={note.settled ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
       />
-      {expired && !note.settled && (
-        <div className="card settle-card">
-          <div>
-            <strong>This note has expired.</strong>
-            <p className="muted">Anyone can settle it: the contract reads Reflector's recorded price for the expiry slot and pays the owner from the locked USDC.</p>
-          </div>
-          <Btn type="button" className="btn btn-primary btn-md" onClick={settle} disabled={busy}>
-            {busy ? "Settling…" : "Settle note"}
-          </Btn>
+      <div className="wrap nbar">
+        <div className="ticket is-done">
+          <p>
+            {note.settled ? "Settled, paid" : expired ? "Ended, not settled" : "Ends in"}{" "}
+            <b className="num">{note.settled ? usd(n7(note.payout), 4) : expired ? "" : countdown(Number(note.expiry), now)}</b>
+          </p>
+          {expired && !note.settled && (
+            <Btn type="button" className="btn btn-primary btn-lg" onClick={settle} disabled={busy}>
+              {busy ? "Settling…" : "Settle it"}
+            </Btn>
+          )}
           {res && (
             <p className={res.ok ? "ok-line" : "error-line"} role={res.ok ? "status" : "alert"}>
-              {res.text} {res.tx && <TxLink hash={res.tx} />}
+              {res.text} {res.tx && <TxLink hash={res.tx}>receipt</TxLink>}
             </p>
           )}
         </div>
-      )}
-      <Link to={`/notes/${note.market}`} className="text-link">
-        Price a new note instead
-      </Link>
+      </div>
     </>
   );
 }
-

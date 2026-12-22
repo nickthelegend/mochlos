@@ -1,4 +1,4 @@
-/** The guided path: a burner wallet, a real buy, the stress slider and a paid crank, one button at a time. */
+/** The guided path: a test wallet, a real buy, a worse day and a paid levelling, one button at a time. */
 import { useState, type ReactNode } from "react";
 import { Fund, toUnits } from "@mochlos/sdk";
 import { fundByKey, NET, useFunds, useHoldings } from "../lib/chain";
@@ -53,47 +53,45 @@ export default function Try() {
     }
   };
 
+  const go = (label: string, on: () => void, disabled = false) => (
+    <Btn type="button" className="btn btn-primary btn-lg" disabled={disabled} onClick={on}>
+      {label}
+    </Btn>
+  );
   const next = (to: StepId) => (
     <Btn type="button" className="btn btn-primary btn-lg" onClick={() => setAt(to)}>
-      Next <IconArrow size={18} />
+      Next <IconArrow size={20} />
     </Btn>
   );
 
-  const steps: { id: StepId; title: string; body: string; act: ReactNode; result?: ReactNode }[] = [
+  const steps: { id: StepId; name: string; title: string; act: ReactNode; result?: ReactNode; stage: ReactNode }[] = [
     {
       id: "wallet",
-      title: "Make a testnet wallet",
-      body: "A fresh key, kept only in this browser. Friendbot gives it test XLM, then it swaps some for test USDC on the Stellar testnet DEX.",
-      act: done.wallet ? (
-        next("buy")
-      ) : (
-        <Btn type="button" className="btn btn-primary btn-lg" disabled={w.connecting} onClick={() => void w.startBurner()}>
-          {w.connecting ? "Working…" : "Make a wallet"}
-        </Btn>
-      ),
-      result: done.wallet ? `${num(usdc, 2)} test USDC ready` : undefined,
+      name: "Wallet",
+      title: "Make a test wallet.",
+      act: done.wallet ? next("buy") : go(w.connecting ? "Working…" : "Make it", () => void w.startBurner(), w.connecting),
+      result: done.wallet ? <span className="num">{num(usdc, 2)} test USDC</span> : undefined,
+      stage: <img className="try-art" src="/art/more/wallet-key.webp" alt="" width={433} height={512} />,
     },
     {
       id: "buy",
-      title: `Buy ${fundName(FUND)} with ${SPEND} USDC`,
-      body: "One transaction: the fund borrows, swaps at the Reflector price and posts the collateral. You get a token that holds the leverage for you.",
-      act: done.buy ? (
-        next("stress")
-      ) : (
-        <Btn type="button" className="btn btn-primary btn-lg" disabled={buying || w.connecting || (done.wallet && usdc < SPEND)} onClick={() => void buy()}>
-          {buying ? "Buying…" : `Buy for ${SPEND} USDC`}
-        </Btn>
-      ),
+      name: "Buy",
+      title: `Buy ${fundName(FUND)}.`,
+      act: done.buy ? next("stress") : go(buying ? "Buying…" : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
-          {num(bought.shares, 4)} shares, worth {usd(bought.shares * (view?.snap ? n7(view.snap.nav_per_share) : 1), 2)} <TxLink hash={bought.tx}>receipt</TxLink>
+          <span className="num">
+            {num(bought.shares, 4)} shares, {usd(bought.shares * (view?.snap ? n7(view.snap.nav_per_share) : 1))}
+          </span>{" "}
+          <TxLink hash={bought.tx}>receipt</TxLink>
         </>
       ),
+      stage: <img className="try-art" src="/art/more/fund-token.webp" alt="" width={439} height={512} />,
     },
     {
       id: "stress",
-      title: "Make the day worse",
-      body: "Drag the slider until the ordinary loan is liquidated. The prices are real; the slider makes every move bigger.",
+      name: "Stress",
+      title: "Make today worse.",
       act: (
         <Btn
           type="button"
@@ -103,83 +101,71 @@ export default function Try() {
             setAt("keep");
           }}
         >
-          Next <IconArrow size={18} />
+          Next <IconArrow size={20} />
         </Btn>
       ),
+      stage: <StressCard info={FUND} />,
     },
     {
       id: "keep",
-      title: "Level a fund and get paid",
-      body: "Any fund that has drifted pays the first person to crank it. Run the keeper and it sends every crank that is open.",
+      name: "Level",
+      title: "Level it. Get paid.",
       act: <KeeperControl />,
-      result: cranked ? `${cranked} crank${cranked === 1 ? "" : "s"} sent, ${k.earned.toFixed(4)} USDC earned` : undefined,
+      stage: (
+        <>
+          <KeeperBench focus={focus} />
+          <KeeperRuns />
+        </>
+      ),
     },
   ];
+  const i = steps.findIndex((s) => s.id === at);
+  const s = steps[i];
+  const all = done.buy && done.stress && done.keep;
 
   return (
-    <div className="page wrap try">
-      <header className="page-head">
-        <h1 tabIndex={-1}>Try it in four steps</h1>
-      </header>
-      <div className={`try-grid at-${at}`}>
-        <ol className="try-steps">
-          {steps.map((s, i) => {
-            const on = s.id === at;
-            return (
-              <li key={s.id} className={`${on ? "on" : ""} ${done[s.id] ? "done" : ""}`}>
-                <button type="button" className="try-title" aria-expanded={on} onClick={() => setAt(s.id)}>
-                  <span className="try-n">{done[s.id] ? <IconCheck size={20} /> : i + 1}</span>
-                  <span>{s.title}</span>
-                </button>
-                <AnimatePresence initial={false}>
-                  {on && (
-                    <motion.div className="try-body" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: EASE }}>
-                      <p>{s.body}</p>
-                      {s.act}
-                      {s.id === "wallet" && <WalletSteps />}
-                      {s.id === "buy" && err && (
-                        <p className="error-line" role="alert">
-                          {err}
-                        </p>
-                      )}
-                      {s.id === "buy" && !bought && done.wallet && usdc < SPEND && (
-                        <button type="button" className="link-btn" onClick={() => void w.getUsdc()} disabled={w.connecting}>
-                          Get more test USDC first
-                        </button>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                {s.result && <p className="try-result">{s.result}</p>}
-              </li>
-            );
-          })}
-        </ol>
-        <div className="try-stage">
-          {at === "stress" ? (
-            <StressCard info={FUND} />
-          ) : (
-            <>
-              <KeeperBench focus={at === "keep" ? focus : view?.snap ? { info: FUND, value: Math.abs(n7(view.snap.leverage)) } : undefined} />
-              {at === "keep" && <KeeperRuns />}
-            </>
-          )}
-        </div>
-      </div>
-      {done.buy && done.stress && done.keep && (
-        <section className="card try-done">
-          <h2 className="card-title">That was the whole product.</h2>
-          <p>Your shares stay in this browser's wallet. Redeem them on the fund page whenever you like, or price a note.</p>
-          <div className="hero-ctas">
-            <BtnLink to="/funds/XLM3L" className="btn btn-primary btn-md">
-              Open your fund
-            </BtnLink>
-            <BtnLink to="/notes" className="btn btn-ghost btn-md">
-              Price a note
-            </BtnLink>
+    <div className={`page wrap tryp at-${at}`}>
+      <ol className="try-rail" aria-label="Steps">
+        {steps.map((x) => (
+          <li key={x.id} className={`${x.id === at ? "on" : ""} ${done[x.id] ? "done" : ""}`}>
+            <button type="button" aria-current={x.id === at ? "step" : undefined} onClick={() => setAt(x.id)}>
+              <i>{done[x.id] && <IconCheck size={16} />}</i>
+              {x.name}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.section key={at} className="try-step" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.22, ease: EASE }}>
+          <div className="try-say">
+            <h1 tabIndex={-1}>{s.title}</h1>
+            {s.act}
+            {at === "wallet" && <WalletSteps />}
+            {at === "buy" && err && (
+              <p className="error-line" role="alert">
+                {err}
+              </p>
+            )}
+            {at === "buy" && !bought && done.wallet && usdc < SPEND && (
+              <button type="button" className="link-btn" onClick={() => void w.getUsdc()} disabled={w.connecting}>
+                Get test USDC first
+              </button>
+            )}
+            {s.result && <p className="try-result">{s.result}</p>}
+            {all && at === "keep" && (
+              <p className="try-on">
+                <BtnLink to="/funds/XLM3L" className="btn btn-ghost btn-lg">
+                  Open your fund
+                </BtnLink>
+                <BtnLink to="/notes" className="btn btn-ghost btn-lg">
+                  Try a note
+                </BtnLink>
+              </p>
+            )}
           </div>
-        </section>
-      )}
+          <div className="try-stage">{s.stage}</div>
+        </motion.section>
+      </AnimatePresence>
     </div>
   );
 }
