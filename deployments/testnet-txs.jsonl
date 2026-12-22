@@ -169,3 +169,8 @@
 {"label":"app /try on a phone screen: crank XLM2S, -2.02x to -2.00x, bounty 0.0088 USDC","hash":"fa6505235c8264dfc7003a92327f43c5b3912687446d87f83544054d63217433","at":"2026-12-22T01:01:27Z"}
 {"label":"app /try on a phone screen: crank XLM3L, 2.98x to 3.00x, bounty 0.0084 USDC","hash":"6c6943b352713c3b491364f684b8645b13747b2ce6d06f33afd099f17348a523","at":"2026-12-22T01:01:37Z"}
 {"label":"app /try on a phone screen: crank ETH3L, 3.02x to 3.00x, bounty 0.0076 USDC","hash":"2dfa1156f77a8ff0e0222a68b912a4264965e766dec98e70c4476862e9c11f2b","at":"2026-12-22T01:05:42Z"}
+{"label":"fresh clone, app /try: a browser wallet swaps 300 XLM for USDC","hash":"6900ab9f437ae0818a1ac6110e00ed613b458a6e8a276cd8f81902b8291aa2a7","at":"2026-12-22T01:12:12Z"}
+{"label":"fresh clone, app /try: buy XLM3L with 25 USDC","hash":"50ef316f547d16636674a91e8a0ab01bf1494968540db91f2b0077cf5c0f888c","at":"2026-12-22T01:12:22Z"}
+{"label":"fresh clone, app /try: crank BTC2S, -1.98x to -2.00x, bounty 0.0089 USDC","hash":"06cbb3a88ff0ade91fae239294c9ccd40e317b61ddf89b9a959e4ecf9c3a3cd1","at":"2026-12-22T01:12:37Z"}
+{"label":"fresh clone, app /try: crank BTC3L, 3.02x to 3.00x, bounty 0.0084 USDC","hash":"7bba01c7133281d99e4cd729a2d1a40dfca417d5cc27ff51691065b10951376c","at":"2026-12-22T01:12:47Z"}
+{"label":"fresh clone, app /try: crank XLM2S, -1.99x to -2.00x, bounty 0.0045 USDC","hash":"5747a03c5b72148859c8eefb66b2d406b6386bbb46f754194e92ff5487f2bfdb","at":"2026-12-22T01:12:57Z"}

@@ -69,7 +69,7 @@ Check the live contracts yourself, without keys: `pnpm verify`.
 | BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
 | Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
 | Stress slider | Assumes someone levels the fund at every 15-minute price, and leaves out interest and Blend's auction penalty. It does not promise profit: in a violent day a fund can end with less than the loan had left |
-| Keeper pay | Small today. With about 200 USDC in a fund a crank pays 0.005 to 0.01 USDC, and its network fee was 0.005 to 0.1 test XLM in our runs. One crank on an old fund cost 3.2 XLM, nearly all of it Stellar's storage rent. The pay grows with the fund; the fee does not |
+| Keeper pay | Small today. With about 200 USDC in a fund a crank pays 0.004 to 0.01 USDC, and its network fee was 0.005 to 0.1 test XLM in our runs. One crank on an old fund cost 3.2 XLM, nearly all of it Stellar's storage rent. The pay grows with the fund; the fee does not |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
 | Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
