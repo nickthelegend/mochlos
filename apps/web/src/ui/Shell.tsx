@@ -6,10 +6,10 @@ import { n7, num, shortAddr } from "../lib/format";
 import { useKeeper } from "../lib/keeper";
 import { useWallet } from "../lib/wallet";
 import { fundTitle } from "./FundPlate";
-import { IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
+import { IconArrow, IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
 import { CopyButton } from "./primitives";
 import { WalletSteps } from "./WalletSteps";
-import { AnimatePresence, Btn, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
+import { AnimatePresence, Btn, BtnLink, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
 
 /** The sheet comes up from the bottom on phones and in from the right on wider screens (matches the CSS breakpoint). */
 const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
@@ -99,55 +99,48 @@ export function BottomTabs() {
   );
 }
 
-export function Footer() {
+/** Logo and links. Only the landing gets the big wordmark. */
+export function Footer({ big = false }: { big?: boolean }) {
+  const out = [
+    ["Blend", "https://www.blend.capital"],
+    ["Reflector", "https://reflector.network"],
+    ["Stellar", "https://stellar.org"],
+  ];
   return (
-    <footer className="footer">
+    <footer className={`footer ${big ? "is-big" : ""}`}>
+      {big && (
+        <div className="footer-claim">
+          <p>Pick a lever.</p>
+          <BtnLink to="/try" className="btn btn-primary btn-lg">
+            Try it, no wallet <IconArrow size={20} />
+          </BtnLink>
+        </div>
+      )}
       <div className="footer-in">
-        <div className="footer-brand">
-          <Brand />
-          <p className="muted">Leverage on Stellar without liquidation. Stellar testnet only: test XLM, test USDC, no real money.</p>
-        </div>
-        <div className="footer-col">
-          <span className="label">Product</span>
-          <Link to="/funds">Leverage funds</Link>
-          <Link to="/notes">Capped notes</Link>
-          <Link to="/vault">Writer vault</Link>
-          <Link to="/keeper">Keeper + agent</Link>
-        </div>
-        <div className="footer-col">
-          <span className="label">Read</span>
-          <Link to="/docs">How it works</Link>
-          <Link to="/docs#contracts">Contracts on testnet</Link>
+        <Brand />
+        <div className="footer-links">
+          <Link to="/funds">Funds</Link>
+          <Link to="/notes">Notes</Link>
+          <Link to="/vault">Vault</Link>
+          <Link to="/keeper">Keeper</Link>
+          <Link to="/docs">Docs</Link>
+          <Link to="/docs#contracts">On chain</Link>
           <Link to="/docs#risks">Risks</Link>
         </div>
-        <div className="footer-col">
-          <span className="label">Built on</span>
-          <a href="https://www.blend.capital" target="_blank" rel="noreferrer">
-            Blend v2
-          </a>
-          <a href="https://reflector.network" target="_blank" rel="noreferrer">
-            Reflector
-          </a>
-          <a href="https://stellar.org" target="_blank" rel="noreferrer">
-            Stellar
-          </a>
+        <div className="footer-links is-out">
+          {out.map(([t, href]) => (
+            <a key={t} href={href} target="_blank" rel="noreferrer">
+              {t}
+            </a>
+          ))}
         </div>
-        <div className="footer-col">
-          <span className="label">Prior art</span>
-          <a href="https://moor.fund" target="_blank" rel="noreferrer">
-            moor.fund
-          </a>
-          <a href="https://roster.finance" target="_blank" rel="noreferrer">
-            Roster Finance
-          </a>
-          <span>Turbolong</span>
-          <span>OrbitSpread</span>
+        <span className="footer-legal">Testnet · MIT · © 2026 Nivesh Gajengi</span>
+      </div>
+      {big && (
+        <div className="footer-ghost" aria-hidden="true">
+          MOCHLOS
         </div>
-      </div>
-      <div className="footer-ghost" aria-hidden="true">
-        MOCHLOS
-      </div>
-      <p className="footer-legal">MIT licensed · © 2026 Nivesh Gajengi · Not investment advice; testnet software.</p>
+      )}
     </footer>
   );
 }
@@ -322,6 +315,7 @@ export function useRouteFocus() {
       document.getElementById(loc.hash.slice(1))?.scrollIntoView();
       return;
     }
+    if ((loc.state as { keep?: boolean } | null)?.keep) return;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
   }, [loc.pathname, loc.hash]);

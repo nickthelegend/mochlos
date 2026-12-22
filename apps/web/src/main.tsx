@@ -6,6 +6,7 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/rig.css";
 import "./styles/bench.css";
+import "./styles/home.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
@@ -51,7 +52,7 @@ function Layout() {
           </Suspense>
         </RouteFade>
       </main>
-      <Footer />
+      <Footer big={landing} />
       {!landing && <BottomTabs />}
       <WalletPanel />
     </div>

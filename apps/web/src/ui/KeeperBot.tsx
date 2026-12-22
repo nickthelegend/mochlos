@@ -61,7 +61,6 @@ function useStatus() {
 /** The start / stop control with the running total. */
 export function KeeperControl() {
   const k = useKeeper();
-  const w = useWallet();
   const funds = useFunds();
   const status = useStatus();
   const events = useChainEvents();
@@ -71,14 +70,11 @@ export function KeeperControl() {
   const paying = waiting.filter((v) => v.crank!.bounty > 0n).length;
   const on = k.phase !== "off";
   const mine = on || k.runs.length > 0;
-  const count = (n: number) => `${n} fund${n === 1 ? "" : "s"}`;
-  const say = !funds.data
-    ? "Reading the funds…"
-    : `${paying ? `${count(paying)} will pay for a crank right now.` : waiting.length ? `Nothing pays this minute. ${count(waiting.length)} from the first version can still be levelled, without a bounty.` : "Every fund is level this minute."} ${w.address ? `Sends from your ${w.name}.` : "No wallet needed: it makes a testnet burner."}`;
+  const say = !funds.data ? "Reading the funds…" : paying ? `${paying} crank${paying === 1 ? "" : "s"} open` : waiting.length ? `${waiting.length} open, no bounty` : "All level";
   return (
     <div className="kbot-ctl">
       <div className="kbot-total">
-        <span>{mine ? "Earned in this tab" : pay > 0 || !funds.data ? "Waiting to be earned" : "Paid to keepers so far"}</span>
+        <span>{mine ? "Earned" : pay > 0 || !funds.data ? "Waiting" : "Paid so far"}</span>
         <strong>
           <Num value={mine ? k.earned : funds.data ? pay || paid : undefined} digits={4} /> <small>USDC</small>
         </strong>
@@ -131,7 +127,7 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
   if (!last) return null;
   return (
     <p className="runs-last">
-      Last crank on chain {ago(last.at, now)}: {last.detail}. <TxLink hash={last.tx}>receipt</TxLink>
+      Last crank <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
     </p>
   );
 }

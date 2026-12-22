@@ -4,13 +4,14 @@
  * is set against an ordinary loan of the same leverage that nobody rebalances.
  */
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { fromUnits, replay, sameReplay, StressLens, type FundInfo, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
 import { usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
 import { AnimatePresence, motion } from "../motion/kit";
 import { fundName } from "./FundPlate";
-import { AddrLink, Num, Shimmer } from "./primitives";
+import { Num, Shimmer } from "./primitives";
 import { ErrorLine } from "./StateCard";
 
 const MIN = 1;
@@ -27,19 +28,13 @@ function breaking(t: StressTape): number | null {
   return null;
 }
 
-function verdict(info: FundInfo, r: Replay, amp: number) {
+function verdict(r: Replay) {
   const fund = nav(r.fund.at(-1)!);
   const loan = nav(r.loan.at(-1)!);
-  const cranks = `${r.cranks.length} crank${r.cranks.length === 1 ? "" : "s"}`;
-  if (r.fund_liquidated !== undefined) return `At this size the fund is liquidated too, at ${clock(r.times[r.fund_liquidated])}.`;
-  if (r.loan_liquidated !== undefined) {
-    const at = clock(r.times[r.loan_liquidated]);
-    return fund >= loan
-      ? `The loan is liquidated at ${at} and is out of the market. ${cranks} keep the fund alive to the end.`
-      : `The loan is liquidated at ${at}. The fund survives on ${cranks}, but selling low that often costs it more than the loan had left.`;
-  }
-  if (Math.abs(fund - loan) < 3) return `${amp === 1 ? "The day as it really was" : "Still inside what both can take"}: ${cranks} and the two finish level.`;
-  return fund > loan ? `Nobody is liquidated. Rebalancing leaves the fund ahead of the loan.` : `Nobody is liquidated. Rebalancing in a choppy day costs the fund a little against the loan.`;
+  if (r.fund_liquidated !== undefined) return `The fund breaks too, at ${clock(r.times[r.fund_liquidated])}.`;
+  if (r.loan_liquidated !== undefined) return fund >= loan ? `${r.cranks.length} cranks kept the fund alive.` : "The fund lives, but selling low cost more.";
+  if (Math.abs(fund - loan) < 3) return "Both hold.";
+  return fund > loan ? "Both hold. The fund is ahead." : "Both hold. Levelling cost a little.";
 }
 
 type Check = { state: "idle" | "asking" | "same" | "differs" | "error"; text?: string };
@@ -77,7 +72,6 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
   const amp = picked ?? breaks ?? MIN;
   const r = useMemo(() => (t ? replay(t.setup, t.tape, Math.round(amp * 100)) : undefined), [t, amp]);
   const check = useContractCheck(info, t, r, amp);
-  const hours = t ? Math.round(Number(t.tape.at(-1)!.timestamp - t.tape[0].timestamp) / 3600) : 22;
   const move = r ? Number(r.path.at(-1)!) / 1e7 - 1 : 0;
   const loanDead = r?.loan_liquidated !== undefined;
   const fundDead = r?.fund_liquidated !== undefined;
@@ -87,12 +81,12 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
     <section className={`stress ${big ? "is-big" : ""}`} aria-label={`Stress test for ${fundName(info)}`}>
       <div className="stress-ctl">
         <label htmlFor={`amp-${info.key}`}>
-          Make the last {hours} hours wilder: <b className="num">{amp}×</b>
+          Wilder by <b className="num">{amp}×</b>
         </label>
         <div className="stress-range" style={{ "--fill": pos(amp), "--brk": breaks ? pos(breaks) : "100%" } as React.CSSProperties}>
           <input id={`amp-${info.key}`} type="range" min={MIN} max={MAX} step={0.5} value={amp} disabled={!t} onChange={(e) => setPicked(Number(e.target.value))} aria-valuetext={`${amp} times the real moves`} />
           <div className={`stress-stops ${breaks && breaks < 8 ? "is-near" : ""}`} aria-hidden="true">
-            <span style={{ left: pos(MIN) }}>as it was</span>
+            <span style={{ left: pos(MIN) }}>real</span>
             {breaks && breaks > 2 && (
               <span className="is-break" style={{ left: pos(breaks) }}>
                 loan breaks
@@ -107,21 +101,25 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         <div className="is-fund">
           <span>
             <i aria-hidden="true" />
-            {fundName(info)} fund
+            Fund
           </span>
           <strong>{r ? <Num value={nav(r.fund.at(-1)!)} prefix="$" digits={0} /> : <Shimmer w={120} h={44} />}</strong>
-          <em className={fundDead ? "down" : ""}>{r ? (fundDead ? "Liquidated" : "Still open") : ""}</em>
+          <em className={fundDead ? "down" : ""}>{r ? (fundDead ? "Liquidated" : "Open") : ""}</em>
         </div>
         <div className="is-loan">
           <span>
             <i aria-hidden="true" />
-            Plain {Math.abs(info.target)}× loan
+            Loan
           </span>
           <strong>{r ? <Num value={nav(r.loan.at(-1)!)} prefix="$" digits={0} /> : <Shimmer w={120} h={44} />}</strong>
-          <em className={loanDead ? "down" : ""}>{r ? (loanDead ? `Liquidated at ${clock(r.times[r.loan_liquidated!])}` : "Still open") : ""}</em>
+          <em className={loanDead ? "down" : ""}>{r ? (loanDead ? `Liquidated at ${clock(r.times[r.loan_liquidated!])}` : "Open") : ""}</em>
         </div>
         <p>
-          Both start with $1,000. {info.asset} ends the day {move >= 0 ? "up" : "down"} {Math.abs(move * 100).toFixed(1)}%{amp === 1 ? "" : " in this version"}.
+          <span className="num">$1,000</span> each. {info.asset}{" "}
+          <span className="num">
+            {move >= 0 ? "+" : "−"}
+            {Math.abs(move * 100).toFixed(1)}%
+          </span>
         </p>
       </div>
 
@@ -129,26 +127,22 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
 
       <div className="stress-foot">
         <p className="stress-verdict" aria-live="polite">
-          {r ? verdict(info, r, amp) : "Reading the price history from Reflector…"}
+          {r ? verdict(r) : "Reading Reflector…"}
         </p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.p key={check.state} className={`stress-check is-${check.state}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
             {check.state === "same" && r
-              ? `The contract returns the same ${r.fund.length} points`
+              ? "The contract agrees"
               : check.state === "differs"
-                ? "The contract disagrees with this chart"
+                ? "The contract disagrees"
                 : check.state === "error"
-                  ? `The contract could not be asked: ${check.text}`
+                  ? `Contract not reached: ${check.text}`
                   : "Asking the contract…"}
           </motion.p>
         </AnimatePresence>
-        <details className="stress-how">
-          <summary>How this is worked out</summary>
-          <p>
-            The prices are Reflector's own records for {info.asset}, one every 15 minutes. The slider multiplies each move; at 1× nothing is changed. The fund follows its real rules (band, schedule, ripcord, crank fee, swap fee). The loan has the same leverage and the same liquidation line, and nobody touches it. It assumes someone cranks at each point, and leaves out borrow
-            interest and Blend's auction penalty, which would cost the liquidated loan more. The math runs here so the slider is smooth, then the same replay is read from the stress contract <AddrLink id={NET.d.stress} />.
-          </p>
-        </details>
+        <Link to="/docs#stress" className="text-link">
+          The math
+        </Link>
       </div>
     </section>
   );
@@ -182,8 +176,8 @@ function StressChart({ r, label, height }: { r: Replay; label: string; height: n
       <svg width={w} height={height} viewBox={`0 0 ${w} ${height}`} role="img" aria-label={`Value of $1,000 over the day: ${label} ends at ${usd(fund.at(-1)!, 0)}, the loan at ${usd(loan.at(-1)!, 0)}`} onPointerMove={move} onPointerLeave={() => setHover(null)}>
         <defs>
           <linearGradient id="stress-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#2e3cf6" stopOpacity="0.18" />
-            <stop offset="1" stopColor="#2e3cf6" stopOpacity="0" />
+            <stop offset="0" style={{ stopColor: "var(--accent)" }} stopOpacity="0.2" />
+            <stop offset="1" style={{ stopColor: "var(--accent)" }} stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((v) => (
@@ -210,9 +204,6 @@ function StressChart({ r, label, height }: { r: Replay; label: string; height: n
           <g className="liq-mark" transform={`translate(${x(loanEnd)} ${y(loan[loanEnd])})`}>
             <circle r="11" />
             <path d="M-4-4 4 4M4-4-4 4" />
-            <text x={loanEnd > n * 0.7 ? -18 : 18} y="5" textAnchor={loanEnd > n * 0.7 ? "end" : "start"}>
-              Loan liquidated
-            </text>
           </g>
         )}
         {hover !== null && (
