@@ -6,7 +6,7 @@
  */
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fromUnits, runJob, scan, TESTNET, txUrl, type JobAction, type Signer } from "@mochlos/sdk";
+import { FeeError, fromUnits, jobCost, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type JobAction, type Signer } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 export interface KeeperAction {
@@ -18,6 +18,8 @@ export interface KeeperAction {
   /** USDC the contract quoted for the call. */
   bounty?: number;
   tx?: string;
+  /** The network fee could not be paid, so the pass stopped here. */
+  paused?: boolean;
 }
 
 const LOG = resolve(REPO, "deployments/keeper-log.jsonl");
@@ -46,20 +48,27 @@ export async function inspect() {
 export async function runOnce(signer: Signer, opts: { dryRun?: boolean; persist?: boolean } = {}): Promise<KeeperAction[]> {
   const persist = opts.persist ?? true;
   const actions: KeeperAction[] = [];
-  for (const j of await scan(TESTNET)) {
+  const jobs = await scan(TESTNET);
+  // the funds pay in USDC, which an account must agree to hold first
+  if (!opts.dryRun && jobs.some((j) => j.fund && j.action !== "none")) await trustUsdc(TESTNET, signer);
+  for (const j of jobs) {
     const a: KeeperAction = { at: new Date().toISOString(), target: j.target, check: j.why, action: "none", detail: "nothing to do" };
     if (j.error) Object.assign(a, { action: "error", detail: j.error });
-    else if (j.action !== "none" && opts.dryRun) a.detail = `would ${j.action}${j.bounty ? ` for ${j.bounty} USDC` : ""}`;
+    else if (j.action !== "none" && opts.dryRun) {
+      const fee = await jobCost(TESTNET, signer.publicKey, j).then((c) => `${xlm(c.fee)} XLM`, (e) => `unknown (${(e as Error).message})`);
+      a.detail = `would ${j.action}${j.bounty ? ` for ${j.bounty} USDC` : ""}, network fee ${fee}`;
+    }
     else if (j.action !== "none") {
       try {
         const r = await runJob(TESTNET, signer, j);
         Object.assign(a, { action: j.action, detail: r.outcome, tx: r.txHash, bounty: j.bounty || undefined });
       } catch (e) {
-        Object.assign(a, { action: "error", detail: (e as Error).message });
+        Object.assign(a, { action: "error", detail: (e as Error).message, paused: e instanceof FeeError || undefined });
       }
     }
     actions.push(a);
     log(a, persist);
+    if (a.paused) break;
   }
   return actions;
 }

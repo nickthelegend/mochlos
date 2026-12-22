@@ -16,6 +16,11 @@ process.on("SIGINT", () => (stop = true));
 do {
   const acts = await runOnce(k.signer, { dryRun });
   for (const a of acts) console.log(describe(a));
+  if (acts.some((a) => a.paused)) {
+    console.error("Paused: this account cannot pay the network fee. Fund it, or wait for testnet rent to fall.");
+    process.exitCode = 1;
+    break;
+  }
   if (!every || stop) break;
   await new Promise((r) => setTimeout(r, every * 1000));
 } while (!stop);
