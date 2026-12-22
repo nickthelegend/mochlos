@@ -3,6 +3,7 @@ export * from "./errors.js";
 export * from "./fees.js";
 export * from "./chain.js";
 export * from "./fee-bump.js";
+export * from "./blend.js";
 export * from "./top-up.js";
 export { sponsorFor, sponsorsNeeded } from "./sponsor.js";
 export { rpcServer } from "./read.js";

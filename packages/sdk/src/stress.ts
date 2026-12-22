@@ -2,7 +2,11 @@
  * Stress replay. `StressLens` asks the contract; `replay` is the same integer
  * math in TypeScript, so a slider can move at 60 fps and then be checked
  * against the contract (`sameReplay`). Mirrors contracts/stress/src/lib.rs.
+ *
+ * The contract leaves out interest and what a liquidation costs. `replay` adds both when it is given the pool's
+ * `LoanCosts`: interest at today's rates, and Blend's auction, after which the loan lives on, smaller.
  */
+import { accrue, auction, type LoanCosts } from "./blend.js";
 import { ContractHandle } from "./chain.js";
 import type { MochlosNetwork } from "./network.js";
 import type { PricePoint } from "./oracle.js";
@@ -37,6 +41,13 @@ export interface Replay {
   bounties: bigint;
   loan_liquidated?: number;
   fund_liquidated?: number;
+  /** Only with `LoanCosts`: dollars each side paid, interest net of what its collateral earned. */
+  costs?: { fund: Costs; loan: Costs };
+}
+
+export interface Costs {
+  interest: bigint;
+  penalty: bigint;
 }
 
 function floorDiv(a: bigint, b: bigint): bigint {
@@ -53,8 +64,8 @@ interface Pos {
   cash: bigint;
 }
 
-/** Replays `tape` (oldest first) with every return multiplied by amp/100. */
-export function replay(s: StressSetup, tape: PricePoint[], amp: number): Replay {
+/** Replays `tape` (oldest first) with every return multiplied by amp/100. With `LoanCosts`, both sides pay them. */
+export function replay(s: StressSetup, tape: PricePoint[], amp: number, c?: LoanCosts): Replay {
   if (!Number.isInteger(amp) || amp < 100 || amp > 5_000) throw new Error("amp must be 100..5000");
   if (tape.length < 2) throw new Error("not enough price history");
   const nav = (p: Pos) => (s.long ? p.exposure - p.cash : p.cash - p.exposure);
@@ -81,6 +92,22 @@ export function replay(s: StressSetup, tape: PricePoint[], amp: number): Replay 
     return [grow ? { exposure: p.exposure + trade, cash: p.cash + out - bounty } : { exposure: p.exposure - trade, cash: p.cash - mulDivCeil(trade, BPS, fee) - bounty }, bounty];
   };
 
+  const paid = { fund: { interest: 0n, penalty: 0n }, loan: { interest: 0n, penalty: 0n } };
+  /** The time since the last price, in interest: the collateral earns it, the debt owes it. */
+  const age = (p: Pos, seconds: bigint, bill: Costs): Pos => {
+    if (!c) return p;
+    const q = s.long ? { exposure: accrue(p.exposure, c.supply, seconds), cash: accrue(p.cash, c.borrow, seconds) } : { exposure: accrue(p.exposure, c.borrow, seconds), cash: accrue(p.cash, c.supply, seconds) };
+    bill.interest += nav(p) - nav(q);
+    return q;
+  };
+  /** Blend's auction on a loan past its line, at this price. */
+  const sold = (p: Pos, bill: Costs): Pos => {
+    const [coll, debt] = s.long ? [p.exposure, p.cash] : [p.cash, p.exposure];
+    const a = auction(coll, debt, s.health_factor);
+    bill.penalty += a.penalty;
+    return s.long ? { exposure: a.collateral, cash: a.debt } : { exposure: a.debt, cash: a.collateral };
+  };
+
   const exposure = mulDiv(STRESS_START, s.target, S7);
   const start: Pos = { exposure, cash: s.long ? exposure - STRESS_START : exposure + STRESS_START };
   let fund = start;
@@ -91,6 +118,7 @@ export function replay(s: StressSetup, tape: PricePoint[], amp: number): Replay 
   let level = S7;
   let lastPrice = tape[0].price;
   let lastCrank = tape[0].timestamp;
+  let lastTime = tape[0].timestamp;
   const r: Replay = { times: [tape[0].timestamp], path: [level], fund: [fundNav], leverage: [lev], loan: [loanNav], cranks: [], bounties: 0n };
   for (let i = 1; i < tape.length; i++) {
     const p = tape[i];
@@ -98,15 +126,25 @@ export function replay(s: StressSetup, tape: PricePoint[], amp: number): Replay 
     const growth = max(S7 + ret, S7 / 20n);
     lastPrice = p.price;
     level = mulDiv(level, growth, S7);
-    if (r.loan_liquidated === undefined) {
-      loan = { ...loan, exposure: mulDiv(loan.exposure, growth, S7) };
+    const seconds = p.timestamp - lastTime;
+    lastTime = p.timestamp;
+    // without costs a liquidated side stops, as in the contract; with them it goes on with what the auction left
+    if (r.loan_liquidated === undefined || (c && loanNav > 0n)) {
+      loan = age({ ...loan, exposure: mulDiv(loan.exposure, growth, S7) }, seconds, paid.loan);
+      if (!healthy(loan)) {
+        r.loan_liquidated ??= i;
+        if (c) loan = sold(loan, paid.loan);
+      }
       loanNav = max(nav(loan), 0n);
-      if (!healthy(loan)) r.loan_liquidated = i;
     }
-    if (r.fund_liquidated === undefined) {
-      fund = { ...fund, exposure: mulDiv(fund.exposure, growth, S7) };
+    if (r.fund_liquidated === undefined || (c && fundNav > 0n)) {
+      fund = age({ ...fund, exposure: mulDiv(fund.exposure, growth, S7) }, seconds, paid.fund);
+      if (c && !healthy(fund)) {
+        r.fund_liquidated ??= i;
+        fund = sold(fund, paid.fund);
+      }
       if (!healthy(fund)) {
-        r.fund_liquidated = i;
+        r.fund_liquidated ??= i;
         fundNav = max(nav(fund), 0n);
         lev = 0n;
       } else {
@@ -129,6 +167,7 @@ export function replay(s: StressSetup, tape: PricePoint[], amp: number): Replay 
     r.leverage.push(lev);
     r.loan.push(loanNav);
   }
+  if (c) r.costs = paid;
   return r;
 }
 
