@@ -1,4 +1,4 @@
-# The app in Chrome, on the live testnet contracts: every screen at seven widths, and a test wallet that speaks Freighter's
+# The app in Chrome, on the live testnet contracts: every screen at eight widths, and a test wallet that speaks Freighter's
 # protocol (not the Freighter extension). It sends real testnet transactions from throwaway accounts, so it runs by hand or
 # on a browser/ branch, not on every push. The wallet's keys are made in the run's memory and never printed.
 name: browser
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   widths:
-    name: Every screen at seven widths
+    name: Every screen at eight widths
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps: &start

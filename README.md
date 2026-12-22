@@ -129,7 +129,7 @@ pnpm start             # the whole app on one port (add --fresh to rebuild)
 pnpm verify            # Blend hashes, contract tests, unit tests, live testnet reads. Needs Rust; no keys
 pnpm test              # SDK and keeper unit tests
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
-pnpm test:widths       # every screen at seven widths in Chrome: nothing cut, nothing outside its box
+pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks Reflector for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends

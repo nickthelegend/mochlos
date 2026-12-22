@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 
 const BASE = process.env.BASE ?? "http://localhost:5190";
 const SHOTS = process.env.SHOTS ?? "test-shots";
-const widths = (process.env.WIDTHS ?? "375 390 768 1000 1180 1280 1440").split(" ").map(Number);
+const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
 const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");
 /** Words on the first screen, without the menu, numbers and addresses. */
 const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
@@ -42,6 +42,8 @@ function look() {
     if (!q.width || !q.height) continue;
     const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
     if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
+    // a row of texts wider than the row
+    if (s.display === "flex" && s.overflowX === "visible" && e.scrollWidth > e.clientWidth + 1 && [...e.children].every((x) => !x.children.length && /static|relative/.test(getComputedStyle(x).position)) && e.children.length > 1 && !scrolls(e)) found.add(`${name(e)} is wider than its place: ${e.scrollWidth} > ${e.clientWidth}`);
     if (!own.length) continue;
     if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
     if (!e.closest(".buybar,.tabbar,header,nav,svg") && !scrolls(e)) {
