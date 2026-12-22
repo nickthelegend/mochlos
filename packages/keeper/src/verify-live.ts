@@ -1,5 +1,5 @@
 // Read-only checks against the live testnet deployment. No keys needed.
-import { adapterOf, ContractHandle, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, replay, sameReplay, StressLens, TESTNET } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, DESK_ERRORS, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, StressLens, TESTNET, toUnits } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -29,10 +29,20 @@ for (const info of funds(TESTNET)) {
   const s = await (await Fund.connect(TESTNET, info)).snapshot();
   ok(s.nav >= 0n, `${info.key} ${info.id}: NAV $${fromUnits(s.nav).toFixed(2)}, leverage ${fromUnits(s.leverage).toFixed(3)}x, price fresh=${s.fresh}`);
 }
+// a buy takes its exposure out of the desk: the asset for a long fund, USDC for a short one
+const desk = await ContractHandle.connect(TESTNET, d.v2_desk, DESK_ERRORS);
+const short: string[] = [];
+for (const f of funds(TESTNET).filter((x) => x.version === 2)) {
+  const need = toUnits(100 * Math.abs(f.target));
+  const token = f.long ? d[`token_${f.assetId}`] : d.token_USDC;
+  const out = f.long ? await desk.read<bigint>("quote", { token_in: d.token_USDC, token_out: token, amount_in: need }) : need;
+  if (out > (await desk.read<bigint>("reserve", { token }))) short.push(f.key);
+}
+ok(!short.length, short.length ? `the swap desk can't fill a $100 buy of ${short.join(", ")}: run pnpm restock:desk --send 4` : "the swap desk can fill a $100 buy of each of the six funds");
 const lens = await StressLens.connect(TESTNET);
 const f0 = funds(TESTNET)[0];
 const [setup, tape] = await Promise.all([lens.setup(f0.id), lens.tape(f0.id)]);
-const same = sameReplay(replay(setup, tape, 600), await lens.replay(f0.id, 600, { end: Number(tape.at(-1)!.timestamp), step: 900, points: 88 }));
+const same = agrees(setup, tape, 600, await lens.replay(f0.id, 600, { end: Number(tape.at(-1)!.timestamp), step: 900, points: 88 }));
 ok(same, `stress replay in TypeScript = the contract's, all ${tape.length} points of ${f0.key} at 6x`);
 const v = await (await Notes.connect(TESTNET)).vault();
 ok(v.assets >= v.locked, `writer vault solvent: holds ${fromUnits(v.assets)} USDC, locked ${fromUnits(v.locked)} for ${v.open_notes} open notes`);

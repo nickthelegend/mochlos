@@ -18,6 +18,7 @@
     "sync:deployment": "node scripts/sync-deployment.mjs",
     "keeper": "pnpm --filter @mochlos/keeper run keeper",
     "extend:storage": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run extend:storage",
+    "restock:desk": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run restock:desk",
     "agent": "pnpm --filter @mochlos/keeper run agent",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
     "snapshot:events": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run snapshot:events",

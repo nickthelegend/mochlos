@@ -1,0 +1,59 @@
+/**
+ * Restocks the swap desk with test XLM, from outside. No owner key: anyone may send the desk a token and take another at
+ * Reflector's price, less its 10 bps.
+ *
+ * A 3x buy takes three times its money in XLM out of the desk, and a redeem brings it back. After many buys the desk runs
+ * short and 3x XLM can't be bought until somebody sells it XLM. This does.
+ *
+ *   pnpm restock:desk             what the desk holds and the largest buy it can fill, sends nothing
+ *   pnpm restock:desk --send 4    swaps in 9,900 XLM from each of 4 throwaway accounts (1 to 8)
+ *
+ * Friendbot funds the throwaways and their keys stay in memory. The USDC the desk pays goes to the keeper's account.
+ */
+import { appendFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { Keypair } from "@stellar/stellar-sdk";
+import { ContractHandle, DESK_ERRORS, friendbot, fromUnits, keypairSigner, TESTNET, toUnits, trustUsdc } from "@mochlos/sdk";
+import { keeperKey, REPO } from "./env.js";
+
+const EACH = 9_900;
+const { v2_desk: desk, token_XLM: XLM, token_USDC: USDC } = TESTNET.d;
+const at = process.argv.indexOf("--send");
+const times = at < 0 ? 0 : Number(process.argv[at + 1] ?? 1);
+if (!Number.isInteger(times) || times < 0 || times > 8) throw new Error("--send takes a number from 1 to 8");
+
+const reads = await ContractHandle.connect(TESTNET, desk, DESK_ERRORS);
+const record = (label: string, hash: string) => {
+  appendFileSync(resolve(REPO, "deployments/testnet-txs.jsonl"), JSON.stringify({ label, hash, at: new Date().toISOString() }) + "\n");
+  console.log(`${label}  ${hash}`);
+};
+async function show() {
+  const [xlm, usdc, perUsd] = await Promise.all([
+    reads.read<bigint>("reserve", { token: XLM }),
+    reads.read<bigint>("reserve", { token: USDC }),
+    reads.read<bigint>("quote", { token_in: USDC, token_out: XLM, amount_in: toUnits(1) }),
+  ]);
+  const fills = fromUnits(xlm) / fromUnits(perUsd) / 3;
+  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: enough for a $${fills.toFixed(0)} buy of 3x XLM`);
+}
+
+await show();
+if (!times) console.log("Nothing sent. Add --send 1 to swap in 9,900 XLM.");
+else {
+  const keeper = await keeperKey();
+  await trustUsdc(TESTNET, keeper.signer);
+  for (let i = 1; i <= times; i++) {
+    const kp = Keypair.random();
+    await friendbot(TESTNET, kp.publicKey());
+    const signer = keypairSigner(kp, TESTNET.passphrase);
+    const token = await ContractHandle.connect(TESTNET, XLM, {}, signer);
+    const swap = await ContractHandle.connect(TESTNET, desk, DESK_ERRORS, signer);
+    const amount = toUnits(EACH);
+    const out = await reads.read<bigint>("quote", { token_in: XLM, token_out: USDC, amount_in: amount });
+    const sent = await token.write("transfer", { from: kp.publicKey(), to: desk, amount });
+    record(`desk restock ${i} of ${times}: a throwaway sends it ${EACH} XLM`, sent.txHash);
+    const got = await swap.write<bigint>("swap", { token_in: XLM, token_out: USDC, min_out: (out * 99n) / 100n, to: keeper.address });
+    record(`desk restock ${i} of ${times}: swapped for ${fromUnits(got.result).toFixed(2)} USDC at Reflector's price`, got.txHash);
+  }
+  await show();
+}
