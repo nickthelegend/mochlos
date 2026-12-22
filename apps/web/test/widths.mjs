@@ -14,8 +14,11 @@ const widths = (process.env.WIDTHS ?? "375 390 768 1000 1180 1280 1440").split("
 const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");
 /** Words on the first screen, without the menu, numbers and addresses. */
 const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
-/** Cut on purpose: the rail of levers runs off the page's edge, and the hero lever is wider than a tablet. */
-const MEANT = /^(section|div|main)\.(rail|poster|fundp|scene)\b/;
+/**
+ * Meant: the rail of levers and the vault's picture run off the page's edge, the hero lever is wider than a tablet, and a
+ * closed search box is only its icon. Text off the page is reported on its own.
+ */
+const MEANT = /^((section|div|main)\.(rail|poster|fundp|scene)\b|main\. |label\.search)/;
 
 mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
@@ -31,6 +34,7 @@ function look() {
     return false;
   };
   const found = new Set();
+  const texts = []; // every piece of text and where it is printed, except what floats over the page
   let words = 0;
   for (const e of document.querySelectorAll("body *")) {
     if (e instanceof SVGElement || !seen(e)) continue;
@@ -40,6 +44,13 @@ function look() {
     if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
     if (!own.length) continue;
     if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
+    if (!e.closest(".buybar,.tabbar,header,nav,svg") && !scrolls(e)) {
+      const range = document.createRange();
+      for (const n of own) {
+        range.selectNodeContents(n);
+        for (const t of range.getClientRects()) texts.push({ e, t, h: Math.min(t.height, parseFloat(s.fontSize)) });
+      }
+    }
     if ((q.right > W + 1 || q.left < -1) && !scrolls(e)) found.add(`${name(e)} is off the page`);
     const box = e.closest("button,.btn,.card,.ticket,.field,.crank,.stress,td,li,.fee-rows > div");
     if (box && box !== e && !scrolls(e)) {
@@ -47,6 +58,14 @@ function look() {
       if (by > 2) found.add(`${name(e)} sticks out of its box by ${Math.round(by)}`);
     }
   }
+  for (let i = 0; i < texts.length; i++)
+    for (let k = i + 1; k < texts.length; k++) {
+      const a = texts[i], b = texts[k];
+      if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      const wide = Math.min(a.t.right, b.t.right) - Math.max(a.t.left, b.t.left);
+      const mid = Math.abs((a.t.top + a.t.bottom) / 2 - (b.t.top + b.t.bottom) / 2);
+      if (wide > 3 && mid < Math.min(a.h, b.h) * 0.6) found.add(`${name(a.e)} is printed over ${name(b.e)}`);
+    }
   const over = document.documentElement.scrollWidth - W;
   if (over > 0) found.add(`the page is ${over} px too wide`);
   return { found: [...found], words };

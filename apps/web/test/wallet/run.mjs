@@ -278,14 +278,14 @@ const parts = {
     await v.close();
   },
 
-  /** Fees above 429 XLM only fit a fee bump. The multiplier is in this browser; the transaction is real. */
+  /** Fees above 429 XLM only fit a fee bump. This browser is told 500 XLM; the transaction and what it is charged are real. */
   async feebump() {
     const v = await visitor();
     await v.context.route("https://soroban-testnet.stellar.org/**", async (r) => {
       if (!/"simulateTransaction"/.test(r.request().postData() ?? "")) return r.continue();
       const res = await r.fetch();
       const j = await res.json();
-      if (j.result?.minResourceFee) j.result.minResourceFee = String(BigInt(j.result.minResourceFee) * 40n);
+      if (j.result?.minResourceFee) j.result.minResourceFee = String(500_0000000n);
       await r.fulfill({ response: res, json: j });
     });
     await v.open("/funds/BTC3L");
@@ -325,7 +325,7 @@ const parts = {
     await funded(first);
     let v = await visitor();
     const cta = () => v.page.locator(".ticket-cta").first();
-    const line = () => v.page.locator(".ticket .need-usdc", { hasText: /Largest size|Sold out/ }).first();
+    const line = () => v.page.locator(".ticket .need-usdc", { hasText: /Largest size|out of/ }).first();
     await v.open("/funds/XLM3L");
     await v.connect();
     await v.page.locator(".ticket input").first().fill("99999");
@@ -344,7 +344,7 @@ const parts = {
     await v.connect();
     await line().waitFor();
     const off = await v.page.locator(".ticket .presets .pct-chip:disabled").allInnerTexts();
-    check(/Largest size now: \$1\d /.test((await line().innerText()).replace(/\s+/g, " ")) && off.map((x) => x.trim()).join() === "$25,$100,$500", `nearly empty desk: "${(await line().innerText()).replace(/\s+/g, " ")}", ${off.length} sizes switched off`);
+    check(/Largest size now: \$1\d /.test((await line().innerText()).replace(/\s+/g, " ")) && off.map((x) => x.trim()).join() === "$25,$100,$500", `nearly empty desk: "Sold out for now", "${(await line().innerText()).replace(/\s+/g, " ")}", ${off.length} sizes switched off`);
     await picture(v.page, "stock-low");
     await v.open("/try");
     await v.page.locator(".try-rail button", { hasText: "Buy" }).click();
