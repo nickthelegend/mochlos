@@ -115,10 +115,8 @@ export class Notes {
       tenor: BigInt(t.tenorSeconds),
     });
   }
-  /** Buys at most `maxPremium` (default: quote + 2% for price moves between quote and inclusion). */
-  async buy(buyer: string, t: NoteTerms, maxPremium?: bigint): Promise<Sent<bigint>> {
-    const cap = maxPremium ?? ((await this.quote(t)).premium * 102n) / 100n;
-    return this.h.write("buy", {
+  private async order(buyer: string, t: NoteTerms, maxPremium?: bigint) {
+    return {
       buyer,
       market: t.market,
       up: t.up,
@@ -126,8 +124,16 @@ export class Notes {
       cap_bps: t.capBps,
       notional: t.notional,
       tenor: BigInt(t.tenorSeconds),
-      max_premium: cap,
-    });
+      max_premium: maxPremium ?? ((await this.quote(t)).premium * 102n) / 100n,
+    };
+  }
+  /** Buys at most `maxPremium` (default: quote + 2% for price moves between quote and inclusion). */
+  async buy(buyer: string, t: NoteTerms, maxPremium?: bigint): Promise<Sent<bigint>> {
+    return this.h.write("buy", await this.order(buyer, t, maxPremium));
+  }
+  /** What `buy` would cost in network fees right now. */
+  async buyCost(buyer: string, t: NoteTerms, maxPremium?: bigint) {
+    return this.h.cost("buy", await this.order(buyer, t, maxPremium));
   }
   settle(id: bigint): Promise<Sent<bigint>> {
     return this.h.write("settle", { id });

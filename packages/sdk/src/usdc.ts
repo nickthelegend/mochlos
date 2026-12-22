@@ -19,6 +19,18 @@ export async function hasUsdcTrustline(net: MochlosNetwork, account: string): Pr
   return acc.balances.some((b) => "asset_code" in b && b.asset_code === "USDC" && "asset_issuer" in b && b.asset_issuer === USDC_ISSUER_TESTNET);
 }
 
+/** Lets an account hold testnet USDC. Does nothing if it already can. */
+export async function trustUsdc(net: MochlosNetwork, signer: Signer): Promise<{ hash: string } | null> {
+  if (await hasUsdcTrustline(net, signer.publicKey)) return null;
+  const horizon = new Horizon.Server(net.horizonUrl);
+  const tx = new TransactionBuilder(await horizon.loadAccount(signer.publicKey), { fee: "10000", networkPassphrase: net.passphrase })
+    .addOperation(Operation.changeTrust({ asset: usdcAsset }))
+    .setTimeout(120)
+    .build();
+  const signed = await signer.signTransaction(tx.toXDR(), { networkPassphrase: net.passphrase });
+  return { hash: (await horizon.submitTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, net.passphrase))).hash };
+}
+
 /** Adds the USDC trustline if missing, then swaps `xlm` XLM for USDC on the testnet DEX. */
 export async function buyUsdc(net: MochlosNetwork, signer: Signer, xlm: string): Promise<{ hash: string }> {
   const horizon = new Horizon.Server(net.horizonUrl);

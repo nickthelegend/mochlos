@@ -1,5 +1,6 @@
 export * from "./network.js";
 export * from "./errors.js";
+export * from "./fees.js";
 export * from "./chain.js";
 export { rpcServer } from "./read.js";
 export * from "./assets.js";

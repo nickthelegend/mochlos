@@ -59,12 +59,15 @@ const BLEND_ERRORS: Record<number, string> = {
   1210: "Blend: invalid oracle price",
 };
 
+/** The USDC token contract's own refusal; no Mochlos error has this number. */
+const NO_TRUSTLINE = 13;
+
 export function explain(e: unknown, errors: Record<number, string>): MochlosError {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
   const m = /Error\(Contract, #(\d+)\)/.exec(raw);
   if (m) {
     const code = Number(m[1]);
-    const msg = BLEND_ERRORS[code] ?? errors[code] ?? `contract error #${code}`;
+    const msg = BLEND_ERRORS[code] ?? errors[code] ?? (code === NO_TRUSTLINE ? "This account has no USDC trustline, so it cannot be paid" : undefined) ?? `contract error #${code}`;
     return new MochlosError(msg, code, raw);
   }
   if (/insufficient|underfunded|balance/i.test(raw) && /trustline|resulting balance/i.test(raw)) {

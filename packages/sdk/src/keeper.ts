@@ -6,6 +6,7 @@ import type { Sent, Signer } from "./chain.js";
 import { readEvents } from "./events.js";
 import { fromUnits } from "./format.js";
 import { Fund, funds, type CrankView, type FundInfo, type FundSnapshot } from "./fund.js";
+import type { NetworkCost } from "./fees.js";
 import type { MochlosNetwork } from "./network.js";
 import { Notes, type Note } from "./notes.js";
 import { Reflector } from "./oracle.js";
@@ -104,6 +105,13 @@ export async function receipt(net: MochlosNetwork, txHash: string): Promise<Rece
   const { events } = await readEvents(net, sequence - 60);
   const e = events.find((x) => x.tx === txHash && x.levBefore !== undefined);
   return e ? { before: Math.abs(e.levBefore!), after: Math.abs(e.levAfter!), bounty: e.bounty ?? 0 } : null;
+}
+
+/** What sending this job would cost `caller` in network fees right now. */
+export async function jobCost(net: MochlosNetwork, caller: string, job: Job): Promise<NetworkCost> {
+  if (job.action === "settle") return (await Notes.connect(net)).h.cost("settle", { id: job.note!.id });
+  if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
+  return (await Fund.connect(net, job.fund)).h.cost(job.action, { caller });
 }
 
 /** Sends the job's transaction from `signer` and waits for it to land. */
