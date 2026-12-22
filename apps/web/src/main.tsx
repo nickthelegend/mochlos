@@ -44,7 +44,7 @@ function Layout() {
       </a>
       <TopBar />
       <main id="main">
-        <RouteFade id={loc.pathname} onSwap={settleRoute}>
+        <RouteFade id={loc.pathname.startsWith("/funds/") ? "/funds/:key" : loc.pathname} onSwap={settleRoute}>
           <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
             <Outlet />
           </Suspense>

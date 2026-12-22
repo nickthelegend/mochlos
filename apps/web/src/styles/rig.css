@@ -1834,3 +1834,13 @@
     min-height: 44px;
   }
 }
+.hold-note {
+  margin: var(--s4) 0 0;
+}
+/* the labels sit where the trays rest when the beam is level */
+.pin {
+  transition: opacity 200ms var(--ease-out);
+}
+.is-tipped .pin {
+  opacity: 0;
+}

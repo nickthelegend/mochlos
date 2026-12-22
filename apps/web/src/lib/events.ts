@@ -112,6 +112,12 @@ export function lastCrank(rows: LogRow[] | undefined, target?: string) {
   return rows?.find((r) => r.levBefore !== undefined && r.levAfter !== undefined && r.kind !== "UNWIND" && (!target || r.target === target));
 }
 
+/** The crank on a 3× XLM fund, first or second version, that had the most to put back. */
+export function biggestCrank(rows: LogRow[] | undefined) {
+  const drift = (r: LogRow) => Math.abs(Math.abs(r.levBefore!) - 3);
+  return rows?.filter((r) => r.target.startsWith("XLM3L") && r.levBefore !== undefined && r.levAfter !== undefined && r.kind !== "UNWIND").sort((a, b) => drift(b) - drift(a))[0];
+}
+
 /** deployments/testnet-txs.jsonl: every deploy and setup transaction. */
 export const DEPLOY_LOG: LogRow[] = lines<{ label: string; hash: string; at: string }>("testnet-txs.jsonl")
   .map((r, i) => ({ id: `deploy-${i}`, at: new Date(r.at), kind: "SETUP" as const, target: "setup", detail: r.label, tx: r.hash }))

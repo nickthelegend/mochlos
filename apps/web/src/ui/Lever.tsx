@@ -4,7 +4,7 @@
  * of the drift; a crank brings it level again, on a spring.
  */
 import type { CSSProperties } from "react";
-import { motion } from "../motion/kit";
+import { AnimatePresence, EASE, motion } from "../motion/kit";
 
 /** Beam length, stand and trays in one unit system: 1,300 units wide, pivot at (650, 430). */
 const W = 1300;
@@ -70,9 +70,22 @@ export function Lever({ value, target, long, marks, className = "", label }: Lev
         )}
         <img className="lv-stand" src="/art/rig/stand.webp" alt="" style={at(PX - 484, PY - 140, 968)} draggable={false} />
         <motion.div className="lv-arm" style={{ transformOrigin: `${u(PX)} ${u(PY)}` }} initial={false} animate={{ rotate: tilt }} transition={SPRING}>
-          {Array.from({ length: count }, (_, i) => (
-            <img key={i} className="lv-weight" src={`/art/rig/weight-${long && i === 0 ? "steel" : "blue"}.webp`} alt="" style={at(PX + 470 - 100, PY - 63 - 88 - i * 62, 200)} draggable={false} />
-          ))}
+          <AnimatePresence initial={false}>
+            {Array.from({ length: count }, (_, i) => (
+              <motion.img
+                key={i}
+                className="lv-weight"
+                src={`/art/rig/weight-${long && i === 0 ? "steel" : "blue"}.webp`}
+                alt=""
+                style={at(PX + 470 - 100, PY - 63 - 88 - i * 62, 200)}
+                draggable={false}
+                initial={{ y: -36, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: -36, opacity: 0 }}
+                transition={{ duration: 0.24, ease: EASE }}
+              />
+            ))}
+          </AnimatePresence>
           <img className="lv-weight" src="/art/rig/weight-steel.webp" alt="" style={at(PX - 470 - 100, PY - 63 - 88, 200)} draggable={false} />
           <img className="lv-beam" src="/art/rig/beam.webp" alt="" style={at(PX - 564, PY - 115.5, 1128)} draggable={false} />
         </motion.div>

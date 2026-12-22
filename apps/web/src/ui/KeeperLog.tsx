@@ -121,7 +121,7 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
 }
 
 /** One fund on the keeper page: its lever reading, what a crank would pay, and the call itself. */
-export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void }) {
+export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void | Promise<void> }) {
   const w = useWallet();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string }>();
@@ -141,8 +141,8 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
     try {
       const f = await Fund.connect(NET, info, signer);
       const r = action === "ripcord" ? await f.ripcord(signer.publicKey) : action === "unwind" ? await f.unwind(signer.publicKey) : await f.rebalance(signer.publicKey);
+      await onDone?.(); // the new reading and the receipt arrive together
       setMsg({ ok: true, text: action === "unwind" ? "Debt unwound" : "Levelled", tx: r.txHash });
-      onDone?.();
       w.refresh();
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });

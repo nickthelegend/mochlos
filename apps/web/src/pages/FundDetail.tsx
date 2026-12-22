@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { assetInfo, txUrl } from "@mochlos/sdk";
-import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useHoldings, useOracle, usePools } from "../lib/chain";
+import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
 import { ago, lev, n7, num, pct, priceStr, signedPct, usd } from "../lib/format";
 import { markSeries, moveTo, navSeries } from "../lib/math";
@@ -25,9 +25,9 @@ import { Btn, Indicator, useGroupId } from "../motion/kit";
 export default function FundDetail() {
   const { key } = useParams();
   const info = fundByKey(key);
-  // each fund page is its own route, so its switch indicator is its own (no slide across the page change)
   const group = useGroupId("fund-switch");
   const fund = useLive(info ? `fund:${info.key}` : null, () => readFund(info!), 20_000);
+  const all = useFunds();
   const pools = usePools();
   const oracle = useOracle(info?.assetId ?? null);
   const events = useChainEvents();
@@ -44,7 +44,8 @@ export default function FundDetail() {
       </Lost>
     );
 
-  const v = fund.data;
+  // switching funds keeps this page, so the lever swings over; the list already knows the next fund
+  const v = fund.data ?? all.data?.find((f) => f.info.key === info.key);
   const s = v?.snap;
   const c = v?.cfg;
   const st = fundState(v ?? {});
@@ -122,7 +123,7 @@ export default function FundDetail() {
               <FundLever view={v ?? { info }} pools={pools.data} marks />
             </div>
           </section>
-          {v && <CrankBar view={v} onDone={fund.reload} />}
+          {v && <CrankBar key={info.key} view={v} onDone={fund.reload} />}
       <section className="stat-strip" aria-label="Fund numbers">
         <Stat label="Price per share" cap={s ? `read ${ago(Number(s.price_time) * 1000, now)}` : "…"}>
           {s ? <Num value={n7(s.nav_per_share)} digits={4} prefix="$" /> : <Shimmer w={120} h={36} />}
@@ -143,7 +144,7 @@ export default function FundDetail() {
         </div>
         <aside className="detail-side">
           {v ? (
-            <FundTicket view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} />
+            <FundTicket key={info.key} view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} />
           ) : (
             <div className="ticket ticket-wait">
               <Shimmer w="100%" h={300} />
@@ -159,7 +160,7 @@ export default function FundDetail() {
 
       <section className="stress-wrap" aria-labelledby="fund-stress">
         <h2 id="fund-stress">Would it survive a worse day?</h2>
-        <StressCard info={info} big />
+        <StressCard key={info.key} info={info} big />
       </section>
 
       <section className="card chart-card" aria-label="Chart">
@@ -204,6 +205,7 @@ export default function FundDetail() {
               <Shimmer w="40%" h={14} />
             </div>
           )}
+          {info.standIn && <p className="muted hold-note">{info.asset} here is a test token we issue, because Stellar testnet has none. Its price is Reflector's.</p>}
         </section>
         <section className="card" aria-label="When it acts">
           <h2 className="card-title">When it acts</h2>
@@ -280,7 +282,7 @@ export default function FundDetail() {
         </Btn>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title={fundName(info)}>
-        {v && <FundTicket view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} />}
+        {v && <FundTicket key={info.key} view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} />}
       </Sheet>
     </div>
   );

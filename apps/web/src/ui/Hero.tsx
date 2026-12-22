@@ -1,8 +1,8 @@
-/** Landing hero: the claim, and the live 3× XLM fund as a lever. On load it replays the fund's last real crank. */
+/** Landing hero: the claim, and the live 3× XLM fund as a lever. On load it replays the biggest real crank a 3× XLM fund has had. */
 import { useEffect, useState } from "react";
 import type { VaultState } from "@mochlos/sdk";
 import type { FundView } from "../lib/chain";
-import { lastCrank, type LogRow } from "../lib/events";
+import { biggestCrank, type LogRow } from "../lib/events";
 import { ago, n7, priceStr, px, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { fundState } from "./BandGauge";
@@ -13,7 +13,7 @@ import { Btn, Num, Shimmer, TxLink } from "./primitives";
 import { TapButton } from "../motion/kit";
 import { Link } from "react-router-dom";
 
-/** Shows the last crank's "before", then its "after", then follows the live number. */
+/** Shows the crank's "before", then its "after", then follows the live number. */
 function useReplay(live: number | undefined, crank?: LogRow) {
   const [at, setAt] = useState<"before" | "after" | "live">("before");
   const [n, setN] = useState(0);
@@ -36,7 +36,7 @@ export function Hero({ fund, vault, events, rpcError }: { fund?: FundView; vault
   const s = fund?.snap;
   const c = fund?.cfg;
   const now = useNow(30_000);
-  const crank = lastCrank(events, fund?.info.key);
+  const crank = biggestCrank(events);
   const live = s ? Math.abs(n7(s.leverage)) : undefined;
   const { value, at, again } = useReplay(live, crank);
   const down = rpcError || !!fund?.error;
@@ -61,7 +61,7 @@ export function Hero({ fund, vault, events, rpcError }: { fund?: FundView; vault
           </div>
         </div>
         <div className="hero-stage">
-          <div className="hero-lever">
+          <div className={`hero-lever ${at === "before" ? "is-tipped" : ""}`}>
           <Lever value={value} target={3} long label={fund ? leverLabel(fund) : "3× XLM fund, reading"} marks={c ? { lo: n7(c.band_lo), hi: n7(c.band_hi), ripcord: n7(c.ripcord) } : undefined} />
           <p className="pin pin-equity">
             <span>Holders put in</span>
@@ -76,7 +76,7 @@ export function Hero({ fund, vault, events, rpcError }: { fund?: FundView; vault
             {crank ? (
               <>
                 <span className="hero-crank-t">
-                  {at === "live" ? `Live. Last crank ${ago(crank.at, now)}: ${Math.abs(crank.levBefore!).toFixed(2)}× to ${Math.abs(crank.levAfter!).toFixed(2)}×.` : at === "before" ? `Last crank, before: ${Math.abs(crank.levBefore!).toFixed(2)}×` : `Last crank, after: ${Math.abs(crank.levAfter!).toFixed(2)}×`}
+                  {at === "live" ? `Live. Biggest crank so far, ${ago(crank.at, now)}: ${Math.abs(crank.levBefore!).toFixed(2)}× to ${Math.abs(crank.levAfter!).toFixed(2)}×.` : at === "before" ? `Biggest crank so far, before: ${Math.abs(crank.levBefore!).toFixed(2)}×` : `And after: ${Math.abs(crank.levAfter!).toFixed(2)}×`}
                 </span>
                 <TxLink hash={crank.tx}>receipt</TxLink>
                 <TapButton type="button" className="link-btn" onClick={again}>

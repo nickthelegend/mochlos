@@ -70,7 +70,8 @@ export interface Live<T> {
   error?: Error;
   loading: boolean;
   at?: number;
-  reload: () => void;
+  /** Resolves when the new answer is in, also when the read failed. */
+  reload: () => Promise<void>;
 }
 
 /** Reads `fn` under `key` (null = skip), re-reads every `refreshMs`. */
@@ -88,8 +89,8 @@ export function useLive<T>(key: string | null, fn: () => Promise<T>, refreshMs =
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, refreshMs]);
-  const reload = useCallback(() => {
-    if (key) load(key, fn, true).catch(() => undefined);
+  const reload = useCallback(async () => {
+    if (key) await load(key, fn, true).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const e = key ? cache.get(key) : undefined;
