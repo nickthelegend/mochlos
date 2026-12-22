@@ -7,7 +7,7 @@
  * moves both problems past January, in steps that each stay under 400 XLM.
  *
  *   pnpm extend:storage          expiry dates and today's cost, sends nothing
- *   pnpm extend:storage --send   pays it, in the order printed
+ *   pnpm extend:storage --send   pays it, in the order printed; add --max-price 200 to stop above that price
  *
  * The payers are throwaway accounts funded by friendbot, three at most. Their keys stay in .keeper/ (gitignored).
  */
@@ -21,12 +21,14 @@ const DAY = 17_280; // ledgers of 5 s
 const STEP_MAX = 400; // XLM one transaction may pay
 const HEADROOM = 1.15; // the price can move before the ledger closes; what is not used comes back
 const MAX_PAYERS = 3;
-const PRICE_STOP = 60; // XLM for a new 1 KB entry for 30 days
 const KEYS = resolve(REPO, ".keeper/extend-storage.secret");
 const LOG = resolve(REPO, "deployments/extend-storage.jsonl");
 const TXS = resolve(REPO, "deployments/testnet-txs.jsonl");
 
 const send = process.argv.includes("--send");
+/** XLM for a new 1 KB entry for 30 days. No limit unless the person paying sets one. */
+const maxPrice = process.argv.includes("--max-price") ? Number(process.argv[process.argv.indexOf("--max-price") + 1]) : Infinity;
+if (Number.isNaN(maxPrice)) throw new Error("--max-price needs a number of XLM");
 const server = rpcServer(TESTNET);
 const d = TESTNET.d;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -161,7 +163,7 @@ for (const x of plan) {
     const missing = goalOf(x, now) - until;
     if (missing < 720) break; // within an hour
     const p = await price();
-    if (p > PRICE_STOP) throw new Error(`a new 1 KB entry now costs ${p.toFixed(1)} XLM for 30 days, over ${PRICE_STOP}; stopped before ${x.name}`);
+    if (p > maxPrice) throw new Error(`a new 1 KB entry now costs ${p.toFixed(1)} XLM for 30 days, over ${maxPrice}; stopped before ${x.name}`);
     const all = await simulate(x.key, until - now + missing, d.admin);
     const step = all.cost * HEADROOM <= STEP_MAX ? missing : Math.floor((missing * STEP_MAX * 0.95) / HEADROOM / all.cost);
     const from = await payer(STEP_MAX);
