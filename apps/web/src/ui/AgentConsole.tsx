@@ -32,8 +32,6 @@ function renderReply(text: string): ReactNode[] {
   return out;
 }
 
-const AGENT = (import.meta.env.VITE_MOCHLOS_AGENT_URL as string | undefined) || "";
-
 interface Step {
   name: string;
   input: unknown;
@@ -80,7 +78,7 @@ export function AgentConsole() {
 
   const check = () => {
     setHealth({ state: "checking" });
-    fetch(`${AGENT}/api/agent/health`)
+    fetch("/api/agent/health")
       .then((r) => r.json())
       .then((j: { service?: string; ready: boolean; model?: string; setup?: string }) => setHealth(j.service !== "mochlos" ? { state: "down" } : j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
       .catch(() => setHealth({ state: "down" }));
@@ -100,7 +98,7 @@ export function AgentConsole() {
     setBusy(true);
     setErr(undefined);
     try {
-      const r = await fetch(`${AGENT}/api/agent`, {
+      const r = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
