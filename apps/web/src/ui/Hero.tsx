@@ -120,7 +120,7 @@ export function Hero({ fund, events, rpcError }: { fund?: FundView; events?: Log
       </div>
       <Readings x={pull} ask={phone ? "drops" : undefined} asset="XLM" className="poster-read" style={{ top: phone ? y - 196 : y + 74 }} />
       <div className="poster-foot">
-        <p className="poster-line">One token holds 3×. Anyone who levels it gets paid.</p>
+        <p className="poster-line">Notes can't be liquidated. Funds pay anyone to level them first.</p>
         <div className="poster-act">
           <Btn to="/try" size="lg">
             Try it, no wallet

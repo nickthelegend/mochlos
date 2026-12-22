@@ -8,7 +8,7 @@ Mochlos
 
 ## One line
 
-3x on Stellar in one token. When it drifts, anyone can put it back at 3x and gets paid for it, so a bad day cannot liquidate you the way a loan does.
+3x on Stellar in one token. When it drifts, anyone can put it back at 3x and gets paid for it, long before the line where a loan is liquidated.
 
 ## What it does
 
