@@ -108,7 +108,8 @@ export function AgentConsole() {
       if (!r.ok || j.error) throw new Error(j.error ?? `Agent error ${r.status}`);
       setMsgs([...next, { role: "assistant", content: j.reply ?? "", steps: j.steps ?? [], model: j.model }]);
     } catch (e) {
-      setErr((e as Error).message);
+      const text = (e as Error).message;
+      setErr(/failed to fetch|network ?error|load failed/i.test(text) ? "The chat server isn't answering." : text);
     } finally {
       setBusy(false);
     }

@@ -2,8 +2,10 @@
 import { useState, type ReactNode } from "react";
 import { Fund, toUnits } from "@mochlos/sdk";
 import { fundByKey, NET, useFunds, useHoldings } from "../lib/chain";
+import { feeText, useCost } from "../lib/cost";
 import { n7, num, usd } from "../lib/format";
 import { useKeeper } from "../lib/keeper";
+import { why } from "../lib/net";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
 import { fundName } from "../ui/FundPlate";
@@ -34,6 +36,10 @@ export default function Try() {
   const cranked = k.runs.filter((r) => r.state === "done").length;
   const done: Record<StepId, boolean> = { wallet: !!w.address && usdc > 0, buy: !!bought, stress: stressed, keep: cranked > 0 };
 
+  const price = useCost(at === "buy" && w.signer && !bought && usdc >= SPEND ? `try:${w.address}` : null, async () =>
+    (await Fund.connect(NET, FUND, w.signer)).h.cost("mint", { to: w.address, usdc_in: toUnits(SPEND), min_shares: 0n }),
+  );
+
   const buy = async () => {
     setErr(undefined);
     setBuying(true);
@@ -47,7 +53,7 @@ export default function Try() {
       setBought({ shares: n7(r.result), tx: r.txHash });
       w.refresh();
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(why(e));
     } finally {
       setBuying(false);
     }
@@ -77,7 +83,7 @@ export default function Try() {
       id: "buy",
       name: "Buy",
       title: `Buy ${fundName(FUND)}.`,
-      act: done.buy ? next("stress") : go(buying ? "Buying…" : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || (done.wallet && usdc < SPEND)),
+      act: done.buy ? next("stress") : go(buying ? "Buying…" : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || price.busy || !!price.cost?.tooHigh || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
           <span className="num">
@@ -141,6 +147,7 @@ export default function Try() {
             <h1 tabIndex={-1}>{s.title}</h1>
             {s.act}
             {at === "wallet" && <WalletSteps />}
+            {at === "buy" && !bought && !err && (price.cost || price.busy || price.error) && <p className="kbot-fee num">{price.error ?? `Network fee ${feeText(price)}`}</p>}
             {at === "buy" && err && (
               <p className="error-line" role="alert">
                 {err}

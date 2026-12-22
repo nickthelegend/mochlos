@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "../motion/kit";
 import { fundName } from "./FundPlate";
 import { Num, Shimmer } from "./primitives";
 import { ErrorLine } from "./ErrorLine";
+import { why } from "../lib/net";
 
 const MIN = 1;
 const MAX = 20;
@@ -52,7 +53,7 @@ function useContractCheck(info: FundInfo, t: StressTape | undefined, mine: Repla
         const theirs = await lens.replay(info.id, amp * 100, { end: Number(t.tape.at(-1)!.timestamp), step: 900, points: 88 });
         if (!gone) setCheck({ state: sameReplay(mine, theirs) ? "same" : "differs" });
       } catch (e) {
-        if (!gone) setCheck({ state: "error", text: (e as Error).message });
+        if (!gone) setCheck({ state: "error", text: why(e) });
       }
     }, 450);
     return () => {

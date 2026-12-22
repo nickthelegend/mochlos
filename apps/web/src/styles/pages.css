@@ -1223,6 +1223,9 @@
 .try-rail .on button {
   color: var(--ink);
 }
+.try-rail .on.done i {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
+}
 .try-rail .on:not(.done) i {
   background: url("/art/rig/knob.webp") center / 100% no-repeat;
   box-shadow: 0 6px 12px -4px rgba(18, 26, 54, 0.4);
