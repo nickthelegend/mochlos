@@ -2182,3 +2182,10 @@
     font-size: 17px;
   }
 }
+
+/* three tabs, each with its count, on a phone */
+@media (max-width: 440px) {
+  .seg.seg-lg:has(.count) button {
+    padding: 0 13px;
+  }
+}
