@@ -1,0 +1,160 @@
+/**
+ * The fund page's one instrument. The fulcrum is the leverage: slide it and it settles on the next
+ * fund of this coin. The weights are the money in the buy box. Pull the cord to try a price.
+ */
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { assetInfo, type FundInfo } from "@mochlos/sdk";
+import { useStressTape, type FundView } from "../lib/chain";
+import type { LogRow } from "../lib/events";
+import { ago, n7 } from "../lib/format";
+import { useNow, useSize } from "../lib/motion";
+import { MAX_MOVE, whatIf, type WhatIf } from "../lib/whatif";
+import { Btn, motion } from "../motion/kit";
+import { fundState } from "./BandGauge";
+import { AssetLogo, fundName, fundPath, leverLabel } from "./FundPlate";
+import { useCrank } from "./KeeperLog";
+import { Chip, Num, Shimmer, TxLink } from "./primitives";
+import { money, Readings } from "./Readings";
+import { balance, Rig } from "./Rig";
+
+const TIP = 146;
+
+export function Bench({ info, view, siblings, amount, crank, error, onDone }: { info: FundInfo; view?: FundView; siblings: FundInfo[]; amount: number; crank?: LogRow; error?: string; onDone: () => Promise<unknown> | void }) {
+  const nav = useNavigate();
+  const now = useNow(30_000);
+  const [ref, box] = useSize<HTMLDivElement>();
+  const [pull, setPull] = useState<WhatIf>();
+  const [shown, setShown] = useState(info.target);
+  const tape = useStressTape(info);
+  const setup = tape.data?.setup;
+  const sim = useMemo(() => (setup ? whatIf(setup) : undefined), [setup]);
+  const act = useCrank(view ?? { info }, onDone);
+
+  const snap = view?.snap;
+  const live = snap && snap.supply > 0n ? Math.abs(n7(snap.leverage)) : undefined;
+  const target = Math.abs(info.target);
+  const asset = assetInfo(info.assetId).label;
+  const same = siblings.filter((f) => f.assetId === info.assetId);
+  const coins = [...new Set(siblings.map((f) => f.assetId))].map((id) => siblings.find((f) => f.assetId === id && f.long === info.long) ?? siblings.find((f) => f.assetId === id)!);
+  const sliding = shown !== info.target;
+  const long = shown > 0;
+
+  const phone = box.w < 640 || window.innerWidth < 900;
+  const s = phone ? box.w * 0.00056 : box.w * 0.00049;
+  const y = Math.round(box.h * (phone ? 0.565 : 0.42));
+  const leg = box.h - y - 58;
+  const cord = phone ? Math.min(66, leg * 0.36) : 88;
+  const drop = Math.max(80, Math.min(phone ? 104 : 248, leg - cord - (phone ? 30 : 74))); // the ball lands on the rail
+  const span = box.w - 2 * TIP * s;
+  const state = fundState(view ?? {});
+  const odd = view?.state && view.state !== "in-band" && !act.action;
+  const go = (key: string) => nav(fundPath(key), { state: { keep: true } });
+
+  return (
+    <section className={`bench-v4 ${pull ? "is-pulled" : sliding ? "is-moving" : ""}`} aria-label={`${fundName(info)} right now`}>
+      <nav className="bcoins" aria-label="Coin">
+        {coins.map((f) =>
+          f.assetId === info.assetId ? (
+            <div className="bcoin on" key={f.assetId}>
+              <AssetLogo id={f.assetId} size={40} />
+              <h1 tabIndex={-1}>{fundName(same.find((x) => x.target === shown) ?? info)}</h1>
+            </div>
+          ) : (
+            <Link key={f.assetId} to={fundPath(f.key)} className="bcoin" aria-label={fundName(f)} title={fundName(f)}>
+              <AssetLogo id={f.assetId} size={40} />
+            </Link>
+          ),
+        )}
+        {info.version === 1 && <Chip>First version</Chip>}
+      </nav>
+
+      <div className="bstage" ref={ref}>
+        <div className="brail" style={{ top: y + leg }} aria-hidden="true" />
+        <div style={{ position: "absolute", left: 0, top: y }}>
+          <Rig
+            lev={info.target}
+            drift={live !== undefined && !sliding ? live / target - 1 : 0}
+            width={box.w}
+            scale={s}
+            leg={leg}
+            label={leverLabel(view ?? { info })}
+            sim={sim}
+            cord={cord}
+            travel={drop / MAX_MOVE}
+            onPull={setPull}
+            asset={asset}
+            stops={same.map((f) => ({ key: f.key, lev: f.target }))}
+            onStop={go}
+            onPreview={setShown}
+            tags={(x, lev) => ({
+              mine: (
+                <>
+                  <b className="num">{money((x?.fund ?? 1) * amount)}</b> yours
+                </>
+              ),
+              held: (
+                <>
+                  <b className="num">{money((x ? x.fund * (1 + x.fundDrift) : 1) * amount * Math.abs(lev))}</b> {asset}
+                  {lev < 0 ? " short" : ""}
+                </>
+              ),
+            })}
+          />
+        </div>
+        <div className="bstops" style={{ top: y + leg }}>
+          {same.map((f) => (
+            <Link key={f.key} to={fundPath(f.key)} state={{ keep: true }} className={f.target === shown ? "on" : ""} aria-current={f.key === info.key ? "page" : undefined} style={{ left: balance(f.target) * span + TIP * s }}>
+              {f.long ? "" : "−"}
+              {Math.abs(f.target)}×
+            </Link>
+          ))}
+        </div>
+
+        <motion.div layout="position" className={`bnum ${long ? "" : "is-right"}`} style={phone ? { top: 0 } : { top: y + 78 }} transition={{ type: "spring", stiffness: 210, damping: 26 }}>
+          <strong className="bnum-now">
+            {sliding ? (
+              <span className="num">
+                {long ? "" : "−"}
+                {Math.abs(shown)}×
+              </span>
+            ) : live !== undefined ? (
+              <Num value={live} digits={2} prefix={info.long ? "" : "−"} suffix="×" />
+            ) : error ? (
+              <span className="bnum-err">Can't read it</span>
+            ) : (
+              <Shimmer w="2.4em" h={phone ? 74 : 110} />
+            )}
+          </strong>
+          <div className="bnum-act">
+            {error && !snap ? (
+              <p className="bnum-why" role="alert">
+                <Btn type="button" className="btn btn-ghost btn-md" onClick={() => void onDone()}>
+                  Retry
+                </Btn>
+                {error}
+              </p>
+            ) : act.action || act.busy ? (
+              <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy} onClick={() => void act.run()}>
+                {act.busy ? "Sending…" : act.action === "ripcord" ? "Pull ripcord" : act.action === "unwind" ? "Unwind" : "Level it"}
+                {!act.busy && act.pay > 0 && <span className="num bnum-pay">+{act.pay.toFixed(4)} USDC</span>}
+              </Btn>
+            ) : odd ? (
+              <Chip tone={state.tone} dot>
+                {state.text}
+              </Chip>
+            ) : act.msg?.ok ? null : (
+              crank && <TxLink hash={crank.tx}>Levelled {ago(crank.at, now)}</TxLink>
+            )}
+            {act.msg && (
+              <p className={act.msg.ok ? "ok-line" : "error-line"} role={act.msg.ok ? "status" : "alert"}>
+                {act.msg.text} {act.msg.tx && <TxLink hash={act.msg.tx}>receipt</TxLink>}
+              </p>
+            )}
+          </div>
+          <Readings x={pull} asset={asset} amount={amount} />
+        </motion.div>
+      </div>
+    </section>
+  );
+}

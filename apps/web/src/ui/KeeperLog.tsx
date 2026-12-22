@@ -1,5 +1,5 @@
 /** Component 7: keeper / activity log with a Hyperliquid-style tab strip, plus the per-fund crank bar. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Fund } from "@mochlos/sdk";
 import type { EventKind, LogRow } from "../lib/events";
@@ -59,7 +59,7 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
   const tabs = TABS.filter((t) => t.id === "all" || rows.some((r) => t.match(r.kind)));
   const def = tabs.find((t) => t.id === tab) ?? tabs[0];
   const filtered = rows.filter((r) => def.match(r.kind));
-  const cap = limit ?? (more ? 200 : 12);
+  const cap = limit ?? (more ? 200 : 6);
   const shown = filtered.slice(0, cap);
   // a log about one contract does not repeat its name on every row
   const one = new Set(rows.map((r) => r.target)).size === 1;
@@ -121,24 +121,24 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
         ))}
       </div>
       <ErrorLine error={error} retry={retry} />
-      {!limit && filtered.length > 12 && (
+      {!limit && filtered.length > 6 && (
         <Btn type="button" className="btn btn-quiet btn-sm klog-more" onClick={() => setMore(!more)}>
-          {more ? "Show fewer" : `Show all ${filtered.length}`}
+          {more ? "Fewer" : `All ${filtered.length}`}
         </Btn>
       )}
     </section>
   );
 }
 
-/** One fund on the keeper page: its lever reading, what a crank would pay, and the call itself. */
-export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void | Promise<void> }) {
+/** What this fund needs now (crank, ripcord, unwind or nothing), what it pays, and the call itself. */
+export function useCrank(view: FundView, onDone?: () => unknown) {
   const w = useWallet();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; tx?: string }>();
   const { info, snap, state, crank } = view;
+  useEffect(() => setMsg(undefined), [info.key]);
   const action = state === "wind-down" ? (snap && snap.debt > 0n ? "unwind" : null) : crank?.due === "ripcord" ? "ripcord" : crank && crank.due !== "none" ? "rebalance" : null;
   const pay = crank ? n7(crank.bounty) : 0;
-  const st = fundState(view);
   const run = async () => {
     if (!action) return;
     const signer = w.signer ?? (await w.startBurner());
@@ -160,6 +160,14 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
       setBusy(false);
     }
   };
+  return { action, pay, msg, run, busy: busy || w.connecting };
+}
+
+/** One fund on the keeper page: its lever reading, what a crank would pay, and the call itself. */
+export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void | Promise<void> }) {
+  const { info, snap } = view;
+  const { action, pay, msg, run, busy } = useCrank(view, onDone);
+  const st = fundState(view);
   return (
     <div className={`crank ${action ? "is-open" : ""}`}>
       <Link to={fundPath(info.key)} className="crank-name">
@@ -185,7 +193,7 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
         )}
       </span>
       {action || busy ? (
-        <Btn type="button" className="btn btn-ghost btn-sm" disabled={busy || w.connecting} onClick={() => void run()}>
+        <Btn type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run()}>
           {busy ? "Sending…" : action === "ripcord" ? "Pull ripcord" : action === "unwind" ? "Unwind" : "Crank"}
         </Btn>
       ) : (

@@ -1,0 +1,575 @@
+/* ------------------------------------------------------------------ a fund: one lever, one number, one buy box */
+.fundp {
+  --bh: clamp(560px, calc(100svh - 74px - 86px - 34px), 760px);
+  overflow-x: clip;
+  padding-bottom: 40px;
+}
+.fundp-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 64px;
+  align-items: start;
+}
+.fundp-side {
+  position: relative;
+  z-index: 2;
+  padding-top: 26px;
+}
+.fundp-side .ticket {
+  margin: 0;
+  padding: 20px;
+  border-radius: 28px;
+  box-shadow: var(--shadow-plate), 0 40px 70px -40px rgba(18, 26, 54, 0.35);
+}
+/* the box stands on the same rail as the lever */
+.fundp-side > .ticket {
+  min-height: calc(var(--bh) + 2px);
+}
+.fundp-side .well {
+  flex: 1 1 98px;
+  max-height: 156px;
+}
+.fundp-side .well-input {
+  font-size: 40px;
+}
+.fundp-side .fee-rows {
+  margin: auto 0 0;
+}
+.fundp .seam,
+.sheet .seam {
+  align-content: center;
+  margin: -6px 0;
+}
+
+/* coins: the one you are on opens up into the page's name */
+.bcoins {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 26px;
+}
+.bcoin {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  opacity: 0.62;
+  transition: opacity 140ms;
+}
+a.bcoin:hover {
+  opacity: 1;
+}
+.bcoin.on {
+  order: -1;
+  display: flex;
+  gap: 14px;
+  width: auto;
+  height: 60px;
+  margin-right: 10px;
+  padding: 0 26px 0 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-plate);
+  opacity: 1;
+}
+.bcoin h1 {
+  font-size: 34px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.bcoin h1:focus {
+  outline: none;
+}
+
+.bstage {
+  position: relative;
+  height: var(--bh);
+}
+/* the rail runs off the left edge of the window and under the buy box */
+.brail {
+  position: absolute;
+  left: -50vw;
+  right: -60vw;
+  height: 12px;
+  background: linear-gradient(#fdfdff, #c6cbd8 50%, #969db1);
+  box-shadow: 0 18px 26px -12px rgba(18, 26, 54, 0.4);
+}
+.bstops {
+  position: absolute;
+  left: 0;
+}
+.bstops a {
+  position: absolute;
+  top: 12px;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  height: 46px;
+  font: 500 19px / 1 var(--f-mono);
+  color: var(--ink-3);
+}
+.bstops a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: 9px;
+  margin-left: -1.5px;
+  background: currentColor;
+}
+.bstops a:hover,
+.bstops a.on {
+  color: var(--accent-ink);
+}
+.bstops a.on {
+  font-weight: 640;
+}
+
+/* the number, in the free corner under the long arm */
+.bnum {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.bnum.is-right {
+  left: auto;
+  right: 0;
+  justify-items: end;
+}
+.bnum-now {
+  font: 640 clamp(84px, 9.4vw, 136px) / 0.86 var(--f-mono);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.bnum-now .fade {
+  color: inherit;
+  opacity: 1;
+}
+.bnum-act {
+  display: grid;
+  justify-items: inherit;
+  gap: 8px;
+  min-height: 48px;
+  align-content: center;
+  font-size: 16px;
+}
+.bnum-err {
+  font: 600 64px / 1 var(--f-head);
+  letter-spacing: -0.01em;
+  color: var(--down-ink);
+}
+.bnum-why {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 420px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.ticket-fill {
+  display: block;
+  flex: 1;
+  min-height: 98px;
+  border-radius: var(--r-well);
+}
+.bnum-pay {
+  margin-left: 4px;
+  color: var(--up);
+}
+.bnum .reads {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+@media (min-width: 900px) {
+  /* clear of the stand's leg */
+  .bnum .reads {
+    gap: 26px;
+  }
+  .bnum .reads dd {
+    font-size: 40px;
+  }
+}
+.bnum.is-right .reads {
+  left: auto;
+  right: 0;
+}
+.is-right .bnum-now {
+  font-size: clamp(74px, 8.2vw, 118px);
+}
+.bench-v4.is-pulled .bnum-now,
+.bench-v4.is-pulled .bnum-act,
+.bench-v4.is-moving .bnum-act {
+  opacity: 0;
+}
+
+/* grip marks on the foot of a stand that can slide */
+.rig-chev {
+  position: absolute;
+  left: 0;
+  translate: -50% -50%;
+  display: flex;
+  gap: 0.9em;
+  color: var(--ink);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* the buy box says less */
+.fundp .well,
+.sheet .well {
+  min-height: 98px;
+}
+.presets .pct-chip {
+  flex: 1;
+  min-height: 44px;
+  font-size: 16px;
+}
+.fundp .fee-rows > div,
+.sheet .fee-rows > div {
+  font-size: 16px;
+}
+.fundp .fee-rows dd,
+.sheet .fee-rows dd {
+  font-size: 16px;
+}
+.fund-mine {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 18px 22px 0;
+  color: var(--ink-2);
+}
+.fund-mine b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.fund-mine > span {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ below the bench */
+.fundp .worse {
+  margin-top: 56px;
+  padding: 88px 0 96px;
+}
+.fundp .worse h2 {
+  margin-bottom: 36px;
+}
+.fchart {
+  padding-top: 110px;
+}
+.fchart-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s6);
+  margin-bottom: 20px;
+}
+.fchart-now {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.fchart-now strong {
+  font-size: 84px;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+.ffacts {
+  display: grid;
+  gap: 76px;
+  padding-top: 110px;
+}
+.ffacts h2,
+.flog h2 {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 26px;
+}
+.inside-bar {
+  display: flex;
+  gap: 4px;
+  height: 92px;
+}
+.inside-bar span {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: max-content;
+  padding: 0 26px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+.inside-bar b {
+  font-size: 34px;
+  font-weight: 600;
+}
+.inside-own {
+  border-radius: 28px 10px 10px 28px !important;
+  background: linear-gradient(#fbfcff, #ccd1de 60%, #b4bacb);
+}
+.inside-own:only-child {
+  border-radius: 28px !important;
+}
+.inside-debt {
+  border-radius: 10px 28px 28px 10px !important;
+  color: var(--on-accent);
+  background: linear-gradient(#5b67ff, #2e3cf6 55%, #1f2bd0);
+}
+.inside-of {
+  margin-top: 14px;
+  font-size: 18px;
+}
+.inside-note {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+.ruler {
+  position: relative;
+  height: 128px;
+}
+.ruler-bar {
+  position: absolute;
+  inset: 20px 0 auto;
+  height: 16px;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+.ruler-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.z-calm {
+  border-radius: 99px;
+  background: var(--accent);
+}
+.z-warn {
+  background: #e7a13a;
+}
+.z-hot {
+  background: var(--down);
+}
+.ruler-now {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--bg), 0 10px 18px -4px rgba(18, 26, 54, 0.5);
+}
+.ruler-mark {
+  position: absolute;
+  top: 52px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--ink-2);
+}
+.ruler-mark::before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  margin-bottom: 6px;
+  background: var(--ink);
+}
+.ruler-mark b {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.fchart .chart-line {
+  stroke-width: 3.5;
+}
+.flog {
+  padding-top: 90px;
+}
+.flog .klog {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.flog .fold {
+  margin-top: 40px;
+}
+.buybar {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .fundp-top {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 36px;
+  }
+}
+@media (max-width: 899px) {
+  .fundp {
+    padding-bottom: 24px;
+  }
+  .fundp-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fundp-side {
+    display: none;
+  }
+  .bcoins {
+    gap: 2px;
+    padding-top: 14px;
+  }
+  .bcoin {
+    width: 48px;
+    height: 48px;
+  }
+  .bcoin.on {
+    height: 52px;
+    gap: 10px;
+    margin-right: 6px;
+    padding: 0 18px 0 6px;
+  }
+  .bcoin h1 {
+    font-size: 27px;
+  }
+  /* top bar 72, coins 66, trade bar 76, tabs 72 */
+  .bstage {
+    height: clamp(430px, calc(100svh - 72px - 66px - 76px - 72px - 8px), 620px);
+    margin: 0 calc(8px - var(--side));
+  }
+  .brail {
+    height: 10px;
+  }
+  .bstops a {
+    top: 8px;
+    height: 44px;
+    font-size: 18px;
+  }
+  .bnum,
+  .bnum.is-right {
+    left: calc(var(--side) - 8px);
+    right: calc(var(--side) - 8px);
+    justify-items: start;
+    gap: 8px;
+    padding-top: 18px;
+  }
+  .bnum-now,
+  .is-right .bnum-now {
+    font-size: 92px;
+  }
+  .bnum .reads,
+  .bnum.is-right .reads {
+    top: 26px;
+    left: 0;
+    right: auto;
+  }
+  .fundp .worse {
+    margin-top: 32px;
+    padding: 64px 0 72px;
+  }
+  .fchart,
+  .ffacts {
+    padding-top: 72px;
+  }
+  .ffacts {
+    gap: 56px;
+  }
+  .fchart-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .fchart-now strong {
+    font-size: 56px;
+  }
+  .inside-bar {
+    height: 84px;
+  }
+  .inside-bar span {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 16px;
+  }
+  .inside-bar b {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+  .ruler-mark {
+    font-size: 14px;
+  }
+  .flog .klog-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 14px 0;
+  }
+  .flog .klog-row .t-detail {
+    grid-column: 1;
+  }
+  .flog .klog-row > .t-tx {
+    grid-column: 2;
+    justify-self: end;
+  }
+  .ruler-mark b {
+    font-size: 16px;
+  }
+  .buybar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 124px;
+    align-items: center;
+    gap: 12px;
+    height: 76px;
+    padding: 0 var(--side);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+  }
+  .buybar .presets {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .buybar .pct-chip {
+    min-width: 0;
+    padding: 0 4px;
+    min-height: 48px;
+  }
+  .buybar .btn {
+    height: 56px;
+    font-size: 19px;
+  }
+  .is-app .footer {
+    padding-bottom: 72px;
+  }
+  .app:has(.buybar) .footer {
+    padding-bottom: 148px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1160px) {
+  .bnum .reads,
+  .bnum.is-right .reads {
+    top: 30px;
+  }
+  .ticket .well input,
+  .ticket .well .num {
+    font-size: 32px;
+  }
+}

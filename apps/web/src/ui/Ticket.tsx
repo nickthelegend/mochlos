@@ -108,12 +108,12 @@ function useCta() {
   };
 }
 
-function Shell({ seg, children, cta, foot, aria }: { seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; foot: ReactNode; aria: string }) {
+function Shell({ seg, children, cta, foot, aria }: { seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; foot?: ReactNode; aria: string }) {
   return (
     <section className="ticket" aria-label={aria}>
       {seg}
       {children}
-      <div className="ticket-foot">{foot}</div>
+      {foot && <div className="ticket-foot">{foot}</div>}
       <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={cta.disabled} onClick={cta.onClick}>
         {cta.text}
       </Btn>
@@ -143,9 +143,9 @@ function NeedUsdc({ h }: { h?: Holdings }) {
   if (h.usdc > 0n) return null;
   return (
     <p className="need-usdc">
-      No test USDC in this wallet.{" "}
+      No test USDC.{" "}
       <button type="button" className="link-btn" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-        {w.connecting ? "Swapping…" : "Swap 300 test XLM for some"}
+        {w.connecting ? "Swapping…" : "Swap 300 XLM"}
       </button>
     </p>
   );
@@ -153,11 +153,19 @@ function NeedUsdc({ h }: { h?: Holdings }) {
 
 // ------------------------------------------------------------------ fund
 
-export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundView; holdings?: Holdings; borrowApr?: number; onDone?: () => void }) {
+/** Dollars offered as one tap; the same ones sit in the phone's trade bar. */
+export const DOLLARS = ["25", "100", "500"];
+export interface Order {
+  side: "mint" | "redeem";
+  amt: string;
+}
+
+/** Buy or redeem. The page owns the order, because the lever's weights show the same money. */
+export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder }: { view: FundView; holdings?: Holdings; borrowApr?: number; onDone?: () => void; order: Order; setOrder: (o: Order) => void }) {
   const w = useWallet();
   const cta = useCta();
-  const [side, setSide] = useState<"mint" | "redeem">("mint");
-  const [amt, setAmt] = useState("");
+  const { side, amt } = order;
+  const setAmt = (v: string) => setOrder({ side, amt: v });
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   const { info, snap } = view;
   const nav = snap ? n7(snap.nav_per_share) : NaN;
@@ -167,7 +175,6 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
   const receive = side === "mint" ? a / nav : a * nav;
   const wind = snap?.wind_down;
   const stale = snap && !snap.fresh;
-  const borrowed = side === "mint" ? (info.long ? a * (Math.abs(info.target) - 1) : a * Math.abs(info.target)) : 0;
   const run = async () => {
     if (!w.signer || !w.address) return;
     setTx({ phase: "busy", text: "Simulating, then signing…" });
@@ -194,47 +201,50 @@ export function FundTicket({ view, holdings, borrowApr, onDone }: { view: FundVi
     amount: a,
     balance: side === "mint" ? usdcBal : shareBal,
     unit: side === "mint" ? "USDC" : "shares",
-    disabled: !snap ? "Reading the fund…" : stale ? "Price is old: the fund won't act" : side === "mint" && wind ? "Winding down: no new buys" : undefined,
+    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "Price is old" : side === "mint" && wind ? "Winding down" : undefined,
     busy: tx.phase === "busy",
     run,
   });
   return (
     <Shell
       aria={`Buy or redeem ${fundName(info)}`}
-      seg={<Seg2 value={side} a={["mint", "Buy"]} b={["redeem", "Redeem"]} onChange={(v) => { setSide(v); setAmt(""); setTx({ phase: "idle" }); }} label="Buy or redeem" disabledA={!!wind} />}
+      seg={<Seg2 value={side} a={["mint", "Buy"]} b={["redeem", "Redeem"]} onChange={(v) => { setOrder({ side: v, amt: v === "mint" ? "100" : "" }); setTx({ phase: "idle" }); }} label="Buy or redeem" disabledA={!!wind} />}
       cta={c}
-      foot={side === "mint" ? "One transaction, at what the fund is worth" : "One transaction, open even while a fund winds down"}
     >
       <Well id={`pay-${info.key}`} label="You pay" value={amt} onChange={setAmt} token={side === "mint" ? "USDC" : "Shares"} sub={side === "mint" ? (usdcBal !== undefined ? `You have ${num(usdcBal, 2)}` : undefined) : shareBal !== undefined ? `You have ${num(shareBal, 4)}` : undefined} />
       <Seam flipped={side === "redeem"} />
-      <Well id={`get-${info.key}`} label="You get, about" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(4) : ""} readOnly token={side === "mint" ? "Shares" : "USDC"} sub={`at ${Number.isFinite(nav) ? usd(nav, 4) : "…"} a share`} />
-      <Pct max={(side === "mint" ? usdcBal : shareBal) ?? 0} set={setAmt} digits={side === "mint" ? 2 : 4} />
+      <Well id={`get-${info.key}`} label="You get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" ? 4 : 2) : ""} readOnly token={side === "mint" ? "Shares" : "USDC"} />
+      {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
       <NeedUsdc h={holdings} />
-      {side === "mint" && (
-        <div className="exposure">
-          <div className="exp-head">
-            <span>
-              You will be {info.long ? "long" : "short"} {info.asset}
-            </span>
-            <span className="mono">{usd(a * Math.abs(info.target))}</span>
-          </div>
-          <div className="exp-bar" aria-hidden="true">
-            <span className="exp-eq" style={{ width: `${(1 / (info.long ? Math.abs(info.target) : Math.abs(info.target) + 1)) * 100}%` }} />
-          </div>
-          <div className="exp-cap mono">
-            <span>Yours {usd(a)}</span>
-            <span>Borrowed {usd(borrowed)}</span>
-          </div>
-        </div>
-      )}
       <Rows
         rows={[
-          ["Least you accept", a > 0 && Number.isFinite(receive) ? `${num(receive * 0.98, 4)} ${side === "mint" ? "shares" : "USDC"}` : "98% of that"],
-          ["The fund pays to borrow", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
+          ["1 share", Number.isFinite(nav) ? usd(nav, 4) : "…"],
+          ["At least", a > 0 && Number.isFinite(receive) ? num(receive * 0.98, side === "mint" ? 4 : 2) : "–"],
+          ["Borrowing", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
         ]}
       />
       <TxLine s={tx} art="/art/more/fund-token.webp" />
     </Shell>
+  );
+}
+
+/** $25, $100, $500, and Max once a wallet says what that is. */
+export function Presets({ value, set, max }: { value: string; set: (v: string) => void; max?: number }) {
+  const group = useGroupId("dollars");
+  return (
+    <div className="pct-chips presets" role="group" aria-label="Amount">
+      {DOLLARS.map((d) => (
+        <TapButton key={d} type="button" className={`pct-chip ${value === d ? "on" : ""}`} aria-pressed={value === d} onClick={() => set(d)}>
+          {value === d && <Indicator group={group} />}
+          ${d}
+        </TapButton>
+      ))}
+      {max !== undefined && max > 0 && (
+        <TapButton type="button" className="pct-chip" onClick={() => set((Math.floor(max * 100) / 100).toFixed(2))}>
+          Max
+        </TapButton>
+      )}
+    </div>
   );
 }
 

@@ -7,6 +7,7 @@ import "./styles/app.css";
 import "./styles/rig.css";
 import "./styles/bench.css";
 import "./styles/home.css";
+import "./styles/fund.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
