@@ -1,6 +1,6 @@
 /**
  * Every screen at every width, in Chrome, on the live contracts: nothing cut off, nothing outside its box, no page error,
- * and few words on the first screen. Leaves a full-page picture of each.
+ * no fee or reward shown as nothing, no choice left alone on a last line, and few words on the first screen. Leaves a full-page picture of each.
  *
  *   pnpm start            in one terminal
  *   pnpm test:widths      in another; BASE, SHOTS (a folder), WIDTHS="768 1000", ROUTES="/ /vault"
@@ -54,11 +54,19 @@ function look() {
       }
     }
     if ((q.right > W + 1 || q.left < -1) && !scrolls(e)) found.add(`${name(e)} is off the page`);
+    if (/(^|[^\d.,])0\.0+ XLM|\+\$?0\.0+(?!\d)/.test(e.textContent)) found.add(`${name(e)} shows a fee or a reward as nothing`);
     const box = e.closest("button,.btn,.card,.ticket,.field,.crank,.stress,td,li,.fee-rows > div");
     if (box && box !== e && !scrolls(e)) {
       const z = box.getBoundingClientRect(), by = Math.max(q.right - z.right, z.left - q.left);
       if (by > 2) found.add(`${name(e)} sticks out of its box by ${Math.round(by)}`);
     }
+  }
+  for (const row of document.querySelectorAll("[role=radiogroup]")) {
+    if (!seen(row)) continue;
+    const lines = new Map(); // how many choices stand on each line
+    for (const c of row.children) if (c.matches("[role=radio],button")) lines.set(Math.round(c.getBoundingClientRect().top), (lines.get(Math.round(c.getBoundingClientRect().top)) ?? 0) + 1);
+    const n = [...lines.values()];
+    if (n.length > 1 && n.at(-1) < n[0] - 1) found.add(`${name(row)} "${row.ariaLabel}" leaves ${n.at(-1)} alone on the last line`);
   }
   for (let i = 0; i < texts.length; i++)
     for (let k = i + 1; k < texts.length; k++) {
