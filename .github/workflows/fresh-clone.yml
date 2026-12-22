@@ -1,5 +1,6 @@
 # What somebody new does: clone main from GitHub on a clean machine and follow the README, with nothing cached and nothing
 # preinstalled but what the README asks for. Runs by hand or on a clone/ branch. The times are in the run's summary.
+# The buttons job sends real testnet transactions from a wallet the page makes.
 name: fresh clone
 
 on:
@@ -68,6 +69,36 @@ jobs:
       - name: pnpm verify, again
         working-directory: mochlos
         run: timed "pnpm verify, the second time" pnpm verify > /dev/null
+  buttons:
+    name: Clone, start, press the four buttons of /try
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Clone and start
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          npm install -g pnpm@10
+          git clone https://github.com/nickthelegend/mochlos && cd mochlos
+          pnpm start > ../start.log 2>&1 &
+          for i in $(seq 1 300); do curl -sf localhost:5190/api/agent/health && exit 0; sleep 1; done
+          cat ../start.log; exit 1
+      - name: Make a wallet, buy, make the day worse, level
+        working-directory: mochlos
+        run: |
+          pnpm test:try | tee ../try.log
+          { echo '```'; grep -E '^ +[0-9]+ s  |^FAIL' ../try.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          SHOTS: ${{ github.workspace }}/shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: buttons
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
   docker:
     name: Clone, docker compose up
     runs-on: ubuntu-latest
