@@ -271,7 +271,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
         {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} most={most} /> : <Pct max={Math.min(shareBal ?? 0, most)} set={setAmt} digits={4} />}
       </Field>
-      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 100 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
+      <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? num(receive, side === "mint" && receive < 100 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
       {(over || (side === "mint" && most < Number(DOLLARS.at(-1)))) && <Largest most={most} unit={side === "mint" ? "$" : "shares"} value={a} out={ranOut(info, side, room)} use={setAmt} />}
       <NeedUsdc h={holdings} />
       <Rows
@@ -399,7 +399,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
           {ready && <span className="num">+ {feeText(price)} fee</span>}
         </div>
         <p className={`num ${quoting ? "is-old" : ""}`}>
-          {quote ? premium.toFixed(4) : "–"} <span className="field-unit">USDC</span>
+          {quote ? num(premium, 4) : "–"} <span className="field-unit">USDC</span>
         </p>
       </div>
       <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={c.disabled} onClick={c.onClick}>
@@ -470,7 +470,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
       <Field id="vault-pay" label={side === "deposit" ? "Put in" : "Give back"} value={amt} onChange={setAmt} unit={side === "deposit" ? "USDC" : "shares"} have={side === "deposit" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : lp !== undefined ? `${num(lp, 4)} yours` : undefined}>
         {side === "deposit" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={lp ?? 0} set={setAmt} digits={4} />}
       </Field>
-      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(receive < 100 ? 4 : 2) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
+      <Field id="vault-get" label="Get" value={a > 0 && Number.isFinite(receive) ? num(receive, receive < 100 ? 4 : 2) : ""} unit={side === "deposit" ? "shares" : "USDC"} />
       <NeedUsdc h={holdings} />
       <Rows
         rows={[

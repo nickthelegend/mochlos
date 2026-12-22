@@ -39,7 +39,13 @@ describe("network fee", () => {
     expect(c.max).toBeGreaterThan(FEE_LIMIT);
     expect(new FeeError(c.fee).message).toBe("Too dear today: 4,000 XLM in fees.");
     expect(xlm(148_000_000n)).toBe("14.80");
-    expect(xlm(48_780n)).toBe("0.0049");
+  });
+  it("never says a fee is nothing", () => {
+    expect(xlm(48_780n)).toBe("under 0.01");
+    expect(xlm(99_999n)).toBe("under 0.01");
+    expect(xlm(100_000n)).toBe("0.01");
+    expect(xlm(1n)).toBe("under 0.01");
+    expect(new FeeError(1n).message).toBe("Too dear today: under 0.01 XLM in fees.");
   });
   it("retries on INSUFFICIENT_REFUNDABLE_FEE and on no other failure", () => {
     for (const make of [failed, failedInBump]) {

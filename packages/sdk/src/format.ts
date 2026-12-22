@@ -14,6 +14,16 @@ export function fromUnits(v: bigint | number | string, decimals = 7): number {
   return Number(BigInt(v)) / 10 ** decimals;
 }
 
+/**
+ * An amount for people: 0.0344, 1,000.00. Less than the last digit shown is "under 0.0001", never 0.0000, so a fee or a
+ * payment that exists can't read as nothing. Only a real zero prints as zero.
+ */
+export function amount(v: number, digits = 4, prefix = ""): string {
+  const least = 10 ** -digits;
+  const small = v > 0 && v < least;
+  return `${small ? "under " : ""}${prefix}${(small ? least : v).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
 export function fmt(v: bigint | number | string, decimals = 7, shown = 2): string {
   return fromUnits(v, decimals).toLocaleString("en-US", { minimumFractionDigits: shown, maximumFractionDigits: shown });
 }

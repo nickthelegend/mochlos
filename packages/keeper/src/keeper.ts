@@ -9,7 +9,7 @@
  */
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { FeeError, fromUnits, jobWorth, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type JobAction, type Signer } from "@mochlos/sdk";
+import { amount, FeeError, fromUnits, jobWorth, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type JobAction, type Signer } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 export interface KeeperAction {
@@ -63,7 +63,7 @@ export async function runOnce(signer: Signer, opts: { dryRun?: boolean; persist?
       try {
         const w = await jobWorth(TESTNET, signer, j);
         if (!w.go || opts.dryRun) {
-          const sum = `pays $${w.pay.toFixed(4)}, fee ${xlm(w.cost.fee)} XLM ($${w.fee.toFixed(4)})`;
+          const sum = `pays ${amount(w.pay, 4, "$")}, fee ${xlm(w.cost.fee)} XLM (${amount(w.fee, 4, "$")})`;
           const even = w.breakEven ? `, breaks even with $${Math.ceil(w.breakEven).toLocaleString("en-US")} in the fund` : "";
           Object.assign(a, { detail: `${w.go ? `would ${j.action}` : "left for later"}: ${sum}${even}`, skipped: !w.go || undefined });
           actions.push(a);
@@ -83,5 +83,5 @@ export async function runOnce(signer: Signer, opts: { dryRun?: boolean; persist?
 }
 
 export function describe(a: KeeperAction) {
-  return `[${a.action}] ${a.target}: ${a.check} -> ${a.detail}${a.bounty ? `, earned ${a.bounty.toFixed(4)} USDC` : ""}${a.tx ? ` ${txUrl(TESTNET, a.tx)}` : ""}`;
+  return `[${a.action}] ${a.target}: ${a.check} -> ${a.detail}${a.bounty ? `, earned ${amount(a.bounty)} USDC` : ""}${a.tx ? ` ${txUrl(TESTNET, a.tx)}` : ""}`;
 }

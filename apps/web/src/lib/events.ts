@@ -3,7 +3,7 @@
  * of the snapshot in deployments/events.jsonl (the RPC forgets after about a week).
  * The deployment log is bundled at build time.
  */
-import { FIRST_LEDGER, readEvents, type ChainEvent, type ChainEventKind } from "@mochlos/sdk";
+import { amount, FIRST_LEDGER, readEvents, type ChainEvent, type ChainEventKind } from "@mochlos/sdk";
 import { NET } from "./chain";
 import { useLive } from "./store";
 
@@ -37,16 +37,16 @@ const KIND: Record<ChainEventKind, EventKind> = {
   vault: "VAULT",
 };
 
-const usdc = (v?: number, digits = 2) => `${(v ?? 0).toFixed(digits)} USDC`;
+const usdc = (v = 0, digits = 2) => `${amount(v, digits)} USDC`;
 
 const signed = (v: number) => v.toFixed(2).replace("-", "−");
 
 function detail(e: ChainEvent): string {
   switch (e.kind) {
     case "mint":
-      return `${usdc(e.usdc)} in, ${e.shares!.toFixed(2)} shares out`;
+      return `${usdc(e.usdc)} in, ${amount(e.shares!, 2)} shares out`;
     case "redeem":
-      return `${e.shares!.toFixed(2)} shares in, ${usdc(e.usdc)} out`;
+      return `${amount(e.shares!, 2)} shares in, ${usdc(e.usdc)} out`;
     case "rebalance":
     case "ripcord":
     case "unwind":
@@ -56,7 +56,7 @@ function detail(e: ChainEvent): string {
     case "note-buy":
       return `Note #${e.noteId} on ${e.market}: premium ${usdc(e.usdc, 4)}, ${usdc(e.maxPayout)} locked`;
     case "note-settle":
-      return `Note #${e.noteId} paid ${usdc(e.usdc, 4)}`;
+      return `Note #${e.noteId} paid ${e.usdc ? usdc(e.usdc, 4) : "nothing"}`;
     case "vault":
       return `${e.usdc! >= 0 ? "Deposit" : "Withdrawal"} of ${usdc(Math.abs(e.usdc!))}`;
   }

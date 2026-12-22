@@ -1,6 +1,6 @@
 import { PAST_DAY, PAST_RUN, type PastStep } from "../lib/pastRun";
 import { useState, type ReactNode } from "react";
-import { txUrl } from "@mochlos/sdk";
+import { amount, txUrl } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useTicker } from "../lib/motion";
 import { IconCheck, IconCopy, IconExternal } from "./icons";
@@ -11,6 +11,7 @@ export function Num({ value, digits = 2, prefix = "", suffix = "", tick = true, 
   const t = useTicker(tick ? value : undefined);
   const v = tick ? t : value;
   if (value === undefined || !Number.isFinite(value)) return <span className={`num ${className}`}>–</span>;
+  if (value > 0 && value < 10 ** -digits) return <span className={`num ${className}`}>{amount(value, digits, prefix) + suffix}</span>;
   const shown = v ?? 0;
   const s = Math.abs(shown).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const [w, f] = s.split(".");

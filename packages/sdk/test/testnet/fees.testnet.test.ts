@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 import { FEE_LIMIT, Fund, funds, rpcServer, spendable, TESTNET, topUpsUsed, toUnits, xlm, type Offer, type Priced, type Signer } from "../../src/index.js";
 import { freshTrader, record } from "./helpers.js";
 
+/** The exact fee, for the transactions table: 0.0049. */
+const exact = (stroops: string) => (Number(stroops) / 1e7).toFixed(4);
+
 // these buys are not sold again, and the swap desk has far more BTC to give than XLM
 const info = funds(TESTNET).find((f) => f.key === "BTC3L")!;
 interface Row {
@@ -31,7 +34,7 @@ describe("network fees on testnet", () => {
     const shown = await f.h.cost("mint", { to: t.address, usdc_in: toUnits(25), min_shares: 0n });
     const { txHash } = await f.mint(t.address, toUnits(25));
     const row = (await sent(t.address)).find((x) => x.hash === txHash)!;
-    record(`${info.key}: a first-time buyer pays ${xlm(BigInt(row.fee_charged))} XLM in network fees (shown ${xlm(shown.fee)})`, txHash);
+    record(`${info.key}: a first-time buyer pays ${exact(row.fee_charged)} XLM in network fees (shown ${xlm(shown.fee)})`, txHash);
     expect(row.successful).toBe(true);
     expect(BigInt(row.fee_charged)).toBeLessThanOrEqual(BigInt(row.max_fee));
     // rent moves between ledgers, so allow a tenth
@@ -51,7 +54,7 @@ describe("network fees on testnet", () => {
     expect(tries).toBe(2);
     expect(first.successful).toBe(false);
     expect(second).toMatchObject({ hash: txHash, successful: true });
-    record(`${info.key}: signed too low on purpose, the network refuses it (${xlm(BigInt(first.fee_charged))} XLM)`, first.hash);
+    record(`${info.key}: signed too low on purpose, the network refuses it (${exact(first.fee_charged)} XLM)`, first.hash);
     record(`${info.key}: the one retry lands`, second.hash);
   });
 
@@ -72,7 +75,7 @@ describe("network fees on testnet", () => {
     expect(row).toMatchObject({ successful: true, fee_account: t.address, source_account: t.address });
     expect(BigInt(row.max_fee)).toBeGreaterThan(BigInt(FEE_LIMIT));
     expect(said).toEqual([]);
-    record(`${info.key}: a fee bump offers ${xlm(BigInt(row.max_fee))} XLM and pays ${xlm(BigInt(row.fee_charged))}`, bump.txHash);
+    record(`${info.key}: a fee bump offers ${xlm(BigInt(row.max_fee))} XLM and pays ${exact(row.fee_charged)}`, bump.txHash);
 
     // 12,000 XLM is what a first note would offer at about 10,000 XLM per KB; the wallet holds under 9,700
     const rich = await offering(signer, 12_000n * XLM);
@@ -83,7 +86,7 @@ describe("network fees on testnet", () => {
     expect(await topUpsUsed(t.address)).toBe(1);
     const payments = (await (await fetch(`${TESTNET.horizonUrl}/accounts/${t.address}/payments?order=desc&limit=5`)).json()) as { _embedded: { records: { type: string; transaction_hash: string }[] } };
     record("a top-up: a throwaway friendbot account merges into the wallet", payments._embedded.records.find((x) => x.type === "account_merge")!.transaction_hash);
-    record(`${info.key}: bought after the top-up, offering ${xlm(BigInt(row.max_fee))} XLM and paying ${xlm(BigInt(row.fee_charged))}`, rich.txHash);
+    record(`${info.key}: bought after the top-up, offering ${xlm(BigInt(row.max_fee))} XLM and paying ${exact(row.fee_charged)}`, rich.txHash);
   });
 
   it("pays for a wallet that only signs: one ordinary signature, a throwaway pays the fee bump", async () => {
@@ -99,7 +102,7 @@ describe("network fees on testnet", () => {
     expect(row.fee_account).not.toBe(t.address);
     // the wallet paid no fee; a new trustline or share does not touch its XLM either
     expect(await spendable(rpcServer(TESTNET), t.address)).toBe(before);
-    record(`${info.key}: a wallet signs once, a throwaway pays ${xlm(BigInt(row.fee_charged))} XLM in a fee bump`, txHash);
+    record(`${info.key}: a wallet signs once, a throwaway pays ${exact(row.fee_charged)} XLM in a fee bump`, txHash);
     // and the ordinary way still works for it while the fee fits
     const f = await Fund.connect(TESTNET, info, wallet);
     const cost = await f.h.cost("mint", { to: t.address, usdc_in: toUnits(25), min_shares: 0n });

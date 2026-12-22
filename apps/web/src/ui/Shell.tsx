@@ -54,7 +54,7 @@ export function TopBar() {
           {k.phase !== "off" && (
             <Link to="/keeper" className="keeper-chip">
               <span className="dot pulse" aria-hidden="true" />
-              <span className="chip-word">Keeper on</span> <b className="num">{k.earned.toFixed(4)}</b>
+              <span className="chip-word">Keeper on</span> <b className="num">{num(k.earned, 4)}</b>
             </Link>
           )}
           <span className="net-chip">

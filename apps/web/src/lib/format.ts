@@ -1,17 +1,16 @@
-import { fromUnits, price as oraclePrice } from "@mochlos/sdk";
+import { amount, fromUnits, price as oraclePrice } from "@mochlos/sdk";
 
 export const n7 = (v: bigint | number | string | undefined) => (v === undefined ? NaN : fromUnits(BigInt(v)));
 export const px = (v: bigint | number | string | undefined) => (v === undefined ? NaN : oraclePrice(BigInt(v)));
 
-export function usd(v: number, digits = 2) {
-  if (!Number.isFinite(v)) return "–";
-  return `$${v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
-}
+export const usd = (v: number, digits = 2) => (Number.isFinite(v) ? amount(v, digits, "$") : "–");
+export const num = (v: number, digits = 2) => (Number.isFinite(v) ? amount(v, digits) : "–");
 
-export function num(v: number, digits = 2) {
-  if (!Number.isFinite(v)) return "–";
-  return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
+/** What a payment brought: +0.0344. */
+export const plus = (v: number) => (v >= 0.0001 ? `+${amount(v)}` : amount(v));
+
+/** A gain or a loss in dollars, with more digits under a cent: +$3.30, −$0.0035. */
+export const signedUsd = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${usd(Math.abs(v), v && Math.abs(v) < 0.01 ? 4 : 2)}`;
 
 /** Price with sensible precision: gold 4,470.68, euro 1.1702, XLM 0.2199, Argentine peso 0.000681. */
 export function priceStr(v: number) {

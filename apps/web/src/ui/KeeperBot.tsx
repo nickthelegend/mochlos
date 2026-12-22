@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { LIVE_FUNDS, NET, useFunds, type FundView } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
 import { lastCrank, useChainEvents } from "../lib/events";
-import { ago, n7 } from "../lib/format";
+import { ago, n7, plus } from "../lib/format";
 import { useKeeper, type Run } from "../lib/keeper";
 import { useNow, useSize } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
@@ -120,7 +120,7 @@ function RunRow({ r }: { r: Run }) {
         <strong>{r.job.fund ? fundTitle(r.job.fund) : r.job.label}</strong>
         <span>{r.state === "sending" ? "Sending…" : r.state === "error" ? r.text : r.after !== undefined ? `${r.before!.toFixed(3)}× to ${r.after.toFixed(3)}×` : r.text}</span>
       </span>
-      <span className={`run-pay num ${r.bounty ? "" : "is-none"}`}>{r.bounty ? `+${r.bounty.toFixed(4)}` : r.state === "done" ? "unpaid" : ""}</span>
+      <span className={`run-pay num ${r.bounty ? "" : "is-none"}`}>{r.bounty ? plus(r.bounty) : r.state === "done" ? "unpaid" : ""}</span>
       <span className="run-tx">{r.tx && <TxLink hash={r.tx}>receipt</TxLink>}</span>
     </motion.li>
   );

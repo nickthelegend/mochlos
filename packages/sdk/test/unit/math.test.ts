@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandState, fmtLeverage, fromUnits, payoutAt, realisedVol, toUnits } from "../../src/index.js";
+import { amount, bandState, fmtLeverage, fromUnits, payoutAt, realisedVol, toUnits } from "../../src/index.js";
 
 const XAU = 367_068_443_952_966_081n;
 const note = { up: true, strike: XAU, cap_bps: 1000, notional: 100_0000000n, leverage: 30_000_000n, max_payout: 30_0000000n };
@@ -16,6 +16,21 @@ describe("payoutAt mirrors the notes contract", () => {
   });
   it("down notes pay on a drop", () => {
     expect(payoutAt({ ...note, up: false, leverage: 20_000_000n, cap_bps: 500, max_payout: 10_0000000n }, (XAU * 97n) / 100n)).toBe(6_0000000n);
+  });
+});
+
+describe("amounts for people", () => {
+  it("a payment that exists never prints as zero", () => {
+    expect(amount(0.0344)).toBe("0.0344");
+    expect(amount(0.0001)).toBe("0.0001");
+    expect(amount(0.00004)).toBe("under 0.0001");
+    expect(amount(0.004, 2, "$")).toBe("under $0.01");
+    expect(amount(0.4, 0, "$")).toBe("under $1");
+    expect(amount(1234.5, 2, "$")).toBe("$1,234.50");
+  });
+  it("and nothing prints as zero", () => {
+    expect(amount(0)).toBe("0.0000");
+    expect(amount(0, 2, "$")).toBe("$0.00");
   });
 });
 

@@ -4,7 +4,7 @@
  */
 import type { Sent, Signer } from "./chain.js";
 import { readEvents } from "./events.js";
-import { fromUnits } from "./format.js";
+import { amount, fromUnits } from "./format.js";
 import { Fund, funds, type CrankView, type FundInfo, type FundSnapshot } from "./fund.js";
 import type { NetworkCost } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
@@ -160,13 +160,13 @@ export async function runJob(net: MochlosNetwork, signer: Signer, job: Job): Pro
   if (job.action === "settle") {
     const r = await (await Notes.connect(net, signer)).settle(job.note!.id);
     const paid = fromUnits(BigInt(r.result));
-    return { ...r, outcome: paid > 0 ? `paid the holder ${paid.toFixed(4)} USDC` : "the price did not move its way, so it paid nothing" };
+    return { ...r, outcome: paid > 0 ? `paid the holder ${amount(paid)} USDC` : "the price did not move its way, so it paid nothing" };
   }
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
   const f = await Fund.connect(net, job.fund, signer);
   if (job.action === "ripcord") {
     const r = await f.ripcord(signer.publicKey);
-    return { ...r, outcome: `bounty ${fromUnits(BigInt(r.result)).toFixed(4)} USDC` };
+    return { ...r, outcome: `bounty ${amount(fromUnits(BigInt(r.result)))} USDC` };
   }
   const r = job.action === "unwind" ? await f.unwind(signer.publicKey) : await f.rebalance(signer.publicKey);
   return { ...r, outcome: `leverage now ${x(BigInt(r.result))}` };

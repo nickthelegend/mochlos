@@ -8,7 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { assetInfo, type FundInfo } from "@mochlos/sdk";
 import { useStressTape, type FundView } from "../lib/chain";
 import type { LogRow } from "../lib/events";
-import { ago, n7 } from "../lib/format";
+import { ago, n7, num } from "../lib/format";
 import { useNow, useSize } from "../lib/motion";
 import { MAX_MOVE, whatIf, type WhatIf } from "../lib/whatif";
 import { Btn, motion } from "../motion/kit";
@@ -139,7 +139,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
             ) : act.action || act.busy ? (
               <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy || act.price.busy || act.price.tooDear} onClick={() => void act.run()}>
                 {act.busy ? act.doing : act.action === "ripcord" ? "Pull it back" : act.action === "unwind" ? "Close it down" : `Put it back to ${target}×`}
-                {!act.busy && act.pay > 0 && <span className="num bnum-pay">earn {act.pay.toFixed(4)} USDC</span>}
+                {!act.busy && act.pay > 0 && <span className="num bnum-pay">earn {num(act.pay, 4)} USDC</span>}
               </Btn>
             ) : odd ? (
               <Chip tone={state.tone} dot>

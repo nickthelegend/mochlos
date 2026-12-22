@@ -1,5 +1,6 @@
 /** The keeper agent (Claude Haiku) with every tool call visible. Talks to packages/keeper's server. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { num } from "../lib/format";
 import { IconArrow, IconSend } from "./icons";
 import { AnimatePresence, Btn, Enter, motion, TapButton } from "../motion/kit";
 
@@ -64,7 +65,7 @@ function summary(s: Step) {
   if (Array.isArray(o)) tail = `${o.length} rows`;
   else if (o && typeof o === "object") {
     const keys = ["leverage", "nav_per_share_usd", "price_usd", "premium_usdc", "usdc_held", "state"].filter((k) => k in o);
-    tail = keys.length ? keys.map((k) => `${k.replace(/_usd(c)?$/, "")} ${typeof o[k as keyof typeof o] === "number" ? Number(o[k as keyof typeof o]).toFixed(4) : String(o[k as keyof typeof o])}`).join(", ") : `${Object.keys(o).length} fields`;
+    tail = keys.length ? keys.map((k) => `${k.replace(/_usd(c)?$/, "")} ${typeof o[k as keyof typeof o] === "number" ? num(Number(o[k as keyof typeof o]), 4) : String(o[k as keyof typeof o])}`).join(", ") : `${Object.keys(o).length} fields`;
   }
   return `${s.name}(${args}) → ${tail}`;
 }

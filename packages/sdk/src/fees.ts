@@ -6,6 +6,7 @@
 import type { rpc } from "@stellar/stellar-sdk";
 import { MochlosError } from "./errors.js";
 import { spendable } from "./fee-bump.js";
+import { amount } from "./format.js";
 import { topUpsFor, topUpsUsed } from "./top-up.js";
 
 export const INCLUSION = 100n;
@@ -52,11 +53,8 @@ export function growthPerLedger(before: Priced | undefined, now: Priced): bigint
   return more > 0n ? more / BigInt(Math.max(1, now.ledger - before!.ledger)) : 0n;
 }
 
-export const xlm = (stroops: bigint) => {
-  // a call right after somebody else's pays no rent: 0.0049, not 0.00
-  const digits = stroops >= 1_000n * 10_000_000n ? 0 : stroops < 100_000n ? 4 : 2;
-  return (Number(stroops) / 1e7).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-};
+/** A fee in XLM: 14.80, 4,000. A call right after somebody else's pays no rent, 0.0049 XLM: that is "under 0.01", not 0.00. */
+export const xlm = (stroops: bigint) => amount(Number(stroops) / 1e7, stroops >= 1_000n * 10_000_000n ? 0 : 2);
 
 /** The network fee is more than this account can pay, even after every top-up it may have. Nothing was sent. */
 export class FeeError extends MochlosError {
