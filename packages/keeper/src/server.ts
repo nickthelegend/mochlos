@@ -12,6 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { loadAnthropicKey, REPO } from "./env.js";
 import { MODEL, runAgent } from "./agent.js";
 import { inspect } from "./keeper.js";
+import { freePort } from "./port.js";
 
 const HOST = process.env.MOCHLOS_HOST ?? "127.0.0.1";
 const PORT = Number(process.env.MOCHLOS_PORT ?? 5190);
@@ -124,16 +125,17 @@ const server = createServer(async (req, res) => {
   }
 });
 
-/** Takes the next free port when the wanted one is in use. */
-function listen(port: number, left = 20) {
-  server.once("error", (e: NodeJS.ErrnoException) => {
-    if (e.code === "EADDRINUSE" && left > 0) listen(port + 1, left - 1);
-    else throw e;
+/** Starts on `from` or the next free port, and prints the link once it answers there. */
+async function start(from: number) {
+  const port = await freePort(from);
+  if (port !== from) console.log(`\n  Port ${from} is taken by another app, so Mochlos uses ${port}.`);
+  server.once("error", (e) => {
+    console.error(`Mochlos could not start on port ${port}: ${e.message}`);
+    process.exit(1);
   });
-  server.listen(port, HOST, () => {
-    server.removeAllListeners("error");
-    console.log(`\n  Mochlos is running at http://localhost:${port}\n  Guided try: http://localhost:${port}/try\n  Agent chat: ${client ? `ready (${MODEL})` : "Setup required: put ANTHROPIC_API_KEY in .env (everything else works without it)"}\n  Stop with Ctrl-C\n`);
-  });
+  server.listen(port, HOST, () =>
+    console.log(`\n  Mochlos is running at http://localhost:${port}\n  Guided try: http://localhost:${port}/try\n  Agent chat: ${client ? `ready (${MODEL})` : "Setup required: put ANTHROPIC_API_KEY in .env (everything else works without it)"}\n  Stop with Ctrl-C\n`),
+  );
 }
 
 function stop() {
@@ -144,5 +146,8 @@ function stop() {
 if (!process.env.VITEST) {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
-  listen(PORT);
+  start(PORT).catch((e: Error) => {
+    console.error(e.message);
+    process.exit(1);
+  });
 }
