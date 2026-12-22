@@ -4,7 +4,7 @@
  * fund paid, then looks again every minute until it is stopped or the tab closes.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { receipt, runJob, scan, type FundInfo, type Job } from "@mochlos/sdk";
+import { FeeError, receipt, runJob, scan, type FundInfo, type Job } from "@mochlos/sdk";
 import { NET } from "./chain";
 import { invalidate } from "./store";
 import { useWallet } from "./wallet";
@@ -100,6 +100,12 @@ export function KeeperProvider({ children }: { children: ReactNode }) {
             await wait(900); // let the lever settle before the next fund takes the stage
           } catch (e) {
             patch({ state: "error", text: (e as Error).message });
+            // the fee cannot be paid: stop instead of trying again every minute
+            if (e instanceof FeeError && !over()) {
+              stop();
+              setError(`Paused. ${e.message}`);
+              return;
+            }
           }
         }
         if (open.length && !over()) setJobs(await scan(NET));
@@ -111,7 +117,7 @@ export function KeeperProvider({ children }: { children: ReactNode }) {
       setNext(Date.now() + EVERY);
       await wait(EVERY);
     }
-  }, [w.signer, w.startBurner]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [w.signer, w.startBurner, stop]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const earned = runs.reduce((a, r) => a + (r.bounty ?? 0), 0);
   const value = useMemo<KeeperCtx>(() => ({ phase, jobs, runs, earned, focus, error, next, start: () => void start(), stop }), [phase, jobs, runs, earned, focus, error, next, start, stop]);

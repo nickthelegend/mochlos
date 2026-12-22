@@ -737,6 +737,15 @@
 .kbot-total .fade {
   color: var(--ink);
 }
+.kbot-fee,
+.crank-fee {
+  display: block;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+.kbot-fee {
+  margin-top: 10px;
+}
 .kbot-ctl .btn {
   min-height: 62px;
   padding: 0 34px;
@@ -873,6 +882,10 @@
   justify-self: stretch;
   min-height: 48px;
   padding: 0 8px;
+  font-size: 16px;
+}
+.crank .crank-fee {
+  margin-top: -4px;
   font-size: 16px;
 }
 .crank-idle {
@@ -1926,6 +1939,12 @@
   }
   .crank-idle {
     justify-content: center;
+  }
+  .crank .crank-fee {
+    grid-column: 2;
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 15px;
   }
   .crank > p {
     grid-column: 1 / -1;

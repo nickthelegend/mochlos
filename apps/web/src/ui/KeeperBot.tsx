@@ -1,7 +1,8 @@
 /** The keeper in this tab: one button, the lever it is levelling, and what each call paid. */
-import type { FundInfo } from "@mochlos/sdk";
+import { Fund, networkCost, type FundInfo } from "@mochlos/sdk";
 import { useMemo } from "react";
-import { LIVE_FUNDS, useFunds, type FundView } from "../lib/chain";
+import { LIVE_FUNDS, NET, useFunds, type FundView } from "../lib/chain";
+import { feeText, useCost } from "../lib/cost";
 import { lastCrank, useChainEvents } from "../lib/events";
 import { ago, n7 } from "../lib/format";
 import { useKeeper, type Run } from "../lib/keeper";
@@ -76,6 +77,13 @@ export function KeeperControl() {
   const paying = waiting.filter((v) => v.crank!.bounty > 0n).length;
   const on = k.phase !== "off";
   const mine = on || k.runs.length > 0;
+  const w = useWallet();
+  // what the first round would take in network fees, all open funds together
+  const price = useCost(!on && waiting.length ? `all:${w.address ?? ""}:${waiting.map((v) => `${v.info.key}${v.snap?.leverage}`).join()}` : null, async () => {
+    const caller = w.address ?? NET.readAccount;
+    const each = await Promise.all(waiting.map(async (v) => (await Fund.connect(NET, v.info)).h.cost(v.crank!.due === "ripcord" ? "ripcord" : "rebalance", { caller })));
+    return { ...networkCost(0n), fee: each.reduce((a, c) => a + c.fee, 0n), max: each.reduce((a, c) => a + c.max, 0n), tooHigh: each.some((c) => c.tooHigh) };
+  });
   const say = !funds.data ? (funds.error ? "" : "Reading the funds…") : paying ? `${paying} fund${paying === 1 ? "" : "s"} to level` : waiting.length ? `${waiting.length} to level, unpaid` : "All level";
   return (
     <div className="kbot-ctl">
@@ -84,8 +92,9 @@ export function KeeperControl() {
         <strong>
           <Num value={mine ? k.earned : funds.data ? pay || paid : undefined} digits={4} /> <small>USDC</small>
         </strong>
+        {!on && waiting.length > 0 && <span className="kbot-fee num">{price.cost?.tooHigh ? "Network fee too high" : `Network fee ${feeText(price)}`}</span>}
       </div>
-      <Btn type="button" className={`btn ${on ? "btn-ghost" : "btn-primary"} btn-lg`} onClick={on ? k.stop : k.start}>
+      <Btn type="button" className={`btn ${on ? "btn-ghost" : "btn-primary"} btn-lg`} disabled={!on && (price.busy || !!price.cost?.tooHigh)} onClick={on ? k.stop : k.start}>
         {on ? "Stop" : "Level them all"}
       </Btn>
       <p className="kbot-status" role="status">

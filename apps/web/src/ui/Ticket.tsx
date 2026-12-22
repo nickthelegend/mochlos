@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { assetInfo, Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
 import { NET, type FundView, type Holdings } from "../lib/chain";
+import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
@@ -88,9 +89,9 @@ function Pct({ max, set, digits = 2 }: { max: number; set: (v: string) => void; 
 }
 
 /** Wallet-aware CTA: connect, network, balance and busy states before the real action. */
-function useCta() {
+function useCta(xlm?: number) {
   const w = useWallet();
-  return (opts: { label: string; amount: number; balance?: number; unit: string; disabled?: string; busy: boolean; run: () => void }) => {
+  return (opts: { label: string; amount: number; balance?: number; unit: string; disabled?: string; busy: boolean; run: () => void; price: Price }) => {
     if (!w.address)
       return { text: "Connect wallet", onClick: () => w.openPanel(true), disabled: false };
     if (w.wrongNetwork) return { text: `Switch ${w.name} to Testnet`, onClick: undefined, disabled: true };
@@ -98,6 +99,10 @@ function useCta() {
     if (opts.disabled) return { text: opts.disabled, onClick: undefined, disabled: true };
     if (!(opts.amount > 0)) return { text: "Enter an amount", onClick: undefined, disabled: true };
     if (opts.balance !== undefined && opts.amount > opts.balance + 1e-9) return { text: `Not enough ${opts.unit}`, onClick: undefined, disabled: true };
+    // nobody signs before the network fee is on screen
+    if (opts.price.busy) return { text: "Checking the fee…", onClick: undefined, disabled: true };
+    if (opts.price.cost?.tooHigh) return { text: "Fee too high", onClick: undefined, disabled: true };
+    if (opts.price.cost && xlm !== undefined && xlm * 1e7 < Number(opts.price.cost.max)) return { text: "Not enough XLM", onClick: undefined, disabled: true };
     return { text: opts.label, onClick: opts.run, disabled: false };
   };
 }
@@ -130,6 +135,14 @@ function Seg2<T extends string>({ value, a, b, onChange, label, disabledB, disab
   );
 }
 
+function PriceLine({ p }: { p: Price }) {
+  return p.error ? (
+    <p className="tx-line err" role="alert">
+      {p.error}
+    </p>
+  ) : null;
+}
+
 function NeedUsdc({ h }: { h?: Holdings }) {
   const w = useWallet();
   if (!w.address || !h) return null;
@@ -156,7 +169,7 @@ export interface Order {
 /** Buy or redeem. The page owns the order, because the lever's weights show the same money. */
 export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder }: { view: FundView; holdings?: Holdings; borrowApr?: number; onDone?: () => void; order: Order; setOrder: (o: Order) => void }) {
   const w = useWallet();
-  const cta = useCta();
+  const cta = useCta(holdings?.xlm);
   const { side, amt } = order;
   const setAmt = (v: string) => setOrder({ side, amt: v });
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -168,6 +181,13 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
   const receive = side === "mint" ? a / nav : a * nav;
   const wind = snap?.wind_down;
   const stale = snap && !snap.fresh;
+  const have = side === "mint" ? usdcBal : shareBal;
+  const ready = !!w.signer && !!snap && !stale && a > 0 && have !== undefined && a <= have + 1e-9;
+  const price = useCost(ready ? `${info.key}:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
+    const f = await Fund.connect(NET, info, w.signer);
+    const n = toUnits(a.toFixed(7));
+    return side === "mint" ? f.h.cost("mint", { to: w.address, usdc_in: n, min_shares: 0n }) : f.h.cost("redeem", { from: w.address, shares: n, min_usdc: 0n });
+  });
   const run = async () => {
     if (!w.signer || !w.address) return;
     setTx({ phase: "busy", text: "Simulating, then signing…" });
@@ -197,6 +217,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
     disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "Price is old" : side === "mint" && wind ? "Winding down" : undefined,
     busy: tx.phase === "busy",
     run,
+    price,
   });
   return (
     <Shell
@@ -214,8 +235,10 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
           ["1 share", Number.isFinite(nav) ? usd(nav, 4) : "…"],
           ["At least", a > 0 && Number.isFinite(receive) ? num(receive * 0.98, side === "mint" ? 4 : 2) : "–"],
           ["Borrowing", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
+          ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />
+      {tx.phase === "idle" && <PriceLine p={price} />}
       <TxLine s={tx} art="/art/more/fund-token.webp" />
     </Shell>
   );
@@ -288,10 +311,14 @@ function Choice<T extends number | boolean>({ label, value, options, onChange }:
 
 export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting, holdings, onDone, bar = false }: { market: string; terms: TermsState; setTerms: (t: TermsState) => void; quote?: NoteQuote; quoteError?: string; quoting: boolean; holdings?: Holdings; onDone?: () => void; bar?: boolean }) {
   const w = useWallet();
-  const cta = useCta();
+  const cta = useCta(holdings?.xlm);
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   const premium = quote ? n7(quote.premium) : NaN;
   const usdcBal = holdings ? n7(holdings.usdc) : undefined;
+  const ready = !!w.signer && !!quote && !quoting && !quoteError && usdcBal !== undefined && premium <= usdcBal;
+  const price = useCost(ready ? `${market}:${JSON.stringify(terms)}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () =>
+    (await Notes.connect(NET, w.signer)).buyCost(w.address!, termsOf(market, terms)!),
+  );
   const run = async () => {
     const t = termsOf(market, terms);
     if (!w.signer || !w.address || !t) return;
@@ -314,6 +341,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
     disabled: quoteError ? "Can't quote this" : !quote ? (quoting ? "Quoting…" : "Enter an amount") : undefined,
     busy: tx.phase === "busy",
     run,
+    price,
   });
   const id = `on-${bar ? "bar" : "sheet"}-${market}`;
   return (
@@ -324,6 +352,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
       <div className="note-pay">
         <div className="field-top">
           <span>You pay</span>
+          {ready && <span className="num">+ {feeText(price)} fee</span>}
         </div>
         <p className={`num ${quoting ? "is-old" : ""}`}>
           {quote ? premium.toFixed(4) : "–"} <span className="field-unit">USDC</span>
@@ -339,6 +368,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
             {quoteError}
           </p>
         )}
+        {tx.phase === "idle" && <PriceLine p={price} />}
         <TxLine s={tx} art="/art/more/note-capsule.webp" />
       </div>
     </section>
@@ -349,7 +379,7 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
 
 export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; holdings?: Holdings; onDone?: () => void }) {
   const w = useWallet();
-  const cta = useCta();
+  const cta = useCta(holdings?.xlm);
   const [side, setSide] = useState<"deposit" | "withdraw">("deposit");
   const [amt, setAmt] = useState("100");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
@@ -359,6 +389,13 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
   const lp = holdings ? n7(holdings.lpShares) : undefined;
   const receive = side === "deposit" ? a / sp : a * sp;
   const free = vault ? n7(vault.free) : NaN;
+  const have = side === "deposit" ? usdcBal : lp;
+  const ready = !!w.signer && !!vault && a > 0 && have !== undefined && a <= have + 1e-9 && (side === "deposit" || receive <= free);
+  const price = useCost(ready ? `vault:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
+    const n = await Notes.connect(NET, w.signer);
+    const x = toUnits(a.toFixed(7));
+    return side === "deposit" ? n.h.cost("deposit", { lp: w.address, usdc: x }) : n.h.cost("withdraw", { lp: w.address, shares: x });
+  });
   const run = async () => {
     if (!w.signer || !w.address) return;
     setTx({ phase: "busy", text: "Simulating, then signing…" });
@@ -381,6 +418,7 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
     disabled: !vault ? "Reading the vault…" : side === "withdraw" && receive > free ? "Locked behind open notes" : undefined,
     busy: tx.phase === "busy",
     run,
+    price,
   });
   const worth = lp !== undefined && Number.isFinite(sp) ? lp * sp : undefined;
   return (
@@ -399,8 +437,10 @@ export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; h
                 ["Free to withdraw", worth !== undefined && Number.isFinite(free) ? usd(Math.min(worth, free)) : "…"],
               ] as [string, string][])
             : []),
+          ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />
+      {tx.phase === "idle" && <PriceLine p={price} />}
       <TxLine s={tx} art="/art/more/premium-coins.webp" />
     </Shell>
   );

@@ -2,6 +2,7 @@
  * The fund page's one instrument. The fulcrum is the leverage: slide it and it settles on the next
  * fund of this coin. The weights are the money in the buy box. Pull the cord to try a price.
  */
+import { feeText } from "../lib/cost";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { assetInfo, type FundInfo } from "@mochlos/sdk";
@@ -136,7 +137,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
                 {error}
               </p>
             ) : act.action || act.busy ? (
-              <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy} onClick={() => void act.run()}>
+              <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy || act.price.busy || !!act.price.cost?.tooHigh} onClick={() => void act.run()}>
                 {act.busy ? "Sending…" : act.action === "ripcord" ? "Pull it back" : act.action === "unwind" ? "Close it down" : `Put it back to ${target}×`}
                 {!act.busy && act.pay > 0 && <span className="num bnum-pay">earn {act.pay.toFixed(4)} USDC</span>}
               </Btn>
@@ -147,6 +148,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
             ) : act.msg?.ok ? null : (
               crank && <TxLink hash={crank.tx}>Levelled {ago(crank.at, now)}</TxLink>
             )}
+            {act.action && !act.busy && <span className="crank-fee num">{act.price.error ?? `Network fee ${feeText(act.price)}`}</span>}
             {act.msg && (
               <p className={act.msg.ok ? "ok-line" : "error-line"} role={act.msg.ok ? "status" : "alert"}>
                 {act.msg.text} {act.msg.tx && <TxLink hash={act.msg.tx}>receipt</TxLink>}
