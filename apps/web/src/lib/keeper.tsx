@@ -110,7 +110,7 @@ export function KeeperProvider({ children }: { children: ReactNode }) {
             const paid = await receipt(NET, done.txHash).catch(() => null);
             patch({ state: "done", tx: done.txHash, text: done.outcome, ...(paid ?? {}) });
             if (job.fund && paid) setFocus({ info: job.fund, value: paid.after });
-            for (const key of ["fund:", "funds", "events", "notes", "holdings:"]) invalidate(key);
+            for (const key of ["fund:", "funds", "room:", "events", "notes", "holdings:"]) invalidate(key);
             await wait(900); // let the lever settle before the next fund takes the stage
           } catch (e) {
             patch({ state: "error", text: why(e) });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { assetInfo, txUrl } from "@mochlos/sdk";
-import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools } from "../lib/chain";
+import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools, useRoom } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
 import { lev, n7, num, priceStr, signedPct, usd } from "../lib/format";
 import { markSeries, navSeries } from "../lib/math";
@@ -32,6 +32,7 @@ export default function FundDetail() {
   const events = useChainEvents();
   const w = useWallet();
   const holdings = useHoldings(w.address);
+  const room = useRoom(info).data;
   const [series, setSeries] = useState<"price" | "nav" | "lev">("price");
   const [sheet, setSheet] = useState(false);
   const [order, setOrder] = useState<Order>({ side: "mint", amt: "100" });
@@ -189,7 +190,7 @@ export default function FundDetail() {
       </section>
 
       <div className="buybar" role="group" aria-label="Trade bar">
-        <Presets value={order.amt} set={(amt) => setOrder({ side: "mint", amt })} />
+        <Presets value={order.amt} set={(amt) => setOrder({ side: "mint", amt })} most={room && Math.floor(n7(room.buy))} />
         <Btn type="button" className="btn btn-primary btn-lg" onClick={() => setSheet(true)}>
           Buy
         </Btn>

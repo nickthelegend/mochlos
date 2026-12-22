@@ -13,7 +13,7 @@
 import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { ContractHandle, DESK_ERRORS, friendbot, fromUnits, keypairSigner, TESTNET, toUnits, trustUsdc } from "@mochlos/sdk";
+import { ContractHandle, DESK_ERRORS, friendbot, fromUnits, funds, keypairSigner, RESTOCK_BELOW, TESTNET, toUnits, tradeRoom, trustUsdc } from "@mochlos/sdk";
 import { keeperKey, REPO } from "./env.js";
 
 const EACH = 9_900;
@@ -28,13 +28,9 @@ const record = (label: string, hash: string) => {
   console.log(`${label}  ${hash}`);
 };
 async function show() {
-  const [xlm, usdc, perUsd] = await Promise.all([
-    reads.read<bigint>("reserve", { token: XLM }),
-    reads.read<bigint>("reserve", { token: USDC }),
-    reads.read<bigint>("quote", { token_in: USDC, token_out: XLM, amount_in: toUnits(1) }),
-  ]);
-  const fills = fromUnits(xlm) / fromUnits(perUsd) / 3;
-  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: enough for a $${fills.toFixed(0)} buy of 3x XLM`);
+  const [xlm, usdc, room] = await Promise.all([reads.read<bigint>("reserve", { token: XLM }), reads.read<bigint>("reserve", { token: USDC }), tradeRoom(TESTNET, funds(TESTNET)[0])]);
+  const most = Math.floor(fromUnits(room.buy));
+  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: the largest buy of 3x XLM is $${most}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
 }
 
 await show();

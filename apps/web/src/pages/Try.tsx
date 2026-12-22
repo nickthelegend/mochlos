@@ -1,7 +1,7 @@
 /** The guided path: a test wallet, a real buy, a worse day and a paid levelling, one button at a time. */
 import { useState, type ReactNode } from "react";
-import { Fund, toUnits } from "@mochlos/sdk";
-import { fundByKey, NET, useFunds, useHoldings } from "../lib/chain";
+import { Fund, toUnits, type FundInfo } from "@mochlos/sdk";
+import { fundByKey, NET, useFunds, useHoldings, useRoom } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
 import { n7, num, usd } from "../lib/format";
 import { useKeeper } from "../lib/keeper";
@@ -16,7 +16,9 @@ import { StressCard } from "../ui/StressCard";
 import { TOPPING_UP } from "../ui/Ticket";
 import { WalletSteps } from "../ui/WalletSteps";
 
-const FUND = fundByKey("XLM3L")!;
+const FIRST = fundByKey("XLM3L")!;
+/** What it buys when the desk has no XLM left for 25 USDC of the first. */
+const SECOND = fundByKey("BTC3L")!;
 const SPEND = 25;
 
 type StepId = "wallet" | "buy" | "stress" | "keep";
@@ -30,6 +32,12 @@ export default function Try() {
   const [buying, setBuying] = useState(false);
   const [bought, setBought] = useState<{ shares: number; tx: string }>();
   const [err, setErr] = useState<string>();
+  const [picked, setPicked] = useState<FundInfo>(); // stays the same once it is being bought
+  const room = useRoom(FIRST).data;
+  const short = !!room && n7(room.buy) < SPEND;
+  const other = useRoom(short ? SECOND : undefined).data;
+  const FUND = picked ?? (short ? SECOND : FIRST);
+  const soldOut = !picked && short && !!other && n7(other.buy) < SPEND;
   const [stressed, setStressed] = useState(false);
   const view = funds.data?.find((f) => f.info.key === FUND.key);
   const focus = useBench(funds.data);
@@ -37,13 +45,14 @@ export default function Try() {
   const cranked = k.runs.filter((r) => r.state === "done").length;
   const done: Record<StepId, boolean> = { wallet: !!w.address && usdc > 0, buy: !!bought, stress: stressed, keep: cranked > 0 };
 
-  const price = useCost(at === "buy" && w.signer && !bought && usdc >= SPEND ? `try:${w.address}` : null, async () =>
+  const price = useCost(at === "buy" && w.signer && !bought && usdc >= SPEND && !soldOut ? `try:${FUND.key}:${w.address}` : null, async () =>
     (await Fund.connect(NET, FUND, w.signer)).h.cost("mint", { to: w.address, usdc_in: toUnits(SPEND), min_shares: 0n }),
   );
 
   const buy = async () => {
     setErr(undefined);
     setBuying(true);
+    setPicked(FUND);
     try {
       const signer = w.signer ?? (await w.startBurner());
       if (!signer) return;
@@ -55,6 +64,7 @@ export default function Try() {
       w.refresh();
     } catch (e) {
       setErr(why(e));
+      setPicked(undefined);
     } finally {
       setBuying(false);
     }
@@ -84,7 +94,7 @@ export default function Try() {
       id: "buy",
       name: "Buy",
       title: `Buy ${fundName(FUND)}.`,
-      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : "Buying…") : `Pay ${SPEND} USDC`, () => void buy(), buying || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
+      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : "Buying…") : soldOut ? "Sold out for now" : `Pay ${SPEND} USDC`, () => void buy(), buying || soldOut || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
           <span className="num">
@@ -163,7 +173,7 @@ export default function Try() {
             {s.result && <p className="try-result">{s.result}</p>}
             {all && at === "keep" && (
               <p className="try-on">
-                <BtnLink to="/funds/XLM3L" className="btn btn-ghost btn-lg">
+                <BtnLink to={`/funds/${FUND.key}`} className="btn btn-ghost btn-lg">
                   Open your fund
                 </BtnLink>
                 <BtnLink to="/notes" className="btn btn-ghost btn-lg">

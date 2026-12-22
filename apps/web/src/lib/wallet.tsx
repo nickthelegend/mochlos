@@ -67,7 +67,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const address = active?.signer.publicKey;
 
   const refresh = useCallback(() => {
-    for (const key of ["holdings:", "fund:", "funds", "notes", "events"]) invalidate(key);
+    for (const key of ["holdings:", "fund:", "funds", "room:", "notes", "events"]) invalidate(key);
   }, []);
 
   const openPanel = useCallback((open: boolean) => {

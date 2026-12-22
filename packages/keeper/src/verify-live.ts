@@ -1,5 +1,5 @@
 // Read-only checks against the live testnet deployment. No keys needed.
-import { adapterOf, agrees, ContractHandle, DESK_ERRORS, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, StressLens, TESTNET, toUnits } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, RESTOCK_BELOW, StressLens, TESTNET, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -29,16 +29,14 @@ for (const info of funds(TESTNET)) {
   const s = await (await Fund.connect(TESTNET, info)).snapshot();
   ok(s.nav >= 0n, `${info.key} ${info.id}: NAV $${fromUnits(s.nav).toFixed(2)}, leverage ${fromUnits(s.leverage).toFixed(3)}x, price fresh=${s.fresh}`);
 }
-// a buy takes its exposure out of the desk: the asset for a long fund, USDC for a short one
-const desk = await ContractHandle.connect(TESTNET, d.v2_desk, DESK_ERRORS);
-const short: string[] = [];
+// the app offers $25, $100 and $500 with one tap
 for (const f of funds(TESTNET).filter((x) => x.version === 2)) {
-  const need = toUnits(100 * Math.abs(f.target));
-  const token = f.long ? d[`token_${f.assetId}`] : d.token_USDC;
-  const out = f.long ? await desk.read<bigint>("quote", { token_in: d.token_USDC, token_out: token, amount_in: need }) : need;
-  if (out > (await desk.read<bigint>("reserve", { token }))) short.push(f.key);
+  const { buy, limit } = await tradeRoom(TESTNET, f);
+  const most = Math.floor(fromUnits(buy));
+  const fix = limit === "desk" && f.assetId === "XLM" ? ". Restock the desk: pnpm restock:desk --send 4" : "";
+  ok(most >= 100, `${f.key} takes a buy of up to $${most.toLocaleString("en-US")} (${limit === "desk" ? "the swap desk's stock" : "what Blend can lend"})${most >= 100 ? "" : fix}`);
+  if (most >= 100 && most < RESTOCK_BELOW) console.log(`WARN ${f.key} is running low: under $${RESTOCK_BELOW.toLocaleString("en-US")}${fix}`);
 }
-ok(!short.length, short.length ? `the swap desk can't fill a $100 buy of ${short.join(", ")}: run pnpm restock:desk --send 4` : "the swap desk can fill a $100 buy of each of the six funds");
 const lens = await StressLens.connect(TESTNET);
 const f0 = funds(TESTNET)[0];
 const [setup, tape] = await Promise.all([lens.setup(f0.id), lens.tape(f0.id)]);

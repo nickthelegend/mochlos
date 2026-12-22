@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { assetInfo, Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
-import { NET, type FundView, type Holdings } from "../lib/chain";
+import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
@@ -14,6 +14,8 @@ import type { PastStep } from "../lib/pastRun";
 import { PastRun, TxLink } from "./primitives";
 import { Btn, Indicator, TapButton, useGroupId } from "../motion/kit";
 import { why } from "../lib/net";
+import { invalidate } from "../lib/store";
+import { Link } from "react-router-dom";
 
 /** The one line a person sees while the app gets the XLM a step needs. */
 export const TOPPING_UP = "Getting more test XLM…";
@@ -163,6 +165,30 @@ function NeedUsdc({ h }: { h?: Holdings }) {
   );
 }
 
+/** Shown when the desk or Blend can't fill every size on offer: the largest one that works now, one tap away. */
+function Largest({ most, unit, value, use }: { most: number; unit: "$" | "shares"; value: number; use: (v: string) => void }) {
+  const digits = unit === "$" ? 0 : 4;
+  if (!(most > 0))
+    return (
+      <p className="need-usdc" role="status">
+        {unit === "$" ? "Sold out for now." : "Can't redeem right now."} <Link to="/funds" className="link-btn">Other funds</Link>
+      </p>
+    );
+  return (
+    <p className="need-usdc" role="status">
+      Largest size now:{" "}
+      <span className="num">
+        {unit === "$" ? `$${num(most, 0)}` : num(most, digits)}
+      </span>{" "}
+      {value !== most && (
+        <button type="button" className="link-btn" onClick={() => use(most.toFixed(digits))}>
+          Use it
+        </button>
+      )}
+    </p>
+  );
+}
+
 // ------------------------------------------------------------------ fund
 
 /** Dollars offered as one tap; the same ones sit in the phone's trade bar. */
@@ -188,7 +214,11 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
   const wind = snap?.wind_down;
   const stale = snap && !snap.fresh;
   const have = side === "mint" ? usdcBal : shareBal;
-  const ready = !!w.signer && !!snap && !stale && a > 0 && have !== undefined && a <= have + 1e-9;
+  // whole dollars, or shares to four places, always rounded down; unknown until the chain has answered
+  const room = useRoom(info).data;
+  const most = !room ? Infinity : side === "mint" ? Math.floor(n7(room.buy)) : Math.floor((n7(room.sell) / nav) * 1e4) / 1e4;
+  const over = a > most;
+  const ready = !!w.signer && !!snap && !stale && a > 0 && have !== undefined && a <= have + 1e-9 && !over;
   const price = useCost(ready ? `${info.key}:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
     const f = await Fund.connect(NET, info, w.signer);
     const n = toUnits(a.toFixed(7));
@@ -213,6 +243,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       onDone?.();
     } catch (e) {
       setTx({ phase: "err", text: why(e) });
+      invalidate("room:"); // somebody else may have taken the last of it
     }
   };
   const c = cta({
@@ -220,7 +251,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
     amount: a,
     balance: side === "mint" ? usdcBal : shareBal,
     unit: side === "mint" ? "USDC" : "shares",
-    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "Price is old" : side === "mint" && wind ? "Winding down" : undefined,
+    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "Price is old" : side === "mint" && wind ? "Winding down" : most <= 0 ? (side === "mint" ? "Sold out for now" : "Can't redeem now") : over ? "Too big for now" : undefined,
     busy: tx.phase === "busy",
     run,
     price,
@@ -232,9 +263,10 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       cta={c}
     >
       <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
-        {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} /> : <Pct max={shareBal ?? 0} set={setAmt} digits={4} />}
+        {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} most={most} /> : <Pct max={Math.min(shareBal ?? 0, most)} set={setAmt} digits={4} />}
       </Field>
       <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 100 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
+      {(over || (side === "mint" && most < Number(DOLLARS.at(-1)))) && <Largest most={most} unit={side === "mint" ? "$" : "shares"} value={a} use={setAmt} />}
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
@@ -250,19 +282,19 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
   );
 }
 
-/** $25, $100, $500, and Max once a wallet says what that is. */
-export function Presets({ value, set, max }: { value: string; set: (v: string) => void; max?: number }) {
+/** $25, $100, $500, and Max once a wallet says what that is. `most`: the largest size the fund can take now. */
+export function Presets({ value, set, max, most = Infinity }: { value: string; set: (v: string) => void; max?: number; most?: number }) {
   const group = useGroupId("dollars");
   return (
     <div className="pct-chips presets" role="group" aria-label="Amount">
       {DOLLARS.map((d) => (
-        <TapButton key={d} type="button" className={`pct-chip ${value === d ? "on" : ""}`} aria-pressed={value === d} onClick={() => set(d)}>
+        <TapButton key={d} type="button" className={`pct-chip ${value === d ? "on" : ""}`} aria-pressed={value === d} disabled={Number(d) > most} onClick={() => set(d)}>
           {value === d && <Indicator group={group} />}
           ${d}
         </TapButton>
       ))}
-      {max !== undefined && max > 0 && (
-        <TapButton type="button" className="pct-chip" onClick={() => set((Math.floor(max * 100) / 100).toFixed(2))}>
+      {max !== undefined && max > 0 && most > 0 && (
+        <TapButton type="button" className="pct-chip" onClick={() => set((Math.floor(Math.min(max, most) * 100) / 100).toFixed(2))}>
           Max
         </TapButton>
       )}

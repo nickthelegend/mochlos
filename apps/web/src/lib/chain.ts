@@ -22,6 +22,7 @@ import {
   supplied,
   TESTNET,
   tokenBalance,
+  tradeRoom,
   utilization,
   type BandState,
   type CrankView,
@@ -118,6 +119,11 @@ export const debtSymbol = (info: FundInfo): ReserveView["symbol"] => (info.long 
 /** The reserve a fund borrows from. */
 export function borrowReserve(info: FundInfo, pools?: Pools) {
   return pools?.[info.version].find((r) => r.symbol === debtSymbol(info));
+}
+
+/** The largest buy and redeem the swap desk and Blend can take right now; nobody is offered more. */
+export function useRoom(info?: FundInfo) {
+  return useLive(info ? `room:${info.key}` : null, () => tradeRoom(NET, info!), 30_000);
 }
 
 /** Leverage (magnitude) at which Blend would liquidate this fund's position. */
