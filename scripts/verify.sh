@@ -11,10 +11,12 @@ log="$(mktemp)"
 if ! (cd contracts && cargo test -q >"$log" 2>&1); then
   tail -40 "$log"; rm -f "$log"; echo "FAIL: cargo test (output above)" >&2; exit 1
 fi
-grep -E "^test result" "$log"; rm -f "$log"
-echo "== 3/4 SDK unit tests"
+grep -E "^test result: .* [1-9][0-9]* passed" "$log"
+echo "== 3/4 SDK and server unit tests"
 pnpm install --frozen-lockfile >/dev/null
-pnpm --filter @mochlos/sdk run build >/dev/null
-pnpm --filter @mochlos/sdk run test 2>&1 | grep -E "Tests "
+if ! pnpm test >"$log" 2>&1; then
+  tail -40 "$log"; rm -f "$log"; echo "FAIL: unit tests (output above)" >&2; exit 1
+fi
+grep -E "Tests " "$log"; rm -f "$log"
 echo "== 4/4 live testnet reads (no keys, no transactions)"
 pnpm --filter @mochlos/keeper exec tsx src/verify-live.ts
