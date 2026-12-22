@@ -19,7 +19,7 @@ import { SpecSheet } from "../ui/SpecSheet";
 import { Lost } from "../ui/Lost";
 import { ErrorLine } from "../ui/ErrorLine";
 import { StressCard } from "../ui/StressCard";
-import { FundTicket, Presets, type Order } from "../ui/Ticket";
+import { FundTicket, Largest, Presets, ranOut, type Order } from "../ui/Ticket";
 import { Btn } from "../motion/kit";
 
 export default function FundDetail() {
@@ -40,6 +40,7 @@ export default function FundDetail() {
   if (!info)
     return <Lost title="No such fund." to="/funds" action="All funds" />;
 
+  const most = room ? Math.floor(n7(room.buy)) : Infinity;
   // switching funds keeps this page, so the lever swings over; the list already knows the next fund
   const v = fund.data ?? all.data?.find((f) => f.info.key === info.key);
   const s = v?.snap;
@@ -190,9 +191,13 @@ export default function FundDetail() {
       </section>
 
       <div className="buybar" role="group" aria-label="Trade bar">
-        <Presets value={order.amt} set={(amt) => setOrder({ side: "mint", amt })} most={room && Math.floor(n7(room.buy))} />
+        {most < 25 ? (
+          <Largest most={most} unit="$" value={Number(order.amt)} out={ranOut(info, "mint", room)} use={(amt) => setOrder({ side: "mint", amt })} />
+        ) : (
+          <Presets value={order.amt} set={(amt) => setOrder({ side: "mint", amt })} most={most} />
+        )}
         <Btn type="button" className="btn btn-primary btn-lg" onClick={() => setSheet(true)}>
-          Buy
+          {most > 0 ? "Buy" : "Trade"}
         </Btn>
       </div>
       <Sheet open={sheet} onClose={() => setSheet(false)} title={fundName(info)}>

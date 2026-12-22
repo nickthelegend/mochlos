@@ -4,7 +4,7 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, Notes, toUnits, type NoteQuote, type NoteTerms, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, Notes, toUnits, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, usd } from "../lib/format";
@@ -165,13 +165,19 @@ function NeedUsdc({ h }: { h?: Holdings }) {
   );
 }
 
+/** Which token there is none left of. A buy of a long takes the asset off the desk, a buy of an inverse takes USDC. */
+export function ranOut(info: FundInfo, side: "mint" | "redeem", room?: TradeRoom) {
+  const asset = info.long === (side === "mint") ? info.assetId : "USDC";
+  return side === "mint" && room?.limit === "pool" ? `Blend has no ${info.long ? "USDC" : info.assetId} left to lend.` : `The desk is out of ${asset}.`;
+}
+
 /** Shown when the desk or Blend can't fill every size on offer: the largest one that works now, one tap away. */
-function Largest({ most, unit, value, use }: { most: number; unit: "$" | "shares"; value: number; use: (v: string) => void }) {
+export function Largest({ most, unit, value, out, use }: { most: number; unit: "$" | "shares"; value: number; out: string; use: (v: string) => void }) {
   const digits = unit === "$" ? 0 : 4;
   if (!(most > 0))
     return (
       <p className="need-usdc" role="status">
-        {unit === "$" ? "Sold out for now." : "Can't redeem right now."} <Link to="/funds" className="link-btn">Other funds</Link>
+        {out} <Link to="/funds" className="link-btn">Other funds</Link>
       </p>
     );
   return (
@@ -266,7 +272,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
         {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} most={most} /> : <Pct max={Math.min(shareBal ?? 0, most)} set={setAmt} digits={4} />}
       </Field>
       <Field id={`get-${info.key}`} label="Get" value={a > 0 && Number.isFinite(receive) ? receive.toFixed(side === "mint" && receive < 100 ? 4 : 2) : ""} unit={side === "mint" ? "shares" : "USDC"} />
-      {(over || (side === "mint" && most < Number(DOLLARS.at(-1)))) && <Largest most={most} unit={side === "mint" ? "$" : "shares"} value={a} use={setAmt} />}
+      {(over || (side === "mint" && most < Number(DOLLARS.at(-1)))) && <Largest most={most} unit={side === "mint" ? "$" : "shares"} value={a} out={ranOut(info, side, room)} use={setAmt} />}
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
