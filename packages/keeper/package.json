@@ -6,6 +6,7 @@
   "license": "MIT",
   "scripts": {
     "keeper": "tsx src/keeper-cli.ts",
+    "extend:storage": "tsx src/extend-storage.ts",
     "agent": "tsx src/agent-cli.ts",
     "serve": "tsx src/server.ts",
     "check:feeds": "tsx src/check-feeds.ts",

@@ -225,3 +225,118 @@
 {"label":"keeper rebalance BTC3L","hash":"92ba3d585794251ffa85875483488b3c2e125dbd6e2a019402bef6c879d7282c","at":"2026-12-22T10:22:38.626Z"}
 {"label":"keeper rebalance ETH3L","hash":"5f6e6b3116aea86a93f3d8134025f50c71870029e8dbe30dfa0c1a6f8d78a318","at":"2026-12-22T10:22:43.792Z"}
 {"label":"keeper rebalance BTC2S","hash":"e43e8a63525bb42bca979af5f1101b251117ced2fd5827802ae93b2b16432a36","at":"2026-12-22T10:22:49.006Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"7b453dfb383c05fd36fb2ea76fe949f32c62537db2245c6626e07233255b455c","at":"2026-12-22T10:30:22.817Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c672337c156698f1f8d31618f44d11ff494e39d352a8ccf825d23672835491f7","at":"2026-12-22T10:30:37.816Z"}
+{"label":"XLM3L: mint with 20 USDC","hash":"db0dedf8d7e7cb7de0508ba863976502212a529d5a69012bc18c31e065a2e115","at":"2026-12-22T10:30:43.804Z"}
+{"label":"XLM3L: redeem all shares","hash":"85884201004fc16724f5db6e1e977379ecd0b0495c8cbd15842a169bfda64b25","at":"2026-12-22T10:30:49.208Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"34b87f6af2c0b1e34c9758bf52907d919aea98aa1f43571be882105660c3127e","at":"2026-12-22T10:30:58.594Z"}
+{"label":"BTC3L: mint with 20 USDC","hash":"bb583b0947fd496efd0ce3d23d4c9bf715cc78f014d8d78f7f7c26305b15eee4","at":"2026-12-22T10:31:04.593Z"}
+{"label":"BTC3L: redeem all shares","hash":"e6819d8a1de5782793d7d2d80a35de3b67c974456e24ae76e707e96f427ba998","at":"2026-12-22T10:31:08.214Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f2d8bbd5d02f1cfe171a6fc44f53099a9a475e8760eb65fb6627c8874e62e6d6","at":"2026-12-22T10:31:17.809Z"}
+{"label":"ETH3L: mint with 20 USDC","hash":"5990a7ccffe612a9b6b11dae020b9f7cd748ab553ca335edf2a2c15187f27573","at":"2026-12-22T10:31:23.422Z"}
+{"label":"ETH3L: redeem all shares","hash":"dcef1359115fd99a05239b436e07d1e3e5b0e9ca2b59f45aeb86f58b808e2ff1","at":"2026-12-22T10:31:28.773Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"9b0fe2505736c0ec22446ed8bcb8c46ccc019b6908257088ee3eaa5d96c934e0","at":"2026-12-22T10:31:37.813Z"}
+{"label":"XLM2S: mint with 20 USDC","hash":"d200942e0e7033b25586fc611239a5c18500ee9ce9edb4901d66444b0cf617ff","at":"2026-12-22T10:31:44.397Z"}
+{"label":"XLM2S: redeem all shares","hash":"3414a15a025f06a6d410a85b60da0a5ffa7194e18cb0e3d83d6354a275ac33fd","at":"2026-12-22T10:31:53.080Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f9cbdac5b982951ac70bb537375a0bc622053754e52bdc0b11df8a7aa5504ee2","at":"2026-12-22T10:32:07.811Z"}
+{"label":"BTC2S: mint with 20 USDC","hash":"8d8a53b6e9d33be352f8797bd5ddd50658f7d0144884a0c7234e8527041822af","at":"2026-12-22T10:32:13.518Z"}
+{"label":"BTC2S: redeem all shares","hash":"4269dc14dc150082d422f14c0c10ef5dbfed897506c3dc2f607d62c1faf8500b","at":"2026-12-22T10:32:18.897Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"531eadbe0ad8a22c65e926432c73d610f0fa4c098dd6a84443aa9d1168849dd1","at":"2026-12-22T10:32:27.812Z"}
+{"label":"GOLD2L: mint with 20 USDC","hash":"4650e6155a27655cff4b6ab117c155b86cf484033cf4d9a275a69587d7011e50","at":"2026-12-22T10:32:33.498Z"}
+{"label":"GOLD2L: redeem all shares","hash":"f0da91dedca624f6ec75063491b7c93a565b9c39cfb3219bde90c462f29c9f20","at":"2026-12-22T10:32:38.874Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"55c122516296838aceafdb48bdee9ba8be9cb05ddabedbf48f448763d3f3cb17","at":"2026-12-22T10:32:47.808Z"}
+{"label":"XLM3L-V1: mint with 20 USDC","hash":"70d23cf162e2fb9f6fd64d8baaf6de75138cec2c84bb459350b2fc762630ca50","at":"2026-12-22T10:32:53.709Z"}
+{"label":"XLM3L-V1: redeem all shares","hash":"31c02f8011730386e4fdb23cd43f02e76cad1c3b32097f828e83247b5e06fdf3","at":"2026-12-22T10:32:59.129Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"7f7cf6e2bad69b1544b23ad81bdedad811b602b6ee3622e8cb6571425e0b72bd","at":"2026-12-22T10:33:08.590Z"}
+{"label":"XLM2S-V1: mint with 20 USDC","hash":"c08972e67e9c6d087674b5527fdf62d046b25e253136a301f92e4dd2c960b631","at":"2026-12-22T10:33:14.315Z"}
+{"label":"XLM2S-V1: redeem all shares","hash":"5b818c7775e6f919c2f2ca6b964b50766af7ce669f0914ea32ed0faf26750bd8","at":"2026-12-22T10:33:17.910Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"cd91702fe155c3a6dc68184d527cc25d1b826a8089b2c3ce79eaf029d46479eb","at":"2026-12-22T10:33:28.589Z"}
+{"label":"GOLD2L-V1: mint with 20 USDC","hash":"6f43a505e5a789eab335bf507e57c7126079ca2f72c8795c2a04b77a9c6da3cd","at":"2026-12-22T10:33:34.383Z"}
+{"label":"GOLD2L-V1: redeem all shares","hash":"cb2833f73b801d79aebefaba363beb8a81a4b5f61226b3c649175cfc35ed159d","at":"2026-12-22T10:33:38.062Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"7983bc117c46baaf85f418a9d6d62351c9c92d608bcefa23ce7e2d4d99b4c03d","at":"2026-12-22T10:33:47.810Z"}
+{"label":"XLM3L: a first-time buyer pays 2.98 XLM in network fees (shown 3.41)","hash":"8ff9f7ee4d6d51cc2279cebfd17494328a562cc40faf2940823aadb8c7f14f88","at":"2026-12-22T10:33:53.986Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"55954c76d32369dc8920be819d691af45e9e92244744872c4326e2a303c29199","at":"2026-12-22T10:34:02.812Z"}
+{"label":"XLM3L: signed too low on purpose, the network refuses it (0.00 XLM)","hash":"2455cb73f8bab2e95028c88bf5e28312fc01a2cad11a658975f3d6d955ce8039","at":"2026-12-22T10:34:19.156Z"}
+{"label":"XLM3L: the one retry lands","hash":"13964b02f95f70e79e215722c5f6e8fad81a6b789c17bed6b9e1005cfb24a929","at":"2026-12-22T10:34:19.159Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"fa8b644a533af2862536315090ccd4d21d1f0c4c664cd559b9f45d1c5ef046c4","at":"2026-12-22T10:41:48.999Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"2da675e8f6e85336981b1d973a31f9ee6aca6dfb403e5504efc79a3e35bbee28","at":"2026-12-22T10:41:53.372Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"4a6d5a43f39d9fb8339322815616e5f6b8bd8804f244f39aecca839bdca8f0ae","at":"2026-12-22T10:41:59.003Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"2c289c089684d9a9e2be1d74e2a5d8ae44f137c7f3c264fb6048c07cf1ba7afb","at":"2026-12-22T10:42:08.456Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"fd903322e4402a26efb14dc8b662b18629b87b0e8d401b2bd6afb163018f39df","at":"2026-12-22T10:42:14.102Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"9b60e06da1fd25117c803b18fe688f2adc8b8ba2e2e5d8a9d3128362c697581c","at":"2026-12-22T10:42:18.548Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"f91fbb965b0b6aa81de0827212c3631bb262ade05730878e008d1888a13cf003","at":"2026-12-22T10:42:22.958Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"f188300dae6931f9c55c6e2f410d017c942f64ea04f99e356ccdcbcf56eb93f2","at":"2026-12-22T10:42:28.611Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"40ac1ea913d4571bda70c28896c1f1063301ce560dafcf3b6af3f55ac7dc6b89","at":"2026-12-22T10:42:32.963Z"}
+{"label":"storage: stress code, 3.1 days more","hash":"90f2171e325e3a6f309adf605ee5c136fa084daa093102a5110261c293b281db","at":"2026-12-22T10:42:38.605Z"}
+{"label":"storage: stress code, 1.8 days more","hash":"5f8591c195c462dff4bf2cdf035266eb98f2aee19504a7a34697ac5cc9fc19fc","at":"2026-12-22T10:42:44.281Z"}
+{"label":"storage: stress instance, 33.0 days more","hash":"e2838d92ffc3012f618148a765b0eff4d81fff154ae8e78659dfe752d49ba4a6","at":"2026-12-22T10:42:53.095Z"}
+{"label":"storage: lens code, 30.3 days more","hash":"860c3195c90205b2d6b0a5099831a19bf9c6ccdd385366bbe5caec7a6e0ded1f","at":"2026-12-22T10:42:57.950Z"}
+{"label":"storage: lens code, 2.7 days more","hash":"4ce259502c4af7af4707f8aa24cdaf3fc96e0497ae5c68cae606ebdae7be8753","at":"2026-12-22T10:43:03.629Z"}
+{"label":"storage: lens instance, 33.0 days more","hash":"d5abca12f729f869eef67edc867938e88c0cc601c7c2b50e71f95be73c10e37b","at":"2026-12-22T10:43:08.541Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"87c05cc416f10b03277272e3ae500b8fdc7c41c782cf6261e4fc64953fb95120","at":"2026-12-22T10:43:13.506Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"6def9d073e61e47cb80cfe57d051339e9f4bcbbff913e98923539b0f35d7daba","at":"2026-12-22T10:43:17.969Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"f771beb4826b2d563ae92ac294c3d1b08ab40db757ebff9787c23f7ff4e5356d","at":"2026-12-22T10:43:23.665Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"0b6198cb2cf6d8327a5b903bbbbf8f9c1266ba725e63e6484f4a9634b69ceab4","at":"2026-12-22T10:43:30.791Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"251f873a9d088a8dd0b30c06cc41b5709e75ff4a5e6f7365bd2cc42f0c8dcd94","at":"2026-12-22T10:43:39.062Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"151d6be6d0b464eae2eab470f9246af8eb189266365aa09e77f8494b361b3def","at":"2026-12-22T10:43:43.512Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"90796d3841150d8d8d2bb33c5ee5b2d4550f3998f717a2f437dd06e7d1a8ad8c","at":"2026-12-22T10:43:49.280Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"afb340ba6d4054b25564b31f50e55eb8db6cad4bdc82596a963429900f6f8642","at":"2026-12-22T10:43:58.788Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"12d4e1649bee78403b16424e8ce3122ce09935983a4a768a0be417209a65f431","at":"2026-12-22T10:44:03.245Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"f83c512875f5c47c2b3f41e43a9adb1facd4bc2615342c1af416a07eb68a41ac","at":"2026-12-22T10:44:08.948Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"a9ff8f5d9383f003161257050fec403a08c972ca705f5ec5870ea7dfa2a00026","at":"2026-12-22T10:44:13.384Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"e8512e85258a649bf574b14e1a5b84c957333041629f13fe8d3b406cca413d4c","at":"2026-12-22T10:44:19.205Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"5d1ef9ac9ee913a61e15dc67226ba8048cc0b5c6c8297c012dc7ddb275512986","at":"2026-12-22T10:44:23.646Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"baea6747bbbca0d9e4510dfd1ba31e6b26cac639a1f56e4e288dc3860f68e475","at":"2026-12-22T10:44:28.107Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"cdf0f79b1eedf4eacbf1ed99247d8f85ea713c1438197bc1a33b77642533f0a1","at":"2026-12-22T10:44:36.361Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"cf383be49a49ef1a9f749a2f0fae1b1e50d8f31a49ab0c76295aeda396d64238","at":"2026-12-22T10:44:43.348Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"3eb3705119470d992ad6472ff97eeb6365f7df20951342847bdbd3e90c30df21","at":"2026-12-22T10:44:49.064Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"c9530f3a3aeac2864f6a3eeca6a84289290e275e3f121a5bcefa360184fe73a2","at":"2026-12-22T10:44:53.516Z"}
+{"label":"storage: funds code, 1.7 days more","hash":"4093a39cbe1523689f1f000d7df96bd5402d15f63f80571a3aa8ed3f2131393f","at":"2026-12-22T10:44:58.260Z"}
+{"label":"storage: funds code, 0.6 days more","hash":"0eedd8c30813ce875a5e07089752af29f01676965cd2531c245f149fe9cb589c","at":"2026-12-22T10:45:03.743Z"}
+{"label":"storage: fund XLM3L instance, 33.1 days more","hash":"1e08488ea06e11d99438c4dabf0011695f7ea5f35bd635b8b97d5d8475cab9cc","at":"2026-12-22T10:45:13.246Z"}
+{"label":"storage: fund BTC3L instance, 33.1 days more","hash":"54a34b62d00a95a949a5bab454d95dcf803cf317607b673925eda871b6dbf002","at":"2026-12-22T10:45:18.127Z"}
+{"label":"storage: fund ETH3L instance, 33.1 days more","hash":"9cdc54dc1d8656d0f16eed980829409782e08383a0515e9436110234e5da41e4","at":"2026-12-22T10:45:22.998Z"}
+{"label":"storage: fund XLM2S instance, 33.1 days more","hash":"abce99438667e9983aa7967642c60e2828fe08b75e9b859db81579539f581500","at":"2026-12-22T10:45:27.867Z"}
+{"label":"storage: fund BTC2S instance, 33.1 days more","hash":"7253c1c786794277e9686e3af97cbf0d235c800e511943700a4092c05232250a","at":"2026-12-22T10:45:39.060Z"}
+{"label":"storage: fund GOLD2L instance, 33.1 days more","hash":"884b004a701aac0389aa19f3fcd37113d1b4a264265c1c7f7d379569e4a6690a","at":"2026-12-22T10:45:48.956Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"748d26dcb594b50987910e53908239e8207f15789cd73094d991e6161927e9fb","at":"2026-12-22T10:45:59.122Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"e403b47250b635d21cc372f49eb3da28d6e33fd850bfbaad52e05c02d0bd0227","at":"2026-12-22T10:46:08.720Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"ad9ee7dd120aec53a9bf0c13f42f15dc7a5adf33aa240f8b020e0e51104a5088","at":"2026-12-22T10:46:18.646Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"ba269ef7d213a9d2ae1af417edb087f3bdaa397a0bc2a3bd6d49a82d87aa413d","at":"2026-12-22T10:46:23.274Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"90a6e71d29f7de410aa1e1817d45068643a27764588af479c68817d464db9772","at":"2026-12-22T10:46:27.893Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"a089fef92cb549544e42e09d7069bef59d1e48d4926621d9a9ea0b0d141cdfe5","at":"2026-12-22T10:46:33.057Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"2758dacfc6dd0cc6ecc2841dde15c404ec2d2221269f26dc4f28d0c94d952e93","at":"2026-12-22T10:46:37.969Z"}
+{"label":"storage: desk code, 4.0 days more","hash":"1722b19bd2f3a2658921bdc77f99f60fa27c4b6a04e45ce53f0dfebf6fb47ddd","at":"2026-12-22T10:46:43.913Z"}
+{"label":"storage: desk code, 1.0 days more","hash":"d48c9ea9ec528e0eb13c3bcac602f3fac9004ebd5f86876984c45ff27db40367","at":"2026-12-22T10:46:48.616Z"}
+{"label":"storage: desk instance, 33.1 days more","hash":"93af4abfb65692abc2ca1cfc8fe234e4d8abbbfbe7c1b9822bedbdc439193227","at":"2026-12-22T10:46:58.755Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"fabba420b3c65b63fe20734eb9f8bf5e95662cbe8964bb2e54dcec2ccddd223f","at":"2026-12-22T10:47:09.022Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"9bb9ccf2b669b51e8062d879251187bf074fb8c7d5a46ff4abba42f47f8e6d5a","at":"2026-12-22T10:47:17.890Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"b52f2cdd73f776525acaf836c2221cdf04e39167905add7a8543d84f40b840f7","at":"2026-12-22T10:47:23.832Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"f744e0bc23ee5317614234577db278407da02235ac106a267d3288f9b5b6d0a5","at":"2026-12-22T10:47:33.566Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"a51529504d56bbf6854d8fb74425b1897b2f1e32ea6e73a516cc22113b8f676b","at":"2026-12-22T10:47:38.334Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"601a8fecf6343b536a139dc99c7737da54cef728930382a57545f889ba7cc456","at":"2026-12-22T10:47:43.057Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"9fb996d2e0893948a92d35b927068cda4e41f03d6e78ecfd9d7c6bd8e1fbf5da","at":"2026-12-22T10:47:49.075Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"431c12144fa11e3e491ae5631add6048f761c0b9a8a4a73bfa0089b9816dd734","at":"2026-12-22T10:47:58.834Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"716caccd8a8718bfc1a4cf27306845eda34d1a5b44595ee3cd7b7cca08a7a206","at":"2026-12-22T10:48:08.616Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"3b41b040554c51be7354fd72ae6848e7cefef776dbe93fb20341a9a41dc6d699","at":"2026-12-22T10:48:13.335Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"9caa5b1ad1f0c076616db382e5d4851e8ba076c097fe0b6a2e2409686a1c68db","at":"2026-12-22T10:48:18.065Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"41cc80bd92d11b408310db918a8dc71c7a2e53ab8a9322169359e19552cb55b7","at":"2026-12-22T10:48:24.044Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"c08208fbc590cd933159d4bbfec0baa77a1caa887ac2bc6371819eb62cce29dc","at":"2026-12-22T10:48:33.788Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"1edc4ba795ac2fbc8fa7ae3b0e796c94c242cbde240186e18b111233b521e88d","at":"2026-12-22T10:48:38.520Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"e73d226ad63dceb1c403251bedc56e98f7adae26cef5b3cc3e7db6c747be5884","at":"2026-12-22T10:48:43.241Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"7339c37d3c675b710eac795264615089c741ba54a02046d9beafe4847aa19ac1","at":"2026-12-22T10:48:48.098Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"cc8734c7f45e46b11323cf49118408d861c47d569810406264c91d1b8d4c29c0","at":"2026-12-22T10:48:52.969Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"2e3dad1deae3fd692a78df75037c081ad2af45ed662568c42b58a0674743c5e4","at":"2026-12-22T10:49:00.904Z"}
+{"label":"storage: notes code, 1.7 days more","hash":"d36de2d77969221f84c2afb034d00cad8a2052ad63a919daa83be5f994fda666","at":"2026-12-22T10:49:08.131Z"}
+{"label":"storage: notes code, 1.0 days more","hash":"792b95b7e3b3e775f608464ac4e905fc2591d3680ddd82495f8386868e7fdc66","at":"2026-12-22T10:49:14.084Z"}
+{"label":"storage: notes instance, 33.1 days more","hash":"630b164e8bdab7cbd95609a4bb3ee118e7eb4e74f510a66673252afe5dc901fa","at":"2026-12-22T10:49:23.235Z"}
+{"label":"storage: adapter code, 6.3 days more","hash":"5f20cd1279d7d929dae40f130b9d9ae58314a73b315420fc77861ab3e1ddf558","at":"2026-12-22T10:49:28.376Z"}
+{"label":"storage: adapter code, 6.3 days more","hash":"1a01bb660b13ddec9673a187e49b120db20d093e09d760ca60ebdf50492bf08d","at":"2026-12-22T10:49:37.999Z"}
+{"label":"storage: adapter code, 6.3 days more","hash":"ba86e49f93c3f2aae6bbc92567c841712982acdbc106ddffeaf7576c5570926a","at":"2026-12-22T10:49:43.920Z"}
+{"label":"storage: adapter code, 6.3 days more","hash":"b60c07d76744e74fe56077a4c56dbb10d51def36912080d74a0c68c70ac4e9c1","at":"2026-12-22T10:49:48.632Z"}
+{"label":"storage: adapter code, 6.3 days more","hash":"182587554f7465ce9ad15d155e564c160d7c869fff1489f8b9002526f247dbb9","at":"2026-12-22T10:49:53.269Z"}
+{"label":"storage: adapter code, 2.2 days more","hash":"d52e90247c552079533e6eba0cbdfbfdf81d9743835886629c585662fce078e6","at":"2026-12-22T10:49:57.860Z"}
+{"label":"storage: adapter instance, 33.5 days more","hash":"1687490b3551bc776ee888a028ffbe9ab1574c350291327b7c866fd143bb2924","at":"2026-12-22T10:50:03.205Z"}
+{"label":"storage: BTC token instance, 33.0 days more","hash":"b1c8ccaec81324b0f7a81aceac93c76590cd4d76075a08ec639487df4cfa5bc2","at":"2026-12-22T10:50:32.982Z"}
+{"label":"storage: ETH token instance, 33.0 days more","hash":"9607eb53585d531b7ad6babf3dd440a3738a4791e82abd73ffe32718b13ac062","at":"2026-12-22T10:50:38.035Z"}
+{"label":"storage: GOLD token instance, 33.0 days more","hash":"3e0a9438ed368e9eb6d9a199fe6a98b147bc36d115ce1dcf5d2c10f0b3b05ed4","at":"2026-12-22T10:50:43.106Z"}
