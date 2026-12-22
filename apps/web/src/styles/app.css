@@ -491,7 +491,7 @@ main h1:focus {
 }
 .k-settle {
   background: var(--up-12);
-  color: var(--up);
+  color: #07603f;
 }
 .k-wind {
   background: var(--warn-12);
