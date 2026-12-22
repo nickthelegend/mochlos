@@ -1865,3 +1865,36 @@
 .is-tipped .pin {
   opacity: 0;
 }
+.addr-phone {
+  display: none;
+}
+@media (max-width: 480px), (min-width: 768px) and (max-width: 1180px) {
+  .addr-phone {
+    display: inline;
+  }
+  .addr-wide,
+  .chip-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 768px) and (max-width: 1180px) {
+  .topbar .brand {
+    flex-shrink: 0;
+  }
+  .topbar-in {
+    gap: var(--s3);
+  }
+  .topbar .connect svg {
+    display: none;
+  }
+}
+.well:has(input:focus-visible),
+.search:has(input:focus-visible),
+.agent-input:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

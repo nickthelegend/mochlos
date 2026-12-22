@@ -54,7 +54,7 @@ export function TopBar() {
           {k.phase !== "off" && (
             <Link to="/keeper" className="keeper-chip">
               <span className="dot pulse" aria-hidden="true" />
-              Keeper on <b className="num">{k.earned.toFixed(4)}</b>
+              <span className="chip-word">Keeper on</span> <b className="num">{k.earned.toFixed(4)}</b>
             </Link>
           )}
           <span className="net-chip">
@@ -63,7 +63,16 @@ export function TopBar() {
           </span>
           <Btn type="button" className={`btn ${w.address ? "btn-ghost" : "btn-primary"} btn-sm connect`} onClick={() => w.openPanel(true)} aria-haspopup="dialog">
             <IconWallet size={18} />
-            <span>{w.address ? shortAddr(w.address) : "Connect"}</span>
+            {w.address ? (
+              <>
+                <span className="addr-wide">{shortAddr(w.address)}</span>
+                <span className="addr-phone" aria-hidden="true">
+                  …{w.address.slice(-4)}
+                </span>
+              </>
+            ) : (
+              <span>Connect</span>
+            )}
           </Btn>
         </div>
       </div>
