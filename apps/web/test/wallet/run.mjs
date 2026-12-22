@@ -344,7 +344,7 @@ const parts = {
     await v.connect();
     await line().waitFor();
     const off = await v.page.locator(".ticket .presets .pct-chip:disabled").allInnerTexts();
-    check(/Largest size now: \$1\d /.test((await line().innerText()).replace(/\s+/g, " ")) && off.map((x) => x.trim()).join() === "$25,$100,$500", `nearly empty desk: "Sold out for now", "${(await line().innerText()).replace(/\s+/g, " ")}", ${off.length} sizes switched off`);
+    check(/Largest size now: \$1\d /.test((await line().innerText()).replace(/\s+/g, " ")) && off.map((x) => x.trim()).join() === "$25,$100,$500", `nearly empty desk: "${(await line().innerText()).replace(/\s+/g, " ")}", ${off.length} sizes switched off`);
     await picture(v.page, "stock-low");
     await v.open("/try");
     await v.page.locator(".try-rail button", { hasText: "Buy" }).click();
@@ -356,7 +356,7 @@ const parts = {
     await v.open("/funds/XLM3L");
     await v.connect();
     await line().waitFor();
-    check((await cta().innerText()) === "Sold out for now" && (await cta().isDisabled()), `empty desk: "${(await line().innerText()).replace(/\s+/g, " ")}"`);
+    check((await cta().innerText()) === "Sold out for now" && (await cta().isDisabled()), `empty desk: the button says "Sold out for now", the line "${(await line().innerText()).replace(/\s+/g, " ")}"`);
     await picture(v.page, "stock-empty");
     await v.close();
   },
