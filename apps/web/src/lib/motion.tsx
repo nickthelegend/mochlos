@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Reveal as KitReveal } from "../motion/kit";
 
 export function reducedMotion() {
@@ -94,4 +94,24 @@ export function useWidth<T extends HTMLElement>(fallback = 712) {
     ro.current.observe(el);
   }, []);
   return [ref, w] as const;
+}
+
+/** Size of an element, measured before the first paint. */
+export function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [box, setBox] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, box] as const;
 }
