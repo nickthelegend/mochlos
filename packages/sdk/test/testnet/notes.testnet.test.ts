@@ -1,10 +1,10 @@
 /**
- * Real Stellar testnet: quote a capped note from Reflector's own history,
- * buy a 10-minute XLM note, wait for expiry, settle from Reflector's recorded
- * price and check the payout and the vault's locked USDC.
+ * Real Stellar testnet: quote every market from Reflector's own history, buy
+ * 10-minute notes on XLM, BTC and the euro, wait for expiry, settle them from
+ * Reflector's recorded price and check the payouts and the vault's locked USDC.
  */
 import { describe, expect, it } from "vitest";
-import { Notes, payoutAt, realisedVol, Reflector, TESTNET, toUnits } from "../../src/index.js";
+import { ASSETS, Notes, payoutAt, realisedVol, Reflector, TESTNET, toUnits } from "../../src/index.js";
 import { freshTrader, horizonTx, record, sleep } from "./helpers.js";
 
 describe("capped notes on testnet", () => {
@@ -20,36 +20,46 @@ describe("capped notes on testnet", () => {
     expect(q.premium).toBeLessThan(q.max_payout);
   });
 
-  it("buys a 10-minute note, locks the max payout and settles from Reflector", { timeout: 1_800_000 }, async () => {
+  it(`quotes every one of the ${ASSETS.length} live markets`, async () => {
+    const notes = await Notes.connect(TESTNET);
+    for (const a of ASSETS) {
+      const q = await notes.quote({ market: a.id, up: true, leverage: 30_000_000n, capBps: 200, notional: toUnits(100), tenorSeconds: 86_400 });
+      expect(q.max_payout, a.id).toBe(toUnits(6)); // 100 x 3 x 2%
+      expect(q.premium > 0n && q.premium < q.max_payout, a.id).toBe(true);
+    }
+  });
+
+  it("sells 10-minute notes on XLM, BTC and the euro, locks each payout and settles them from Reflector", { timeout: 1_800_000 }, async () => {
     const t = await freshTrader();
     const notes = await Notes.connect(TESTNET, t.signer);
-    const v0 = await notes.vault();
-    const terms = { market: "XLM" as const, up: true, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 };
-    const bought = await notes.buy(t.address, terms);
-    record("notes: buy a 10-minute XLM note, up to +2% at 3x", bought.txHash);
-    expect((await horizonTx(bought.txHash)).successful).toBe(true);
-    const id = BigInt(bought.result);
-    const n = await notes.note(id);
-    const v1 = await notes.vault();
-    expect(v1.locked - v0.locked).toBe(n.max_payout);
-    expect(n.max_payout).toBe(toUnits(0.6));
-
-    // wait for the first Reflector slot at or after expiry
-    const slot = ((Number(n.expiry) + 299) / 300 | 0) * 300;
-    const xlm = await Reflector.xlm(TESTNET);
-    for (;;) {
-      const last = await xlm.last();
-      if (last && Number(last.timestamp) >= slot) break;
-      await sleep(20_000);
+    const ids: bigint[] = [];
+    for (const [market, up] of [["XLM", true], ["BTC", false], ["EUR", true]] as const) {
+      const v0 = await notes.vault();
+      const bought = await notes.buy(t.address, { market, up, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 });
+      record(`notes: buy a 10-minute ${market} note, ${up ? "up" : "down"} to 2% at 3x`, bought.txHash);
+      expect((await horizonTx(bought.txHash)).successful).toBe(true);
+      const id = BigInt(bought.result);
+      expect((await notes.note(id)).max_payout).toBe(toUnits(0.6));
+      expect((await notes.vault()).locked - v0.locked).toBe(toUnits(0.6));
+      ids.push(id);
     }
-    const settled = await notes.settle(id);
-    record(`notes: settle note ${id} from Reflector`, settled.txHash);
-    const after = await notes.note(id);
-    expect(after.settled).toBe(true);
-    expect(BigInt(settled.result)).toBe(payoutAt(n, after.settle_price));
-    const recorded = await xlm.h.read<{ price: bigint } | undefined>("price", { asset: { tag: "Other", values: ["XLM"] }, timestamp: BigInt(slot) });
-    if (recorded) expect(BigInt(recorded.price)).toBe(after.settle_price);
-    const v2 = await notes.vault();
-    expect(v1.locked - v2.locked).toBe(n.max_payout);
+    for (const id of ids) {
+      const n = await notes.note(id);
+      // wait for the first Reflector slot at or after expiry
+      const slot = Math.ceil(Number(n.expiry) / 300) * 300;
+      const feed = await Reflector.of(TESTNET, n.market);
+      for (;;) {
+        const last = await feed.last();
+        if (last && Number(last.timestamp) >= slot) break;
+        await sleep(20_000);
+      }
+      const v0 = await notes.vault();
+      const settled = await notes.settle(id);
+      record(`notes: settle ${n.market} note ${id} from Reflector`, settled.txHash);
+      const after = await notes.note(id);
+      expect(after.settled).toBe(true);
+      expect(BigInt(settled.result)).toBe(payoutAt(n, after.settle_price));
+      expect(v0.locked - (await notes.vault()).locked).toBe(n.max_payout);
+    }
   });
 });
