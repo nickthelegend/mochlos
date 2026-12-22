@@ -724,7 +724,10 @@
   color: var(--ink-2);
 }
 .kbot-total strong {
-  display: block;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
   font: 600 72px / 1 var(--f-mono);
   letter-spacing: -0.045em;
 }
@@ -745,6 +748,11 @@
 }
 .kbot-fee {
   margin-top: 10px;
+}
+.past-run {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-2);
 }
 .kbot-ctl .btn {
   min-height: 62px;
@@ -2137,5 +2145,25 @@
     width: calc(100% + 32px);
     height: auto;
     margin: 8px 0 0 -32px;
+  }
+}
+
+/* ------------------------------------------------------------------ narrow phones: the note's Up and Down keep room at both ends */
+@media (max-width: 389px) {
+  .nhead {
+    gap: 9px;
+  }
+  .nhead .logo {
+    width: 36px;
+    height: 36px;
+  }
+  .nhead h1 {
+    font-size: 32px;
+  }
+  .nhead p b {
+    font-size: 16px;
+  }
+  .nhead .seg button {
+    padding: 0 12px;
   }
 }

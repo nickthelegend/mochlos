@@ -55,7 +55,7 @@ function Keep({ views }: { views: FundView[] }) {
                 lev={info.target}
                 drift={focus ? focus.value / target - 1 : 0}
                 width={beam}
-                scale={beam * 0.0006}
+                scale={beam * 0.00057}
                 leg={beam * 0.37}
                 label={`${fundName(info)} at ${focus ? focus.value.toFixed(2) : "…"} times, target ${target}`}
                 floor

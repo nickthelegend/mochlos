@@ -271,7 +271,7 @@
 }
 .keep-in {
   display: grid;
-  grid-template-columns: minmax(0, 760px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 760px) minmax(340px, 1fr);
   gap: var(--s8);
   align-items: end;
 }
@@ -283,6 +283,11 @@
 }
 .keep-act .kbot-total strong {
   font-size: 92px;
+}
+@media (max-width: 1339px) {
+  .keep-act .kbot-total strong {
+    font-size: 62px;
+  }
 }
 
 /* ------------------------------------------------------------------ footer: logo and links */

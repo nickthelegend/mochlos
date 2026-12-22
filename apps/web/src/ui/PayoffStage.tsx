@@ -165,7 +165,8 @@ export function PayoffStage({
 
       <img className="ps-pivot" src="/art/rig/disc.webp" alt="" style={{ left: x0, top: Y(-paid) }} draggable={false} />
       <span className={`ps-now num ${Math.abs(X(at) - x0) < (phone ? 66 : 92) ? "is-high" : ""}`} style={{ left: x0, top: base }}>
-        {strike ? priceStr(strike) : ""}
+        {/* a phone has room for the dollars only; the cents are in the page's heading */}
+        {!strike ? "" : phone && strike >= 1000 ? `$${Math.round(strike).toLocaleString("en-US")}` : priceStr(strike)}
       </span>
       {stops.map((c) =>
         (caps.length === 1 && c !== at) || crowded(c) ? null : (

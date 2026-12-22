@@ -247,3 +247,51 @@
     grid-column: 1 / -1;
   }
 }
+/* the note's bar on a small desk: less padding, so the bet and "10 min" keep their full width */
+@media (min-width: 1100px) and (max-width: 1320px) {
+  .ticket.is-bar {
+    grid-template-columns: 1.1fr 1.25fr 1.4fr 1.25fr auto;
+    padding: 14px 14px 14px 26px;
+  }
+  .is-bar > .field,
+  .is-bar > .choice,
+  .is-bar > .note-pay {
+    padding-right: 16px;
+  }
+  .is-bar > .choice,
+  .is-bar > .note-pay {
+    padding-left: 16px;
+  }
+  .is-bar .field input {
+    font-size: 34px;
+  }
+  .is-bar .pct-chip {
+    flex: 1 1 auto;
+  }
+  .is-bar .ticket-cta {
+    min-width: 170px;
+    padding: 0 24px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1179px) {
+  .ticket.is-bar {
+    grid-template-columns: 1.2fr 1.15fr 1.4fr 1.2fr auto;
+    padding-left: 22px;
+  }
+  .is-bar .field input,
+  .is-bar .note-pay p {
+    font-size: 28px;
+  }
+  .is-bar .field-unit {
+    font-size: 15px;
+  }
+  .is-bar .pct-chip {
+    min-width: 40px;
+    padding: 0 6px;
+  }
+  .is-bar .ticket-cta {
+    min-width: 150px;
+    padding: 0 16px;
+    font-size: 17px;
+  }
+}
