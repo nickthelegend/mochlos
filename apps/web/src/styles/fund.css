@@ -441,6 +441,20 @@ a.bcoin:hover {
   .bnum .reads-ask {
     padding-top: 6px;
   }
+  /* a fund to level adds a button and its fee: the stack closes up to stay clear of the weights */
+  .bnum:has(.crank-fee) {
+    padding-top: 10px;
+    gap: 4px;
+  }
+  .bnum:has(.crank-fee) .bnum-now {
+    font-size: 84px;
+  }
+  .bnum:has(.crank-fee) .bnum-act {
+    gap: 4px;
+  }
+  .bnum:has(.crank-fee) .reads-ask {
+    padding-top: 0;
+  }
   .bnum .reads,
   .bnum.is-right .reads {
     top: 26px;
