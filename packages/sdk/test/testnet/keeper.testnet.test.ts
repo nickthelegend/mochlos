@@ -4,7 +4,7 @@
  * When no paid crank is open this minute, the scan is still checked and the crank test is skipped.
  */
 import { describe, expect, it } from "vitest";
-import { funds, receipt, runJob, scan, TESTNET, tokenBalance, toUnits } from "../../src/index.js";
+import { funds, jobCost, receipt, runJob, scan, TESTNET, tokenBalance, toUnits } from "../../src/index.js";
 import { freshTrader, record } from "./helpers.js";
 
 describe("keeper on testnet", () => {
@@ -24,8 +24,13 @@ describe("keeper on testnet", () => {
     const t = await freshTrader();
     const usdc = TESTNET.d.token_USDC;
     const before = await tokenBalance(TESTNET, usdc, t.address);
+    const shown = await jobCost(TESTNET, t.signer, job);
     const done = await runJob(TESTNET, t.signer, job);
     record(`${job.target}: a fresh keeper cranks it for the bounty`, done.txHash);
+    const row = (await (await fetch(`${TESTNET.horizonUrl}/transactions/${done.txHash}`)).json()) as { fee_charged: string };
+    // the fee on the button is the fee of the call, not of the same call sent by somebody else
+    expect(Number(shown.fee)).toBeLessThan(Number(row.fee_charged) * 2);
+    expect(Number(row.fee_charged)).toBeLessThanOrEqual(Number(shown.max));
     const paid = await receipt(TESTNET, done.txHash);
     expect(paid).not.toBeNull();
     expect(paid!.bounty).toBeGreaterThan(0);

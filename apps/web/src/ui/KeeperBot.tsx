@@ -81,7 +81,7 @@ export function KeeperControl() {
   // what the first round would take in network fees, all open funds together
   const price = useCost(!on && waiting.length ? `all:${w.address ?? ""}:${waiting.map((v) => `${v.info.key}${v.snap?.leverage}`).join()}` : null, async () => {
     const caller = w.address ?? NET.readAccount;
-    const each = await Promise.all(waiting.map(async (v) => (await Fund.connect(NET, v.info)).h.cost(v.crank!.due === "ripcord" ? "ripcord" : "rebalance", { caller })));
+    const each = await Promise.all(waiting.map(async (v) => (await Fund.connect(NET, v.info, w.signer)).h.cost(v.crank!.due === "ripcord" ? "ripcord" : "rebalance", { caller })));
     return { ...networkCost(0n), fee: each.reduce((a, c) => a + c.fee, 0n), max: each.reduce((a, c) => a + c.max, 0n), tooHigh: each.some((c) => c.tooHigh) };
   });
   const say = !funds.data ? (funds.error ? "" : "Reading the funds…") : paying ? `${paying} fund${paying === 1 ? "" : "s"} to level` : waiting.length ? `${waiting.length} to level, unpaid` : "All level";

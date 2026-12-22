@@ -55,7 +55,7 @@ export async function runOnce(signer: Signer, opts: { dryRun?: boolean; persist?
     const a: KeeperAction = { at: new Date().toISOString(), target: j.target, check: j.why, action: "none", detail: "nothing to do" };
     if (j.error) Object.assign(a, { action: "error", detail: j.error });
     else if (j.action !== "none" && opts.dryRun) {
-      const fee = await jobCost(TESTNET, signer.publicKey, j).then((c) => `${xlm(c.fee)} XLM`, (e) => `unknown (${(e as Error).message})`);
+      const fee = await jobCost(TESTNET, signer, j).then((c) => `${xlm(c.fee)} XLM`, (e) => `unknown (${(e as Error).message})`);
       a.detail = `would ${j.action}${j.bounty ? ` for ${j.bounty} USDC` : ""}, network fee ${fee}`;
     }
     else if (j.action !== "none") {

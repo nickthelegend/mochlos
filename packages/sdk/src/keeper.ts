@@ -107,11 +107,14 @@ export async function receipt(net: MochlosNetwork, txHash: string): Promise<Rece
   return e ? { before: Math.abs(e.levBefore!), after: Math.abs(e.levAfter!), bounty: e.bounty ?? 0 } : null;
 }
 
-/** What sending this job would cost `caller` in network fees right now. */
-export async function jobCost(net: MochlosNetwork, caller: string, job: Job): Promise<NetworkCost> {
-  if (job.action === "settle") return (await Notes.connect(net)).h.cost("settle", { id: job.note!.id });
+/**
+ * What sending this job from `signer` would cost in network fees right now. The simulation runs from the signer's own
+ * account, as the real call does: from any other account testnet also prices a signature record the call never writes.
+ */
+export async function jobCost(net: MochlosNetwork, signer: Signer, job: Job): Promise<NetworkCost> {
+  if (job.action === "settle") return (await Notes.connect(net, signer)).h.cost("settle", { id: job.note!.id });
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
-  return (await Fund.connect(net, job.fund)).h.cost(job.action, { caller });
+  return (await Fund.connect(net, job.fund, signer)).h.cost(job.action, { caller: signer.publicKey });
 }
 
 /** Sends the job's transaction from `signer` and waits for it to land. */

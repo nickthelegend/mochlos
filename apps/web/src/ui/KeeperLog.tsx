@@ -143,7 +143,7 @@ export function useCrank(view: FundView, onDone?: () => unknown) {
   const action = state === "wind-down" ? (snap && snap.debt > 0n ? "unwind" : null) : crank?.due === "ripcord" ? "ripcord" : crank && crank.due !== "none" ? "rebalance" : null;
   const pay = crank ? n7(crank.bounty) : 0;
   const price = useCost(action ? `${info.key}:${action}:${w.address ?? ""}:${snap?.leverage}` : null, async () =>
-    (await Fund.connect(NET, info)).h.cost(action!, { caller: w.address ?? NET.readAccount }),
+    (await Fund.connect(NET, info, w.signer)).h.cost(action!, { caller: w.address ?? NET.readAccount }),
   );
   const run = async () => {
     if (!action) return;
