@@ -119,21 +119,46 @@
 }
 .rig-hand {
   position: absolute;
-  left: -34px;
-  width: 68px;
-  height: 68px;
-  display: grid;
-  place-items: center;
+  left: -36px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
-  font: 600 16px / 1 var(--f-ui);
-  color: var(--on-accent);
-  background: radial-gradient(circle at 34% 24%, #6d78ff 0, #2e3cf6 48%, #1b25b8 100%);
-  box-shadow:
-    0 0 0 5px rgba(246, 247, 252, 0.95),
-    0 0 0 6px var(--line-2),
-    0 16px 28px -8px rgba(18, 26, 54, 0.5);
   cursor: grab;
   touch-action: none;
+}
+.rig-hand img {
+  inset: 0;
+  width: 100%;
+  filter: drop-shadow(0 10px 10px rgba(18, 26, 54, 0.28));
+}
+.rig-hint {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font: 600 16px / 1.1 var(--f-ui);
+  color: var(--ink);
+  text-align: center;
+  transition: opacity 120ms;
+}
+.rig-hint small {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.is-pulled .rig-hint {
+  opacity: 0;
+}
+/* where a foot meets a rail */
+.rig-touch {
+  position: absolute;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(18, 26, 54, 0.55);
+  filter: blur(5px);
 }
 .rig-hand:active {
   cursor: grabbing;
@@ -164,9 +189,30 @@
 }
 .poster-claim {
   position: absolute;
+  top: 0;
+  height: 0;
+  white-space: nowrap;
+}
+.poster-claim h1 {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 0;
+}
+/* both lines are placed by their baseline, 0.35em under a line box of no height */
+.poster .poster-claim .line {
+  position: absolute;
+  left: 0;
+  height: 0;
+  line-height: 0;
+  margin: 0;
+}
+.poster-claim .falls {
+  line-height: 0;
+}
+/* the arm's top runs slightly downhill, and the second line stands on it */
+.poster-claim .line + .line {
   transform: rotate(-1.15deg);
   transform-origin: 0 100%;
-  white-space: nowrap;
 }
 .falls {
   display: inline-block;
@@ -198,6 +244,14 @@
 .is-pulled .reads {
   opacity: 1;
   transform: none;
+}
+.reads-ask {
+  font: 600 18px / 1.2 var(--f-ui);
+  color: var(--ink-2);
+  transition: opacity 120ms;
+}
+.is-pulled .reads-ask {
+  opacity: 0;
 }
 .reads dt {
   font: 500 16px / 1.2 var(--f-ui);
@@ -270,9 +324,16 @@
     font-size: 24px;
   }
   .rig-hand {
-    left: -30px;
-    width: 60px;
-    height: 60px;
+    left: -27px;
+    width: 54px;
+    height: 54px;
+  }
+  .rig-hint {
+    top: calc(100% + 6px);
+    font-size: 15px;
+  }
+  .rig-hint small {
+    margin-top: 3px;
   }
   .reads {
     gap: 22px;

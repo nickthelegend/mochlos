@@ -5,7 +5,7 @@
  *
  * Two things can be moved. Slide the fulcrum and it settles on the next fund that exists (`stops`).
  * Pull the cord under the asset's weights and its price moves against the fund (`sim`): the thin
- * line is a plain loan and goes with your hand, the beam is the fund and levels itself at every
+ * line is a plain loan and goes with your hand, the beam is the fund, levelled at every
  * crank, by the fund contract's own math.
  *
  * Read it like a chart: right end down means the price is falling, long or short.
@@ -22,6 +22,8 @@ const TOP = 156;
 const WEIGHT = 262;
 /** The stand art: pivot at (380, 110), foot at 773, in a 760 x 777 file. */
 const STAND = { w: 760, h: 777, x: 380, y: 110, foot: 773 };
+/** Its shadow and reflection, baked from the same file: where the stand's left edge and foot line sit in it. */
+const GROUND = { w: 1100, x: 170, foot: 150 };
 
 /** Where the fulcrum stands between the two trays, 0 = left tray, 1 = right tray. */
 export const balance = (lev: number) => {
@@ -61,6 +63,12 @@ export interface RigProps {
   onPull?: (x: WhatIf | undefined) => void;
   /** Named in the handle's reading. */
   asset?: string;
+  /** What pulling does, under the handle. */
+  hint?: string;
+  /** Says under the hint that this is not the live price. */
+  whatIf?: boolean;
+  /** Stands on open floor: contact shadow and reflection. Without it the foot rests on a rail. */
+  floor?: boolean;
   /** Enables sliding the fulcrum. */
   stops?: Stop[];
   onStop?: (key: string) => void;
@@ -76,7 +84,7 @@ const SLIDE = { stiffness: 190, damping: 21, mass: 1 };
 const LOAN = { stiffness: 900, damping: 60, mass: 1 };
 const HAND = { stiffness: 230, damping: 11, mass: 1 };
 
-export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, cord = 84, travel = 760, onPull, asset, stops, onStop, onPreview, children, className = "" }: RigProps) {
+export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, cord = 84, travel = 760, onPull, asset, hint, whatIf = true, floor, stops, onStop, onPreview, children, className = "" }: RigProps) {
   const still = useReducedMotion();
   const span = width - 2 * TIP * s;
   const foot = leg / (STAND.foot - STAND.y);
@@ -176,9 +184,9 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
   const hold = useRef<number>(undefined);
   const hand = useSpring(0, HAND);
   const load = right ? trayL : R;
-  // the cord hangs from whichever is lower at that end: the loan's line or the beam
+  // the cord hangs from the beam
   const drop = (deg: number, x: number) => Math.sin((deg * Math.PI) / 180) * x;
-  const loadY = useTransform(() => Math.max(drop(loan.get(), load.get()), drop(fund.get(), load.get())) + 20 * s);
+  const loadY = useTransform(() => drop(fund.get(), load.get()) + 20 * s);
   const cordH = useTransform(() => Math.max(0, cord + hand.get() - loadY.get()));
   const pulled = (dy: number) => {
     const move = Math.max(-MAX_MOVE, Math.min(MAX_MOVE, (-dy / travel) * Math.sign(shown)));
@@ -217,13 +225,18 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
   return (
     <div className={`rig ${pull ? "is-pulled" : ""} ${slip ? "is-sliding" : ""} ${width < 860 ? "is-narrow" : ""} ${className}`} ref={box} style={{ width, "--tip": `${TIP * s}px` } as CSSProperties}>
       <span className="sr-only" role="img" aria-label={label} />
+      {sim && (
+        <motion.div className={`rig-loan ${pull?.loanDead ? "is-dead" : ""}`} style={{ x, rotate: loan }} aria-hidden="true">
+          <motion.i className="rig-line" style={{ x: lineX, width, "--clear": `${Math.max(300 * s, tags ? 108 : 0)}px` } as MotionStyle} data-long={lev > 0 ? "l" : "r"} />
+        </motion.div>
+      )}
       <motion.div className={`rig-stand ${movable ? "can-slide" : ""}`} style={{ x }}>
-        <img src="/art/rig/stand.webp" alt="" draggable={false} style={{ left: -STAND.x * foot, top: -STAND.y * foot, width: STAND.w * foot }} />
-        {stops && stops.length > 1 && (
-          <svg className="rig-chev" style={{ top: leg - 45 * foot }} width={96 * foot} height={34 * foot} viewBox="0 0 96 34" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M20 4 6 17l14 13M76 4l14 13-14 13" />
-          </svg>
+        {floor ? (
+          <img src="/art/rig/ground.webp" alt="" draggable={false} style={{ left: -(STAND.x + GROUND.x) * foot, top: leg - GROUND.foot * foot, width: GROUND.w * foot }} />
+        ) : (
+          <i className="rig-touch" style={{ left: -(STAND.x - 4) * foot, top: leg - 9 * foot, width: 748 * foot }} />
         )}
+        <img src="/art/rig/stand.webp" alt="" draggable={false} style={{ left: -STAND.x * foot, top: -STAND.y * foot, width: STAND.w * foot }} />
         <div
           className="rig-grip"
           style={{ left: -STAND.x * foot, width: STAND.w * foot, height: leg }}
@@ -267,12 +280,8 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
       </motion.div>
 
       {sim && (
-        <>
-          <motion.div className={`rig-loan ${pull?.loanDead ? "is-dead" : ""}`} style={{ x, rotate: loan }} aria-hidden="true">
-            <motion.i className="rig-line" style={{ x: lineX, width, "--clear": `${Math.max(300 * s, tags ? 108 : 0)}px` } as MotionStyle} data-long={lev > 0 ? "l" : "r"} />
-          </motion.div>
-          <motion.div className="rig-pull" style={{ x }}>
-            <motion.div className="rig-pull" style={{ x: load }}>
+        <motion.div className="rig-pull" style={{ x }}>
+          <motion.div className={`rig-pull ${right ? "at-l" : "at-r"}`} style={{ x: load }}>
               <motion.i className="rig-cord" style={{ y: loadY, height: cordH }} aria-hidden="true" />
               <motion.div
                 className="rig-hand"
@@ -289,11 +298,16 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
                 onBlur={() => hold.current === undefined && pull && letGo()}
                 {...onHold}
               >
-                Pull
+                <img src="/art/rig/knob.webp" alt="" draggable={false} />
+                {hint && (
+                  <span className="rig-hint">
+                    {hint}
+                    {whatIf && <small>What-if</small>}
+                  </span>
+                )}
               </motion.div>
             </motion.div>
           </motion.div>
-        </>
       )}
     </div>
   );

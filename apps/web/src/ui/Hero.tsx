@@ -1,5 +1,5 @@
 /**
- * Landing: one beam from edge to edge, the claim standing on it. Pull XLM down and the fund levels itself
+ * Landing: one beam from edge to edge, the claim standing on it. Pull XLM down and the fund is levelled
  * while a plain 3x loan does not; when the loan is liquidated, the word "liquidation" drops off the lever.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -52,26 +52,29 @@ export function Hero({ fund, events, rpcError }: { fund?: FundView; events?: Log
   const gap = phone ? 8 : 16;
   const width = box.w - 2 * gap;
   const s = phone ? box.w * 0.00056 : Math.min(0.82, Math.max(0.36, (box.w / 1440) * 0.6));
-  const y = Math.round(box.h * (phone ? 0.6 : 0.535));
-  const leg = box.h - y - (phone ? 130 : 0);
-  const cord = phone ? Math.min(74, leg * 0.34) : 92;
+  const y = Math.round(box.h * (phone ? 0.58 : 0.525));
+  // the foot stands on open floor, with room for its shadow
+  const leg = box.h - y - (phone ? 158 : Math.max(44, box.h * 0.09));
+  const cord = phone ? 26 : 84;
   // at the end of its pull the ball stops above the button on a phone, inside the picture on a desk
-  const drop = Math.max(80, Math.min(phone ? 108 : 304, (phone ? box.h - y - 94 : leg) - cord - (phone ? 72 : 112)));
+  const drop = Math.max(80, Math.min(phone ? 104 : 304, (phone ? box.h - y - 94 : leg) - cord - (phone ? 66 : 84)));
   // "Leverage" runs from your weight to the asset's; the rest fills the long arm up to the fulcrum
   const room = width - 2 * 316 * s;
   const arm = 0.75 * (width - 292 * s) - (170 + 176) * s;
   // three lines across the phone, or as tall as the space above the weights
   const wide = Math.min(box.w - 32, (y - 64 - 320 * s) / 0.615);
-  const big = phone ? wide / 4.27 : Math.min(room / 4.26, box.h * 0.4);
-  // the second line ends before the tail of the g
-  const small = phone ? wide / 4.96 : Math.min(arm / 9.95, big * 0.305);
+  const big = phone ? wide / 4.27 : Math.min(room / 4.26, box.h * 0.37);
+  const small = phone ? wide / 4.96 : Math.min(arm / 9.95, big * 0.36);
+  // the tail of the g comes down exactly to the ring of the fulcrum
+  // (a line box of no height sits 0.35 em above its baseline)
+  const sill = 144 * s + (0.214 + 0.35) * big + 1;
 
   const claim = (
     <h1 id="hero-title" tabIndex={-1}>
-      <span className="line" style={{ fontSize: big }}>
+      <span className="line" style={phone ? { fontSize: big } : { fontSize: big, bottom: sill }}>
         Leverage
       </span>{" "}
-      <span className="line" style={{ fontSize: small }}>
+      <span className="line" style={phone ? { fontSize: small } : { fontSize: small, bottom: 25 * s + 1.04 * small }}>
         without the{" "}
         {phone && <br />}
         <Falls gone={!!pull?.loanDead} by={box.h}>
@@ -96,6 +99,9 @@ export function Hero({ fund, events, rpcError }: { fund?: FundView; events?: Log
           travel={drop / MAX_MOVE}
           onPull={setPull}
           asset="XLM"
+          hint={phone ? "Pull" : "Drop the price"}
+          whatIf={!phone}
+          floor
           tags={(x) => ({
             mine: (
               <>
@@ -109,12 +115,12 @@ export function Hero({ fund, events, rpcError }: { fund?: FundView; events?: Log
             ),
           })}
         >
-          {!phone && <div className="poster-claim" style={{ left: 170 * s, bottom: 25 * s }}>{claim}</div>}
+          {!phone && <div className="poster-claim" style={{ left: 170 * s }}>{claim}</div>}
         </Rig>
       </div>
-      <Readings x={pull} asset="XLM" className="poster-read" style={{ top: phone ? y - 196 : y + 74 }} />
+      <Readings x={pull} ask={phone ? "drops" : undefined} asset="XLM" className="poster-read" style={{ top: phone ? y - 196 : y + 74 }} />
       <div className="poster-foot">
-        <p className="poster-line">One token holds 3× and levels itself.</p>
+        <p className="poster-line">One token holds 3×. Anyone who levels it gets paid.</p>
         <div className="poster-act">
           <Btn to="/try" size="lg">
             Try it, no wallet

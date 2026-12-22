@@ -1,17 +1,14 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { fundByKey, LIVE_FUNDS, useFunds, type FundView } from "../lib/chain";
+import { LIVE_FUNDS, useFunds, type FundView } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
 import { useSize } from "../lib/motion";
-import { AssetLogo, fundName } from "../ui/FundPlate";
+import { fundName } from "../ui/FundPlate";
 import { Hero } from "../ui/Hero";
 import { IconArrow } from "../ui/icons";
 import { KeeperControl, KeeperRuns, useBench } from "../ui/KeeperBot";
 import { LeverRow } from "../ui/LeverRow";
 import { NoteLine } from "../ui/NoteLine";
-import { Segmented } from "../ui/primitives";
 import { Rig } from "../ui/Rig";
-import { StressCard } from "../ui/StressCard";
 
 export function Landing() {
   const funds = useFunds();
@@ -33,39 +30,8 @@ export function Landing() {
       </section>
 
       <NoteLine />
-      <Stress />
       <Keep views={views} />
     </>
-  );
-}
-
-/** The stress slider on the navy deck, with a switch between funds. */
-function Stress() {
-  const [key, setKey] = useState("XLM3L");
-  return (
-    <section className="paper worse" aria-labelledby="stress-title">
-      <div className="wrap">
-        <div className="worse-top">
-          <h2 id="stress-title">Make today worse.</h2>
-          <Segmented
-            label="Fund to stress"
-            value={key}
-            onChange={setKey}
-            options={LIVE_FUNDS.map((f) => ({
-              value: f.key,
-              label: (
-                <span className="opt" aria-label={fundName(f)}>
-                  <AssetLogo id={f.assetId} size={22} />
-                  {f.long ? "" : "−"}
-                  {Math.abs(f.target)}×
-                </span>
-              ),
-            }))}
-          />
-        </div>
-        <StressCard info={fundByKey(key)!} big />
-      </div>
-    </section>
   );
 }
 
@@ -84,7 +50,7 @@ function Keep({ views }: { views: FundView[] }) {
         </h2>
         <div className="keep-in">
           <div className="keep-rig" ref={ref}>
-            <div style={{ paddingTop: beam * 0.24, height: beam * 0.62 }}>
+            <div style={{ paddingTop: beam * 0.24, height: beam * 0.68 }}>
               <Rig
                 lev={info.target}
                 drift={focus ? focus.value / target - 1 : 0}
@@ -92,6 +58,7 @@ function Keep({ views }: { views: FundView[] }) {
                 scale={beam * 0.0006}
                 leg={beam * 0.37}
                 label={`${fundName(info)} at ${focus ? focus.value.toFixed(2) : "…"} times, target ${target}`}
+                floor
                 tags={() => ({ mine: null, held: <b className="num">{fundName(info)}</b> })}
               />
             </div>

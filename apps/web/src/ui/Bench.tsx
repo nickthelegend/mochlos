@@ -43,9 +43,9 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
   const phone = box.w < 640 || window.innerWidth < 900;
   const s = phone ? box.w * 0.00056 : box.w * 0.00049;
   const y = Math.round(box.h * (phone ? 0.565 : 0.42));
-  const leg = box.h - y - 58;
-  const cord = phone ? Math.min(66, leg * 0.36) : 88;
-  const drop = Math.max(80, Math.min(phone ? 104 : 248, leg - cord - (phone ? 30 : 74))); // the ball lands on the rail
+  const leg = box.h - y - (phone ? 72 : 82);
+  const cord = phone ? Math.min(30, leg * 0.2) : 80;
+  const drop = Math.max(80, Math.min(phone ? 104 : 248, leg - cord - (phone ? 58 : 74))); // the ball lands on the rail
   const span = box.w - 2 * TIP * s;
   const state = fundState(view ?? {});
   const odd = view?.state && view.state !== "in-band" && !act.action;
@@ -84,6 +84,8 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
             travel={drop / MAX_MOVE}
             onPull={setPull}
             asset={asset}
+            hint={phone ? "Pull" : `${long ? "Drop" : "Raise"} the price`}
+            whatIf={!phone}
             stops={same.map((f) => ({ key: f.key, lev: f.target }))}
             onStop={go}
             onPreview={setShown}
@@ -105,8 +107,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
         <div className="bstops" style={{ top: y + leg }}>
           {same.map((f) => (
             <Link key={f.key} to={fundPath(f.key)} state={{ keep: true }} className={f.target === shown ? "on" : ""} aria-current={f.key === info.key ? "page" : undefined} style={{ left: balance(f.target) * span + TIP * s }}>
-              {f.long ? "" : "−"}
-              {Math.abs(f.target)}×
+              {f.long ? "Up" : "Down"} <b className="num">{Math.abs(f.target)}×</b>
             </Link>
           ))}
         </div>
@@ -136,8 +137,8 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
               </p>
             ) : act.action || act.busy ? (
               <Btn type="button" className="btn btn-ghost btn-md" disabled={act.busy} onClick={() => void act.run()}>
-                {act.busy ? "Sending…" : act.action === "ripcord" ? "Pull ripcord" : act.action === "unwind" ? "Unwind" : "Level it"}
-                {!act.busy && act.pay > 0 && <span className="num bnum-pay">+{act.pay.toFixed(4)} USDC</span>}
+                {act.busy ? "Sending…" : act.action === "ripcord" ? "Pull it back" : act.action === "unwind" ? "Close it down" : `Put it back to ${target}×`}
+                {!act.busy && act.pay > 0 && <span className="num bnum-pay">earn {act.pay.toFixed(4)} USDC</span>}
               </Btn>
             ) : odd ? (
               <Chip tone={state.tone} dot>
@@ -152,7 +153,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
               </p>
             )}
           </div>
-          <Readings x={pull} asset={asset} amount={amount} />
+          <Readings x={pull} ask={phone && sim ? (long ? "drops" : "rises") : undefined} asset={asset} amount={amount} />
         </motion.div>
       </div>
     </section>
