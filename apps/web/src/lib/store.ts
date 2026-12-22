@@ -3,6 +3,10 @@
  * every subscriber re-renders when it lands, optional polling.
  */
 import { useCallback, useEffect, useReducer } from "react";
+import { DOWN, plain, reachable } from "./net";
+
+/** A first read that takes longer than this checks whether testnet is there. */
+const SLOW = 1200;
 
 interface Entry {
   data?: unknown;
@@ -31,6 +35,12 @@ export function load<T>(key: string, fn: () => Promise<T>, force = false): Promi
   if (e.inflight) return e.inflight as Promise<T>;
   if (!force && e.data !== undefined && e.at && Date.now() - e.at < 4000) return Promise.resolve(e.data as T);
   e.fn = fn;
+  // the SDK keeps retrying for a while; the page says what is wrong now, and the answer replaces it if one comes
+  const slow = window.setTimeout(async () => {
+    if (e.data !== undefined || (await reachable()) || e.inflight !== p || e.data !== undefined) return;
+    e.error = new Error(DOWN);
+    e.subs.forEach((s) => s());
+  }, SLOW);
   const p = fn()
     .then((d) => {
       e.data = d;
@@ -39,10 +49,11 @@ export function load<T>(key: string, fn: () => Promise<T>, force = false): Promi
       return d;
     })
     .catch((err: unknown) => {
-      e.error = err instanceof Error ? err : new Error(String(err));
+      e.error = plain(err instanceof Error ? err : new Error(String(err)));
       throw e.error;
     })
     .finally(() => {
+      window.clearTimeout(slow);
       e.inflight = undefined;
       e.subs.forEach((s) => s());
       if (e.again) {
