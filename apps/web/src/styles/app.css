@@ -752,6 +752,12 @@ main h1:focus {
   color: var(--down-ink);
   font-size: 15px;
 }
+div.error-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
 @keyframes ticker {
   to {
     transform: translateX(-50%);
