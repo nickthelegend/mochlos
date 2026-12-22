@@ -32,12 +32,13 @@ contracts do about each:
 - **Our instance, our backstop.** The pool is our own instance of Blend's unmodified v2 contracts. The
   backstop holds only our MBLND:MBUSD comet LP, deposited to pass Blend's activation threshold.
   **It insures nothing:** if a position goes bad, the backstop cannot cover real losses.
-- **Liquidity is ours.** The lenders are us: 5,000 USDC, 25,000 XLM and 2,000 GOLD.
+- **Liquidity is ours.** The lenders are us. Second pool: 8,000 USDC, 12,000 XLM, 20 GOLD, 5 BTC and 100 ETH.
+  First pool: 5,000 USDC, 25,000 XLM and 2,000 GOLD. GOLD, BTC and ETH are test tokens we issue.
   - Funds need free pool liquidity to flash-borrow. A redeem of a long fund borrows the collateral asset.
   - At high utilisation a mint or redeem reverts with Blend #1207. It does not trade at a bad price.
 - **Liquidation lines.**
   - 3x XLM: Blend liquidates at 5x (c_factor 0.80 × l_factor 1.00), against a 3.6x ripcord. XLM would
-    have to fall ~17.8% from target with no keeper acting.
+    have to fall ~16.7% from target with no keeper acting.
   - −2x XLM: Blend's line is ~4.2x (USDC c 0.95, XLM l 0.85), against a 2.4x ripcord.
   - If keepers stop, a fund can still be liquidated by Blend. The notes product exists for anyone who
     wants leverage that can't be.
@@ -49,6 +50,13 @@ contracts do about each:
 - **Flash-loan receiver.** `exec_op` on the desk only swaps the unbooked balance into the route the
   caller primed for itself (`prime` needs the caller's auth). A third party calling it gets an ordinary
   oracle-priced swap of what they sent, and nothing else.
+- **Crank pay.** `rebalance` pays the caller 0.2% of the value traded, out of the fund.
+  - It is only open outside the band, or after 600 s with at least 0.5% drift, so a caller cannot farm it: a
+    crank brings leverage back to target, and the next one needs a new price move.
+  - The most the schedule can cost holders is bounded by the trade it makes. In a choppy market a fund still
+    loses to buying high and selling low; the stress slider shows this instead of hiding it.
+  - The first-version funds have no crank pay, only the ripcord's.
+- **The stress and lens contracts** only read. They hold nothing and have no admin.
 - **Rounding.** Repays and withdrawals are padded by 10 stroops and rely on Blend capping at the actual
   position. Dust stays in the fund and counts toward NAV. The last redeemer sweeps it.
 
@@ -67,6 +75,8 @@ contracts do about each:
     estimate. The per-market floor (XLM 50%, gold 12%) and the 10% margin are the writers' protection.
   - There is no skew and no rate term, and premiums are floored at 0.01 USDC.
   - A writer can still lose money on a big move. That loss is capped, never unbounded.
+- **Thin feeds.** Each of the 21 markets has its own volatility floor (8% for the Canadian dollar up to 60% for
+  small coins), because 100 minutes of a quiet feed can say "0%".
 - **Open-note cap.** At most 200 notes can be open, which keeps the settlement list bounded.
 
 ## Admin powers
@@ -77,6 +87,16 @@ contracts do about each:
 | Notes | list or disable markets. It cannot touch the vault's USDC. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
+
+## The app and its server
+
+- **Keys.** The browser wallet is a testnet key in this browser's local storage. Never put a mainnet key there. The
+  server holds no wallet; the Anthropic key stays on the server and is never sent to the page.
+- **The server** (`packages/keeper/src/server.ts`) listens on 127.0.0.1 unless `MOCHLOS_HOST` says otherwise, serves
+  only files inside the built app, sends no CORS headers, limits a request to 64 KB, answers one chat at a time and at
+  most `MOCHLOS_AGENT_DAILY` a day.
+- **The agent** has read-only tools. `run_keeper` is refused unless the operator starts it with
+  `MOCHLOS_AGENT_KEEPER=1`, and even then it can only make calls that anyone may make.
 
 ## Not in scope
 

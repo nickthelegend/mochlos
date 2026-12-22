@@ -1,98 +1,68 @@
-# Mochlos: Stellar Hacks: Full Orbit submission (draft)
+# Mochlos: Stellar Hacks, Full Orbit
 
-> Draft for Nick. Rewrite it in your own words before you submit. The deadline is Dec 29 2026 20:00 UTC
-> on DoraHacks. Only work from Dec 14–29 is scored. Mochlos's first commit is Dec 17. The repo is local
-> only: push it and add the link when you're ready. The demo video is not recorded yet.
+Text for the submission form. The first commit is Dec 17 2026.
 
-## Project name
+## Name
 
 Mochlos
 
 ## One line
 
-Leverage on Stellar two ways: tokens that stay 3x, −2x or 2x, rebalanced on chain inside Blend, and
-capped notes that can never be liquidated.
+3x on Stellar in one token that keeps itself at 3x, so a bad day cannot liquidate you the way a loan does.
 
-## Summary
+## What it does
 
-- **Leverage funds** (3x XLM, −2x XLM, 2x Gold).
-  - Each fund is a SEP-41 token over one position in a Blend v2 pool priced by Reflector.
-  - Mint and redeem happen at NAV in a single call: a Blend flash loan, a swap at the oracle price,
-    then collateral posted.
-  - Keepers rebalance whenever leverage leaves a band (3x: 2.85–3.15).
-  - Anyone can pull a ripcord at 3.6x for a bounty.
-  - A wind-down mode lets holders exit pro rata.
-- **Capped notes** ("XLM up to +10% in one day, at 3x").
-  - The buyer pays a premium, and a writer vault locks the full maximum payout at sale.
-  - The buyer can lose only the premium, and nothing is ever liquidated.
-  - The contract prices the premium itself (a Black-Scholes call or put spread, in fixed-point on chain)
-    from the realised volatility of Reflector's own history, and settles from Reflector's recorded
-    price at expiry.
-- **Keeper and agent.** A keeper rebalances and settles. A Claude Haiku explainer shows every tool call
-  it makes and can run the keeper.
+- **Leverage funds.** Hold one token; the contract holds a Blend loan for everyone in the fund and trades a little when
+  it drifts. Six funds: 3x XLM, 3x BTC, 3x ETH, −2x XLM, −2x BTC, 2x gold. Buying borrows, swaps and posts collateral in
+  one transaction with a Blend flash loan.
+- **Capped notes.** Pay a small premium for "BTC up to +10% by tomorrow, at 3x". The premium is the most you can lose
+  and the whole payout is locked before you sign. 21 markets on live Reflector prices.
+- **A stress slider.** It replays the last hours of real Reflector prices, with bigger moves, through the contract's own
+  rebalance math, next to an ordinary 3x loan.
+- **A keeper in the browser.** Levelling a fund is a public call that pays the caller. One button makes a testnet wallet
+  and does it.
+- **An agent.** A Claude Haiku chat that answers from live contract reads, with every tool call shown.
 
 ## What is new on Stellar
 
-- **The first NAV leverage token on Stellar.**
-  - Turbolong loops Blend from a UI but issues no fund token. moor.fund does this on Solana devnet.
-  - Mochlos's funds lever atomically with Blend v2's flash loans.
-- **No-liquidation leverage priced on chain.** The premium comes from the oracle's own price history,
-  not an off-chain quote. Options and leverage are on the event's own "nearly empty" list.
-- **A Blend v2 pool wired to Reflector.** Blend's official testnet pool runs on a mock admin oracle.
-  Mochlos runs Blend's unmodified v2 contracts through an admin-less adapter, so every Blend price is
-  Reflector's.
+- Leverage as a token you can hold and move, priced at what it is worth. Turbolong loops Blend from a screen, but each
+  user still watches their own loan.
+- Capped leverage priced on chain. The contract works out the premium from how much Reflector's own prices moved, not
+  from an off-chain quote.
+- A Blend v2 pool priced by Reflector through an adapter that has no admin.
 
-## What runs today (testnet; every hash is in the README and docs/TRANSACTIONS.md)
+## Built with
 
-- **Deployed:** our Blend v2 instance (pool, factory, backstop, emitter, comet), the Reflector adapter,
-  the swap desk, three funds and the notes vault.
-- **Funds:**
-  - Mints at 3.006x, −2.004x and 2.002x.
-  - Fresh-account mint/redeem round trips on all three funds.
-  - A **live keeper delever**: the −2x fund went from −2.109x to −2.000x after XLM rallied.
-- **Notes:** bought, max payout locked, and **settled by the keeper from Reflector's recorded
-  expiry-slot price**.
-- **Tests:** see TESTING.md. They cover the Rust contracts (against Blend's real wasm), the SDK, and
-  real testnet transactions.
-- **Web app:** funds, fund detail with a Hyperliquid-style ticket and a band gauge, notes with payoff
-  curves, writer vault, keeper and agent console, docs. It works with Freighter or a testnet burner
-  wallet.
+Soroban (soroban-sdk 30), Blend v2, Reflector (SEP-40), SEP-41 tokens, Stellar Wallets Kit, TypeScript, React, Claude
+Haiku.
 
-## BLOCKED or ours (stated plainly in the app and README)
+## Who it is for
 
-- **Nasdaq-100 and stocks:** "Setup required: Pyth Pro key". There are no fake prices.
-- **What is ours on testnet:**
-  - the pool's lenders, the desk inventory and the writer LPs are the Mochlos team plus anyone who joins;
-  - the Blend backstop is our own tokens and insures nothing;
-  - the 2x Gold fund holds a GOLD stand-in we issue, priced by Reflector's real XAU feed.
+- Traders who want leverage without watching a health factor.
+- People who want upside on a coin, a currency or gold with a known worst case.
+- USDC holders who want to earn premiums, with every payout locked up front.
 
-## Target users
+## Others in this space
 
-- **Traders who want leverage without managing it.** They hold one token instead of watching a health
-  factor.
-- **People who want upside on XLM or gold, later stocks, with a known worst case.** Their maximum loss
-  is the premium.
-- **USDC holders** who want to earn premiums by writing notes, with the payout fully collateralized
-  up front.
+moor.fund (leverage tokens on Solana devnet), Roster Finance (capped stock leverage on Solana), Turbolong (Blend loops on
+Stellar), OrbitSpread (collateralised option spreads on Stellar).
 
-## Market and competition
+## What is not real yet
 
-- **moor.fund:** leverage tokens on Solana devnet.
-- **Roster Finance:** no-liquidation capped stock leverage on Solana (Stocklana 1st place).
-- **Turbolong:** Blend leverage loops on Stellar, a UI without a fund token.
-- **OrbitSpread:** collateralized option spreads in this gallery.
-- On Stellar, Mochlos is the only one that combines a fund token with on-chain-priced capped notes.
-
-## Tech
-
-Soroban (soroban-sdk 30), Blend v2, Reflector, SEP-41, SEP-40, TypeScript SDK, React and Vite, Claude Haiku.
-
-## Team
-
-Nivesh Gajengi (Nick).
+- Stocks and the Nasdaq-100 are **BLOCKED: setup required, Pyth Pro key**. Nothing is quoted.
+- The lenders, the swap desk's stock and most of the writer vault are ours. BTC, ETH and gold inside the funds are test
+  tokens we issue, priced by Reflector.
+- Wallet extensions are wired but not tested; we signed with the in-app testnet wallet.
+- No audit, no mainnet.
 
 ## Links
 
-- Repo: TODO (local only; push on Nick's go)
-- Demo video: TODO
-- Live app: TODO (static build of `apps/web`)
+- Code: https://github.com/nickthelegend/mochlos
+- Try it: `pnpm start`, then open http://localhost:5190/try
+- Every transaction: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md)
+- Demo video: to be added
+- Live app: to be added
+
+## Team
+
+Nivesh Gajengi

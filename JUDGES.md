@@ -1,37 +1,45 @@
-# For judges: verify Mochlos in one command
+# For judges
+
+## Three minutes, no keys
 
 ```bash
-pnpm verify          # = bash scripts/verify.sh
+pnpm start        # Node 22+ and pnpm 10
 ```
 
-It needs Rust with `wasm32v1-none`, Node 22+ and pnpm, but no keys. It runs four checks:
+Open the link it prints and go to **/try**. Four buttons: make a testnet wallet, buy the 3x XLM fund, drag the stress
+slider, run the keeper. Everything is sent to Stellar testnet and every step ends in a receipt link.
 
-1. **Blend wasm.** The vendored Blend v2 wasm matches `SHA256SUMS`. These are the hashes Blend
-   publishes in `blend-utils/testnet.contracts.json`.
-2. **Contract tests.** `cargo test` runs the fund tests against **Blend's real pool, backstop, factory,
-   emitter and comet wasm** in the Soroban host (see TESTING.md for counts).
-3. **SDK unit tests.**
-4. **Live testnet reads** (`packages/keeper/src/verify-live.ts`), which use no keys and send no
-   transactions:
-   - the pool is active and its oracle is our adapter;
-   - the adapter returns exactly Reflector's XLM and XAU prices;
-   - each fund reports NAV, leverage and price freshness;
-   - the writer vault holds at least what it has locked.
+- **No fund may be open for a paid crank when you get to step 4.** XLM needs to move about 0.25% first, which usually
+  takes 10 to 30 minutes after the last crank. The keeper looks again every minute while the tab is open. It also
+  levels the three first-version funds when they leave their band; those calls pay nothing.
+- The chat on the Keeper page needs `ANTHROPIC_API_KEY` in `.env`. Without it the page says so and the rest works.
 
-To go further:
+## Check the contracts
 
-- `pnpm test:testnet` makes real transactions with fresh friendbot accounts. It buys USDC on the testnet
-  DEX, mints and redeems every fund, and buys a 10-minute note, waits for Reflector's expiry slot and
-  settles it. Expect about 25 minutes.
-- `pnpm keeper --dry-run` shows what a keeper would do right now.
-- `pnpm agent "explain the 3x fund"` runs the Haiku explainer. It needs `ANTHROPIC_API_KEY`;
-  otherwise it prints "Setup required".
-- `node scripts/tx-table.mjs` re-checks every recorded tx on Horizon and rewrites `docs/TRANSACTIONS.md`.
+```bash
+pnpm verify       # also needs Rust; no keys, sends nothing
+```
 
-What to look at, in order:
+1. **Blend's wasm** in `contracts/vendor/blend` matches the hashes Blend publishes.
+2. **Contract tests** run the funds against Blend's real pool, backstop, factory, emitter and comet wasm.
+3. **Unit tests** of the SDK and the server, including the slider's math against recorded answers of the contract.
+4. **Live testnet reads:** both pools are active on our Reflector adapters, the adapters return exactly Reflector's
+   prices, each fund reports its worth and leverage, the stress contract answers, and the vault holds at least what it
+   has locked.
 
-1. `docs/feasibility.md`: why Mochlos runs its own Blend instance, and what is ours on testnet.
-2. `contracts/fund/src/lib.rs`, the `increase` and `decrease_raw` functions: the flash loan → desk →
-   collateral path.
-3. `contracts/notes/src/math.rs`: the on-chain Black-Scholes spread and realised volatility.
-4. The README's claims table: every claim links to its transaction.
+More, if you want it:
+
+- `pnpm test:testnet` sends real transactions from fresh accounts: buys and redeems all nine funds, sells and settles
+  notes on three markets, cranks a fund for its bounty, and compares the stress replay with the contract. About 25
+  minutes, mostly waiting for notes to expire.
+- `pnpm check:feeds` asks Reflector for all 21 listed markets.
+- `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
+
+## Where to look in the code
+
+1. [`contracts/fund/src/lib.rs`](contracts/fund/src/lib.rs): `mint`, `rebalance` and `increase` (flash loan, swap,
+   collateral in one call).
+2. [`contracts/common/src/lever.rs`](contracts/common/src/lever.rs): when a fund may be cranked and how much it trades.
+   The fund and the stress contract share this file, so the replay cannot drift from the real thing.
+3. [`contracts/notes/src/math.rs`](contracts/notes/src/math.rs): option pricing in fixed point.
+4. [`docs/feasibility.md`](docs/feasibility.md): why Mochlos runs its own Blend pool, and what in it is ours.

@@ -1,98 +1,76 @@
 # Testing
 
-Counts below are from real runs on Dec 17 2026. Rerun them with the commands shown.
+Every count below is from a real run on Dec 22 2026. Rerun them with the command shown.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
-| Reflector adapter (Rust) | `cd contracts && cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
+| Leverage fund, against **Blend's real v2 wasm** (Rust) | `cd contracts && cargo test -p mochlos-fund` | 21 | 21 passed |
+| Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 16 | 16 passed |
 | Swap desk (Rust) | `cargo test -p mochlos-desk` | 6 | 6 passed |
-| Leverage fund (Rust, against **Blend's real v2 wasm**) | `cargo test -p mochlos-fund` | 15 | 15 passed |
-| Notes + on-chain option math (Rust) | `cargo test -p mochlos-notes` | 16 | 16 passed |
-| SDK unit | `pnpm test` | 7 | 7 passed |
-| **Stellar testnet** (real transactions, fresh friendbot accounts) | `pnpm test:testnet` | 5 | 5 passed (funds file 3/3; notes file 2/2, the settle test needs ~15 min) |
-| Live read checks (no keys) | `pnpm verify` step 4 | 8 checks | 8 ok |
-| **Total automated tests** | | **52** | |
+| Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
+| Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
+| Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
+| SDK and server, offline | `pnpm test` | 24 | 24 passed |
+| **Stellar testnet**: SDK, real transactions from fresh accounts | `pnpm test:testnet` | 23 | 23 passed |
+| **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
+| **Total** | | **112** | |
 
-## Fresh-clone run (Dec 19 2026)
+`pnpm verify` runs the first seven rows plus 19 read-only checks of the live contracts. The same tests, the typecheck,
+the web build, the start command and the Docker image run in
+[GitHub Actions](.github/workflows/ci.yml) on every push. The testnet suites are not in CI, because they need friendbot
+and about 20 minutes.
 
-From a clean `git clone` (see [JUDGE-FRESH-CLONE.md](JUDGE-FRESH-CLONE.md)): `pnpm verify` passed (Blend wasm hashes,
-contract tests 3 + 6 + 15 + 16 = 40, SDK 7, live reads 8 ok); `pnpm keeper` settled expired note #3 from Reflector's
-recorded price ([`2d4a279b…`](https://stellar.expert/explorer/testnet/tx/2d4a279be5f4b98a90cc952053394e5ec1a04cda6cf925a5e2d6bb98a8539cbb));
-a testnet burner in headless Chrome at 390 px got friendbot funds, swapped to USDC and minted 5 and then 2 USDC of the 3x
-fund from the UI ([`ece65517…`](https://stellar.expert/explorer/testnet/tx/ece6551775185ec3742d4884a6d1988c2d4c936691df868de0a5c5f4034c52b5),
-[`d44fb0d5…`](https://stellar.expert/explorer/testnet/tx/d44fb0d594593a50807435edae95ff9273c199c87deb2d94759c1cbacdd41880)).
-`pnpm test:testnet` (about 25 minutes) was not re-run.
+## What the contract tests run against
 
-## What the Rust tests run against
+- **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet, emitter, pool
+  factory, backstop and lending pool, from `contracts/vendor/blend` (hash-checked). They fund the backstop, activate
+  the pool, supply lenders and run the fund through the real `flash_loan` and `submit`.
+- **The only stand-in is the price feed.** `TestFeed` (`contracts/common/src/testfeed.rs`) speaks Reflector's interface
+  so a test can move the price and the clock. It is compiled only for tests. Every testnet run uses Reflector itself.
 
-- **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet,
-  emitter, pool factory, backstop and the lending pool, from `contracts/vendor/blend` (hash-checked).
-  They fund the backstop past Blend's threshold, activate the pool, supply lenders and run the fund
-  through the real `flash_loan` and `submit` paths.
-- **The only stand-in is the price feed.** `TestFeed` (`contracts/common/src/testfeed.rs`) speaks
-  Reflector's SEP-40 interface so tests can move the price and the clock. It is compiled only for tests.
-  Every testnet run uses the real Reflector contracts.
+| Area | What is checked |
+|---|---|
+| Funds | first mint at 3x; worth moves 3x the price; pro-rata redeem; full redeem closes the Blend position; a minimum-out guard; shares move and redeem like any token |
+| Levelling | refused inside the band; a +5% rally and a −3% drop are corrected; the ten-minute schedule opens only with enough drift; the caller is paid the quoted bounty |
+| Ripcord | refused at 3.4x; at 3.63x it pays and returns the fund to 3x |
+| Stale oracle | after 901 s mint, redeem and crank all refuse, and work again when the price is fresh |
+| Wind-down | no new mints; redeem still works; `unwind` clears the debt; only the admin can switch it |
+| Stress | the replay matches the real fund step by step through a crash and a squeeze; the plain loan dies where Blend would liquidate it |
+| Notes | premium against a reference Black-Scholes value; the volatility floor; the whole payout locked at sale; payouts inside the cap, at the cap and at zero; settlement at the recorded price; stale prices and unlisted markets refused; locked USDC cannot be withdrawn |
 
-Fund tests cover:
+## Offline tests of the SDK and the server
 
-- **NAV math:** first mint at 3x, NAV moving 3x the price, a second mint at the current NAV per share,
-  pro-rata redeem keeping leverage, full redeem closing the Blend position, and a min-out guard.
-- **The band:** a rebalance inside the band is refused; the fund relevers after a +5% rally and
-  delevers after a −3% drop.
-- **The ripcord:** refused at 3.4x; at 3.63x it pays a bounty of 10 bps of NAV and returns the fund
-  to 3x.
-- **A stale oracle:** after 901 s, mint, redeem and rebalance all revert, and work again once the
-  price is fresh.
-- **Wind-down:** mints are blocked, a redeem works while still levered, `unwind` takes the fund to 1x,
-  and holders redeem the rest. The inverse fund unwinds to cash. Only the admin can switch wind-down.
-- **Inverse −2x:** the NAV move, a delever after a rally, and a full redeem.
-- **SEP-41:** transfer, approve, transfer_from, and redeeming shares received from someone else.
+The slider in the app runs the contract's math in TypeScript. The unit tests replay recorded answers of the deployed
+stress contract and compare every point as integers, so a one-unit difference fails. The server tests check that it
+never serves a file outside the built app.
 
-Notes tests cover:
+## Testnet suites
 
-- **Pricing:** a Black-Scholes reference value, checked against Python's `math.erf` to 1e-6. The vol
-  floor applies on a flat history, and choppy history raises the premium.
-- **Locking:** a sale locks the full max payout; the premium guard and vault capacity are enforced.
-- **Payouts:** a move inside the cap, exactly the cap on a big move, and 0 on a loss (the buyer loses
-  only the premium). Down notes pay on a drop.
-- **Settlement:** it uses the recorded expiry slot and ignores a later rally.
-- **Refusals:** a stale spot refuses a sale, locked USDC can't be withdrawn, and unlisted markets (NDX)
-  have no quote.
+No mocks: they talk to `https://soroban-testnet.stellar.org` and send real transactions.
 
-Math unit tests cover `exp`, `ln`, `sqrt`, the normal CDF against tables, and realised vol.
+- **Funds** (9 tests, one per fund): a fresh friendbot account buys USDC on the testnet DEX, buys 20 USDC of the fund,
+  checks the leverage and the shares' value, redeems everything, and checks that the round trip cost under 0.3 USDC.
+- **Stress** (9 tests): the app's replay equals the contract's for each fund at 1x, 6x and 20x, on that minute's prices.
+- **Keeper** (2 tests): the scan agrees with every fund's own quote; a fresh account cranks an open fund and its USDC
+  balance rises by exactly the bounty in the event. This one is skipped when no paid crank is open.
+- **Notes** (3 tests): the contract's volatility matches the SDK's from the same Reflector records; all 21 markets give
+  a quote; 10-minute notes on XLM, BTC and the euro lock their payout, settle at Reflector's recorded price and release
+  the lock.
+- **Agent tools** (12 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
+  default.
 
-## Testnet suite (`packages/sdk/test/testnet`)
+Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
+Horizon into [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
 
-No mocks: these tests send real transactions to Stellar testnet through `https://soroban-testnet.stellar.org`.
+## Done by hand in a real browser
 
-- `funds.testnet.test.ts` runs 3 tests, one per fund. Each one:
-  1. creates a fresh friendbot account and buys USDC on the testnet DEX;
-  2. mints 20 USDC of the fund and asserts leverage is inside the band and the shares are worth
-     ~20 USDC at NAV;
-  3. redeems everything and asserts the round trip cost under 0.3 USDC (two swap fees);
-  4. checks each tx on Horizon.
-- `notes.testnet.test.ts` runs 2 tests:
-  - The contract's realised vol matches the SDK's computation from Reflector's same 20 records, and
-    the XLM floor and max payout are right.
-  - A fresh account buys a 10-minute XLM note and the vault's locked USDC rises by exactly its max
-    payout. The test then waits for Reflector to publish the expiry slot and settles. It asserts the
-    payout equals `payoutAt(settle_price)`, the settle price equals Reflector's recorded price for
-    that slot, and the lock is released.
-
-Every testnet tx a test sends is appended to `deployments/testnet-txs.jsonl`. `node scripts/tx-table.mjs` re-checks each one on Horizon into `docs/TRANSACTIONS.md`.
-
-## Also exercised live (outside the test runner)
-
-- **Keeper pass:** `pnpm keeper` delevered the −2x fund from −2.109x to −2.000x and settled notes 1
-  and 2 from Reflector. The txs are in the README.
-- **Haiku explainer:** `pnpm agent "…"` with model `claude-haiku-5-5` made the tool calls
-  `get_fund(XLM2S)` and `quote_note(XLM, up, 3x, 10%, 50 USDC, 24 h)`. It answered with the live NAV,
-  leverage and premium, and said Nasdaq-100 is "Setup required: Pyth Pro key".
-- **Web app:** a testnet burner wallet in headless Chrome got friendbot funds, swapped XLM to USDC,
-  minted the 3x fund and bought note #3, all from the UI.
+With `pnpm start` and headless Chrome, using the app's own testnet wallet: the whole `/try` path (wallet, buy, stress,
+two paid cranks) in under a minute, a redeem, two notes, a vault deposit, and a chat question with its tool calls. Every
+route was checked at 1440 and 390 px, with and without a wallet, for overflow, text size, contrast, tap targets and
+console errors.
 
 ## Not covered
 
-- The Freighter signing path in the web app. Headless Chrome has no extension, so it is written but
-  was not exercised.
-- Stock and Nasdaq-100 notes. These are BLOCKED on a Pyth Pro key.
+- **Wallet extensions.** Varial (the new Freighter), xBull, Rabet, Hana and Albedo go through the same Stellar Wallets
+  Kit path as the burner, but nobody has signed with one of them yet.
+- **Stocks and the Nasdaq-100.** BLOCKED: setup required, Pyth Pro key.

@@ -1,168 +1,161 @@
 # Mochlos
 
-**Leverage on Stellar, two ways, without a margin call.** *Mochlos* (μοχλός) is Greek for "lever".
+**3x on Stellar in one token that keeps itself at 3x, so a bad day cannot liquidate you the way a loan does.**
 
-1. **Leverage funds.** Hold one token that stays 3x XLM, −2x XLM or 2x gold. Each fund is a position in
-   a Blend v2 pool priced by Reflector. Its SEP-41 shares mint and redeem at NAV, and keepers rebalance
-   it on chain inside a band.
-2. **Capped notes.** Buy "XLM up to +10% in one day, at 3x" for a premium. A writer vault locks the full
-   maximum payout when the note is sold, so the buyer can lose only the premium and nothing is ever
-   liquidated. The contract writes the premium itself from the realised volatility of Reflector's own
-   price history, and settles from Reflector at expiry.
+*Mochlos* (μοχλός) is Greek for "lever". It runs on Stellar testnet with real Reflector prices and Blend's own
+lending code.
 
-Everything below runs on **Stellar testnet** with real Reflector prices and real transactions, built
-for Stellar Hacks: Full Orbit.
+![Mochlos: the 3x XLM fund on its lever, read live from testnet](docs/media/landing.jpg)
 
-> **What is ours on testnet:** the Blend pool's lenders, the swap desk's inventory and the writer
-> vault's LPs are the Mochlos team plus anyone who joins. The 2x Gold fund holds a `GOLD` stand-in
-> token we issue, priced by Reflector's real XAU feed. The Blend backstop is our own tokens. We don't
-> stage fake third parties. Details: [docs/feasibility.md](docs/feasibility.md).
+## Try it in 60 seconds
 
-## Screenshots
+```bash
+git clone https://github.com/nickthelegend/mochlos && cd mochlos
+pnpm start          # Node 22+ and pnpm 10. No keys, no wallet extension.
+```
 
-Every number on these screens is read from the testnet contracts in the browser; stocks show "Setup required: Pyth Pro key".
+`pnpm start` installs, builds and prints a link (http://localhost:5190). Open **/try** and press the buttons in order:
 
-| Landing (1440) | 3x XLM fund (1440) |
+1. **Make a wallet.** A testnet key made in your browser, funded with test XLM and test USDC.
+2. **Buy 3x XLM with 25 USDC.** One transaction. The fund borrows on Blend, swaps and posts the collateral.
+3. **Make the day worse.** Drag the slider. The last 21 hours of real Reflector prices are replayed with bigger moves,
+   and you see the hour an ordinary 3x loan is liquidated while the fund is still open.
+4. **Level a fund and get paid.** Any fund that drifted pays the first person who puts it back. Your browser does it.
+
+Ctrl-C stops everything. With Docker instead: `docker compose up --build`.
+
+## What it does
+
+A normal 3x position is a loan. When the price drops, someone sells your collateral. Mochlos gives you two other ways:
+
+- **Leverage funds.** Hold one token. The contract holds a Blend loan for everyone in the fund and trades a little
+  whenever it drifts from its target. Six funds: 3x XLM, 3x BTC, 3x ETH, −2x XLM, −2x BTC and 2x gold.
+- **Capped notes.** Pay a small premium for "BTC up to +10% by tomorrow, at 3x". The premium is the most you can lose,
+  and the full payout is locked before you sign. 21 markets: every crypto, currency and metal price that Reflector's
+  testnet feeds really serve.
+
+Nobody runs the funds. Keeping one at its target is a public call that pays the caller, so anyone with a browser tab
+can be the keeper.
+
+## Proof
+
+Each claim, its transaction or contract on testnet, and the code.
+
+| Claim | On testnet | Code |
+|---|---|---|
+| Buying a fund is one transaction: flash loan, swap at Reflector's price, collateral posted | [`7b1f2b15`](https://stellar.expert/explorer/testnet/tx/7b1f2b1519ed7686d26d8ea9e1d4fa3100dc9af3530635bcd79459853d6bfaec), bought from `/try` with a fresh browser wallet | [contracts/fund/src/lib.rs:270](contracts/fund/src/lib.rs#L270) |
+| Anyone can level a fund and is paid for it | [`5df4645f`](https://stellar.expert/explorer/testnet/tx/5df4645f0862124d99baafaa0f121e55a3042e56878cc829d910cbf49f38d8b8) took 3x XLM from 3.02x to 3.00x and paid 0.0093 USDC; [`9517e48f`](https://stellar.expert/explorer/testnet/tx/9517e48fc564a2145b03ac24966926a1d3ed08c220c8e323bb1332d356b89893) did −2x XLM | [contracts/fund/src/lib.rs:343](contracts/fund/src/lib.rs#L343) |
+| A fresh account earns exactly the bounty the fund reports | [`edcea91e`](https://stellar.expert/explorer/testnet/tx/edcea91e9972fe4900b9a897861b1f55b3582fa3ba9bab0b0e29666c08f887fc) | [packages/sdk/test/testnet/keeper.testnet.test.ts:21](packages/sdk/test/testnet/keeper.testnet.test.ts#L21) |
+| The stress slider uses the contract's own rebalance math | [`CBNG…V5AJ`](https://stellar.expert/explorer/testnet/contract/CBNGWVM7UA4VS7LYVHGMIWHCVX7A4IRL6YZ7JMYTWVYDW2ZBJ5O3V5AJ) | [contracts/stress/src/lib.rs:115](contracts/stress/src/lib.rs#L115), [packages/sdk/src/stress.ts:57](packages/sdk/src/stress.ts#L57) |
+| 21 note markets, each on a live Reflector feed | [`CDDH…NUH2`](https://stellar.expert/explorer/testnet/contract/CDDHGG3Y6GSBN2HSKAAZGB4XZ2VNVR7BPRVYANTVRWC2BG2QVXPSNUH2), for example BTC [`12132a87`](https://stellar.expert/explorer/testnet/tx/12132a87e0797f950a2047123a89d35e83e03e1762050a1e0549f08d091c4877) and the euro [`bdb76189`](https://stellar.expert/explorer/testnet/tx/bdb761899f35e0aab5955066b0b7f577eb38d4dab6af721685d67a8ea1bcffbe) | [scripts/list-markets.sh:1](scripts/list-markets.sh#L1) |
+| A note locks its whole payout before it is sold | [`01fb7574`](https://stellar.expert/explorer/testnet/tx/01fb75744684c71688e353cb3e373fa238d0be205e3f2da9c477995c4018ca79) locked 30 USDC for a 0.23 USDC premium | [contracts/notes/src/lib.rs:275](contracts/notes/src/lib.rs#L275) |
+| Notes settle at Reflector's recorded price, by anyone | BTC note [`49dfeba1`](https://stellar.expert/explorer/testnet/tx/49dfeba13fcbfc608c6692392f2d32bb7db58830d5b81e29ad1f3a5788fb3897) paid its holder 0.0088 USDC; the browser keeper settled [`7a110192`](https://stellar.expert/explorer/testnet/tx/7a110192828d6f0def1376d29f39d94d0e4589abfab06f18c5aee418e6d0c64d), which paid nothing | [contracts/notes/src/lib.rs:339](contracts/notes/src/lib.rs#L339) |
+| Every price is Reflector's; the adapter has no admin | [`CCWZ…V6EX`](https://stellar.expert/explorer/testnet/contract/CCWZ2K7464P3VNEKECIZE2WV7XSVODNKMBAAC3MWQC3AYA2QVNHHV6EX) | [contracts/oracle-adapter/src/lib.rs:95](contracts/oracle-adapter/src/lib.rs#L95) |
+| The lending is Blend's unmodified v2 code | [`CD3K…ULAC`](https://stellar.expert/explorer/testnet/contract/CD3KWATO7UUIJYEJNZGDUKJLORHIAASRUNTHGHSD2LW7XHPH4QDZULAC) | [contracts/vendor/blend/SHA256SUMS](contracts/vendor/blend/SHA256SUMS) |
+
+Every transaction we sent, re-checked on Horizon: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
+Check the live contracts yourself, without keys: `pnpm verify`.
+
+| 3x XLM fund | BTC note | Keeper |
+|---|---|---|
+| ![3x XLM fund page](docs/media/fund.jpg) | ![BTC note page](docs/media/note.jpg) | ![Keeper page](docs/media/keeper.jpg) |
+
+## What is real and what is not
+
+| Part | State |
 |---|---|
-| ![Landing: live 3x XLM fund card over the lever render](docs/media/landing.jpg) | ![3x XLM fund page: stats, Reflector chart, mint ticket](docs/media/fund-3x-xlm.jpg) |
-| **XLM capped note (1440)** | **Landing (390)** |
-| ![XLM note market: payoff chart and note ticket](docs/media/note-xlm.jpg) | ![Landing on a phone](docs/media/landing-phone.jpg) |
-
-Art: a porcelain, steel and ultramarine render set made for Mochlos (3D renders, not photos); see [docs/ART.md](docs/ART.md).
-
-## Live on testnet
-
-| Contract | Address |
-|---|---|
-| 3x XLM fund (SEP-41 `XLM3L`) | [`CC3RJXXX…ZYK`](https://stellar.expert/explorer/testnet/contract/CC3RJXXXZ73Q3ZY3H6I7JR3LEXSUGFLTIRSDLZO7JHKPL2OLFD7YQZYK) |
-| −2x XLM fund (`XLM2S`) | [`CAXTVVM5…KANX`](https://stellar.expert/explorer/testnet/contract/CAXTVVM566NLTL5XAOHWHLXMCODHS6V6H24GT3I5ZY76LGHCVHJDKANX) |
-| 2x Gold fund (`GOLD2L`) | [`CCY37D7G…ZYCG`](https://stellar.expert/explorer/testnet/contract/CCY37D7GHGN7PXLCBMWYCT26UTSW6QTVH2MNC2YWROOOQH357DJ2ZYCG) |
-| Capped notes + writer vault | [`CDDHGG3Y…NUH2`](https://stellar.expert/explorer/testnet/contract/CDDHGG3Y6GSBN2HSKAAZGB4XZ2VNVR7BPRVYANTVRWC2BG2QVXPSNUH2) |
-| Swap desk (oracle-priced swap leg, Blend flash-loan receiver) | [`CBD7DRKQ…4LSB`](https://stellar.expert/explorer/testnet/contract/CBD7DRKQNTZSYXXN3NQJRO2JXA2KTNK3UET5LJSE25BN4P2QTSCF4LSB) |
-| Reflector → Blend oracle adapter (no admin) | [`CCK4ZISN…SRH7`](https://stellar.expert/explorer/testnet/contract/CCK4ZISNVQWY66RZDG7PBHBWIHHNXGV7O4JGFLPK4AOVNL2PNJRHSRH7) |
-| Blend v2 pool "Mochlos" (Blend's own wasm) | [`CCXM3X3B…AMKH`](https://stellar.expert/explorer/testnet/contract/CCXM3X3BVKW3FC7TA7DNKKQUYR67SLFZXQNC7GCKYT3X43URBARBAMKH) |
-| Blend pool factory / backstop / emitter / comet | [`CCEFUNRR…HEMK`](https://stellar.expert/explorer/testnet/contract/CCEFUNRROCXGDUJGJXZUXLPVO4B6BARG75LBCXITJZUSTQSSIZMRHEMK) · [`CBMENYPZ…BTZ7`](https://stellar.expert/explorer/testnet/contract/CBMENYPZBXEAVCCTKDYDORBCJGZ26QWV6EPWLXMTYSQBH4WRYI4XBTZ7) · [`CA2PR54H…BUGJ`](https://stellar.expert/explorer/testnet/contract/CA2PR54HU5Z6AHTD5GOQDRHDOU7ETCCGYYZWM5JJEUZDJQREEUNTBUGJ) · [`CC6NIYJG…JQ2P`](https://stellar.expert/explorer/testnet/contract/CC6NIYJGRIYATSTOLV2RD4DOLT2A6ASWYUYL3OOYUBESPWAG2OAZJQ2P) |
-| Reflector feeds (not ours) | external [`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) · FX + gold [`CCSSOHTB…NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
-| Tokens | XLM SAC `CDLZ…CYSC`, Circle testnet USDC SAC `CBIE…DAMA` (bought on the testnet DEX), `GOLD` stand-in [`CCITLYKF…DAN5`](https://stellar.expert/explorer/testnet/contract/CCITLYKFUFFQM7WHFTYEP2BI3KXMSYSVFAW6MAWVK7GR4BWNHSBMDAN5) |
-
-### Each claim, with its transaction
-
-All hashes were checked on Horizon (`successful: true`). The full list of 55+ txs is in
-[docs/TRANSACTIONS.md](docs/TRANSACTIONS.md), generated by `node scripts/tx-table.mjs`.
-
-| Claim | Transaction |
-|---|---|
-| Our own Blend v2 pool deployed from Blend's factory wasm, oracle = the Reflector adapter | [4bb0ea1e…](https://stellar.expert/explorer/testnet/tx/4bb0ea1ed89e7fd91999bace937babc0311e0b5213b80a0bcf16875ef28f651e) |
-| Backstop funded above Blend's threshold, pool switched to active | [beb0dd61…](https://stellar.expert/explorer/testnet/tx/beb0dd6165d596f7b0998d1d50f1fba2bb4878fdd6f06b6e404f0886ff2d0eaa) · [18fcdf2e…](https://stellar.expert/explorer/testnet/tx/18fcdf2e4edbe9e9b6db74c4936f20d4c11399246afb7d09007d5ebb974daeb7) |
-| Feasibility: 100 XLM collateral, borrow 5 USDC at Reflector's price, then repay | [ec5b8388…](https://stellar.expert/explorer/testnet/tx/ec5b83889a34e92f972e95ae1620f68a3363c60664e9f844e169fcf092ee20a6) · [f84f5a1a…](https://stellar.expert/explorer/testnet/tx/f84f5a1adaf4122bf320f58a9dbf471e597e526ac0eeb2c42bc18e0dd205a59d) |
-| Pool lenders (us): 5,000 USDC, 25,000 XLM, 2,000 GOLD | [35bf4ab7…](https://stellar.expert/explorer/testnet/tx/35bf4ab7e3f13cd87306b3edbb8973cf537f0c86367c57578d95fe23a41738d7) |
-| 3x XLM: mint 100 USDC → 99.68 shares at 3.006x in one call (flash loan → desk → collateral) | [c0bbdb7b…](https://stellar.expert/explorer/testnet/tx/c0bbdb7b2fd80a2a329f48db8cfdc164ddc69ce16db8869eb09a8aafb8ffd2e6) |
-| −2x XLM: mint at −2.004x | [d2f558e6…](https://stellar.expert/explorer/testnet/tx/d2f558e6ddba954e167c838c2d41122e69f7ca170d213d52320835dce10fb81f) |
-| 2x Gold: mint at 2.002x | [cd8c6d1f…](https://stellar.expert/explorer/testnet/tx/cd8c6d1f7923cd7d955fedbf80eaba03998021b7a6632687cf2cc0b880337951) |
-| Fresh account round trip, mint and redeem at NAV (3x XLM, −2x XLM, 2x Gold) | [e8ece6c5…](https://stellar.expert/explorer/testnet/tx/e8ece6c56d1db3cc86600f20a2ce7a1164a3eaccba1e110ae2cc5526a505add2) → [4b50593a…](https://stellar.expert/explorer/testnet/tx/4b50593a875a3c09c4004ee9511130b6019d1183d35e7682ebe993bd9f952280) · [42bc63ce…](https://stellar.expert/explorer/testnet/tx/42bc63ceef9223d01d0e62164b05a96760cb523cc1a877852be4fd51ea1470f0) → [5846a70f…](https://stellar.expert/explorer/testnet/tx/5846a70fb656c2c4fa9c778194babd86561135cbcbbbd066779ad7c3c69f23da) · [96462af7…](https://stellar.expert/explorer/testnet/tx/96462af71c8bb1ac8ffc7b9a89dd50ff0d12bee3c110e4aecfc539cd31ea8c21) → [9a6b3bf9…](https://stellar.expert/explorer/testnet/tx/9a6b3bf9faa236bd44ef52849913245f1db77c087607b8b3f6da6f5a3f62f894) |
-| **Keeper rebalance:** XLM rallied, −2x fund drifted to −2.109x (out of band), keeper delevered to −2.000x | [f2fc8d22…](https://stellar.expert/explorer/testnet/tx/f2fc8d2270c1bfa595ae5ebdbac46098caecc3cbf36c8a6916bd76b9c92cc26c) |
-| Writer vault seeded (us): 3,000 USDC | [d998f7ea…](https://stellar.expert/explorer/testnet/tx/d998f7ea76b4a555e1d03aff999e4fd36c20b239e70c09f625dc981b96cab53b) |
-| Capped note bought (10-min XLM, up to +2% at 3x), max payout locked | [aae0c03f…](https://stellar.expert/explorer/testnet/tx/aae0c03f572a5064dd24add4f6bbd2b148e4adbc6c497461baa0ccbbd96e1bb6) |
-| Testnet suite: fresh account buys a 10-minute note, waits for Reflector's expiry slot, settles (payout = `payoutAt(recorded price)`) | [a1c45346…](https://stellar.expert/explorer/testnet/tx/a1c4534692339351936f6ca35be15f55bf10cb66acf975a1dd6cf17beeb6b5b0) → [2e8d0fba…](https://stellar.expert/explorer/testnet/tx/2e8d0fba3948e3dcd74fc308f0d36249826c462b64bd460715c27ce83ff76c3d) |
-| **Keeper settled notes from Reflector's recorded expiry price** (paid 0.170 and 0.035 USDC) | [94ae0fb6…](https://stellar.expert/explorer/testnet/tx/94ae0fb6787ec5927ef9b22d669024152e2b8c1b25940f791ff534a22f8574e0) · [232c58e3…](https://stellar.expert/explorer/testnet/tx/232c58e3c32b42cb7e4feff85418f18bdbce14cc3e13e036883b1d476a34d5db) |
-
-Anyone can re-check the live state without keys: `pnpm verify` (see [JUDGES.md](JUDGES.md)).
+| Funds, notes, keeper bounties, stress contract | Real contracts on testnet, real Reflector prices |
+| Other people's money | None yet. The lenders, the swap desk's stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins |
+| BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
+| Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
+| Stress slider | Assumes someone levels the fund at every 15-minute price, and leaves out interest and Blend's auction penalty. It does not promise profit: in a violent day a fund can end with less than the loan had left |
+| Keeper pay | Small today. With about 200 USDC in a fund a crank pays 0.005 to 0.01 USDC, and its network fee was 0.005 to 0.1 test XLM in our runs. One crank on an old fund cost 3.2 XLM, nearly all of it Stellar's storage rent. The pay grows with the fund; the fee does not |
+| Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
+| Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
+| Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
+| Varial (the new Freighter), xBull, Rabet, Hana and Albedo | Wired through Stellar Wallets Kit, the same path the burner uses. We signed with the burner only; the extensions are **not tested** |
+| Audit, mainnet | Neither |
 
 ## How it works
 
 ```
-            USDC in                                   Reflector (external XLM/USDC, FX XAU)
-               │                                                │
-        ┌──────▼──────┐   flash_loan(USDC)   ┌───────────┐      │ lastprice / prices / price
-        │  Fund (SEP-41)├────────────────────▶│ Blend v2  │◀─────┤ via the admin-less adapter
-        │  NAV = C − D  │◀── SupplyCollateral ─│   pool    │      │
-        └──────┬──────┘                       └─────┬─────┘      │
-               │ exec_op: swap at oracle price      │            │
-               └────────────▶ Swap desk ◀───────────┘◀───────────┘
+        USDC in                                     Reflector (crypto, currencies, gold)
+           │                                                     │
+   ┌───────▼────────┐    flash loan     ┌───────────────┐        │ prices, through an
+   │ Fund (a token) ├──────────────────▶│ Blend v2 pool │◀───────┤ adapter with no admin
+   │ worth = held   │◀── collateral ────│               │        │
+   │        − owed  │                   └───────┬───────┘        │
+   └───────▲────────┘                           │                │
+           │ level it, get paid                 ▼                │
+      any keeper                           swap desk ◀───────────┘
 ```
 
-**Funds.**
-- **Mint:** the user's USDC and a Blend flash loan of the debt asset go to the desk. The desk swaps them at Reflector's price (10 bps fee) and the pool takes the result as collateral, all in one pool call. Shares are priced from the NAV change, so each minter pays their own swap fee.
-- **Redeem:** the fund flash-borrows the collateral, swaps it to repay its pro-rata debt, withdraws, and pays out USDC.
-- **Inverse funds:** the legs are swapped. USDC is the collateral and XLM is the debt.
+- **Buy and redeem** happen at what the fund is worth. Each buyer pays their own swap fee (0.1%).
+- **Levelling.** Anyone may call it when a 3x fund leaves 2.85x to 3.15x, or when ten minutes have passed and it has
+  drifted by half a percent. The caller gets 0.2% of what the fund trades. A 2x fund uses 1.9x to 2.1x.
+- **Ripcord.** At 3.6x (2.4x for the others) anyone may pull it. The fund returns to target at once and pays 0.1% of
+  its value. Blend would only liquidate a 3x fund at 5x.
+- **Notes.** The contract prices each note itself, from how much Reflector's last 20 prices moved, with a floor per
+  market and a 10% margin for the writers. It pays from the writer vault, which can never owe more than it holds.
+- **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. It cannot send transactions
+  unless you start it with `MOCHLOS_AGENT_KEEPER=1`.
 
-**Band and ripcord.** A 3x fund relevers below 2.85x and delevers above 3.15x. Anyone may call `rebalance` once leverage is out of the band. At 3.6x, anyone may pull `ripcord`, which delevers and pays them 10 bps of NAV. Blend itself would only liquidate at 5x (collateral factor 0.80 × liability factor 1.0). The −2x and 2x funds use a 1.9–2.1 band with the ripcord at 2.4.
+## Why Stellar
 
-**Wind-down.** The admin can stop new mints. Anyone may then `unwind` the debt, and holders redeem pro rata, levered or not.
+Blend's pools and Reflector's feeds already live here, and a buy that borrows, swaps and posts collateral fits in one
+Soroban transaction. Leverage tokens exist on other chains; on Stellar we found only borrow-and-loop screens, where
+each user still watches their own health factor.
 
-**Notes.**
-- **Premium:** the contract computes it on chain as a Black-Scholes call or put spread. It uses fixed-point `ln`, `exp`, `sqrt` and a normal CDF, and takes volatility from the last 20 Reflector records (5-minute slots), floored at 50% for XLM and 12% for gold, plus a 10% writer margin.
-- **Payout:** notional × leverage × the move, with the move counted only up to the cap.
-- **Writer vault:** it locks `max_payout` at sale. LPs can withdraw only unlocked USDC.
-- **Settlement:** it reads Reflector's recorded price for the first slot at or after expiry, falling back to the oldest later record still in the feed. Anyone may settle.
+## Contracts
 
-**Keeper and agent.**
-- **Keeper:** `pnpm keeper` makes one pass over every fund and open note (`--loop 60` repeats it every 60 s, `--dry-run` reports only) and logs each tx to `deployments/keeper-log.jsonl`.
-- **Agent:** `pnpm agent "…"` runs a Claude Haiku explainer (`claude-haiku-5-5`) whose tool calls are printed. The web app's Keeper page shows the same console through `pnpm --filter @mochlos/keeper serve`. It can run the keeper only when `MOCHLOS_AGENT_KEEPER=1`.
+| | Address |
+|---|---|
+| 3x XLM · 3x BTC · 3x ETH | [`CAOP…S6QI`](https://stellar.expert/explorer/testnet/contract/CAOPCRZZNHQP5UKMR3GVWDD5F4YCQ767JW72IZPCJNHLAUHA5Q2CS6QI) · [`CAL4…WHDZ`](https://stellar.expert/explorer/testnet/contract/CAL4KZ25BBTPJ374MRMQULSGARZGHPYGPLHAERVN3IOPERXQ2XV5WHDZ) · [`CALP…DAXS`](https://stellar.expert/explorer/testnet/contract/CALP6RKQI4ZV27LYA4N5AO4YI3WWYZ7G7DGYAUD2PSWQZEJBFLLRDAXS) |
+| −2x XLM · −2x BTC · 2x gold | [`CAPM…4RN3`](https://stellar.expert/explorer/testnet/contract/CAPMZBDTNFXDIM4YHE5JEF2AB32T3YVUDITC26XYTV67HJ67F4JH4RN3) · [`CDYZ…CRSJ`](https://stellar.expert/explorer/testnet/contract/CDYZWR7JIGQDRDZ3M6I6AHTV3QCOM4MCDLAQCNRIKMF5IEHCXZACCRSJ) · [`CBYC…6QVS`](https://stellar.expert/explorer/testnet/contract/CBYCR4PXLIEBNET3UQCPJGPORWXKOIHFKB2PR7O5TOFY7Y3ISC236QVS) |
+| Notes and writer vault | [`CDDH…NUH2`](https://stellar.expert/explorer/testnet/contract/CDDHGG3Y6GSBN2HSKAAZGB4XZ2VNVR7BPRVYANTVRWC2BG2QVXPSNUH2) |
+| Stress replay · batch reader | [`CBNG…V5AJ`](https://stellar.expert/explorer/testnet/contract/CBNGWVM7UA4VS7LYVHGMIWHCVX7A4IRL6YZ7JMYTWVYDW2ZBJ5O3V5AJ) · [`CD5Y…LWVS`](https://stellar.expert/explorer/testnet/contract/CD5YZUDL5445ISV46ASKCTZD66ESZPTJZYIY47LUIJNGYQ66Z2E5LWVS) |
+| Blend pool · swap desk · Reflector adapter | [`CD3K…ULAC`](https://stellar.expert/explorer/testnet/contract/CD3KWATO7UUIJYEJNZGDUKJLORHIAASRUNTHGHSD2LW7XHPH4QDZULAC) · [`CBTR…72WY`](https://stellar.expert/explorer/testnet/contract/CBTR3GUPACGC5KJ5PDFCROYXLJUGGOIXE2OFOIFJEWWDGAXZF6WT72WY) · [`CCWZ…V6EX`](https://stellar.expert/explorer/testnet/contract/CCWZ2K7464P3VNEKECIZE2WV7XSVODNKMBAAC3MWQC3AYA2QVNHHV6EX) |
+| First version, still live (3x XLM, −2x XLM, 2x gold; no crank bounty) | [`CC3R…QZYK`](https://stellar.expert/explorer/testnet/contract/CC3RJXXXZ73Q3ZY3H6I7JR3LEXSUGFLTIRSDLZO7JHKPL2OLFD7YQZYK) · [`CAXT…KANX`](https://stellar.expert/explorer/testnet/contract/CAXTVVM566NLTL5XAOHWHLXMCODHS6V6H24GT3I5ZY76LGHCVHJDKANX) · [`CCY3…ZYCG`](https://stellar.expert/explorer/testnet/contract/CCY37D7GHGN7PXLCBMWYCT26UTSW6QTVH2MNC2YWROOOQH357DJ2ZYCG) |
+| Reflector feeds (not ours) | [crypto](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) · [currencies and gold](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 
-## Stocks and the Nasdaq-100: BLOCKED
+The full list is in [deployments/testnet.json](deployments/testnet.json) and on the app's Docs page.
 
-Notes on the Nasdaq-100 (QQQ) and single stocks need a **Pyth Pro API key**. The prices would be verified on chain by Pyth Lazer, `CAYFT5JE3UQTKT4Q6ZOZK4FXVYVT6RE3MFC7STA4UB6WAEGBT65MRU52`. We don't have a key, so those markets aren't listed on chain, the app shows **"Setup required: Pyth Pro key"**, and the agent says so. No stock price is faked anywhere. A Pyth market would also have to honour Pyth's market-session label (US markets are closed Dec 25–27).
+## Commands
 
-## Repo
+```bash
+pnpm start             # the whole app on one port (add --fresh to rebuild)
+pnpm verify            # Blend hashes, contract tests, unit tests, live testnet reads. Needs Rust; no keys
+pnpm test              # SDK and keeper unit tests
+pnpm test:testnet      # real testnet transactions from fresh accounts, about 20 minutes
+pnpm check:feeds       # asks Reflector for every listed market
+pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
+pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
+pnpm dev               # the web app with hot reload
+```
+
+**Deploying.** `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
+app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example).
 
 | Path | What |
 |---|---|
-| `contracts/oracle-adapter` | Reflector → Blend SEP-40 adapter (token → feed + ticker, fixed at deploy) |
-| `contracts/desk` | oracle-priced swap desk, pay-first swaps, Blend flash-loan receiver |
-| `contracts/fund` | the leverage fund (SEP-41 shares, NAV, band, ripcord, wind-down) |
-| `contracts/notes` | capped notes, writer vault, on-chain option math (`math.rs`) |
-| `contracts/vendor/blend` | Blend's v2 wasm, unmodified, fetched by hash from testnet (used in tests) |
-| `packages/sdk` | `@mochlos/sdk`: typed clients, errors, payout and band helpers, testnet USDC |
-| `packages/keeper` | keeper, Haiku agent (CLI + HTTP), `verify-live.ts` |
-| `apps/web` | the web app (funds, notes, vault, keeper + agent, docs) |
-| `scripts/` | `deploy-blend.sh`, `deploy-app.sh`, `verify.sh`, `tx-table.mjs` |
-
-
-## How to run
-
-Needs Node 22+ and pnpm 10; the contract tests need Rust stable. No keys are needed for anything below except the agent.
-
-```bash
-pnpm install
-pnpm build                      # @mochlos/sdk, then the web app
-pnpm test                       # SDK unit tests (7)
-pnpm verify                     # Blend wasm hashes, contract tests (40), SDK tests, live testnet reads; no keys
-pnpm --filter @mochlos/web dev  # the app on http://localhost:5190 (MOCHLOS_WEB_PORT to change)
-pnpm keeper --dry-run           # what a keeper would do right now (--loop 60 to keep running, no flag to send)
-pnpm test:testnet               # real testnet transactions with fresh friendbot accounts, about 25 minutes
-```
-
-- **Wallet:** press **Connect** and pick Freighter (set to Testnet) or a **testnet burner**: a key kept in the browser,
-  funded by friendbot, which buys USDC on the testnet DEX. Without the Freighter extension the app says
-  "Freighter is not installed" and the burner still works.
-- **Agent (optional):** `pnpm --filter @mochlos/keeper serve` with `ANTHROPIC_API_KEY` in `.env` (see
-  [.env.example](.env.example)) powers the Keeper page's agent on 127.0.0.1:8787; `pnpm agent "explain the 3x fund"`
-  is the CLI. Without a key both say "Setup required".
-
-## What's real vs BLOCKED
-
-| Part | State |
-|---|---|
-| Three leverage funds, mint/redeem at NAV, keeper rebalance and ripcord | **Real**, on testnet (claims table above; `pnpm verify` reads them live) |
-| Capped notes, on-chain premium, writer vault, settlement from Reflector | **Real**, on testnet |
-| Blend v2 pool | **Real Blend wasm**, but our own instance: lenders, backstop and desk inventory are the Mochlos team's tokens ([docs/feasibility.md](docs/feasibility.md)) |
-| 2x Gold | priced by Reflector's real XAU feed; the `GOLD` token is our testnet stand-in |
-| Testnet burner wallet | **Real**, tested end to end |
-| Freighter | wired, but **not tested** with the extension in this repo's runs |
-| Stocks and the Nasdaq-100 | **BLOCKED** on a Pyth Pro API key (below) |
-| Haiku agent | needs `ANTHROPIC_API_KEY`; "Setup required" without it |
+| `contracts/fund`, `contracts/common` | the leverage fund and its rebalance rules |
+| `contracts/notes` | notes, writer vault and the pricing math |
+| `contracts/stress`, `contracts/lens` | read-only: the stress replay and batched reads |
+| `contracts/desk`, `contracts/oracle-adapter` | swaps at Reflector's price; Reflector for Blend |
+| `packages/sdk` | typed clients, the replay in TypeScript, the keeper's job list |
+| `packages/keeper` | command-line keeper, agent, and the one server behind `pnpm start` |
+| `apps/web` | the app |
 
 ## Prior art and credit
 
-- **[moor.fund](https://moor.fund):** leverage tokens on Solana (devnet). Mochlos's fund model and layout follow it.
-- **Turbolong:** Blend leverage loops on Stellar. It is a UI over loops, not a NAV fund token.
-- **[Roster Finance](https://roster.finance):** no-liquidation capped leverage on stocks (Stocklana 1st place). The notes product follows its model.
-- **OrbitSpread:** collateralized option spreads in this gallery.
-- **[Blend](https://blend.capital):** does all the lending. Mochlos runs Blend's unmodified v2 contracts.
-- **[Reflector](https://reflector.network):** every price.
+[moor.fund](https://moor.fund) (leverage tokens on Solana devnet) is where the fund model comes from.
+[Roster Finance](https://roster.finance) (capped leverage on stocks) inspired the notes. On Stellar, Turbolong loops
+Blend positions from a screen and OrbitSpread sells collateralised option spreads.
+[Blend](https://blend.capital) does all the lending and [Reflector](https://reflector.network) gives every price.
+Coin icons: [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0). Flags:
+[circle-flags](https://github.com/HatScripts/circle-flags) (MIT). The 3D art was generated with ChatGPT
+([docs/ART.md](docs/ART.md)).
 
-See [TESTING.md](TESTING.md), [SECURITY.md](SECURITY.md), [JUDGES.md](JUDGES.md) and
-[HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md).
+More: [TESTING.md](TESTING.md) · [SECURITY.md](SECURITY.md) · [JUDGES.md](JUDGES.md)
 
 MIT © 2026 Nivesh Gajengi. Testnet software, not investment advice.
