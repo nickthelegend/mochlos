@@ -196,7 +196,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       if (side === "mint") {
         const minShares = toUnits(((receive * 0.98) || 0).toFixed(7));
         const r = await f.mint(w.address, toUnits(a.toFixed(7)), minShares);
-        setTx({ phase: "ok", text: `Bought ${num(n7(r.result), 4)} shares at ${usd(nav, 4)}`, tx: r.txHash });
+        setTx({ phase: "ok", text: `Bought ${num(n7(r.result), 4)} at ${usd(nav, 4)}`, tx: r.txHash });
       } else {
         const minUsdc = toUnits(((receive * 0.98) || 0).toFixed(7));
         const r = await f.redeem(w.address, toUnits(a.toFixed(7)), minUsdc);
