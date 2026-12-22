@@ -50,6 +50,7 @@ try {
   await slider.waitFor({ timeout: 30_000 });
   await slider.fill("12");
   await page.locator(".stress svg[role=img]").first().waitFor();
+  await page.waitForTimeout(1500); // the numbers count up
   lap("3. the day replayed at 12 times its real moves");
   await picture("3-stress");
 
@@ -59,7 +60,7 @@ try {
   await page.locator(".kbot-status", { hasText: /Looks again in/ }).waitFor({ timeout: 180_000 });
   for (const run of await page.locator(".runs .run.is-done").all()) {
     const h = await hash(run.locator('a[href*="/tx/"]'));
-    const text = (await run.innerText()).replace(/\s+/g, " ").replace(/ receipt$/, "");
+    const text = (await run.innerText()).replace(/\s+/g, " ").replace(/ receipt$/, "").replace(/ \+([\d.]+)$/, ", paid $1 USDC");
     txs.push({ label: `guided path: ${text}`, hash: h });
     console.log(`        ${text}  ${h}`);
   }
