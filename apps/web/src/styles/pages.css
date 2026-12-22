@@ -2052,6 +2052,32 @@
   .try-art {
     height: min(38svh, 340px);
   }
+  /* the last step: the button stays above the tabs, the last receipt goes under it */
+  .at-keep .try-step {
+    gap: 14px;
+    align-content: start;
+  }
+  .at-keep .try-stage {
+    display: contents;
+  }
+  .at-keep .kbench {
+    order: -1;
+  }
+  .at-keep .runs,
+  .at-keep .runs-last {
+    order: 1;
+    justify-self: center;
+  }
+  .at-keep .try-say {
+    gap: 14px;
+  }
+  .at-keep .try-say h1 {
+    font-size: 50px;
+  }
+  .try-say .kbot-ctl {
+    justify-items: stretch;
+    gap: 12px;
+  }
   .try-say .link-btn {
     justify-self: start;
     min-height: 44px;
