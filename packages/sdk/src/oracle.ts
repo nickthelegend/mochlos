@@ -1,3 +1,4 @@
+import { assetInfo } from "./assets.js";
 import { ContractHandle } from "./chain.js";
 import type { MochlosNetwork } from "./network.js";
 import { REFLECTOR } from "./network.js";
@@ -18,6 +19,11 @@ export class Reflector {
     return new Reflector(await ContractHandle.connect(net, feed, {}), ticker);
   }
 
+  /** The feed behind an `AssetInfo` id (XLM, BTC, GOLD, EUR…). */
+  static of(net: MochlosNetwork, id: string) {
+    const a = assetInfo(id);
+    return Reflector.connect(net, REFLECTOR[a.feed], a.ticker);
+  }
   static xlm(net: MochlosNetwork) {
     return Reflector.connect(net, REFLECTOR.external, "XLM");
   }

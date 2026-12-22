@@ -1,7 +1,9 @@
 /** Thin wrapper over @stellar/stellar-sdk's contract client: reads simulate, writes sign + send. */
-import { Keypair, SorobanDataBuilder, contract, rpc } from "@stellar/stellar-sdk";
+import { Keypair, SorobanDataBuilder, contract, rpc, type xdr } from "@stellar/stellar-sdk";
 import { explain, MochlosError } from "./errors.js";
-import type { MochlosNetwork } from "./network.js";
+import { REFLECTOR, type MochlosNetwork } from "./network.js";
+import { queueRead, simulateOne } from "./read.js";
+import { SPECS } from "./specs.js";
 
 export interface Signer {
   publicKey: string;
@@ -18,7 +20,28 @@ export interface Sent<T> {
   txHash: string;
 }
 
-const specCache = new Map<string, contract.Spec>();
+const specs = new Map<string, contract.Spec>();
+
+/** Which bundled interface a Mochlos contract speaks; undefined for anything else. */
+function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefined {
+  const d = net.d as Record<string, string>;
+  const name = Object.keys(d).find((k) => d[k] === id);
+  if (!name) return id === REFLECTOR.external || id === REFLECTOR.fx ? "reflector" : undefined;
+  if (name.startsWith("v2_fund_")) return "fund";
+  if (name.startsWith("fund_")) return "fundV1";
+  const known: Record<string, keyof typeof SPECS> = {
+    notes: "notes",
+    stress: "stress",
+    lens: "lens",
+    pool: "pool",
+    v2_pool: "pool",
+    desk: "desk",
+    v2_desk: "desk",
+    oracleAdapter: "adapter",
+    v2_adapter: "adapter",
+  };
+  return known[name];
+}
 
 export class ContractHandle {
   private constructor(
@@ -37,14 +60,15 @@ export class ContractHandle {
       signTransaction: signer?.signTransaction,
       signAuthEntry: signer?.signAuthEntry,
     };
-    let spec = specCache.get(contractId);
-    let client: contract.Client;
-    if (spec) {
-      client = new contract.Client(spec, opts);
-    } else {
-      client = await contract.Client.from(opts);
-      specCache.set(contractId, client.spec);
+    const key = specKey(net, contractId) ?? contractId;
+    let spec = specs.get(key);
+    if (!spec && key in SPECS) {
+      spec = new contract.Spec(SPECS[key as keyof typeof SPECS]);
+      specs.set(key, spec);
     }
+    // a contract we do not know: read its interface from chain
+    const client = spec ? new contract.Client(spec, opts) : await contract.Client.from(opts);
+    if (!spec) specs.set(key, client.spec);
     return new ContractHandle(net, contractId, client, errors);
   }
 
@@ -60,13 +84,17 @@ export class ContractHandle {
     return null;
   }
 
-  /** Simulates a call and returns its value (no transaction). */
-  async read<T>(name: string, args?: object): Promise<T> {
+  /**
+   * Simulates a call and returns its value (no transaction). Reads made in the
+   * same tick travel as one simulation through the lens contract; `alone` keeps
+   * a heavy read (a stress replay) out of that batch.
+   */
+  async read<T>(name: string, args?: object, opts: { alone?: boolean } = {}): Promise<T> {
     try {
-      const tx = await this.method(name)(args, { simulate: true });
-      const err = this.simError(tx);
-      if (err) throw err;
-      return tx.result as T;
+      const params: xdr.ScVal[] = this.client.spec.funcArgsToScVals(name, args ?? {});
+      const call = { contract: this.contractId, func: name, args: params };
+      const val = opts.alone ? await simulateOne(this.net, call) : await queueRead(this.net, call);
+      return this.client.spec.funcResToNative(name, val) as T;
     } catch (e) {
       if (e instanceof MochlosError) throw e;
       throw explain(e, this.errors);

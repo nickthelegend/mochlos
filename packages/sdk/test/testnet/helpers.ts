@@ -15,7 +15,7 @@ export function record(label: string, hash: string) {
 export async function freshTrader(xlm = "300") {
   const kp = Keypair.random();
   await friendbot(TESTNET, kp.publicKey());
-  const { hash } = await buyUsdc(TESTNET, kp, xlm);
+  const { hash } = await buyUsdc(TESTNET, keypairSigner(kp, TESTNET.passphrase), xlm);
   record(`new trader buys USDC on the testnet DEX (${xlm} XLM)`, hash);
   return { kp, address: kp.publicKey(), signer: keypairSigner(kp, TESTNET.passphrase) };
 }
