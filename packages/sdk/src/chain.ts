@@ -29,6 +29,8 @@ export interface Sent<T> {
   txHash: string;
 }
 
+type Also = (sim: rpc.Api.SimulateTransactionSuccessResponse) => void;
+
 const specs = new Map<string, contract.Spec>();
 
 /** Which bundled interface a Mochlos contract speaks; undefined for anything else. */
@@ -109,7 +111,7 @@ export class ContractHandle {
   private tableOf = (id: string) => ([this.net.d.desk, this.net.d.v2_desk, this.net.d.stock_desk].includes(id as never) ? DESK_ERRORS : undefined);
 
   /** The call from the signer's own account, with its simulation; throws the contract's reason when it would be refused. */
-  private async simulate(name: string, args?: object) {
+  private async simulate(name: string, args?: object, also?: Also) {
     try {
       const server = rpcServer(this.net);
       const from = this.signer?.publicKey ?? this.net.readAccount;
@@ -119,6 +121,7 @@ export class ContractHandle {
         .build();
       const sim = await server.simulateTransaction(tx);
       if (!rpc.Api.isSimulationSuccess(sim)) throw new Refused(sim.error, sim.events);
+      also?.(sim);
       return { tx, sim, fee: BigInt(sim.minResourceFee) };
     } catch (e) {
       throw explain(e, this.errors, this.tableOf);
@@ -138,25 +141,25 @@ export class ContractHandle {
   /**
    * Simulates, signs and sends a call; resolves once it is in a ledger. Rent can rise between the simulation and
    * the ledger: if the network says the refundable fee was too low, it is simulated and sent once more, with
-   * room for what it got dearer in between. Nothing else is retried.
+   * room for what it got dearer in between. Nothing else is retried. `also` may add to what a simulation says the call needs.
    */
-  async write<T>(name: string, args?: object): Promise<Sent<T>> {
+  async write<T>(name: string, args?: object, also?: Also): Promise<Sent<T>> {
     const seen: Priced[] = [];
-    const first = await this.attempt<T>(name, args, (p) => (seen.push(p), networkCost(p.fee)));
+    const first = await this.attempt<T>(name, args, (p) => (seen.push(p), networkCost(p.fee)), also);
     if (first !== "fee") return first;
     // as many ledgers as the signature stays good for: a minute, or five when a person reads it in a wallet
     const ledgers = this.signer?.keypair ? 12n : 60n;
-    const second = await this.attempt<T>(name, args, (p) => networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers));
+    const second = await this.attempt<T>(name, args, (p) => networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers), also);
     if (second !== "fee") return second;
     throw new MochlosError("Testnet storage got dearer twice while sending. Nothing changed; try again.");
   }
 
-  private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer): Promise<Sent<T> | "fee"> {
+  private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer, also?: Also): Promise<Sent<T> | "fee"> {
     const { signer } = this;
     if (!signer) throw new Error("a signer is needed to send a transaction");
     const server = rpcServer(this.net);
     try {
-      let { tx, sim, fee } = await this.simulate(name, args);
+      let { tx, sim, fee } = await this.simulate(name, args, also);
       let sponsor: Keypair | undefined;
       // getting more XLM takes some seconds and the price moves with every ledger, so the call is simulated again after it
       for (let i = 0; i < 3; i++) {
@@ -166,7 +169,7 @@ export class ContractHandle {
         });
         sponsor = got.sponsor;
         if (!got.waited) break;
-        ({ tx, sim, fee } = await this.simulate(name, args));
+        ({ tx, sim, fee } = await this.simulate(name, args, also));
       }
       if (sim.result?.auth.some((a) => a.credentials.type !== "sorobanCredentialsSourceAccount")) throw new MochlosError("This call needs somebody else's signature too.");
       const offer = Number(price({ fee, ledger: sim.latestLedger }).max - INCLUSION);

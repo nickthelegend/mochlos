@@ -84,8 +84,9 @@ contracts do about each:
 - **What can still keep a note open, and its payout locked:**
   - **A feed that never records a price after the note's end** (its ticker is dropped, or the feed stops for good). Only the admin can
     end this, by giving the market another feed. Test: `a_dead_feed_needs_the_admin`.
-  - **An owner who opens or closes the trustline** in the seconds between a caller's simulation and its transaction. That attempt
-    fails, because a Soroban transaction names in advance what it touches; the next one starts over.
+  - **An owner who opens or closes the trustline** in the seconds between a caller's simulation and its transaction, if the caller
+    names only what the simulation touched: a Soroban transaction can't touch anything else, so that attempt fails. Our SDK's `settle`,
+    and so our keeper and the page, names what both endings touch (`packages/sdk/src/both-endings.ts`).
   - Not among them: an absurd price (it pays the cap, or nothing), a 60-day note whose storage ran out (it is restored), too small a
     fee (the transaction fails and books nothing).
 - **What can keep a claim from paying:** the owner still can't receive USDC, or Circle, who can freeze any USDC balance, froze the

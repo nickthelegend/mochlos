@@ -1,3 +1,4 @@
+import { goodForBothEndings } from "./both-endings.js";
 import { ContractHandle, type Sent, type Signer } from "./chain.js";
 import { NOTES_ERRORS } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
@@ -119,8 +120,10 @@ export class Notes {
     return this.h.cost("buy", await this.order(buyer, t, maxPremium));
   }
   /** Resolves to the payout. If the owner couldn't receive it, it is in `owed` instead of their account. */
-  settle(id: bigint): Promise<Sent<bigint>> {
-    return this.h.write("settle", { id });
+  async settle(id: bigint): Promise<Sent<bigint>> {
+    if (this.old) return this.h.write("settle", { id });
+    const { owner } = await this.note(id);
+    return this.h.write("settle", { id }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, owner, sim));
   }
   /** Sends an owner everything they are owed. Anyone may call it. */
   claim(owner: string): Promise<Sent<bigint>> {
