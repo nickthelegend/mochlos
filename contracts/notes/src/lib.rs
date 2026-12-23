@@ -12,6 +12,10 @@
 //!
 //! Settlement reads Reflector's recorded price for the first slot at or after
 //! expiry. Anyone may settle.
+//!
+//! An owner who can't receive USDC when their note settles (a closed, frozen
+//! or full trustline) is owed the payout: it leaves the vault at once and
+//! waits under their name until somebody calls `claim`.
 #![no_std]
 
 pub mod math;
@@ -121,6 +125,10 @@ enum Key {
     LpShares(Address),
     Premiums,
     Payouts,
+    /// USDC of settled notes that this owner couldn't receive.
+    Owed(Address),
+    /// The sum of all `Owed`.
+    OwedTotal,
 }
 
 #[contracterror]
@@ -138,6 +146,8 @@ pub enum Error {
     Locked = 10,
     UnknownNote = 11,
     MarketOff = 12,
+    NothingOwed = 13,
+    CannotReceive = 14,
 }
 
 #[contractevent(topics = ["mochlos", "note_buy"])]
@@ -162,6 +172,23 @@ pub struct NoteSettled {
     pub payout: i128,
 }
 
+/// The payout of note `id` couldn't be sent and is owed to its owner.
+#[contractevent(topics = ["mochlos", "note_owed"])]
+pub struct NoteOwed {
+    #[topic]
+    pub owner: Address,
+    pub id: u64,
+    pub usdc: i128,
+}
+
+/// The owner received everything they were owed.
+#[contractevent(topics = ["mochlos", "owed_paid"])]
+pub struct OwedPaid {
+    #[topic]
+    pub owner: Address,
+    pub usdc: i128,
+}
+
 #[contractevent(topics = ["mochlos", "vault"])]
 pub struct VaultMoved {
     #[topic]
@@ -171,6 +198,8 @@ pub struct VaultMoved {
 }
 
 const TTL: u32 = 535_680;
+/// 120 days: whoever is owed money may not look for a while.
+const OWED_TTL: u32 = 2_073_600;
 const MAX_OPEN: u32 = 200;
 const HISTORY: u32 = 20;
 
@@ -179,11 +208,13 @@ pub struct Notes;
 
 #[contractimpl]
 impl Notes {
-    pub fn __constructor(env: Env, config: Config) {
+    /// `first_id`: the number of the first note, so that a contract that
+    /// follows another one doesn't use its numbers again.
+    pub fn __constructor(env: Env, config: Config, first_id: u64) {
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::Markets, &Vec::<Symbol>::new(&env));
         env.storage().instance().set(&Key::Open, &Vec::<u64>::new(&env));
-        env.storage().instance().set(&Key::NextId, &1u64);
+        env.storage().instance().set(&Key::NextId, &first_id);
         bump(&env);
     }
 
@@ -335,7 +366,9 @@ impl Notes {
         id
     }
 
-    /// Settles an expired note from Reflector's recorded price. Anyone may call.
+    /// Settles an expired note from its feed's recorded price. Anyone may call.
+    /// It goes through whether or not the owner can receive USDC: a payout
+    /// that can't be sent is owed to them. Returns the payout.
     pub fn settle(env: Env, id: u64) -> i128 {
         let mut note = get_note(&env, id);
         if note.settled {
@@ -359,12 +392,44 @@ impl Notes {
         env.storage().instance().set(&Key::Open, &open);
         add(&env, &Key::Locked, -note.max_payout);
         add(&env, &Key::Payouts, payout);
-        if payout > 0 {
-            TokenClient::new(&env, &cfg(&env).usdc).transfer(&env.current_contract_address(), &note.owner, &payout);
+        if payout > 0 && !send(&env, &note.owner, payout) {
+            let k = Key::Owed(note.owner.clone());
+            env.storage().persistent().set(&k, &(owed(&env, &note.owner) + payout));
+            env.storage().persistent().extend_ttl(&k, OWED_TTL, OWED_TTL);
+            add(&env, &Key::OwedTotal, payout);
+            NoteOwed { owner: note.owner.clone(), id, usdc: payout }.publish(&env);
         }
         bump(&env);
         NoteSettled { owner: note.owner, id, settle_price: price, settle_time: at, payout }.publish(&env);
         payout
+    }
+
+    /// Sends an owner all they are owed. Anyone may call; only the owner is
+    /// paid. If they still can't receive USDC it fails and they stay owed.
+    pub fn claim(env: Env, owner: Address) -> i128 {
+        let usdc = owed(&env, &owner);
+        if usdc == 0 {
+            panic_with_error!(&env, Error::NothingOwed);
+        }
+        env.storage().persistent().remove(&Key::Owed(owner.clone()));
+        add(&env, &Key::OwedTotal, -usdc);
+        if !send(&env, &owner, usdc) {
+            panic_with_error!(&env, Error::CannotReceive);
+        }
+        bump(&env);
+        OwedPaid { owner, usdc }.publish(&env);
+        usdc
+    }
+
+    /// USDC that waits for this owner.
+    pub fn owed(env: Env, owner: Address) -> i128 {
+        owed(&env, &owner)
+    }
+
+    /// USDC that waits for owners, all together. It is in the contract, but
+    /// not in the vault's `assets`.
+    pub fn owed_total(env: Env) -> i128 {
+        get_i(&env, &Key::OwedTotal)
     }
 
     pub fn note(env: Env, id: u64) -> Note {
@@ -402,6 +467,17 @@ fn add(env: &Env, k: &Key, d: i128) {
     env.storage().instance().set(k, &(get_i(env, k) + d));
 }
 
+fn owed(env: &Env, owner: &Address) -> i128 {
+    env.storage().persistent().get(&Key::Owed(owner.clone())).unwrap_or(0)
+}
+
+/// Sends USDC and says whether it went out. A caller can't make this fail by
+/// paying too little: the host ends the whole transaction when its budget or
+/// its footprint runs out.
+fn send(env: &Env, to: &Address, usdc: i128) -> bool {
+    TokenClient::new(env, &cfg(env).usdc).try_transfer(&env.current_contract_address(), to, &usdc).is_ok()
+}
+
 fn set_lp(env: &Env, lp: &Address, v: i128) {
     let k = Key::LpShares(lp.clone());
     env.storage().persistent().set(&k, &v);
@@ -429,7 +505,8 @@ fn market(env: &Env, id: &Symbol) -> Market {
 }
 
 fn vault(env: &Env) -> VaultState {
-    let assets = TokenClient::new(env, &cfg(env).usdc).balance(&env.current_contract_address());
+    // what is owed to owners is here too, but isn't the writers' any more
+    let assets = TokenClient::new(env, &cfg(env).usdc).balance(&env.current_contract_address()) - get_i(env, &Key::OwedTotal);
     let locked = get_i(env, &Key::Locked);
     let shares = get_i(env, &Key::Shares);
     let open: Vec<u64> = env.storage().instance().get(&Key::Open).unwrap();
@@ -547,6 +624,9 @@ pub fn payout_of(n: &Note, price: i128) -> i128 {
     if mv <= 0 {
         return 0;
     }
+    // a move as big as the strike is past every cap; without this an absurd
+    // price would overflow below, and the note could never settle
+    let mv = mv.min(n.strike);
     // parts per billion keeps sub-bps moves
     let mv_ppb = mul_div_floor(mv, 1_000_000_000, n.strike).min(n.cap_bps as i128 * 100_000);
     let exposure = mul_div_floor(n.notional, n.leverage, SCALAR_7);
@@ -555,3 +635,5 @@ pub fn payout_of(n: &Note, price: i128) -> i128 {
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod owed_test;
