@@ -189,7 +189,7 @@ and every step can still be paid. High fees go out in a fee bump, and the app ge
 ### Deploying
 
 `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
-app alone as a static site; the chat then says it needs the server. The page online is made that way:
+app alone as a static site; the chat then says it is off. The page online is made that way:
 `scripts/deploy-web.sh <vercel project>` builds a committed checkout and uploads only the result, and
 [/commit.txt](https://mochlos-stellar.vercel.app/commit.txt) says which commit it is. Settings are in [.env.example](.env.example):
 copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
