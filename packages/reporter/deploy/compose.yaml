@@ -1,0 +1,37 @@
+# The three reporters of the stock-feed contract: one signed price for every five minutes. deploy/up.sh puts it there.
+# It makes its own keys at the first start, in /opt/hk/mochlos/stock-reporter/keys (mode 600). No setting and no log holds one.
+name: mochlos-stock-reporter
+services:
+  reporter:
+    build: .
+    image: hk-mochlos-stock-reporter
+    container_name: mochlos-stock-reporter
+    init: true
+    restart: unless-stopped
+    # a transaction on its way is waited for
+    stop_grace_period: 2m
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [../keys:/keys]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-stocks.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && Path(`/api/stock-feed/health`)
+      - traefik.http.routers.hk-mochlos-stocks.entrypoints=https
+      - traefik.http.routers.hk-mochlos-stocks.tls=true
+      - traefik.http.routers.hk-mochlos-stocks.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-stocks.service=hk-mochlos-stocks
+      - traefik.http.services.hk-mochlos-stocks.loadbalancer.server.port=5262
+networks:
+  coolify:
+    external: true

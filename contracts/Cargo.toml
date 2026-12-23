@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["common", "oracle-adapter", "desk", "fund", "notes", "stress", "lens"]
+members = ["common", "oracle-adapter", "desk", "fund", "notes", "stress", "lens", "stock-feed"]
 
 [workspace.package]
 version = "0.1.0"

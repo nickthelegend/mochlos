@@ -11,7 +11,7 @@
     "dev": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run dev",
     "build": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run build",
     "typecheck": "pnpm --filter @mochlos/sdk run build && pnpm -r run typecheck",
-    "test": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper run test",
+    "test": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper --filter @mochlos/reporter run test",
     "test:testnet": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/sdk --filter @mochlos/keeper --workspace-concurrency=1 run test:testnet",
     "test:wallet": "pnpm --filter @mochlos/web run test:wallet",
     "test:widths": "pnpm --filter @mochlos/web run test:widths",

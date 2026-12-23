@@ -1236,6 +1236,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mochlos-stock-feed"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "mochlos-common",
+ "mochlos-notes",
+ "mochlos-oracle-adapter",
+ "rand",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "mochlos-stress"
 version = "0.1.0"
 dependencies = [

@@ -749,6 +749,7 @@
 {"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"c1f45b7f063a3568b6fdd994281e531e936305e2020ad5b7bc24d8c007ed4d69","at":"2026-12-23T18:31:15.436Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5d7ccc081295fc9d1406a491673bd6da4efa8b2291c3bb55b14983dfb0517b28","at":"2026-12-23T18:31:20.715Z"}
 {"label":"a note holder closes their USDC trustline","hash":"10dc1832176b2da6370d575ce82e739ea60be42eeb4a9b2cb2bf42e7786fd4bf","at":"2026-12-23T18:31:24.745Z"}
+{"label":"deploy the stock feed: Kraken, Gate, Raydium","hash":"3da757db96c05b014260236554ab51299f5692827e2278d6b50ce8849e8f7948","at":"2026-12-23T18:43:59Z"}
 {"label":"list market SPY (stock feed SPY, 15% vol floor)","hash":"4ed5145dbd548dafb2f6a281bcb33251890b7324ced92e12b869fc82e1bccd08","at":"2026-12-23T18:46:30Z"}
 {"label":"list market QQQ (stock feed QQQ, 20% vol floor)","hash":"b39d77bb45ab84091ed13966806e2a9a9c4269065e7911f6dad1eb9b07bdc56d","at":"2026-12-23T18:46:34Z"}
 {"label":"list market NVDA (stock feed NVDA, 40% vol floor)","hash":"340a659180b327535f19a9970634299c2546dd78694353d9d71f40483e4bc937","at":"2026-12-23T18:46:40Z"}
