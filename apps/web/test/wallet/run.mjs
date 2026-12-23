@@ -192,6 +192,7 @@ const parts = {
     for (const [fund, name] of [["3× SPY", "3x SPY"], ["−2× QQQ", "2x short QQQ"]]) {
       if (fund !== "3× SPY") await v.page.locator(`.bcoins a[aria-label="${fund}"]`).click();
       await v.page.locator("h1", { hasText: fund }).waitFor();
+      await v.page.locator(".ticket-seg button", { hasText: "Buy" }).click(); // the page stays on Redeem after the last sale
       await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
       const fee = await feeOn(v, "fund", ".ticket .fee-rows div", ".ticket-cta:not([disabled])");
       charged(fee, await v.send(`bought $25 of ${name}`, "Buy"));

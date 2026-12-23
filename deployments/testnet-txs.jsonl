@@ -809,3 +809,45 @@
 {"label":"notes: settle NVDA note 54","hash":"5c7da145699953c505abe68183c5f8b3d853bb65b856c932f5e7afea88d1b468","at":"2026-12-23T19:20:24.919Z"}
 {"label":"notes: settle XLM note 55","hash":"fac65076171a2d36fd70aa428426bdce206220dc5932b48b73d9bd730d25afeb","at":"2026-12-23T19:20:49.645Z"}
 {"label":"notes: settle EUR note 56","hash":"1c638861f638b3f9282aedf9b7629923bd4ca2e84365e00178418c8240073cc4","at":"2026-12-23T19:20:55.830Z"}
+{"label":"storage: token_USDC, 21 entries to 2027-06-21","hash":"a902157d5071ac086f64c0de3fa1f6464845c2a25b3f319829027cac162279f8","at":"2026-12-23T20:01:15.609Z"}
+{"label":"storage: notes, 40 entries to 2027-06-21","hash":"df216d3b7cca2c8d3efb9ac1d0df2de320f3237869bd34e46c3c0576fb4cc67b","at":"2026-12-23T20:01:19.553Z"}
+{"label":"storage: notes, 18 entries to 2027-06-21","hash":"dc0787c1d748594fbe2cbf1fdcd96d9ffbc6185663295b7f92bff78661c0b881","at":"2026-12-23T20:01:24.639Z"}
+{"label":"storage: stockFeed, 6 entries to 2027-06-21","hash":"ff128615b6495560f1e2cb8aff5ed6f2f126aa6e590bbe0aa7b265c7d3796c33","at":"2026-12-23T20:01:29.697Z"}
+{"label":"storage: stock_pool, 15 entries to 2027-06-21","hash":"0218dd5c9205edfedc1f1678ce59359a233f59b28228883780ab35d007b914b3","at":"2026-12-23T20:01:34.768Z"}
+{"label":"storage: token_QQQ, 5 entries to 2027-06-21","hash":"8e9dbc4700441e1c80a4396d780a6f044d2703c8612d63f7c8773fe272cd1373","at":"2026-12-23T20:01:40.022Z"}
+{"label":"storage: stock_adapter, 1 entry to 2027-06-21","hash":"9a7816cd65ec2c7a0cb8c48c866c2a9a0cf4a2c36fc22a5a893860643f5e3df3","at":"2026-12-23T20:01:45.411Z"}
+{"label":"storage: stock_desk, 1 entry to 2027-06-21","hash":"51a1f6ba0b136247068f1536dbecb55eb7daa6631a49f44505c5353f3b665f0e","at":"2026-12-23T20:01:50.431Z"}
+{"label":"storage: stock_fund_QQQ2S, 2 entries to 2027-06-21","hash":"79c899dafb6a38f5e84fab79c0b981f837de953ecc8d67c369f7315125430808","at":"2026-12-23T20:01:55.445Z"}
+{"label":"storage: token_NVDA, 4 entries to 2027-06-21","hash":"77e5001caf8b81a77c8c9e8fe9149da62df9dfc88543e41b050391abb03f4020","at":"2026-12-23T20:02:00.472Z"}
+{"label":"storage: stock_fund_NVDA3L, 2 entries to 2027-06-21","hash":"13f25ce1e61caf8aca9eb9c65432ca766769fd61e934afad211bbb6c8811e992","at":"2026-12-23T20:02:05.512Z"}
+{"label":"storage: stock_fund_QQQ3L, 2 entries to 2027-06-21","hash":"3bb92671015715687bf46169ccd583012c35a93ca248b169a8ea9387d3610f1a","at":"2026-12-23T20:02:10.831Z"}
+{"label":"storage: token_SPY, 4 entries to 2027-06-21","hash":"bcc285e551a52915ce05b747ec9d433eb3669f92a4c8fb4e2ec37d1b6202d021","at":"2026-12-23T20:02:14.733Z"}
+{"label":"storage: stock_fund_SPY3L, 2 entries to 2027-06-21","hash":"47e4567b62cfa6d3142764580eba46ff1764f5d18567c74cbbae34f4715039cd","at":"2026-12-23T20:02:19.795Z"}
+{"label":"storage: backstop, 8 entries to 2027-06-21","hash":"31f0b22e7fe438a89f2dc6953ea3bc423fc8cce3a9d931ea47c5521e954d71a5","at":"2026-12-23T20:02:24.822Z"}
+{"label":"storage: poolFactory, 4 entries to 2027-06-21","hash":"dd10a7cfad41864a51e1dc3670399be77347126380c997acee453d6adeb1c46a","at":"2026-12-23T20:02:32.410Z"}
+{"label":"storage: comet, 6 entries to 2027-06-21","hash":"a13f80a7117881a730711b9121506ac055c2f068fd61f88350ec45981b6851c2","at":"2026-12-23T20:02:39.945Z"}
+{"label":"storage: token_MBUSD, 2 entries to 2027-06-21","hash":"4b60f954a44d09771486ebc9ecf0f1995c211093a258824f2ab1d34435ee8cbe","at":"2026-12-23T20:02:44.999Z"}
+{"label":"storage: token_MBLND, 2 entries to 2027-06-21","hash":"0d1b8aca93fb6176d19c0becaed37ec8b91027491254304d43da21bc9f1d7ca7","at":"2026-12-23T20:02:51.306Z"}
+{"label":"storage: v2_adapter, 1 entry to 2027-06-21","hash":"b20e7f9da5ab4c21a9ec10840b06388c1e926ac157c0fe495c6c88fa5317cd8a","at":"2026-12-23T20:03:01.359Z"}
+{"label":"storage: token_XLM, 9 entries to 2027-06-21","hash":"456e8642fa616458e65a269cc2753c0b2ed2fb014797d0b7a424c527f20655e3","at":"2026-12-23T20:03:11.927Z"}
+{"label":"storage: v2_pool, 19 entries to 2027-06-21","hash":"21aa4a45441dce735546d7e09c35bad4f3dbf12ce450b16cb10c314f69c181b4","at":"2026-12-23T20:03:19.537Z"}
+{"label":"storage: v2_fund_XLM3L, 2 entries to 2027-06-21","hash":"811a1fe5517f4c54fdddf4b2a9af0b65d8322f2768aaf781265e0894b41a96a7","at":"2026-12-23T20:03:24.619Z"}
+{"label":"storage: v2_desk, 1 entry to 2027-06-21","hash":"06d0715a9124e034b23457f4e2431a12e687dc38ae17a603baa42ed3107b9ada","at":"2026-12-23T20:03:29.873Z"}
+{"label":"storage: fund_XLM2S, 2 entries to 2027-06-21","hash":"9e0548b507c5e608a993543f31fb8c986a408a40ac1fa4cd3dd12b85e326b6fd","at":"2026-12-23T20:03:34.899Z"}
+{"label":"storage: oracleAdapter, 1 entry to 2027-06-21","hash":"9fdc63c08f78cb4660a7250b5deb71e1b674aa035021d68ad2db44ee71877adc","at":"2026-12-23T20:03:42.406Z"}
+{"label":"storage: pool, 12 entries to 2027-06-21","hash":"94c686787dc6cf146175c958aed89c73c842b0d76f421559859cfc8875868bf2","at":"2026-12-23T20:03:49.959Z"}
+{"label":"storage: desk, 1 entry to 2027-06-21","hash":"ed0c4da77166b17274fb6d54038c7651af799b8db44bfda2f6d2e95aa085992a","at":"2026-12-23T20:03:54.972Z"}
+{"label":"storage: v2_fund_XLM2S, 2 entries to 2027-06-21","hash":"ca3f9c7bfbc53e2e98bfbccfb0f4241542af4f08f2eec9b83f6183952e15d05f","at":"2026-12-23T20:03:59.999Z"}
+{"label":"storage: token_ETH, 4 entries to 2027-06-21","hash":"b7b40770c3882a10449998aa3ea371b0ffc49bc3c92ed08b09545e683ce34eba","at":"2026-12-23T20:04:05.034Z"}
+{"label":"storage: v2_fund_ETH3L, 2 entries to 2027-06-21","hash":"13d7e1d536aac4e1173c514a24b6de3fef37c269b2435d2e71d2dc9ab43865b6","at":"2026-12-23T20:04:10.062Z"}
+{"label":"storage: token_BTC, 5 entries to 2027-06-21","hash":"50327adac80865ea4d1c2d1375cbbd7fabe1ec6759bab0bc7674204cb9514b1f","at":"2026-12-23T20:04:15.094Z"}
+{"label":"storage: v2_fund_BTC3L, 2 entries to 2027-06-21","hash":"1556fa3d66bb8bee6a7a9cc9219546f7405b5c85994fa6ee851fa500c070ad3b","at":"2026-12-23T20:04:20.100Z"}
+{"label":"storage: v2_fund_BTC2S, 2 entries to 2027-06-21","hash":"460413831d11d6301ff0b82b08710122cbaec6237686eeaf76904537bafb3588","at":"2026-12-23T20:04:25.396Z"}
+{"label":"storage: emitter, 2 entries to 2027-06-21","hash":"e590432d66a852e00261c838c4d859a4101b3928b5dc6210ba269104b311f22b","at":"2026-12-23T20:04:30.407Z"}
+{"label":"storage: stress, 1 entry to 2027-06-21","hash":"26e4b0947d67649c3a901d5ab3b8e4ab3c370d1b96c0023e6ddd4e7c0ea28816","at":"2026-12-23T20:04:35.418Z"}
+{"label":"storage: lens, 1 entry to 2027-06-21","hash":"e848a2268b013abc9bd526af738b032024b1ce898f055f9f548f101a0105c987","at":"2026-12-23T20:04:40.495Z"}
+{"label":"storage: v2_fund_GOLD2L, 2 entries to 2027-06-21","hash":"b2bf340c6d829d565823c9995e3b15dd44851cea8515e7d8a65d4629603eec59","at":"2026-12-23T20:04:45.517Z"}
+{"label":"storage: fund_XLM3L, 2 entries to 2027-06-21","hash":"b2dcf5cdfe7aa7beebc3c6cad23db624642664f264d6bc5557b87b93c16d5895","at":"2026-12-23T20:04:50.531Z"}
+{"label":"storage: fund_GOLD2L, 2 entries to 2027-06-21","hash":"f8c9263735dfc26790cf9aab2067f060676ac5b7d7413f8c5b261d4cc2476d5d","at":"2026-12-23T20:04:55.542Z"}
+{"label":"storage: token_GOLD, 7 entries to 2027-06-21","hash":"9930116f492a10a9d24a0b708a5c5719e29a2e1e54e0c1a7a49f46873832f2a4","at":"2026-12-23T20:05:00.560Z"}
+{"label":"storage: contract code, 13 entries to 2027-06-21","hash":"ce7e3b75fca4488ad8bb87dc424a61ee9ec2c895f9b1ad525bcff7bd58e385f8","at":"2026-12-23T20:05:10.121Z"}
