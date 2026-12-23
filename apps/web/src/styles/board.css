@@ -500,3 +500,15 @@ a.bcoin {
     font-size: 17px;
   }
 }
+/* The scale's weights begin on the first screen of a laptop, right under the price. On a narrower one the big number stands above
+   the scale and needs that space. */
+@media (min-width: 1200px) {
+  .fundp .bstage {
+    margin-top: -100px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .fundp .bstage {
+    margin-top: 16px;
+  }
+}
