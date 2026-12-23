@@ -16,9 +16,12 @@ import {
   isShare,
   loanCosts,
   Notes,
+  notesContracts,
+  oldNotes,
   poolOf,
   PriceFeed,
   rpcServer,
+  SECOND_NOTES_FROM,
   StressLens,
   supplied,
   TESTNET,
@@ -198,31 +201,37 @@ export interface NotesConfig {
 
 export interface NotesBook {
   vault: VaultState;
+  /** The vault of the contract before this one. */
+  old?: VaultState;
   config: NotesConfig;
   open: Note[];
   all: Note[];
-  nextId: bigint;
 }
 
+/** A settled note never changes again, so it is read once. */
+const done = new Map<bigint, Note>();
+const readNote = (n: Notes) => async (id: bigint) => {
+  const known = done.get(id);
+  if (known) return known;
+  const note = await n.note(id).catch(() => null);
+  if (note?.settled) done.set(id, note);
+  return note;
+};
+
 export async function readNotesBook(): Promise<NotesBook> {
-  const n = await Notes.connect(NET);
-  const [vault, config, nextId, openIds] = await Promise.all([n.vault(), n.h.read<NotesConfig>("config"), n.nextId(), n.openNotes()]);
-  const ids: bigint[] = [];
-  const first = nextId > 60n ? nextId - 60n : 1n;
-  for (let i = first; i < nextId; i++) ids.push(i);
-  const all = (
-    await Promise.all(
-      ids.map((id) =>
-        n.note(id).then(
-          (x) => x,
-          () => null,
-        ),
-      ),
-    )
-  ).filter((x): x is Note => x !== null);
-  const openSet = new Set(openIds.map((x) => String(x)));
-  const open = all.filter((x) => openSet.has(String(x.id)));
-  return { vault, config, open, all: all.sort((a, b) => Number(b.id - a.id)), nextId };
+  const read = async (contract: string) => {
+    const n = await Notes.connect(NET, undefined, contract);
+    const [vault, config, nextId, openIds] = await Promise.all([n.vault(), n.h.read<NotesConfig>("config"), n.nextId(), n.openNotes()]);
+    const from = contract === NET.d.notes && oldNotes(NET) ? SECOND_NOTES_FROM : 1n;
+    const ids = new Set(openIds.map((x) => BigInt(x)));
+    for (let i = nextId - 60n > from ? nextId - 60n : from; i < nextId; i++) ids.add(i);
+    const all = (await Promise.all([...ids].map(readNote(n)))).filter((x): x is Note => x !== null);
+    return { vault, config, all, openIds };
+  };
+  const books = await Promise.all(notesContracts(NET).map(read));
+  const all = books.flatMap((b) => b.all).sort((a, b) => Number(b.id - a.id));
+  const open = new Set(books.flatMap((b) => b.openIds).map(String));
+  return { vault: books[0].vault, old: books[1]?.vault, config: books[0].config, open: all.filter((x) => open.has(String(x.id))), all };
 }
 
 export function useNotesBook() {
@@ -239,6 +248,10 @@ export interface Holdings {
   usdc: bigint;
   shares: Record<string, bigint>;
   lpShares: bigint;
+  /** Shares of the first vault. */
+  oldShares: bigint;
+  /** USDC of settled notes that this account couldn't receive. */
+  owed: bigint;
   noteIds: bigint[];
 }
 
@@ -276,9 +289,14 @@ export async function readHoldings(address: string): Promise<Holdings> {
       shares[info.key] = funded ? await (await Fund.connect(NET, info)).balance(address).catch(() => 0n) : 0n;
     }),
   );
-  const notes = await Notes.connect(NET);
-  const [lpShares, noteIds] = funded ? await Promise.all([notes.lpShares(address).catch(() => 0n), notes.notesOf(address).catch(() => [])]) : [0n, []];
-  return { address, funded, xlm, usdcTrust, usdc: BigInt(usdc), shares, lpShares: BigInt(lpShares), noteIds: noteIds.map((x) => BigInt(x)) };
+  const mine = await Promise.all(
+    notesContracts(NET).map(async (c) => {
+      const n = await Notes.connect(NET, undefined, c);
+      const [lp, ids, owed] = funded ? await Promise.all([n.lpShares(address).catch(() => 0n), n.notesOf(address).catch(() => []), n.owed(address).catch(() => 0n)]) : [0n, [], 0n];
+      return { lp: BigInt(lp), ids: ids.map((x) => BigInt(x)), owed: BigInt(owed) };
+    }),
+  );
+  return { address, funded, xlm, usdcTrust, usdc: BigInt(usdc), shares, lpShares: mine[0].lp, oldShares: mine[1]?.lp ?? 0n, owed: mine[0].owed, noteIds: mine.flatMap((m) => m.ids) };
 }
 
 export function useHoldings(address?: string) {

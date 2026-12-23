@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useHoldings, useNotesBook } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
-import { n7, signedPct } from "../lib/format";
+import { n7, signedPct, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
 import { KeeperLog } from "../ui/KeeperLog";
 import { Num, Shimmer } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { ErrorLine } from "../ui/ErrorLine";
-import { VaultTicket } from "../ui/Ticket";
+import { OldVault, VaultTicket } from "../ui/Ticket";
 import { Btn } from "../motion/kit";
 import { NoteBook } from "./Notes";
 
@@ -22,14 +22,21 @@ export default function Vault() {
   const [sheet, setSheet] = useState(false);
   const b = book.data;
   const v = b?.vault;
-  const moves = events.data.filter((e) => e.kind === "NOTE BUY" || e.kind === "VAULT" || e.kind === "SETTLE");
+  const moves = events.data.filter((e) => e.kind === "NOTE BUY" || e.kind === "VAULT" || e.kind === "SETTLE" || e.kind === "BOOKED");
   const has = v ? n7(v.assets) : undefined;
   const owed = v ? n7(v.locked) : undefined;
+  // a premium is earned over its note's life: what is still to earn isn't in the share's price
+  const later = v?.unearned ? n7(v.unearned) : 0;
   const free = v ? n7(v.free) : undefined;
   const share = has && owed !== undefined ? Math.min(1, owed / has) : 0;
   // one share cost $1.00 on the day of the first deposit
   const opened = events.data.filter((e) => e.kind === "VAULT").at(-1)?.at;
-  const ticket = <VaultTicket vault={v} holdings={holdings.data} onDone={book.reload} />;
+  const ticket = (
+    <>
+      <VaultTicket vault={v} holdings={holdings.data} onDone={book.reload} />
+      <OldVault vault={b?.old} holdings={holdings.data} onDone={book.reload} />
+    </>
+  );
 
   return (
     <div className="page wrap vaultp">
@@ -63,7 +70,7 @@ export default function Vault() {
 
       <section className="vearn" aria-label="What the vault has earned">
         <p>
-          <b>{v ? <Num value={n7(v.premiums)} prefix="$" /> : <Shimmer w={150} h={64} />}</b> taken in
+          <b>{v ? <Num value={n7(v.premiums)} prefix="$" /> : <Shimmer w={150} h={64} />}</b> taken in{later >= 0.005 && `, ${usd(later)} still to earn`}
         </p>
         <p>
           <b>{v ? <Num value={n7(v.payouts)} prefix="$" /> : <Shimmer w={150} h={64} />}</b> paid out

@@ -8,6 +8,8 @@ import {
   funds,
   fromUnits,
   Notes,
+  notesContractOf,
+  notesContracts,
   price,
   PriceFeed,
   priceSource,
@@ -68,10 +70,10 @@ export const tools: Anthropic.Tool[] = [
       required: ["market", "up", "leverage", "cap_pct", "notional_usdc", "tenor_hours"],
     },
   },
-  { name: "get_vault", description: "Writer vault: USDC held, locked behind open notes, free, share price, premiums and payouts.", input_schema: { type: "object", properties: {} } },
+  { name: "get_vault", description: "Writer vault: USDC held, locked behind open notes, free, share price, premiums (taken, and the part not earned yet) and payouts.", input_schema: { type: "object", properties: {} } },
   {
     name: "get_note",
-    description: "A capped note by id: terms, strike, expiry, and settlement if settled.",
+    description: "A capped note by id: terms, strike, expiry, and settlement if settled. `refunded`: no price came for 7 days after its end, and the premium went back.",
     input_schema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] },
   },
   { name: "keeper_check", description: "What a keeper would do right now for every fund and open note (read only).", input_schema: { type: "object", properties: {} } },
@@ -147,8 +149,15 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
         const [b, s] = await Promise.all([f.balance(address), f.snapshot()]);
         out[info.key] = { shares: n(b), usd: n(b) * n(s.nav_per_share) };
       }
-      const notes = await Notes.connect(TESTNET);
-      out.notes = await Promise.all((await notes.notesOf(address)).map(async (id) => notes.note(BigInt(id))));
+      out.notes = (
+        await Promise.all(
+          notesContracts(TESTNET).map(async (c) => {
+            const notes = await Notes.connect(TESTNET, undefined, c);
+            return Promise.all((await notes.notesOf(address)).map((id) => notes.note(BigInt(id))));
+          }),
+        )
+      ).flat();
+      out.owed_usdc = n(await (await Notes.connect(TESTNET)).owed(address));
       return JSON.parse(JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
     }
     case "get_price": {
@@ -200,13 +209,16 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
         free: n(v.free),
         share_price: n(v.share_price),
         open_notes: v.open_notes,
-        premiums_earned: n(v.premiums),
+        premiums_taken: n(v.premiums),
+        // earned evenly until each note's end; share_price leaves this part out
+        premiums_not_earned_yet: n(v.unearned ?? 0n),
         payouts: n(v.payouts),
         note: "On testnet the writer LPs are the Mochlos team plus anyone who deposits.",
       };
     }
     case "get_note": {
-      const x = await (await Notes.connect(TESTNET)).note(BigInt(Number(a.id)));
+      const id = BigInt(Number(a.id));
+      const x = await (await Notes.connect(TESTNET, undefined, notesContractOf(TESTNET, id))).note(id);
       return JSON.parse(JSON.stringify(x, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
     }
     case "keeper_check":

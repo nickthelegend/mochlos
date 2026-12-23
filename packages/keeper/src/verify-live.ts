@@ -1,5 +1,5 @@
 // Read-only checks against the live testnet deployment. No keys needed.
-import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, Notes, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, tradeRoom } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, Notes, notesContracts, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -44,8 +44,11 @@ const f0 = funds(TESTNET)[0];
 const [setup, tape] = await Promise.all([lens.setup(f0.id), lens.tape(f0.id)]);
 const same = agrees(setup, tape, 600, await lens.replay(f0.id, 600, { end: Number(tape.at(-1)!.timestamp), step: 900, points: 88 }));
 ok(same, `stress replay in TypeScript = the contract's, all ${tape.length} points of ${f0.key} at 6x`);
-const v = await (await Notes.connect(TESTNET)).vault();
-ok(v.assets >= v.locked, `writer vault solvent: holds ${fromUnits(v.assets)} USDC, locked ${fromUnits(v.locked)} for ${v.open_notes} open notes`);
+for (const id of notesContracts(TESTNET)) {
+  const n = await Notes.connect(TESTNET, undefined, id);
+  const [v, owed] = await Promise.all([n.vault(), n.owedTotal()]);
+  ok(v.assets >= v.locked, `${id === TESTNET.d.notes ? "writer vault" : "first writer vault"} solvent: holds ${fromUnits(v.assets)} USDC, locked ${fromUnits(v.locked)} for ${v.open_notes} open notes${owed ? `, and ${fromUnits(owed)} it owes to owners` : ""}`);
+}
 if (fail) {
   console.log(`${fail} check(s) failed`);
   process.exit(1);

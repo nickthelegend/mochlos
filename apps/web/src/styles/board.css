@@ -270,6 +270,21 @@ a.bcoin {
   line-height: 1.45;
   font-weight: 560;
 }
+.old-vault {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 0 8px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.old-vault b {
+  margin-left: 6px;
+  color: var(--ink);
+}
 .reset-line {
   max-width: 760px;
   margin-top: 8px;

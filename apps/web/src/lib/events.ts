@@ -7,7 +7,7 @@ import { amount, FIRST_LEDGER, readEvents, type ChainEvent, type ChainEventKind 
 import { NET } from "./chain";
 import { useLive } from "./store";
 
-export type EventKind = "ROUTINE" | "RIPCORD" | "UNWIND" | "WIND-DOWN" | "SETTLE" | "MINT" | "REDEEM" | "NOTE BUY" | "VAULT" | "SETUP";
+export type EventKind = "ROUTINE" | "RIPCORD" | "UNWIND" | "WIND-DOWN" | "SETTLE" | "BOOKED" | "MINT" | "REDEEM" | "NOTE BUY" | "VAULT" | "SETUP";
 
 export interface LogRow {
   id: string;
@@ -35,6 +35,9 @@ const KIND: Record<ChainEventKind, EventKind> = {
   "wind-down": "WIND-DOWN",
   "note-buy": "NOTE BUY",
   "note-settle": "SETTLE",
+  "note-owed": "BOOKED",
+  "note-refund": "SETTLE",
+  "owed-paid": "SETTLE",
   vault: "VAULT",
 };
 
@@ -58,6 +61,12 @@ function detail(e: ChainEvent): string {
       return `Note #${e.noteId} on ${e.market}: premium ${usdc(e.usdc, 4)}, ${usdc(e.maxPayout)} locked`;
     case "note-settle":
       return `Note #${e.noteId} paid ${e.usdc ? usdc(e.usdc, 4) : "nothing"}`;
+    case "note-owed":
+      return `Note #${e.noteId}: ${usdc(e.usdc, 4)} waits for its owner, who can't receive USDC yet`;
+    case "note-refund":
+      return `Note #${e.noteId}: no price for 7 days, ${usdc(e.usdc, 4)} premium back`;
+    case "owed-paid":
+      return `${usdc(e.usdc, 4)} that waited, paid to its owner`;
     case "vault":
       return `${e.usdc! >= 0 ? "Deposit" : "Withdrawal"} of ${usdc(Math.abs(e.usdc!))}`;
   }

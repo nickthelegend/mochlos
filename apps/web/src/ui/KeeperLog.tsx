@@ -22,7 +22,7 @@ const TABS: { id: Tab; label: string; match: (k: EventKind) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
   { id: "rebalance", label: "Levelled", match: (k) => k === "ROUTINE" },
   { id: "ripcord", label: "Emergency", match: (k) => k === "RIPCORD" },
-  { id: "settle", label: "Settled", match: (k) => k === "SETTLE" },
+  { id: "settle", label: "Settled", match: (k) => k === "SETTLE" || k === "BOOKED" },
   { id: "wind", label: "Wind-down", match: (k) => k === "WIND-DOWN" || k === "UNWIND" },
   { id: "flows", label: "Trades", match: (k) => k === "MINT" || k === "REDEEM" },
   { id: "notes", label: "Notes", match: (k) => k === "NOTE BUY" || k === "VAULT" },
@@ -41,7 +41,7 @@ const EMPTY: Record<Tab, string> = {
 };
 
 const kindClass = (k: EventKind) =>
-  k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" ? "" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
+  k === "ROUTINE" ? "k-routine" : k === "RIPCORD" ? "k-ripcord" : k === "SETTLE" || k === "BOOKED" ? "" : k === "WIND-DOWN" || k === "UNWIND" ? "k-wind" : k === "SETUP" ? "k-setup" : "k-flow";
 
 function targetLabel(t: string) {
   const f = fundByKey(t);
@@ -54,7 +54,7 @@ function targetLabel(t: string) {
     fundName(f)
   );
 }
-const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Levelled", RIPCORD: "Emergency", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
+const KIND_TEXT: Record<EventKind, string> = { ROUTINE: "Levelled", RIPCORD: "Emergency", UNWIND: "Unwind", "WIND-DOWN": "Wind-down", SETTLE: "Settled", BOOKED: "Waits", MINT: "Bought", REDEEM: "Redeemed", "NOTE BUY": "Note sold", VAULT: "Vault", SETUP: "Setup" };
 
 export function KeeperLog({ rows, loading, error, retry, limit, compact = false, initial = "all" }: { rows: LogRow[]; loading?: boolean; error?: Error; retry?: () => void; limit?: number; compact?: boolean; initial?: Tab }) {
   const [tab, setTab] = useState<Tab>(initial);

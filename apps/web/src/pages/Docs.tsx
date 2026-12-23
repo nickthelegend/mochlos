@@ -203,13 +203,16 @@ export default function Docs() {
             <strong>Premium:</strong> the contract reads the feed's last 20 records, works out how much the price swings, with a floor per market (SPY 15% a year, NVDA 40%, XLM 50%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
           </li>
           <li>
-            <strong>Settlement:</strong> after expiry anyone calls settle; the contract reads the feed's recorded price for the expiry slot and pays the owner.
+            <strong>Settlement:</strong> after expiry anyone calls settle; the contract takes the feed's first recorded price at or after it and pays the owner. If the owner's account can't receive USDC, the payout is booked for them, and anyone can send it on later.
+          </li>
+          <li>
+            <strong>No price:</strong> if none comes for 7 days after the end, anyone calls refund and the owner gets the premium back.
           </li>
         </ul>
 
         <h2 id="vault">The vault</h2>
         <p>
-          Put in USDC and you earn the premiums people pay for notes. If a note pays out, the money comes from the vault. A note only sells if the vault has free USDC for its whole max payout; that USDC is locked until settlement, and only free USDC can be withdrawn.
+          Put in USDC and you earn the premiums people pay for notes, a little every second until each note ends. If a note pays out, the money comes from the vault. A note only sells if the vault has free USDC for its whole max payout; that USDC is locked until settlement, and only free USDC can be withdrawn.
         </p>
 
         <h3>A wick, twice</h3>

@@ -4,6 +4,7 @@
  * comes from the snapshot in deployments/events.jsonl (scripts/snapshot-events.ts).
  */
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
+import { notesContracts } from "./both-notes.js";
 import { fromUnits } from "./format.js";
 import { funds } from "./fund.js";
 import type { MochlosNetwork } from "./network.js";
@@ -15,7 +16,7 @@ const SCAN = 10_000;
 /** The RPC takes at most five contract ids per filter. */
 const IDS_PER_FILTER = 5;
 
-export type ChainEventKind = "mint" | "redeem" | "rebalance" | "ripcord" | "unwind" | "wind-down" | "note-buy" | "note-settle" | "vault";
+export type ChainEventKind = "mint" | "redeem" | "rebalance" | "ripcord" | "unwind" | "wind-down" | "note-buy" | "note-settle" | "note-owed" | "note-refund" | "owed-paid" | "vault";
 
 /** One event, amounts already in USDC / shares / multiples. Plain JSON, so it can be stored. */
 export interface ChainEvent {
@@ -67,6 +68,12 @@ function decode(ev: rpc.Api.EventResponse, targets: Map<string, string>): ChainE
       return { ...base, kind: "note-buy", account, noteId: Number(v.id), market: String(v.market), usdc: n7(v.premium), maxPayout: n7(v.max_payout) };
     case "note_settle":
       return { ...base, kind: "note-settle", account, noteId: Number(v.id), usdc: n7(v.payout) };
+    case "note_owed":
+      return { ...base, kind: "note-owed", account, noteId: Number(v.id), usdc: n7(v.usdc) };
+    case "note_refund":
+      return { ...base, kind: "note-refund", account, noteId: Number(v.id), usdc: n7(v.usdc) };
+    case "owed_paid":
+      return { ...base, kind: "owed-paid", account, usdc: n7(v.usdc) };
     case "vault":
       return { ...base, kind: "vault", account, usdc: n7(v.usdc) };
     default:
@@ -80,7 +87,7 @@ export async function readEvents(net: MochlosNetwork, from = FIRST_LEDGER): Prom
   const health = await server.getHealth();
   const { latestLedger: latest, oldestLedger: oldest } = health;
   const targets = new Map(funds(net).map((f) => [f.id, f.key]));
-  targets.set(net.d.notes, "notes");
+  for (const id of notesContracts(net)) targets.set(id, "notes");
   const ids = [...targets.keys()];
   const filters: rpc.Api.EventFilter[] = [];
   for (let i = 0; i < ids.length; i += IDS_PER_FILTER) filters.push({ type: "contract", contractIds: ids.slice(i, i + IDS_PER_FILTER) });

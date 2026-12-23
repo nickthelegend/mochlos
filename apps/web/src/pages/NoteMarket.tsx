@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ASSETS, assetInfo, Notes, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
+import { ASSETS, assetInfo, Notes, notesContractOf, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
 import { ago, countdown, n7, num, priceStr, px, signedPct, signedUsd, trend, usd, utc } from "../lib/format";
 import { useNow, useSize } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
+import { useLive } from "../lib/store";
 import { useWallet } from "../lib/wallet";
 import { AssetLogo } from "../ui/FundPlate";
 import { PayoffStage } from "../ui/PayoffStage";
@@ -128,7 +129,9 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
       )}
 
       <section className="wrap nfacts" aria-label="The price behind it">
-        <p className="price-src">{priceSource(asset)}</p>
+        <p className="price-src">
+          {priceSource(asset)} No price for 7 days: premium back.
+        </p>
         <dl className="facts">
           <div>
             <dt>Breaks even</dt>
@@ -235,22 +238,31 @@ function Written({ note, spot, read, now, onSettled }: { note: Note; spot?: numb
   const [res, setRes] = useState<{ ok: boolean; text: string; tx?: string }>();
   const cap = note.cap_bps / 100;
   const expired = Number(note.expiry) * 1000 <= now;
+  const contract = notesContractOf(NET, note.id);
+  // after 7 days without a price the premium goes back; the first contract has no such rule
+  const late = Number(note.expiry) * 1000 + 7 * 86_400_000 <= now && contract === NET.d.notes;
+  // what its owner couldn't receive waits in the contract, together with any other of theirs
+  const owed = useLive(note.settled && BigInt(note.payout) ? `owed:${note.owner}` : null, async () => (await Notes.connect(NET, undefined, contract)).owed(note.owner), 60_000);
+  const waits = !!owed.data && owed.data >= BigInt(note.payout);
   // the keeper usually settles it before anyone here does
   const events = useChainEvents();
   const paidIn = note.settled && !res?.tx ? events.data.find((e) => e.kind === "SETTLE" && e.noteId === Number(note.id))?.tx : undefined;
   // it settles at the first price after its end, which comes up to five minutes later
   const priced = read === undefined || read >= note.expiry;
   // what it comes to, at the price it ended on or at the one now
-  const at = note.settled ? px(note.settle_price) : spot;
+  const at = note.refunded ? undefined : note.settled ? px(note.settle_price) : spot;
   const move = at ? (at / px(note.strike) - 1) * (note.up ? 1 : -1) : 0;
   const worth = (note.settled ? n7(note.payout) : n7(note.notional) * (Number(note.leverage) / 1e7) * Math.min(cap / 100, Math.max(0, move))) - n7(note.premium);
-  const settle = async () => {
+  const act = async (what: "settle" | "refund" | "claim") => {
     setBusy(true);
     try {
       const signer = w.signer ?? (await w.startBurner());
       if (!signer) throw new Error("The test wallet could not be funded. Try again in a minute.");
-      const r = await (await Notes.connect(NET, signer)).settle(note.id);
-      setRes({ ok: true, text: BigInt(r.result) ? `Paid ${num(n7(r.result), 4)} USDC` : "It paid nothing", tx: r.txHash });
+      const n = await Notes.connect(NET, signer, contract);
+      const r = what === "claim" ? await n.claim(note.owner) : await n[what](note.id);
+      const booked = what !== "claim" && BigInt(r.result) > 0n && (await n.owed(note.owner)) >= BigInt(r.result);
+      setRes({ ok: true, text: BigInt(r.result) ? `${booked ? "Booked for its owner:" : "Paid"} ${num(n7(r.result), 4)} USDC` : "It paid nothing", tx: r.txHash });
+      owed.reload();
       onSettled();
       w.refresh();
     } catch (e) {
@@ -270,14 +282,14 @@ function Written({ note, spot, read, now, onSettled }: { note: Note; spot?: numb
         caps={[cap]}
         strike={px(note.strike)}
         premium={n7(note.premium)}
-        ended={note.settled ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
+        ended={note.settled && !note.refunded ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
         live={note.settled ? undefined : spot}
       />
       </Stage>
       <div className="wrap nbar">
         <div className="ticket is-done">
           <p>
-            {note.settled ? "Settled, paid" : expired ? (priced ? "Ended, not settled" : "Ended. The next price decides") : "Ends in"}{" "}
+            {waits ? "Waits for its owner" : note.refunded ? "No price came. Premium back" : note.settled ? "Settled, paid" : expired ? (priced ? "Ended, not settled" : "Ended. The next price decides") : "Ends in"}{" "}
             <b className="num">{note.settled ? (BigInt(note.payout) ? usd(n7(note.payout), 4) : "nothing") : expired ? "" : countdown(Number(note.expiry), now)}</b>
             {paidIn && <TxLink hash={paidIn}>receipt</TxLink>}
           </p>
@@ -287,8 +299,18 @@ function Written({ note, spot, read, now, onSettled }: { note: Note; spot?: numb
             </p>
           )}
           {expired && priced && !note.settled && (
-            <Btn type="button" className="btn btn-primary btn-lg" onClick={settle} disabled={busy}>
+            <Btn type="button" className="btn btn-primary btn-lg" onClick={() => act("settle")} disabled={busy}>
               {busy ? "Settling…" : "Settle it"}
+            </Btn>
+          )}
+          {expired && !priced && late && !note.settled && (
+            <Btn type="button" className="btn btn-primary btn-lg" onClick={() => act("refund")} disabled={busy}>
+              {busy ? "Sending…" : "Premium back"}
+            </Btn>
+          )}
+          {waits && (
+            <Btn type="button" className="btn btn-primary btn-lg" onClick={() => act("claim")} disabled={busy}>
+              {busy ? "Sending…" : note.owner === w.address ? "Claim it" : "Send it to them"}
             </Btn>
           )}
           {res && (
