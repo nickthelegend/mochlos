@@ -2,6 +2,9 @@
 
 ## Three minutes, no keys
 
+Online: [mochlos-stellar.vercel.app/try](https://mochlos-stellar.vercel.app/try). Only the chat on the Keeper page is off there. Or on
+your own computer:
+
 ```bash
 pnpm start        # Node 22 or newer, and pnpm: npm install -g pnpm@10
 ```

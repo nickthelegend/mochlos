@@ -3,6 +3,8 @@
 **3x on Stellar in one token. When it drifts, anyone can put it back at 3x and gets paid for it, long before the line
 where a loan is liquidated.**
 
+**Open it: [mochlos-stellar.vercel.app](https://mochlos-stellar.vercel.app)**, no wallet needed. Testnet, test money.
+
 *Mochlos* (μοχλός) is Greek for "lever". It runs on Stellar testnet with real Reflector prices and Blend's own
 lending code.
 
@@ -10,7 +12,7 @@ lending code.
 
 ## Try it in 60 seconds
 
-You need Node 22 or newer and pnpm. No keys, no wallet extension.
+Online: [mochlos-stellar.vercel.app/try](https://mochlos-stellar.vercel.app/try). To run it yourself, you need Node 22 or newer and pnpm. No keys, no wallet extension.
 
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
@@ -187,7 +189,9 @@ and every step can still be paid. High fees go out in a fee bump, and the app ge
 ### Deploying
 
 `docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
-app alone as a static site; the chat then says it needs the server. Settings are in [.env.example](.env.example):
+app alone as a static site; the chat then says it needs the server. The page online is made that way:
+`scripts/deploy-web.sh <vercel project>` builds a committed checkout and uploads only the result, and
+[/commit.txt](https://mochlos-stellar.vercel.app/commit.txt) says which commit it is. Settings are in [.env.example](.env.example):
 copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
 
 | Path | What |
