@@ -46,6 +46,11 @@ interface Msg {
   model?: string;
 }
 
+/** On your own computer the chat says what is missing. A visitor online can't change that, so they get one plain sentence. */
+const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\])$/.test(location.hostname);
+const RUN_IT = "https://github.com/nickthelegend/mochlos#try-it-in-60-seconds";
+const SILENT = "The chat isn't answering.";
+
 type Health = { state: "checking" } | { state: "ready"; model: string } | { state: "setup"; reason: string } | { state: "down" };
 
 /** A few words to press, and the whole question they send. */
@@ -78,7 +83,7 @@ export function AgentConsole() {
 
   const check = () => {
     setHealth({ state: "checking" });
-    fetch("/api/agent/health")
+    fetch("/api/agent/health", { signal: AbortSignal.timeout(10_000) })
       .then((r) => r.json())
       .then((j: { service?: string; ready: boolean; model?: string; setup?: string }) => setHealth(j.service !== "mochlos" ? { state: "down" } : j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
       .catch(() => setHealth({ state: "down" }));
@@ -102,13 +107,15 @@ export function AgentConsole() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
+        signal: AbortSignal.timeout(110_000),
       });
-      const j = (await r.json()) as { reply?: string; steps?: Step[]; model?: string; error?: string };
+      const j = (await r.json().catch(() => ({ error: SILENT }))) as { reply?: string; steps?: Step[]; model?: string; error?: string };
+      if (r.status >= 500 && !LOCAL) throw new Error(SILENT);
       if (!r.ok || j.error) throw new Error(j.error ?? `Agent error ${r.status}`);
       setMsgs([...next, { role: "assistant", content: j.reply ?? "", steps: j.steps ?? [], model: j.model }]);
     } catch (e) {
-      const text = (e as Error).message;
-      setErr(/failed to fetch|network ?error|load failed/i.test(text) ? "The chat server isn't answering." : text);
+      const { name, message } = e as Error;
+      setErr(name === "TimeoutError" || /failed to fetch|network ?error|load failed/i.test(message) ? SILENT : message);
     } finally {
       setBusy(false);
     }
@@ -121,7 +128,19 @@ export function AgentConsole() {
       <div className="wrap agent-in">
         <div className="agent-side">
           <h2 id="agent-title">Ask it.</h2>
-          {off ? (
+          {off && !LOCAL ? (
+            <div className="agent-setup">
+              <p>
+                <b>The chat is off here.</b>
+                <span>
+                  <a href={RUN_IT} target="_blank" rel="noreferrer">
+                    Run Mochlos yourself
+                  </a>{" "}
+                  to use it.
+                </span>
+              </p>
+            </div>
+          ) : off ? (
             <div className="agent-setup">
               <p>
                 <b>Setup required</b>
@@ -183,21 +202,23 @@ export function AgentConsole() {
               </p>
             )}
           </div>
-          <form
-            className="agent-input"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(text);
-            }}
-          >
-            <label className="sr-only" htmlFor="agent-q">
-              Ask the keeper agent
-            </label>
-            <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about any fund or note" disabled={!ready || busy} autoComplete="off" />
-            <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
-              <IconSend size={20} />
-            </TapButton>
-          </form>
+          {!off && (
+            <form
+              className="agent-input"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(text);
+              }}
+            >
+              <label className="sr-only" htmlFor="agent-q">
+                Ask the keeper agent
+              </label>
+              <input id="agent-q" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about any fund or note" disabled={!ready || busy} autoComplete="off" />
+              <TapButton type="submit" className="send" disabled={!ready || busy || !text.trim()} aria-label="Send">
+                <IconSend size={20} />
+              </TapButton>
+            </form>
+          )}
         </div>
       </div>
     </section>

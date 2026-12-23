@@ -1011,6 +1011,11 @@
   font-size: 24px;
   color: var(--ink);
 }
+.agent-setup a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .agent-chat {
   display: flex;
   flex-direction: column;
