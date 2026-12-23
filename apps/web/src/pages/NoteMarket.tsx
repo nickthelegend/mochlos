@@ -62,6 +62,8 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   const vol = realisedVol(hist);
   const all = (book.data?.all ?? []).filter((n) => n.market === id);
   const held = noteParam ? all.find((n) => String(n.id) === noteParam) : undefined;
+  // a link to a note never shows the page for buying one first
+  const finding = !held && !!noteParam && !book.data && !book.error;
   const mine = holdings.data ? all.filter((n) => holdings.data!.noteIds.some((x) => x === n.id)) : [];
   const settled = all.filter((n) => n.settled);
   const spot = read ? px(read.price) : quote ? px(quote.spot) : undefined;
@@ -75,14 +77,14 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   return (
     <div className="notep">
       <div className="wrap">
-        <header className={`nhead ${held ? "is-held" : ""}`}>
+        <header className={`nhead ${held || finding ? "is-held" : ""}`}>
           <AssetLogo id={id} size={56} />
-          <h1 tabIndex={-1}>{held ? `Note ${held.id}` : label}</h1>
+          <h1 tabIndex={-1}>{held || finding ? `Note ${held?.id ?? noteParam}` : label}</h1>
           <p>
             <b className="num">{spot !== undefined ? priceStr(spot) : <Shimmer w={110} h={26} />}</b>
             {changed !== undefined && <span>{ago(Number(changed) * 1000, now).replace(/ s ago/, " sec ago")}</span>}
           </p>
-          {held ? (
+          {held || finding ? (
             <Link to={`/notes/${id}`} className="btn btn-ghost btn-md">
               New note
             </Link>
@@ -103,6 +105,10 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
       </div>
       {held ? (
         <Written note={held} spot={spot} read={read?.timestamp} now={now} onSettled={book.reload} />
+      ) : finding ? (
+        <Stage id={id} up>
+          <div className="pstage" aria-busy="true" />
+        </Stage>
       ) : (
         <>
           <Stage id={id} up={terms.up}>
@@ -192,7 +198,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         )}
       </section>
 
-      {!held && (
+      {!held && !finding && (
         <div className="buybar is-note" role="group" aria-label="Buy bar">
           <p className={quoting ? "is-old" : ""}>
             Pay <b className="num">{quote ? usd(n7(quote.premium)) : "…"}</b>

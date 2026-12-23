@@ -69,12 +69,14 @@ export function PayoffStage({
   const ky = useSpring(Y(gain), SOFT);
   const flat = useSpring(Y(-paid), SOFT);
   const seen = useRef("");
+  const size = useRef("");
   const goal = `${free ?? X(at)}:${Y(gain)}:${Y(-paid)}`;
   if (seen.current !== goal) {
     // nothing glides in from a place that was never true: before the first quote the line has no height,
-    // and before the picture is measured it has no place
-    const jump = still || !seen.current;
-    seen.current = premium === undefined || !w ? "" : goal;
+    // and when the picture gets another size the line has always stood where it stands
+    const jump = still || !seen.current || size.current !== `${w}:${h}`;
+    seen.current = premium === undefined ? "" : goal;
+    size.current = `${w}:${h}`;
     (jump ? kx.jump : kx.set).call(kx, free ?? X(at));
     (jump ? ky.jump : ky.set).call(ky, Y(gain));
     (jump ? flat.jump : flat.set).call(flat, Y(-paid));
