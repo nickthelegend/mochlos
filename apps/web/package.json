@@ -9,6 +9,7 @@
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run test/unit",
     "test:wallet": "node test/wallet/run.mjs",
     "test:widths": "node test/widths.mjs",
     "test:try": "node test/try.mjs"

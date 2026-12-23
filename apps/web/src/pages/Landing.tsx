@@ -41,7 +41,7 @@ export function Landing() {
   );
 }
 
-/** The fund that has drifted the most, and the button that puts it back for a bounty. */
+/** A fund that is due, or the one that has drifted the most, and the button that puts it back for a bounty. */
 function Keep({ views }: { views: FundView[] }) {
   const focus = useBench(views);
   const [ref, box] = useSize<HTMLDivElement>();

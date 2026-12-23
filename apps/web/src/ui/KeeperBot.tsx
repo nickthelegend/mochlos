@@ -1,6 +1,7 @@
 /** The keeper in this tab: one button, the lever it is levelling, and what each call paid. */
 import { accountUrl, Fund, type FundInfo } from "@mochlos/sdk";
 import { useMemo } from "react";
+import { isDue, onLever, whenDue } from "../lib/bench";
 import { LIVE_FUNDS, NET, useFunds, type FundView } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
 import { lastCrank, useChainEvents } from "../lib/events";
@@ -14,19 +15,18 @@ import { Num, PastRun, TxLink } from "./primitives";
 import { Rig } from "./Rig";
 import { TOPPING_UP } from "./Ticket";
 
-const open = (v: FundView) => v.crank && v.crank.due !== "none";
-
-/** The fund on the bench: what the keeper is cranking, else the one furthest from its target. */
+/** The fund on the bench: what the keeper is cranking, else one that is due, else the one furthest from its target. */
 export function useBench(views?: FundView[]) {
   const k = useKeeper();
+  const now = useNow(30_000);
   return useMemo(() => {
-    if (k.focus) return k.focus;
-    const v = [...(views ?? [])].filter((f) => f.info.version === 2 && f.snap && f.crank).sort((a, b) => b.crank!.drift_bps - a.crank!.drift_bps)[0];
-    return v ? { info: v.info, value: Math.abs(n7(v.snap!.leverage)) } : undefined;
-  }, [k.focus, views]);
+    if (k.focus) return { ...k.focus, wait: undefined };
+    const v = onLever(views ?? []);
+    return v ? { info: v.info, value: Math.abs(n7(v.snap!.leverage)), wait: whenDue(v, now) } : undefined;
+  }, [k.focus, views, now]);
 }
 
-export function KeeperBench({ focus }: { focus?: { info: FundInfo; value: number } }) {
+export function KeeperBench({ focus }: { focus?: { info: FundInfo; value: number; wait?: string } }) {
   const info = focus?.info ?? LIVE_FUNDS[0];
   const [ref, box] = useSize<HTMLDivElement>();
   const target = Math.abs(info.target);
@@ -43,6 +43,7 @@ export function KeeperBench({ focus }: { focus?: { info: FundInfo; value: number
         <b>
           <Num value={focus?.value} digits={3} prefix={info.long ? "" : "−"} suffix="×" />
         </b>
+        {focus?.wait && <small>{focus.wait}</small>}
       </p>
     </div>
   );
@@ -74,7 +75,7 @@ export function KeeperControl() {
   const funds = useFunds();
   const status = useStatus();
   const events = useChainEvents();
-  const waiting = funds.data?.filter(open) ?? [];
+  const waiting = funds.data?.filter(isDue) ?? [];
   const pay = waiting.reduce((a, v) => a + n7(v.crank!.bounty), 0);
   const paid = events.data.reduce((a, e) => a + (e.bounty ?? 0), 0);
   const paying = waiting.filter((v) => v.crank!.bounty > 0n).length;

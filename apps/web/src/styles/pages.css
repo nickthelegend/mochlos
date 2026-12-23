@@ -807,6 +807,11 @@
 .kbench-say .fade {
   color: inherit;
 }
+.kbench-say small {
+  grid-column: 1 / -1;
+  font: 500 17px / 1.2 var(--f-ui);
+  color: var(--ink-2);
+}
 .kbench-say.is-short {
   left: auto;
   right: 0;
