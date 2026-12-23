@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS ?? "test-shots";
 const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
-const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");
+const routes = (process.env.ROUTES ?? "/ /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault /keeper /try /docs /nope").split(" ");
 /** Words on the first screen, without the menu, numbers and addresses. */
 const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
 /**
