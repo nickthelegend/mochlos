@@ -6,7 +6,8 @@
  *
  * It reads every round from the ledger with the three signed reports inside, checks each signature against the reporters'
  * keys, works the median out again, and holds what "Kraken" and "Gate" signed against those exchanges' own five-minute
- * candles. Candles are made of trades and the reports of the best offers, so a small distance is normal.
+ * candles. Candles are made of trades and the reports of the best offers, so a small distance is normal. It also says how
+ * long after a slot's beginning its price was seen and stored.
  */
 import { Keypair, rpc, scValToNative, StrKey, type xdr } from "@stellar/stellar-sdk";
 import deployment from "../../../deployments/testnet.json" with { type: "json" };
@@ -22,7 +23,7 @@ const feed = new Feed(id);
 const num = (p: bigint) => Number(p) / 1e14;
 
 interface Signed { by: Exchange; at: bigint; prices: Prices; sig: Uint8Array }
-interface Round { slot: number; hash: string; reports: Signed[]; stored: Prices }
+interface Round { slot: number; hash: string; /** when its ledger closed */ closed: number; reports: Signed[]; stored: Prices }
 
 async function rounds(): Promise<Round[]> {
   const { sequence } = await feed.server.getLatestLedger();
@@ -35,7 +36,7 @@ async function rounds(): Promise<Round[]> {
       if (what !== "stock_prices") continue;
       const got = await feed.server.getTransaction(e.txHash);
       if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${e.txHash} isn't on the ledger any more`);
-      out.push({ slot: Number(slot), hash: e.txHash, reports: reportsIn(got.envelopeXdr), stored: (scValToNative(e.value) as { prices: Prices }).prices });
+      out.push({ slot: Number(slot), hash: e.txHash, closed: got.createdAt, reports: reportsIn(got.envelopeXdr), stored: (scValToNative(e.value) as { prices: Prices }).prices });
     }
     if (r.latestLedger <= Number(BigInt(r.cursor.split("-")[0]!) >> 32n)) return out;
     if (!r.events.length && "cursor" in page && page.cursor === r.cursor) return out;
@@ -108,6 +109,11 @@ for (const t of TICKERS) {
   }
   console.log(`${t.padEnd(6)} ${String(mine.length).padStart(6)}   ${(apart * 100).toFixed(2)}%         ${cells.join("")}`);
 }
+const middleOf = (n: number[]) => [...n].sort((a, b) => a - b)[Math.floor(n.length / 2)];
+const late = (what: string, n: number[]) => console.log(`${what} after the slot began: usually ${middleOf(n)} s, at worst ${Math.max(...n)} s`);
+console.log();
+late("prices seen", all.flatMap((r) => r.reports.map((s) => Number(s.at) - r.slot)));
+late("price stored", all.map((r) => r.closed - r.slot));
 const used = Object.fromEntries(EXCHANGES.map((e) => [e, all.filter((r) => r.reports.some((s) => s.by === e)).length]));
-console.log(`\nreports used: ${EXCHANGES.map((e) => `${e} ${used[e]}`).join(", ")}`);
+console.log(`reports used: ${EXCHANGES.map((e) => `${e} ${used[e]}`).join(", ")}`);
 process.exit(wrong ? 1 : 0);

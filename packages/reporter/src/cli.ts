@@ -4,13 +4,13 @@
 //   ... start --look                                   prints what the three exchanges show right now, sends nothing
 // STOCK_FEED: the contract, else deployments/testnet.json. STOCK_KEYS: the key file. STOCK_LOG: a file for one JSON line per slot.
 import { appendFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { parseArgs } from "node:util";
 import { spendable, topUp } from "@mochlos/sdk";
 import deployment from "../../../deployments/testnet.json" with { type: "json" };
 import { Feed, SLOT, slotOf, type Prices } from "./feed.js";
 import { reporterKeys } from "./keys.js";
 import { attempt, lookAround, missing, type Round } from "./reporter.js";
+import { serve } from "./serve.js";
 import { EXCHANGES, TICKERS, type Ticker } from "./sources.js";
 
 /** Seconds into the slot. The later ones only happen while a ticker has no price. */
@@ -79,16 +79,7 @@ function health() {
   };
   return { code: why ? 503 : 200, body };
 }
-if (said.health) {
-  const server = createServer((req, res) => {
-    const known = req.method === "GET" && new URL(req.url ?? "/", "http://localhost").pathname.endsWith("/health");
-    const { code, body } = known ? health() : { code: 404, body: { error: "not found" } };
-    res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
-  });
-  // Traefik keeps a quiet connection for 90 s. Hanging up before it does gives a visitor a 502.
-  server.keepAliveTimeout = server.headersTimeout = server.requestTimeout = 120_000;
-  server.listen(Number(said.health));
-}
+if (said.health) serve(Number(said.health), health);
 
 for (const t of TICKERS) {
   const p = await feed.last(t);
