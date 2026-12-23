@@ -3,8 +3,8 @@
  * the ledger holds. Blend's contracts are compared with the hashes Blend publishes. Sends nothing, needs no key.
  *
  * The bytes depend on the compiler, so it only builds with the Rust and the Stellar CLI that the deployed files name in their
- * own metadata. Without them it says that nothing was compared. The three funds of the first version, their desk and their
- * adapter are built from the commit they were deployed from.
+ * own metadata. Without them it says that nothing was compared. The three funds of the first version, their desk, their
+ * adapter and the first notes contract are built from the commit they were deployed from.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -34,6 +34,8 @@ const THEN: typeof NOW = [
   ...["XLM3L", "XLM2S", "GOLD2L"].map((k): [string, string, string] => [`first fund ${k}`, d[`fund_${k}`], "mochlos_fund"]),
   ["first swap desk", d.desk, "mochlos_desk"],
   ["first adapter", d.oracleAdapter, "mochlos_oracle_adapter"],
+  // from Dec 17 to Dec 23; its source did not change in that time
+  ...(d.notes_old ? [["first notes and vault", d.notes_old, "mochlos_notes"] as [string, string, string]] : []),
 ];
 const BLEND: typeof NOW = [
   ["Blend stock pool", d.stock_pool, "lendingPoolV2"],
@@ -53,7 +55,7 @@ const compare = (name: string, id: string, theirs: string, mine: string | undefi
   const ok = theirs === mine;
   if (ok) same++;
   else wrong++;
-  console.log(`${ok ? "ok  " : "FAIL"} ${name.padEnd(20)} ${id}  ${ok ? theirs.slice(0, 16) : `on testnet ${theirs.slice(0, 16)}, from the source ${mine?.slice(0, 16) ?? "nothing"}`}`);
+  console.log(`${ok ? "ok  " : "FAIL"} ${name.padEnd(21)} ${id}  ${ok ? theirs.slice(0, 16) : `on testnet ${theirs.slice(0, 16)}, from the source ${mine?.slice(0, 16) ?? "nothing"}`}`);
 };
 
 const deployed = new Map<string, Buffer>();

@@ -905,6 +905,10 @@
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"704388986aaf63de925008c8b10d8b0ba3d4520c92d5d7f52f6743df0dbe2bae","at":"2026-12-23T21:07:55.547Z"}
 {"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"ef664e6f5d88bfab85e483ad5f3d36be2f2683009d7d4b8c98ac97fcfe21c6c5","at":"2026-12-23T21:08:00.682Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"719448d1ecb9d444024a6b4e0a5feb7d0e6f3a91b5e4975ee660792874e51431","at":"2026-12-23T21:08:05.853Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"bf36bfa89210295fe5186db2dc884561b03bdcb0ca7c544667c4fe62e4d1fad8","at":"2026-12-23T21:10:09.831Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"eb43b8168790147fd21414450c17e80617f133f11528771bacc69a93b3a5c869","at":"2026-12-23T21:10:10.050Z"}
+{"label":"notes: two buyers at the same moment, buyer 1 gets note 1009","hash":"0179bc3fe33dd897bc4ab1545e373910bfc0f2560136d1fcf92ffd4bf72a7ca4","at":"2026-12-23T21:10:19.559Z"}
+{"label":"notes: two buyers at the same moment, buyer 2 gets note 1008","hash":"6392982536b6da8b78310b680fa97ea83f1cb5afa3c17a2595946d6dc0df0bba","at":"2026-12-23T21:10:20.779Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"902503fa4acb00f0f07c708a9d62934bcabfac831063b2eb25bab77adda559fd","at":"2026-12-23T21:11:25.043Z"}
 {"label":"notes: buy a 10-minute SPY note, down to 1% at 3x","hash":"cd903ab9b51f8e0741d69fe5b8f14590df8997977f2455af5bbc6a0f1011e8bf","at":"2026-12-23T21:11:30.199Z"}
 {"label":"a note's owner closes the USDC trustline","hash":"7228fdc83d6741b50486f9ab535fc0f22f3097738d3f990e6db39219edd02c7b","at":"2026-12-23T21:20:45.042Z"}

@@ -17,7 +17,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Address, Keypair, nativeToScVal, Operation, rpc, scValToNative, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
-import { friendbot, Notes, rpcServer, TESTNET } from "@mochlos/sdk";
+import { friendbot, Notes, notesContractOf, notesContracts, rpcServer, SECOND_NOTES_FROM, TESTNET } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 const DAY = 17_280; // ledgers of 5 s
@@ -49,7 +49,7 @@ const instanceKey = (id: string) =>
 const codeKey = (hash: Buffer) => xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash }));
 const noteKey = (id: bigint) =>
   xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({ contract: new Address(d.notes).toScAddress(), key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Note"), nativeToScVal(id, { type: "u64" })]), durability: xdr.ContractDataDurability.persistent }),
+    new xdr.LedgerKeyContractData({ contract: new Address(notesContractOf(TESTNET, id)).toScAddress(), key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Note"), nativeToScVal(id, { type: "u64" })]), durability: xdr.ContractDataDurability.persistent }),
   );
 
 /** When each of these runs out. Entries the ledger does not have are left out. */
@@ -159,9 +159,12 @@ for (const id of nameOf.keys()) {
   const k = instanceKey(id);
   everything.set(k.toXDR("base64"), k);
 }
-for (let id = 1n, next = await (await Notes.connect(TESTNET)).nextId(); id < next; id++) {
-  const k = noteKey(id);
-  everything.set(k.toXDR("base64"), k);
+for (const contract of notesContracts(TESTNET)) {
+  const next = await (await Notes.connect(TESTNET, undefined, contract)).nextId();
+  for (let id = next > SECOND_NOTES_FROM ? SECOND_NOTES_FROM : 1n; id < next; id++) {
+    const k = noteKey(id);
+    everything.set(k.toXDR("base64"), k);
+  }
 }
 
 const groups = new Map<string, xdr.LedgerKey[]>();

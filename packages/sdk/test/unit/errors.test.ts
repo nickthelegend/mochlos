@@ -9,7 +9,7 @@ const REAL = "AAAAAAAAAAAAAAAAAAAAAgAAAAAAAAACAAAADwAAAA5ob3N0X2ZuX2ZhaWxlZAAAAA
 describe("a refused transaction says why", () => {
   it("a price published while sending", () => {
     const e = whyRefused([xdr.DiagnosticEvent.fromXDR(REAL, "base64")], {});
-    expect(e.message).toBe("The price moved while this was being sent. Nothing changed; try again.");
+    expect(e.message).toBe("Somebody else was faster, or the price moved. Nothing changed; try again.");
     expect(e.raw).toContain("host_fn_failed");
   });
   it("no diagnostics from the RPC", () => {

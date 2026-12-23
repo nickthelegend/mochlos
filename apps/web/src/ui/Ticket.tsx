@@ -4,7 +4,7 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, isShare, Notes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, isShare, Notes, oldNotes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, signedPct, usd } from "../lib/format";
@@ -434,6 +434,44 @@ export function NoteTicket({ market, terms, setTerms, quote, quoteError, quoting
 }
 
 // ------------------------------------------------------------------ vault
+
+/** For whoever put money into the first vault: all of theirs that isn't locked, in one press. */
+export function OldVault({ vault, holdings, onDone }: { vault?: VaultState; holdings?: Holdings; onDone?: () => void }) {
+  const w = useWallet();
+  const [tx, setTx] = useState<TxState>({ phase: "idle" });
+  if (!vault || !holdings || !(holdings.oldShares > 0n || tx.phase === "ok")) return null;
+  const shares = holdings.oldShares;
+  const worth = n7(shares) * n7(vault.share_price);
+  const free = n7(vault.free);
+  const run = async () => {
+    if (!w.signer || !w.address) return;
+    setTx({ phase: "busy", text: "Simulating, then signing…" });
+    try {
+      const n = await Notes.connect(NET, w.signer, oldNotes(NET));
+      const r = await n.withdraw(w.address, worth <= free ? shares : toUnits((free / n7(vault.share_price)).toFixed(7)));
+      setTx({ phase: "ok", text: `Withdrew ${num(n7(r.result), 4)} USDC`, tx: r.txHash });
+      w.refresh();
+      onDone?.();
+    } catch (e) {
+      setTx({ phase: "err", text: why(e) });
+    }
+  };
+  return (
+    <div className="old-vault">
+      {shares > 0n && (
+        <>
+          <p>
+            In the first vault <b className="num">{usd(worth)}</b>
+          </p>
+          <Btn type="button" className="btn btn-quiet" onClick={run} disabled={tx.phase === "busy" || !(free > 0)}>
+            {free > 0 ? "Withdraw" : "Locked for now"}
+          </Btn>
+        </>
+      )}
+      <TxLine s={tx} />
+    </div>
+  );
+}
 
 export function VaultTicket({ vault, holdings, onDone }: { vault?: VaultState; holdings?: Holdings; onDone?: () => void }) {
   const w = useWallet();

@@ -3,9 +3,24 @@
 Mochlos is hackathon software on Stellar testnet. It is not audited. The main risks, and what the
 contracts do about each:
 
+## The stock prices are ours
+
+**SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.** The same
+for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
+
+- **Whoever controls our server controls these prices.** All three reporters' keys are on it, and our admin key can replace a reporter.
+  The feed's rules stop a broken or wrong exchange, not us. A real deployment needs independent operators, or Pyth Pro.
+- **One wrong exchange** can't store a price alone: a price needs two fresh reports within 1% of each other. Next to one honest report
+  it can move the price by 0.5% at most.
+- **Two wrong ones together** can store a wrong price, up to 15% further with every five-minute slot.
+- **Thin nights.** The tokenized shares trade while New York is closed, with fewer traders. They can drift from the last close and jump
+  on Monday morning, and the funds go along.
+- **No price, no action.** Without two reports that agree there is no new price. After ten minutes the stock funds refuse everything,
+  the emergency too, while Blend goes on with the last price for up to 24 hours. A fund can't be levelled in that time.
+
 ## Oracle staleness
 
-- Every Mochlos contract that acts on a price reads Reflector through `lastprice`. It refuses prices
+- Every Mochlos contract that acts on a price reads its feed, Reflector or our stock feed, through `lastprice`. It refuses prices
   older than `max_age`: 900 s, which is three Reflector slots, and 600 s for the stock funds and their desk.
   - **Fund:** `mint`, `redeem`, `rebalance`, `ripcord` and `unwind` revert with `StaleOracle` (#1).
     `snapshot` still answers, with `fresh: false`. There is a test for this:
@@ -15,14 +30,14 @@ contracts do about each:
 - **Blend's own check is looser.** It accepts a price up to 24 h old (`load_price`). A Blend
   liquidation could therefore run on an older price than Mochlos would ever use. A stale feed freezes
   the funds; it does not make Blend stricter.
-- **Settlement.** A note settles at Reflector's recorded price for the first 5-minute slot at or after
+- **Settlement.** A note settles at its feed's recorded price for the first 5-minute slot at or after
   expiry. If that slot has aged out of the feed's ~20-record window, it falls back to the oldest record
   after expiry that is still in the window, then to `lastprice` if that is after expiry.
   - A note left unsettled for hours therefore settles at a later price than its expiry slot.
   - `settle` pays its caller nothing, so nobody hurries. On Dec 23 2026 three notes were up to 12 hours overdue. Since that
     evening our own keeper looks every minute. When it stops, notes wait again.
   - The fallback gives timing optionality only to whoever calls `settle`, and anyone can call it.
-- **Old strike on short notes. Open, not fixed.** A note's strike is Reflector's last recorded price, which can be minutes
+- **Old strike on short notes. Open, not fixed.** A note's strike is the feed's last recorded price, which can be minutes
   old. Somebody who watches a faster price can buy a note that has already moved their way. For 10-minute BTC notes, an
   outside check of 25 hours to Dec 23 2026 found that in 107 of 299 five-minute slots BTC had passed the note's break-even
   by minute 4. The vault loses that money, never more than the note's locked payout. The fix is in the contract: take the
@@ -35,30 +50,34 @@ contracts do about each:
 
 ## Blend pool risk
 
-- **Our instance, our backstop.** The pool is our own instance of Blend's unmodified v2 contracts. The
+- **Our instance, our backstop.** The pools are our own instance of Blend's unmodified v2 contracts. The
   backstop holds only our MBLND:MBUSD comet LP, deposited to pass Blend's activation threshold.
   **It insures nothing:** if a position goes bad, the backstop cannot cover real losses.
-- **Liquidity is ours.** The lenders are us. Second pool: 8,000 USDC, 12,000 XLM, 20 GOLD, 5 BTC and 100 ETH.
-  First pool: 5,000 USDC, 25,000 XLM and 2,000 GOLD. GOLD, BTC and ETH are test tokens we issue.
+- **Liquidity is ours.** The lenders are us. Stock pool: 9,000 USDC, 100 SPY, 100 QQQ and 500 NVDA. Second pool: 8,000 USDC, 12,000 XLM, 20 GOLD, 5 BTC and 100 ETH.
+  First pool: 5,000 USDC, 25,000 XLM and 2,000 GOLD. SPY, QQQ, NVDA, GOLD, BTC and ETH are test
+  tokens we issue.
   - Funds need free pool liquidity to flash-borrow. A redeem of a long fund borrows the collateral asset.
   - At high utilisation a mint or redeem reverts with Blend #1207. It does not trade at a bad price.
 - **Liquidation lines.**
+  - 3x SPY, QQQ and NVDA: Blend liquidates at 5x (c_factor 0.80), against a 3.6x ripcord. −2x QQQ: about 4.2x against 2.4x. For a 3x
+    fund that is a fall of 16.7% from target with nobody acting. In the last year NVDA fell 14% in its worst 24 hours, SPY 4.9%.
   - 3x XLM: Blend liquidates at 5x (c_factor 0.80 × l_factor 1.00), against a 3.6x ripcord. XLM would
     have to fall ~16.7% from target with no keeper acting.
   - −2x XLM: Blend's line is ~4.2x (USDC c 0.95, XLM l 0.85), against a 2.4x ripcord.
   - If keepers stop, a fund can still be liquidated by Blend. So it can with keepers, when one price is 16.7% under the
     last: nobody can act in between. The notes product exists for anyone who wants leverage that can't be.
-- **Swap leg.** The swap leg is our desk. It quotes at Reflector's price minus 10 bps, from inventory we
+- **Swap leg.** The swap leg is our desk. It quotes at the feed's price minus 10 bps, from inventory we
   deposit.
   - It cannot be sandwiched or moved by trade size, but its inventory caps fund size (#5 `Inventory`): when it runs
-    short, buys fail and nothing is lost. Anyone can sell it the token it lacks (`pnpm restock:desk`).
+    short, buys fail and nothing is lost. Anyone can sell the desk for coins the XLM it lacks (`pnpm restock:desk`). The desk for
+    stocks only we can refill, because only we can issue its tokens.
   - On mainnet this leg would route through a DEX aggregator, and the price impact would have to be
     bounded by the fund (`min_out` is already enforced).
 - **Flash-loan receiver.** `exec_op` on the desk only swaps the unbooked balance into the route the
   caller primed for itself (`prime` needs the caller's auth). A third party calling it gets an ordinary
   oracle-priced swap of what they sent, and nothing else.
 - **Crank pay.** `rebalance` pays the caller 0.2% of the value traded, out of the fund.
-  - It is only open outside the band, or after 600 s with at least 0.5% drift, so a caller cannot farm it: a
+  - It is only open outside the band, or with at least 0.5% drift after 600 s (stock funds: 24 hours), so a caller cannot farm it: a
     crank brings leverage back to target, and the next one needs a new price move.
   - The most the schedule can cost holders is bounded by the trade it makes. In a choppy market a fund still
     loses to buying high and selling low; the stress slider shows this instead of hiding it.
@@ -136,6 +155,7 @@ contracts do about each:
 |---|---|
 | Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
 | Notes | list or disable markets, and give a market another price feed. It cannot withdraw the vault's USDC, but the feed decides what open notes pay: a false one could send vault money to note owners, up to each note's locked payout, and one without prices would turn payouts into refunds after 7 days. |
+| Stock feed | add a ticker or replace a reporter. No call sets or changes a price, but whoever replaces the reporters decides who signs. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
 
@@ -159,6 +179,8 @@ contracts do about each:
 
 ## Not in scope
 
+- Real shares. SPY, QQQ and NVDA are test tokens; splits, dividends and trading halts are not handled. Pyth's and RedStone's stock
+  prices need a paid key and are not used.
 - There is no mainnet deployment.
 
 ## Reporting

@@ -270,6 +270,21 @@ a.bcoin {
   line-height: 1.45;
   font-weight: 560;
 }
+.old-vault {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 0 8px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.old-vault b {
+  margin-left: 6px;
+  color: var(--ink);
+}
 .reset-line {
   max-width: 760px;
   margin-top: 8px;
@@ -483,5 +498,17 @@ a.bcoin {
   .is-done .stands,
   .is-done .stands b {
     font-size: 17px;
+  }
+}
+/* The scale's weights begin on the first screen of a laptop, right under the price. On a narrower one the big number stands above
+   the scale and needs that space. */
+@media (min-width: 1200px) {
+  .fundp .bstage {
+    margin-top: -100px;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .fundp .bstage {
+    margin-top: 16px;
   }
 }

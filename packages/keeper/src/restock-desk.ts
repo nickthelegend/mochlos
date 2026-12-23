@@ -1,11 +1,13 @@
 /**
- * Restocks the swap desk with test XLM, from outside. No owner key: anyone may send the desk a token and take another at
+ * What each swap desk can fill now. And it restocks the one for coins with test XLM, from outside. No owner key: anyone may send the desk a token and take another at
  * Reflector's price, less its 10 bps.
  *
  * A 3x buy takes three times its money in XLM out of the desk, and a redeem brings it back. After many buys the desk runs
  * short and 3x XLM can't be bought until somebody sells it XLM. This does.
  *
- *   pnpm restock:desk             what the desk holds and the largest buy it can fill, sends nothing
+ * The desk for stocks holds test tokens that only we can issue, so nobody else can refill it.
+ *
+ *   pnpm restock:desk             the largest buy and redeem of every fund, sends nothing
  *   pnpm restock:desk --send 4    swaps in 9,900 XLM from each of 4 throwaway accounts (1 to 8)
  *
  * Friendbot funds the throwaways and their keys stay in memory. The USDC the desk pays goes to the keeper's account.
@@ -28,9 +30,13 @@ const record = (label: string, hash: string) => {
   console.log(`${label}  ${hash}`);
 };
 async function show() {
-  const [xlm, usdc, room] = await Promise.all([reads.read<bigint>("reserve", { token: XLM }), reads.read<bigint>("reserve", { token: USDC }), tradeRoom(TESTNET, funds(TESTNET)[0])]);
-  const most = Math.floor(fromUnits(room.buy));
-  console.log(`the desk holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC: the largest buy of 3x XLM is $${most}, the largest redeem $${Math.floor(fromUnits(room.sell))}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
+  const [xlm, usdc] = await Promise.all([reads.read<bigint>("reserve", { token: XLM }), reads.read<bigint>("reserve", { token: USDC })]);
+  console.log(`the desk for coins holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC`);
+  for (const f of funds(TESTNET).filter((f) => f.version !== 1)) {
+    const room = await tradeRoom(TESTNET, f);
+    const most = Math.floor(fromUnits(room.buy));
+    console.log(`${`${f.target}x ${f.assetId}`.padEnd(9)} largest buy $${most}, largest redeem $${Math.floor(fromUnits(room.sell))}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
+  }
 }
 
 await show();

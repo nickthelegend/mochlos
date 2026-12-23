@@ -1,6 +1,6 @@
 /** Component 5: ruled parameter / contract sheet with copy + explorer links and a drafting title block. */
 import type { ReactNode } from "react";
-import { contractUrl, REFLECTOR } from "@mochlos/sdk";
+import { contractUrl, oldNotes, REFLECTOR } from "@mochlos/sdk";
 import { FIRST_FUNDS, LIVE_FUNDS, NET } from "../lib/chain";
 import { fundName } from "./FundPlate";
 import { IconExternal } from "./icons";
@@ -66,6 +66,7 @@ export function deploymentGroups(): SpecGroup[] {
       head: "Notes and helpers",
       rows: [
         { label: "Notes and writer vault", id: d.notes },
+        ...(oldNotes(NET) ? [{ label: "First notes and vault (settles, pays out)", id: oldNotes(NET) }] : []),
         { label: "Stress replay (reads only)", id: d.stress },
         { label: "Lens (reads only)", id: d.lens },
         { label: "Swap desk, stocks", id: d.stock_desk },

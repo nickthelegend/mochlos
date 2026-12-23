@@ -166,7 +166,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
                 {n.settled ? (got ? usd(got, 4) : "$0") : usd(n7(n.max_payout), 2)}
               </span>
               <span role="cell" className="num" data-label={n.settled ? "Ended at" : exp * 1000 <= now ? "" : "Ends in"}>
-                {n.settled ? priceStr(px(n.settle_price)) : exp * 1000 <= now ? "Ready to settle" : countdown(exp, now)}
+                {n.refunded ? "No price, premium back" : n.settled ? priceStr(px(n.settle_price)) : exp * 1000 <= now ? "Ready to settle" : countdown(exp, now)}
               </span>
             </TapLink>
           );

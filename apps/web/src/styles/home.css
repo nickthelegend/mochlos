@@ -301,11 +301,16 @@
     font-size: 62px;
   }
 }
-/* 21 markets no longer fit one line: 11 and 10, on a phone three times 7 */
-@media (max-width: 1179px) {
+/* 27 markets no longer fit one line: 14 and 13, then three times 9, on a phone 7 a line */
+@media (max-width: 1279px) {
   .coins {
     grid-auto-flow: row;
-    grid-template-columns: repeat(11, 44px);
+    grid-template-columns: repeat(14, 44px);
+  }
+}
+@media (max-width: 979px) {
+  .coins {
+    grid-template-columns: repeat(9, 44px);
   }
 }
 @media (max-width: 599px) {

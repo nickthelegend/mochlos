@@ -11,8 +11,8 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS ?? "test-shots";
 const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
-const routes = (process.env.ROUTES ?? "/ /funds /funds/XLM3L /funds/XLM2S /notes /notes/BTC /vault /keeper /try /docs /nope").split(" ");
-/** Words on the first screen, without the menu, numbers and addresses. */
+const routes = (process.env.ROUTES ?? "/ /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault /keeper /try /docs /nope").split(" ");
+/** Words on the first screen, without the menu, numbers and addresses, and without whose price it is and what you can lose: those two must stand there. */
 const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
 /**
  * Meant: the rail of levers and the vault's picture run off the page's edge, the hero lever is wider than a tablet, and a
@@ -39,13 +39,13 @@ function look() {
   for (const e of document.querySelectorAll("body *")) {
     if (e instanceof SVGElement || !seen(e)) continue;
     const s = getComputedStyle(e), q = e.getBoundingClientRect();
-    if (!q.width || !q.height) continue;
+    if (q.width < 2 || q.height < 2) continue; // hidden for the eye, there for a screen reader
     const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
     if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
     // a row of texts wider than the row
     if (s.display === "flex" && s.overflowX === "visible" && e.scrollWidth > e.clientWidth + 1 && [...e.children].every((x) => !x.children.length && /static|relative/.test(getComputedStyle(x).position)) && e.children.length > 1 && !scrolls(e)) found.add(`${name(e)} is wider than its place: ${e.scrollWidth} > ${e.clientWidth}`);
     if (!own.length) continue;
-    if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
+    if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar,.price-src,.ticket-foot")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
     if (!e.closest(".buybar,.tabbar,header,nav,svg") && !scrolls(e)) {
       const range = document.createRange();
       for (const n of own) {

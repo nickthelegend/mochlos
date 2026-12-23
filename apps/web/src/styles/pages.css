@@ -1636,7 +1636,7 @@
   }
 
   .frow {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 14px 12px;
     padding: 18px 0;
     min-height: 0;
@@ -1652,12 +1652,16 @@
     display: none !important;
   }
   .fr-price {
-    justify-self: end;
+    justify-content: flex-end;
+    min-width: 0;
     gap: 12px;
     text-align: right;
   }
+  /* a long price leaves the small chart less room */
   .fr-price .spark {
+    flex: 0 1 64px;
     width: 64px;
+    min-width: 0;
   }
   .fr-name {
     gap: 12px;
