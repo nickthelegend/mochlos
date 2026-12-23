@@ -1058,6 +1058,10 @@
   display: grid;
   gap: 12px;
 }
+.agent-note {
+  color: var(--ink-2);
+  font-size: 17px;
+}
 .agent-reply {
   display: grid;
   gap: 10px;

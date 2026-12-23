@@ -51,7 +51,7 @@ const LOCAL = /^(localhost|127(\.\d+){3}|\[::1\])$/.test(location.hostname);
 const RUN_IT = "https://github.com/nickthelegend/mochlos#try-it-in-60-seconds";
 const SILENT = "The chat isn't answering.";
 
-type Health = { state: "checking" } | { state: "ready"; model: string } | { state: "setup"; reason: string } | { state: "down" };
+type Health = { state: "checking" } | { state: "ready"; model: string } | { state: "setup"; reason: string } | { state: "full" } | { state: "down" };
 
 /** A few words to press, and the whole question they send. */
 const TRY: [string, string][] = [
@@ -85,7 +85,7 @@ export function AgentConsole() {
     setHealth({ state: "checking" });
     fetch("/api/agent/health", { signal: AbortSignal.timeout(10_000) })
       .then((r) => r.json())
-      .then((j: { service?: string; ready: boolean; model?: string; setup?: string }) => setHealth(j.service !== "mochlos" ? { state: "down" } : j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
+      .then((j: { service?: string; ready: boolean; full?: boolean; model?: string; setup?: string }) => setHealth(j.service !== "mochlos" ? { state: "down" } : j.full ? { state: "full" } : j.ready ? { state: "ready", model: j.model ?? "claude-haiku" } : { state: "setup", reason: j.setup ?? "Setup required: ANTHROPIC_API_KEY" }))
       .catch(() => setHealth({ state: "down" }));
   };
   useEffect(check, []);
@@ -109,7 +109,8 @@ export function AgentConsole() {
         body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
         signal: AbortSignal.timeout(110_000),
       });
-      const j = (await r.json().catch(() => ({ error: SILENT }))) as { reply?: string; steps?: Step[]; model?: string; error?: string };
+      const j = (await r.json().catch(() => ({ error: SILENT }))) as { reply?: string; steps?: Step[]; model?: string; error?: string; full?: boolean };
+      if (j.full) return setHealth({ state: "full" });
       if (r.status >= 500 && !LOCAL) throw new Error(SILENT);
       if (!r.ok || j.error) throw new Error(j.error ?? `Agent error ${r.status}`);
       setMsgs([...next, { role: "assistant", content: j.reply ?? "", steps: j.steps ?? [], model: j.model }]);
@@ -122,7 +123,7 @@ export function AgentConsole() {
   };
 
   const ready = health.state === "ready";
-  const off = health.state === "down" || health.state === "setup";
+  const off = health.state !== "ready" && health.state !== "checking";
   return (
     <section className={`agent paper ${ready ? "" : "is-off"}`} aria-labelledby="agent-title">
       <div className="wrap agent-in">
@@ -131,7 +132,7 @@ export function AgentConsole() {
           {off && !LOCAL ? (
             <div className="agent-setup">
               <p>
-                <b>The chat is off here.</b>
+                <b>{health.state === "full" ? "The chat is full for today." : "The chat is off here."}</b>
                 <span>
                   <a href={RUN_IT} target="_blank" rel="noreferrer">
                     Run Mochlos yourself
@@ -197,7 +198,7 @@ export function AgentConsole() {
               )}
             </AnimatePresence>
             {err && (
-              <p className="error-line" role="alert">
+              <p className={LOCAL ? "error-line" : "agent-note"} role="alert">
                 {err}
               </p>
             )}
