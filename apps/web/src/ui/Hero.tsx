@@ -64,7 +64,7 @@ export function Hero({ fund, events, rpcError }: { fund?: FundView; events?: Log
   // three lines across the phone, or as tall as the space above the weights
   const wide = Math.min(box.w - 32, (y - 64 - 320 * s) / 0.615);
   const big = phone ? wide / 4.27 : Math.min(room / 4.26, box.h * 0.37);
-  const small = phone ? wide / 5.18 : Math.min(arm / 10.28, big * 0.36);
+  const small = phone ? wide / 5.28 : Math.min(arm / 10.28, big * 0.36);
   // the tail of the g comes down exactly to the ring of the fulcrum
   // (a line box of no height sits 0.35 em above its baseline)
   const sill = 144 * s + (0.214 + 0.35) * big + 1;
