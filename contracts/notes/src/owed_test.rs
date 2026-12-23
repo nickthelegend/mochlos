@@ -12,26 +12,31 @@ use soroban_sdk::{
     xdr::{self, ScAddress},
     Event as _, TryFromVal,
 };
-use std::{rc::Rc, vec::Vec as List};
+use std::rc::Rc;
 
-const T0: u64 = 1_800_000_000;
-const XAU: i128 = 367_068_443_952_966_081;
-const U: i128 = 10_000_000;
-const G: Symbol = symbol_short!("GOLD");
+pub(crate) const T0: u64 = 1_800_000_000;
+pub(crate) const XAU: i128 = 367_068_443_952_966_081;
+pub(crate) const U: i128 = 10_000_000;
+pub(crate) const G: Symbol = symbol_short!("GOLD");
 
-fn err(e: Error) -> soroban_sdk::Error {
+pub(crate) fn err(e: Error) -> soroban_sdk::Error {
     soroban_sdk::Error::from_contract_error(e as u32)
 }
 
-struct W {
-    env: Env,
-    notes: NotesClient<'static>,
-    feed: TestFeedClient<'static>,
-    usdc: TokenClient<'static>,
-    lp: Address,
+pub(crate) struct W {
+    pub env: Env,
+    pub notes: NotesClient<'static>,
+    pub feed: TestFeedClient<'static>,
+    pub usdc: TokenClient<'static>,
+    pub lp: Address,
 }
 
-fn world() -> W {
+pub(crate) fn world() -> W {
+    world_of(None)
+}
+
+/// With the contract as Rust code, or as built wasm.
+pub(crate) fn world_of(wasm: Option<&[u8]>) -> W {
     let env = Env::default();
     env.mock_all_auths();
     env.cost_estimate().budget().reset_unlimited();
@@ -44,7 +49,11 @@ fn world() -> W {
     for i in (0..21u64).rev() {
         feed.set_at(&symbol_short!("XAU"), &XAU, &(T0 - i * 300));
     }
-    let id = env.register(Notes, (config(&admin, &sac.address()), 1_001u64));
+    let args = (config(&admin, &sac.address()), 1_001u64);
+    let id = match wasm {
+        Some(w) => env.register(w, args),
+        None => env.register(Notes, args),
+    };
     let notes = NotesClient::new(&env, &id);
     notes.set_market(&Market { id: G, feed: feed_id, ticker: symbol_short!("XAU"), vol_floor_bps: 1_500, enabled: true });
     let usdc = TokenClient::new(&env, &sac.address());
@@ -77,16 +86,16 @@ fn moved(to: &Env, a: &Address) -> Address {
 }
 
 impl W {
-    fn sac(&self) -> StellarAssetClient<'static> {
+    pub fn sac(&self) -> StellarAssetClient<'static> {
         StellarAssetClient::new(&self.env, &self.usdc.address)
     }
 
-    fn mint(&self, to: &Address, usdc: i128) {
+    pub fn mint(&self, to: &Address, usdc: i128) {
         self.sac().mint(to, &usdc);
     }
 
     /// A Stellar account with a trustline and 100 USDC.
-    fn owner(&self, n: u8) -> Address {
+    pub fn owner(&self, n: u8) -> Address {
         let id = account(n);
         let key = Rc::new(xdr::LedgerKey::Account(xdr::LedgerKeyAccount { account_id: id.clone() }));
         let entry = xdr::LedgerEntry {
@@ -113,7 +122,7 @@ impl W {
     }
 
     /// The account sends its USDC away and closes its trustline: the same ledger without that entry.
-    fn close_trustline(self, who: &Address) -> (W, Address) {
+    pub fn close_trustline(self, who: &Address) -> (W, Address) {
         self.usdc.transfer(who, &self.lp, &self.usdc.balance(who));
         let ScAddress::Account(id) = ScAddress::from(who) else { panic!("not an account") };
         let mut ledger = self.env.to_ledger_snapshot();
@@ -143,16 +152,16 @@ impl W {
     }
 
     /// Up to +10% at 3x on `notional` USDC for an hour: pays 30% of it at most.
-    fn buy(&self, who: &Address, notional: i128) -> Note {
+    pub fn buy(&self, who: &Address, notional: i128) -> Note {
         self.notes.note(&self.notes.buy(who, &G, &true, &30_000_000, &1_000, &(notional * U), &3_600, &(100 * U)))
     }
 
-    fn at(&self, t: u64, price: i128) {
+    pub fn at(&self, t: u64, price: i128) {
         self.env.ledger().set_timestamp(t);
         self.feed.set_at(&symbol_short!("XAU"), &price, &(t / 300 * 300));
     }
 
-    fn in_contract(&self) -> i128 {
+    pub fn in_contract(&self) -> i128 {
         self.usdc.balance(&self.notes.address)
     }
 }
@@ -382,158 +391,6 @@ fn a_booking_is_kept_for_120_days() {
     assert_eq!(left, 120 * 17_280);
 }
 
-/// 16 random runs of 150 steps: whatever happens in whatever order, every USDC in the contract is either the writers' or owed
-/// to somebody, and never both.
-#[test]
-fn the_sums_stay_equal_in_a_random_run() {
-    let (mut owed_settles, mut paid_settles, mut claims, mut refused) = (0, 0, 0, 0);
-    for seed in 1..=16u64 {
-        let mut r = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let mut rnd = |n: u64| {
-            r ^= r << 13;
-            r ^= r >> 7;
-            r ^= r << 17;
-            r % n
-        };
-        let w = world();
-        let sac = w.sac();
-        let owners: List<Address> = (1..=4).map(|n| w.owner(n)).collect();
-        for o in &owners {
-            w.mint(o, 900 * U);
-        }
-        let lps = [w.lp.clone(), Address::generate(&w.env)];
-        w.mint(&lps[1], 2_000 * U);
-        let mut frozen = [false; 4];
-        let mut owed = [0i128; 4];
-        let mut open: List<Note> = List::new();
-        let (mut premiums, mut payouts) = (0i128, 0i128);
-        // USDC the writers have put in, less what they took out
-        let mut writers = 1_000 * U;
-        // USDC that really reached owners
-        let mut received = 0i128;
-        let (mut now, mut price) = (T0, XAU);
-        for _ in 0..150 {
-            let i = rnd(4) as usize;
-            match rnd(12) {
-                0..=2 => {
-                    let before = w.usdc.balance(&owners[i]);
-                    let (up, notional) = (rnd(2) == 0, (rnd(500) + 10) as i128 * U);
-                    let tenor = 600 + rnd(3_000);
-                    match w.notes.try_buy(&owners[i], &G, &up, &30_000_000, &1_000, &notional, &tenor, &(1_000 * U)) {
-                        Ok(id) => {
-                            let n = w.notes.note(&id.unwrap());
-                            assert_eq!(before - w.usdc.balance(&owners[i]), n.premium);
-                            premiums += n.premium;
-                            open.push(n);
-                        }
-                        Err(_) => refused += 1,
-                    }
-                }
-                3..=5 => {
-                    now += rnd(1_200) + 1;
-                    price = price * (9_600 + rnd(801) as i128) / 10_000;
-                    w.at(now, price);
-                    let mut left = List::new();
-                    for n in open.drain(..) {
-                        let k = owners.iter().position(|o| *o == n.owner).unwrap();
-                        let before = w.usdc.balance(&n.owner);
-                        match w.notes.try_settle(&n.id) {
-                            Ok(p) => {
-                                let (p, got) = (p.unwrap(), w.usdc.balance(&n.owner) - before);
-                                payouts += p;
-                                if frozen[k] && p > 0 {
-                                    assert_eq!(got, 0);
-                                    owed[k] += p;
-                                    owed_settles += 1;
-                                } else {
-                                    assert_eq!(got, p);
-                                    received += p;
-                                    paid_settles += 1;
-                                }
-                            }
-                            Err(_) => {
-                                assert!(now < n.expiry.div_ceil(300) * 300, "due, and not settled");
-                                left.push(n);
-                            }
-                        }
-                    }
-                    open = left;
-                }
-                6 | 7 => {
-                    frozen[i] = !frozen[i];
-                    sac.set_authorized(&owners[i], &!frozen[i]);
-                }
-                8 | 9 => {
-                    let before = (w.usdc.balance(&owners[i]), w.notes.vault());
-                    match w.notes.try_claim(&owners[i]) {
-                        Ok(p) => {
-                            assert_eq!(p.unwrap(), owed[i]);
-                            assert!(owed[i] > 0 && !frozen[i]);
-                            assert_eq!(w.usdc.balance(&owners[i]) - before.0, owed[i]);
-                            received += owed[i];
-                            owed[i] = 0;
-                            claims += 1;
-                        }
-                        Err(_) => assert!(owed[i] == 0 || frozen[i]),
-                    }
-                    assert_eq!(w.notes.vault(), before.1);
-                }
-                10 => {
-                    let lp = &lps[rnd(2) as usize];
-                    let usdc = ((rnd(200) + 1) as i128 * U).min(w.usdc.balance(lp));
-                    if usdc > 0 {
-                        w.notes.deposit(lp, &usdc);
-                        writers += usdc;
-                    }
-                }
-                _ => {
-                    let lp = &lps[rnd(2) as usize];
-                    let shares = w.notes.lp_shares(lp) * (rnd(100) + 1) as i128 / 100;
-                    let free = w.notes.vault().free;
-                    if let Ok(Ok(got)) = w.notes.try_withdraw(lp, &shares) {
-                        assert!(got <= free);
-                        writers -= got;
-                    }
-                }
-            }
-            let v = w.notes.vault();
-            let all_owed: i128 = owed.iter().sum();
-            assert_eq!(w.in_contract(), v.assets + all_owed);
-            assert_eq!(w.in_contract(), writers + premiums - received);
-            assert_eq!(w.notes.owed_total(), all_owed);
-            for (o, x) in owners.iter().zip(owed) {
-                assert_eq!(w.notes.owed(o), x);
-            }
-            assert_eq!(v.locked, open.iter().map(|n| n.max_payout).sum::<i128>());
-            assert_eq!(v.free, v.assets - v.locked);
-            assert!(v.free >= 0);
-            assert_eq!(v.open_notes as usize, open.len());
-            assert_eq!((v.premiums, v.payouts), (premiums, payouts));
-        }
-        // the end: everybody gets what is theirs, and the contract is empty
-        now += 7_200;
-        w.at(now, price);
-        for n in &open {
-            w.notes.settle(&n.id);
-        }
-        for o in &owners {
-            sac.set_authorized(o, &true);
-            if w.notes.owed(o) > 0 {
-                w.notes.claim(o);
-            }
-        }
-        for lp in &lps {
-            let shares = w.notes.lp_shares(lp);
-            if shares > 0 {
-                w.notes.withdraw(lp, &shares);
-            }
-        }
-        assert_eq!((w.in_contract(), w.notes.owed_total(), w.notes.vault().shares), (0, 0, 0));
-    }
-    std::println!("{paid_settles} paid, {owed_settles} owed, {claims} claims, {refused} sales refused");
-    assert!(owed_settles > 30 && claims > 15 && paid_settles > 100, "the run hardly met what it is for");
-}
-
 /// The payout is computed from whatever the feed recorded. No number it can record may stop the note from settling.
 #[test]
 fn an_absurd_price_settles_too() {
@@ -547,22 +404,6 @@ fn an_absurd_price_settles_too() {
     w.at(up.expiry, i128::MAX);
     assert_eq!(w.notes.settle(&up.id), up.max_payout);
     assert_eq!(w.notes.settle(&late.id), 0);
-}
-
-/// A feed that never answers again holds its notes until the admin gives the market another one.
-#[test]
-fn a_dead_feed_needs_the_admin() {
-    let w = world();
-    let owner = w.owner(1);
-    let n = w.buy(&owner, 100);
-    w.env.ledger().set_timestamp(n.expiry + 90 * 86_400);
-    assert_eq!(w.notes.try_settle(&n.id), Err(Ok(err(Error::PriceUnavailable))));
-    assert_eq!(w.notes.vault().locked, n.max_payout);
-    let id = w.env.register(TestFeed, ());
-    TestFeedClient::new(&w.env, &id).set(&symbol_short!("XAU"), &(XAU * 104 / 100));
-    w.notes.set_market(&Market { id: G, feed: id, ticker: symbol_short!("XAU"), vol_floor_bps: 1_500, enabled: false });
-    assert!(w.notes.settle(&n.id) > 0);
-    assert_eq!(w.notes.vault().locked, 0);
 }
 
 /// A 60-day note outlives the 31 days its storage is paid for. Archived isn't gone: the settling transaction restores it.
