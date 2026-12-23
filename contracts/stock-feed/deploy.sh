@@ -8,7 +8,7 @@ WHO=${STOCK_DEPLOYER:-mochlos-stock-deployer}
 reporters=${1:?"the reporters: [[\"KRAKEN\",\"<public key, hex>\"],...]"}
 [ -z "$(get stockFeed)" ] || { echo "stockFeed is $(get stockFeed) already"; exit 1; }
 addr "$WHO" >/dev/null || stellar keys generate "$WHO" --network $NET --fund >/dev/null 2>&1
-(cd "$ROOT/contracts" && stellar contract build --package mochlos-stock-feed >/dev/null)
+[ -f "$WASM_DIR/mochlos_stock_feed.wasm" ] || (cd "$ROOT/contracts" && stellar contract build --package mochlos-stock-feed >/dev/null)
 id=$(send "deploy the stock feed: Kraken, Gate, Raydium" contract deploy --network $NET --source-account "$WHO" \
   --wasm "$WASM_DIR/mochlos_stock_feed.wasm" -- --admin "$(get admin)" --reporters "$reporters" \
   --tickers '["SPY","QQQ","NVDA","AAPL","TSLA","GLD"]')

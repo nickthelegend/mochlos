@@ -740,3 +740,4 @@
 {"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"fcb49f26df94e7f76b960e100d098ddcdb9a83f0c1fd3f2698777be13672009d","at":"2026-12-23T18:10:24.302Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5df1763299bb5ea3c8e77c492f8d8b527b26aaedada6d0996a5092f90861298d","at":"2026-12-23T18:10:39.928Z"}
 {"label":"a note holder closes their USDC trustline","hash":"1024386b2be38ef9f8ce81e7e3df54626ded883c3fae0d5e9a8c055a9f1e2bb1","at":"2026-12-23T18:10:44.742Z"}
+{"label":"deploy the stock feed: Kraken, Gate, Raydium","hash":"3da757db96c05b014260236554ab51299f5692827e2278d6b50ce8849e8f7948","at":"2026-12-23T18:43:59Z"}
