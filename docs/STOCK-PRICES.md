@@ -1,0 +1,73 @@
+# Where the stock prices come from
+
+**SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.**
+The same goes for QQQ, NVDA, AAPL, TSLA and GLD.
+
+An xStock is a token backed by a real share or ETF. It trades around the clock on open exchanges. The price here is what one
+share costs there, in dollars. It is not the price of the stock exchange in New York.
+
+## Who signs it
+Every five minutes three reporters each read one exchange and sign what it shows. One transaction brings the three signed
+reports to the contract [`stock-feed`](../contracts/stock-feed/src/lib.rs),
+[`CCQBOS2H…BOVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT) on testnet.
+
+| Reporter | Reads | Made comparable |
+|---|---|---|
+| `KRAKEN` | the best offers for SPYx in dollars | |
+| `GATE` | the best offers for SPYx in USDT | USDT become dollars, at Coinbase's price (Kraken's while Coinbase is down) |
+| `RAYDIUM` | the SPYx/USDC pool, from Solana itself | USDC become dollars, and the raw token one share: an xStock pays dividends by standing for a little more than a share, 1.0098 for SPYx on Dec 23 2026. The number is written in the token |
+
+If one of these can't be read, that reporter leaves the ticker out. It never signs an older price instead.
+
+The contract stores the median, once for each five-minute slot, if
+- two of the reports are fresh (under 5 minutes) and within 1% of each other; one that is further off doesn't count;
+- it is no more than 15% from the last price. A bigger step needs all three, within 1%.
+
+A stored price is final. The first one is from Dec 23 2026, 18:45 UTC; nothing before that was filled in.
+
+**Why 1%:** a listing alone proves nothing. KuCoin's last SPYx trade stood at $590.10 on Dec 23 2026 at 18:22 UTC, when
+Kraken showed $732. Hardly anybody trades it there.
+
+## Whom you trust
+**Today: us.** We run all three reporters, their keys sit on one server, and our admin key can replace a reporter. The rules
+below stop a broken or wrong exchange. They don't stop us. The next step would be three independent operators; on mainnet, Pyth Pro.
+
+- **One dishonest reporter** can't store a price alone. Next to one honest report it can pull the price by 0.5% at most, and
+  while the two others agree it can't push it past them.
+- **Two together** can store a wrong price, up to 15% further with every slot. All three have no limit.
+- **The sender** can't change a report, but could leave one of three out: 0.5% at most.
+- **The admin** can add a ticker and replace a reporter. No call sets a price or changes a stored one, and the code can't be
+  swapped. Whoever replaces the reporters still decides who signs.
+
+## When exactly
+A slot's price may be seen at any moment of its five minutes: if a round is late, the 18:45 price can be from 18:49. The time
+the contract gives is the slot's beginning. In the first nine slots
+(Dec 23 2026, 18:45 to 19:25 UTC) no round was late: prices were seen at most 8 seconds into the slot, and stored after
+13 seconds (median) and 18 seconds (worst).
+
+## When there is no price
+- **One exchange down:** the other two are enough. **Two down, or no two within 1%:** no price for that slot.
+  [Health](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health) says why.
+- **After a jump of more than 15%** all three must agree, so the feed stands still for as long as one exchange is down.
+- **What Mochlos does then:** when the last price is 15 minutes old, the notes sell nothing and the funds stop: no buying, no
+  cashing out, no rebalancing, and no emergency braking either. A note that ends meanwhile waits and is settled at the first
+  price after its end. Blend's pool is less strict: it goes on with the last price for 24 hours.
+- **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close
+  and jump on Monday morning, and this price goes along.
+- **Splits:** all three show the new price and the contract takes it, but notes don't adjust their strike. On mainnet they must.
+
+## Check it yourself
+`pnpm --filter @mochlos/reporter check 24` reads the rounds of the last 24 hours from the ledger, checks every signature and
+every median, and holds the reports of Kraken and Gate against those exchanges' own five-minute candles.
+
+For the same nine slots, 54 prices: every signature and median was right, and the three reports were at most 0.12% apart.
+Kraken's reports were at most 0.23% outside Kraken's candles, Gate's at most 0.06%. A separate script asked the three exchanges
+itself in eight of these slots. The stored prices differed from its answers by at most 0.06% (Kraken), 0.03% (Gate) and 0.11% (Raydium).
+
+A round costs about 0.014 test XLM, so 4 XLM a day. The contract's own storage is paid until June 21 2027. Every round pays for
+the last 24 prices of each ticker for another 31 days; older prices are only in the ledger's history.
+
+## On mainnet
+[Pyth Pro](https://docs.pyth.network/price-feeds/pro/integrate-as-consumer/stellar) has a contract on Stellar that checks its
+signed prices. It needs a paid key, so it isn't used here. Mochlos reads any feed that speaks SEP-40, so an adapter for Pyth
+would take this contract's place.
