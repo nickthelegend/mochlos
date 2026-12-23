@@ -438,3 +438,39 @@ a.bcoin {
 .fee-rows dd {
   white-space: pre-line;
 }
+.stands {
+  display: none;
+}
+@media (max-width: 767px) {
+  .nhead.is-held {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .is-held .logo,
+  .is-held > .btn {
+    grid-row: 1 / 3;
+  }
+  .is-held h1 {
+    align-self: end;
+    font-size: 26px;
+    white-space: nowrap;
+  }
+  .is-held p {
+    grid-area: 2 / 2;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .is-held > .btn {
+    grid-column: 3;
+  }
+  .stands {
+    display: block;
+  }
+  .is-done .stands,
+  .is-done .stands b {
+    font-size: 17px;
+  }
+}

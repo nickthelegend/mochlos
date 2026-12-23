@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ASSETS, assetInfo, Notes, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
-import { ago, countdown, n7, num, priceStr, px, signedPct, trend, usd, utc } from "../lib/format";
+import { ago, countdown, n7, num, priceStr, px, signedPct, signedUsd, trend, usd, utc } from "../lib/format";
 import { useNow, useSize } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
 import { useWallet } from "../lib/wallet";
@@ -74,7 +74,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   return (
     <div className="notep">
       <div className="wrap">
-        <header className="nhead">
+        <header className={`nhead ${held ? "is-held" : ""}`}>
           <AssetLogo id={id} size={56} />
           <h1 tabIndex={-1}>{held ? `Note ${held.id}` : label}</h1>
           <p>
@@ -101,7 +101,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         <ErrorLine error={oracle.error} retry={oracle.reload} />
       </div>
       {held ? (
-        <Written note={held} now={now} onSettled={book.reload} />
+        <Written note={held} spot={spot} now={now} onSettled={book.reload} />
       ) : (
         <>
           <Stage id={id} up={terms.up}>
@@ -222,12 +222,16 @@ function Stage({ id, up, children }: { id: string; up: boolean; children: React.
 }
 
 /** A note that exists: the same picture, locked, with what is left to do. */
-function Written({ note, now, onSettled }: { note: Note; now: number; onSettled: () => void }) {
+function Written({ note, spot, now, onSettled }: { note: Note; spot?: number; now: number; onSettled: () => void }) {
   const w = useWallet();
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ ok: boolean; text: string; tx?: string }>();
   const cap = note.cap_bps / 100;
   const expired = Number(note.expiry) * 1000 <= now;
+  // what it comes to, at the price it ended on or at the one now
+  const at = note.settled ? px(note.settle_price) : spot;
+  const move = at ? (at / px(note.strike) - 1) * (note.up ? 1 : -1) : 0;
+  const worth = (note.settled ? n7(note.payout) : n7(note.notional) * (Number(note.leverage) / 1e7) * Math.min(cap / 100, Math.max(0, move))) - n7(note.premium);
   const settle = async () => {
     setBusy(true);
     try {
@@ -253,6 +257,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
         strike={px(note.strike)}
         premium={n7(note.premium)}
         ended={note.settled ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
+        live={note.settled ? undefined : spot}
       />
       </Stage>
       <div className="wrap nbar">
@@ -261,6 +266,11 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
             {note.settled ? "Settled, paid" : expired ? "Ended, not settled" : "Ends in"}{" "}
             <b className="num">{note.settled ? (BigInt(note.payout) ? usd(n7(note.payout), 4) : "nothing") : expired ? "" : countdown(Number(note.expiry), now)}</b>
           </p>
+          {at !== undefined && (
+            <p className="stands">
+              {note.settled ? "at" : "now"} {priceStr(at)} <b className="num">{signedUsd(worth)}</b>
+            </p>
+          )}
           {expired && !note.settled && (
             <Btn type="button" className="btn btn-primary btn-lg" onClick={settle} disabled={busy}>
               {busy ? "Settling…" : "Settle it"}
