@@ -10,6 +10,7 @@ import { accrue, auction, type LoanCosts } from "./blend.js";
 import { ContractHandle } from "./chain.js";
 import type { MochlosNetwork } from "./network.js";
 import type { PricePoint } from "./oracle.js";
+import type { PastDay } from "./past-days.js";
 
 const S7 = 10_000_000n;
 const BPS = 10_000n;
@@ -196,6 +197,9 @@ export interface TapeWindow {
 }
 /** Reflector testnet keeps about 22 hours: 88 points, 15 minutes apart. */
 export const DAY_TAPE: TapeWindow = { end: 0, step: 900, points: 88 };
+
+/** A stored day as the replay takes it: 15 minutes apart, with Reflector's 14 decimals. */
+export const pastTape = (d: PastDay): PricePoint[] => d.usd.map((usd, i) => ({ timestamp: BigInt(d.from + i * 900), price: BigInt(Math.round(usd * 1e14)) }));
 
 export class StressLens {
   private constructor(readonly h: ContractHandle) {}

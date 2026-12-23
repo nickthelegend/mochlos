@@ -108,7 +108,7 @@ export default function Try() {
     {
       id: "stress",
       name: "Stress",
-      title: "Make today worse.",
+      title: "Make the day worse.",
       act: (
         <Btn
           type="button"

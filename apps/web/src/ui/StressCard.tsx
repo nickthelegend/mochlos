@@ -1,14 +1,16 @@
 /**
- * The stress slider: the last ~22 hours of a fund's real Reflector prices, with every move
- * multiplied by what the slider says, run through the contract's own rebalance math. The fund
- * is set against an ordinary loan of the same leverage that nobody rebalances.
+ * The stress slider: a day of real prices, with every move multiplied by what the slider says, run through the contract's
+ * own rebalance math. The fund is set against an ordinary loan of the same leverage that nobody rebalances.
+ *
+ * Three days: one that fell, one that spiked and turned back (both picked by a rule, see past-days.ts), and the last ~22
+ * hours of Reflector. Gold has only the last one.
  *
  * It opens with costs: Blend's interest at today's rates, and what Blend's auction takes when a side breaks. The other
  * way is the stress contract's own replay, which leaves both out, and is compared with it number by number.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { agrees, fromUnits, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
+import { agrees, fromUnits, PAST_DAYS, pastTape, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
 import { signedPct, usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
@@ -22,6 +24,9 @@ const MIN = 1;
 const MAX = 20;
 const clock = (t: bigint) => new Date(Number(t) * 1000).toISOString().slice(11, 16);
 const nav = (v: bigint) => fromUnits(v);
+
+type Day = "fell" | "spiked" | "today";
+const dateOf = (seconds: number) => new Date(seconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).replace(",", "");
 
 /** The smallest whole multiples at which the loan and the fund are liquidated, if any. */
 function breaking(t: StressTape, costs?: LoanCosts): { loan?: number; fund?: number } {
@@ -83,42 +88,56 @@ function useContractCheck(info: FundInfo, t: StressTape | undefined, mine: Repla
 
 export function StressCard({ info, big = false }: { info: FundInfo; big?: boolean }) {
   const tape = useStressTape(info);
-  const t = tape.data;
+  const past = PAST_DAYS[info.assetId];
+  const [day, setDay] = useState<Day>(past ? "fell" : "today");
+  const old = past && day !== "today" ? past[day] : undefined;
+  const t = useMemo(() => tape.data && (old ? { ...tape.data, tape: pastTape(old) } : tape.data), [tape.data, old]);
   const [withCosts, setWithCosts] = useState(true);
   const costs = withCosts ? t?.costs : undefined;
   const group = useGroupId("costs");
+  const days = useGroupId("days");
   const breaks = useMemo(() => (t ? breaking(t, costs) : {}), [t, costs]);
   const [picked, setPicked] = useState<number>();
   useEffect(() => setPicked(undefined), [info.key]);
   // it opens on what really happened
   const amp = picked ?? MIN;
   const r = useMemo(() => (t ? replay(t.setup, t.tape, Math.round(amp * 100), costs) : undefined), [t, amp, costs]);
-  const check = useContractCheck(info, t, withCosts ? undefined : r, amp);
+  const check = useContractCheck(info, t, withCosts || old ? undefined : r, amp);
   const move = r ? Number(r.path.at(-1)!) / 1e7 - 1 : 0;
   const loanDead = r?.loan_liquidated !== undefined;
   const fundDead = r?.fund_liquidated !== undefined;
   const pos = (v: number) => `${((v - MIN) / (MAX - MIN)) * 100}%`;
+  // where the first side breaks, and the other one if its name fits next to it
+  const [first, second] = [{ at: breaks.loan, who: "loan" }, { at: breaks.fund, who: "fund" }].filter((x): x is { at: number; who: string } => !!x.at).sort((a, b) => a.at - b.at);
+  const marks = [first, second].filter((x) => x && x.at > 2 && (x === first || first.at <= 2 || (x.at > first.at + 4 && x.at < MAX - 3)));
+  const near = marks[0]?.at ?? MAX / 2;
+  const far = marks.at(-1)?.at ?? MIN;
 
   return (
     <section className={`stress ${big ? "is-big" : ""}`} aria-label={`Stress test for ${fundName(info)}`}>
       <div className="stress-ctl">
+        {past && (
+          <div className="seg stress-days" role="group" aria-label="Which day">
+            {([["fell", `Fell: ${dateOf(past.fell.from)}`], ["spiked", "Spiked and turned back"], ["today", "Today, live"]] as const).map(([v, l]) => (
+              <TapButton key={v} type="button" aria-pressed={day === v} className={day === v ? "on" : ""} onClick={() => setDay(v)}>
+                {day === v && <Indicator group={days} />}
+                {l}
+              </TapButton>
+            ))}
+          </div>
+        )}
         <label htmlFor={`amp-${info.key}`}>
           Wilder by <b className="num">{amp}×</b>
         </label>
-        <div className="stress-range" style={{ "--fill": pos(amp), "--brk": breaks.loan ? pos(breaks.loan) : "100%" } as React.CSSProperties}>
+        <div className="stress-range" style={{ "--fill": pos(amp), "--brk": first ? pos(first.at) : "100%" } as React.CSSProperties}>
           <input id={`amp-${info.key}`} type="range" min={MIN} max={MAX} step={0.5} value={amp} disabled={!t} onChange={(e) => setPicked(Number(e.target.value))} aria-valuetext={`${amp} times the real moves`} />
-          <div className={`stress-stops ${breaks.loan && breaks.loan < 8 ? "is-near" : ""} ${breaks.loan && breaks.loan > 14 ? "is-far" : ""} ${breaks.loan && breaks.loan > 18 ? "is-end" : ""}`} aria-hidden="true">
+          <div className={`stress-stops ${near < 8 ? "is-near" : ""} ${far > 14 ? "is-far" : ""} ${far > 18 ? "is-end" : ""}`} aria-hidden="true">
             <span style={{ left: pos(MIN) }}>real</span>
-            {breaks.loan && breaks.loan > 2 && (
-              <span className="is-break" style={{ left: pos(breaks.loan) }}>
-                loan breaks
+            {marks.map((m) => (
+              <span key={m.who} className="is-break" style={{ left: pos(m.at) }}>
+                {m.who} breaks
               </span>
-            )}
-            {breaks.fund && breaks.fund < MAX - 3 && breaks.fund > (breaks.loan ?? 0) + 4 && (
-              <span className="is-break" style={{ left: pos(breaks.fund) }}>
-                fund breaks
-              </span>
-            )}
+            ))}
             <span style={{ left: pos(MAX) }}>20×</span>
           </div>
         </div>
@@ -144,6 +163,8 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
         <p>
           <span className="num">$1,000</span> each. {info.asset}{" "}
           <span className="num">{signedPct(move, 1)}</span>
+          <br />
+          {old ? `Coinbase, ${dateOf(old.from)}` : "Reflector"}
         </p>
       </div>
 
@@ -162,16 +183,18 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
           ))}
         </div>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.p key={withCosts ? "costs" : check.state} className={`stress-check is-${withCosts ? "costs" : check.state}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+          <motion.p key={withCosts ? "costs" : old ? "old" : check.state} className={`stress-check is-${withCosts ? "costs" : old ? "old" : check.state}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
             {withCosts
               ? r && <CostLine r={r} />
-              : check.state === "same" && r
-              ? "The contract agrees"
-              : check.state === "differs"
-                ? "The contract disagrees"
-                : check.state === "error"
-                  ? `Contract not reached: ${check.text}`
-                  : "Asking the contract…"}
+              : old
+                ? "The contract only keeps today"
+                : check.state === "same" && r
+                  ? "The contract agrees"
+                  : check.state === "differs"
+                    ? "The contract disagrees"
+                    : check.state === "error"
+                      ? `Contract not reached: ${check.text}`
+                      : "Asking the contract…"}
           </motion.p>
         </AnimatePresence>
         <Link to="/docs#stress" className="text-link">

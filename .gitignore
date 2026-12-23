@@ -11,3 +11,4 @@ coverage/
 test_snapshots/
 test-shots/
 .keeper/
+.cache/

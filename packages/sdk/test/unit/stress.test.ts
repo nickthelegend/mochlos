@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { agrees, replay, sameReplay, STRESS_START, type PricePoint, type Replay, type StressSetup } from "../../src/index.js";
+import { agrees, PAST_DAYS, pastTape, replay, sameReplay, STRESS_START, type PricePoint, type Replay, type StressSetup } from "../../src/index.js";
 
 interface Fixture {
   fund: string;
@@ -63,5 +63,28 @@ describe("stress replay", () => {
     expect(() => replay(xlm.setup, xlm.tape, 99)).toThrow();
     expect(() => replay(xlm.setup, xlm.tape, 5_001)).toThrow();
     expect(() => replay(xlm.setup, xlm.tape.slice(0, 1), 100)).toThrow();
+  });
+});
+
+describe("the two old days of the slider", () => {
+  const moves = (usd: number[]) => ({ end: usd.at(-1)! / usd[0] - 1, high: Math.max(...usd) / usd[0] - 1 });
+  it.each(Object.entries(PAST_DAYS))("%s: a day that fell, and one that rose and came back", (_coin, { fell, spiked }) => {
+    for (const d of [fell, spiked]) {
+      expect(d.usd).toHaveLength(97);
+      expect(d.usd.every((x) => x > 0)).toBe(true);
+      expect(d.from % 900).toBe(0);
+    }
+    expect(moves(fell.usd).end).toBeLessThan(-0.15);
+    expect(Math.abs(moves(spiked.usd).end)).toBeLessThanOrEqual(0.01);
+    expect(moves(spiked.usd).high).toBeGreaterThan(0.06);
+  });
+  it("breaks the loan first on Feb 5 2026, and the fund first on a wilder day that turned back", () => {
+    const { fell, spiked } = PAST_DAYS.XLM;
+    expect(new Date(fell.from * 1000).toISOString().slice(0, 10)).toBe("2026-02-05");
+    const down = replay(xlm.setup, pastTape(fell), 100);
+    expect([down.loan_liquidated !== undefined, down.fund_liquidated]).toEqual([true, undefined]);
+    const back = replay(xlm.setup, pastTape(spiked), 300);
+    expect([back.loan_liquidated, back.fund_liquidated !== undefined]).toEqual([undefined, true]);
+    expect(replay(xlm.setup, pastTape(spiked), 100).fund.at(-1)!).toBeLessThan(replay(xlm.setup, pastTape(spiked), 100).loan.at(-1)!);
   });
 });

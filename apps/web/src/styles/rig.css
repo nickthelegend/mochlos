@@ -107,6 +107,11 @@
 .stress-ctl {
   grid-area: ctl;
 }
+.stress-days {
+  display: flex;
+  width: fit-content;
+  margin-bottom: var(--s5);
+}
 .stress-ctl label {
   font: 540 32px / 1.15 var(--f-head);
 }
@@ -423,6 +428,23 @@
   }
   .stress-ctl label {
     font-size: 26px;
+  }
+  /* three names in one row: each on two lines */
+  .stress-days {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: auto;
+    border-radius: 22px;
+  }
+  .stress-days button {
+    justify-content: center;
+    min-height: 54px;
+    padding: 0 8px;
+    border-radius: 18px;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
   }
   .stress-ctl label b {
     font-size: 28px;

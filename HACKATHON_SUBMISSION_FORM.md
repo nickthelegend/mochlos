@@ -18,7 +18,7 @@ Mochlos
   one transaction with a Blend flash loan.
 - **Capped notes.** Pay a small premium for "BTC up to +10% by tomorrow, at 3x". The premium is the most you can lose
   and the whole payout is locked before you sign. 21 markets on live Reflector prices.
-- **A stress slider.** It replays the last hours of real Reflector prices, with bigger moves, through the contract's own
+- **A stress slider.** It replays a real day, with bigger moves, through the contract's own
   rebalance math, next to an ordinary 3x loan.
 - **A keeper in the browser.** Levelling a fund is a public call that pays the caller. One button makes a testnet wallet
   and does it.

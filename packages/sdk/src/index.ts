@@ -15,6 +15,7 @@ export * from "./fund.js";
 export * from "./room.js";
 export * from "./notes.js";
 export * from "./stress.js";
+export * from "./past-days.js";
 export * from "./keeper.js";
 export * from "./events.js";
 export * from "./usdc.js";

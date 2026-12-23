@@ -138,9 +138,12 @@ export default function Docs() {
 
         <h2 id="stress">The stress replay</h2>
         <p>
-          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. The slider starts at the real day. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
+          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. The slider starts at the real moves. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
         </p>
         <ul>
+          <li>
+            <strong>Three days.</strong> Reflector's testnet feed keeps about 22 hours, so two older days come from Coinbase's public prices, for the year to Dec 23 2026: the 24 hours in which the coin fell the most, and the 24 hours in which it rose the most and still ended within 1% of where it began. The page runs the same math on them; the contract can only be asked about today.
+          </li>
           <li>
             <strong>With costs</strong> adds today's Blend interest and, when the loan breaks, Blend's auction. After the auction it goes on with what is left. <strong>Without</strong> is exactly what the contract answers, and stops where the loan breaks. Both assume someone levels the fund at every point.
           </li>

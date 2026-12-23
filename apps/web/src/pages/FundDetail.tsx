@@ -104,7 +104,7 @@ export default function FundDetail() {
 
       <section className="paper worse" aria-labelledby="fund-stress">
         <div className="wrap">
-          <h2 id="fund-stress">Make today worse.</h2>
+          <h2 id="fund-stress">Make the day worse.</h2>
           <StressCard key={info.key} info={info} big />
         </div>
       </section>
