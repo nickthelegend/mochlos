@@ -3,7 +3,7 @@
 ```bash
 pnpm start             # the whole app on one port (add --fresh to rebuild)
 pnpm verify            # contract and unit tests, live reads, and the deployed contracts against this source. Needs Rust; no keys
-pnpm test              # SDK and keeper unit tests
+pnpm test              # unit tests of the SDK, the keeper, the reporters and the page
 pnpm year              # a year of real prices, a fund against a loan (YEAR.md)
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box

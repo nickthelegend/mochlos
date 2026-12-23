@@ -30,7 +30,7 @@ pnpm verify       # also needs Rust (https://rustup.rs); no keys, sends nothing
 
 1. **Blend's wasm** in `contracts/vendor/blend` matches the hashes Blend publishes.
 2. **Contract tests** run the funds against Blend's real pool, backstop, factory, emitter and comet wasm.
-3. **Unit tests** of the SDK, the server and the reporters, including the slider's math against recorded answers of the contract.
+3. **Unit tests** of the SDK, the server, the reporters and the page, including the slider's math against recorded answers of the contract.
 4. **Live testnet reads:** the three pools are active on our adapters, the adapters return exactly the feeds' prices, each fund reports
    its worth and leverage, the stress contract answers, and both vaults hold at least what they have locked.
 5. **The deployed contracts are this source:** it builds the source and compares the sha256 of all 24 contracts of ours, and of

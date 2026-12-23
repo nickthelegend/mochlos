@@ -1016,3 +1016,39 @@
 {"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"aa1a44f45be7a63ce1294a206bc36097afc986ff96bd5ddae3cd762447d67c9a","at":"2026-12-23T22:14:18.000Z"}
 {"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"c3e8dac436f80b58c1044ba10c023a7d86a956182a7837bc5e6e291da9f2c3dd","at":"2026-12-23T22:14:23.000Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"8ef3f3d1b4cde04cd14e6651fd968598dff2631e17d3df8117077d677f730921","at":"2026-12-23T22:21:49.356Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"043c76bec5aad325fbc41a5cb0ed56cde437e8e2520082a6b797c058c3421341","at":"2026-12-23T22:35:40.060Z"}
+{"label":"notes: settle a note whose owner has no trustline: owed","hash":"dbfb34c6c88665fb10f3de95c1cc75bee38cde5226d86b13d609b9bca1cbb4a0","at":"2026-12-23T22:35:45.719Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"d513abc76d442f5a1e8035445a421c184ded373a367a3b7a50de09f6f5c9f039","at":"2026-12-23T22:35:55.061Z"}
+{"label":"notes: settle while the owner opens the trustline: paid","hash":"88747905981ce73006950f8819b0a05d5032c9a4c8acdb58239cfb7452fd61f1","at":"2026-12-23T22:36:00.856Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"d98f9e5589ba0e30383ead95d15c196eaf66407b40eee9362c8348ea805efc71","at":"2026-12-23T22:36:10.063Z"}
+{"label":"notes: settle while the owner closes the trustline: owed","hash":"bb82312e4de13fba96c1de92a1e0aa895221348b9b75580d8bc4c1e73916a450","at":"2026-12-23T22:36:15.883Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"3f6c10097bb7d4ee556f30c1898d760c75637427049cb1f80c196b020296f596","at":"2026-12-23T22:36:19.841Z"}
+{"label":"notes: somebody else sends the owner what they are owed","hash":"73bebb7aafc618106d160b37b430b896893f24eda2beff7db327684406a19534","at":"2026-12-23T22:36:24.937Z"}
+{"label":"new trader buys USDC on the testnet DEX (600 XLM)","hash":"92924e1d5d9cdf4532ca8a771205864fec3f30a3f72ad4b039b609677cc8f109","at":"2026-12-23T22:36:35.063Z"}
+{"label":"vault: a buyer deposits 20 USDC","hash":"3e43ec6f75900db0d0394e02408d0c219b6aa8267c20fcae83b24f6efe9d4725","at":"2026-12-23T22:36:40.164Z"}
+{"label":"notes: the same buyer buys a 1-hour BTC note","hash":"eecfea9164b4e43228c431d4db9e5a661ba482bd6af3d9c217abd1a159125c5a","at":"2026-12-23T22:36:45.313Z"}
+{"label":"vault: and withdraws again: the premium isn't in the shares","hash":"15257df3f91213574bd3525e657f1805cee82654abb6211d15150e451442b8fc","at":"2026-12-23T22:36:50.760Z"}
+{"label":"a keeper with no XLM left gets a top-up, then opens its USDC trustline","hash":"9d45377862a50c4e3b16842d6092f9a392ca2ffd27314d5bc2107ab3910f769d","at":"2026-12-23T22:38:29.839Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"b21f81ddcdc9c171cd42045cc398eb8c4f32cf1c5fe2b2625211b40dc3d19579","at":"2026-12-23T22:40:54.870Z"}
+{"label":"GOLD2L: mint with 20 USDC","hash":"ff27d0952f180d943ce84dd9ea4b3353100055020682cf87d793d1445d1c01b6","at":"2026-12-23T22:40:59.475Z"}
+{"label":"GOLD2L: redeem all shares","hash":"c49f1be3a05606354561c58209bc2f5bba7b15db9a1c5f625b6f5aa960a61292","at":"2026-12-23T22:41:04.760Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"b65b3fd3c2fac68aae5d23af103399e07786d2334e61833a9b211fb1d0c2ae17","at":"2026-12-23T22:41:15.066Z"}
+{"label":"XLM3L-V1: mint with 20 USDC","hash":"92de8f90e2f7e4d03c26022981dc33508f6c2b9528db33108c5a9feecd207dfa","at":"2026-12-23T22:41:21.010Z"}
+{"label":"XLM3L-V1: redeem all shares","hash":"988691687084302d6aec8b302c22cf4bba9b437b5631b27ae73f7d59c6f6b5cd","at":"2026-12-23T22:41:29.604Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"1b0527968eaa417e9c92921e3c62d461d325f7caa6ba9521da876a4c08314674","at":"2026-12-23T22:41:39.906Z"}
+{"label":"XLM2S-V1: mint with 20 USDC","hash":"1fc19180be9576234069022605182be830900a16eeee8d9faf2629594cf01e5e","at":"2026-12-23T22:41:46.150Z"}
+{"label":"XLM2S-V1: redeem all shares","hash":"05fdc16bcb80e743315535ba00c0ec2952ba99d964261a1509d510783a5184c6","at":"2026-12-23T22:41:54.559Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"36244cda0f4ce8ccf62e0461e1fc7fd48b881bf18fc4c81c1b89037ffd4b9bc9","at":"2026-12-23T22:42:04.857Z"}
+{"label":"GOLD2L-V1: mint with 20 USDC","hash":"001961d9108a6fff26cb889b79301c6511efe953e6a5f054a0a09ab89519b68d","at":"2026-12-23T22:42:10.853Z"}
+{"label":"GOLD2L-V1: redeem all shares","hash":"599d81f505a90b79f6f349b937a5bb167005ecea7a4526b2b1600d32503a6d58","at":"2026-12-23T22:42:19.742Z"}
+{"label":"first writer vault: we withdraw our own 3,000 shares","hash":"c5ce2fd392d0760617089b4bebec820751b1dbc5acf5914db25acb23035fa3c9","at":"2026-12-23T22:54:08.000Z"}
+{"label":"live page, guided path: a new wallet swaps 300 XLM for USDC","hash":"f7348d6c52cb7d343e9c299d3409dc218c946463e663521145255de239fe48e1","at":"2026-12-23T22:55:58.000Z"}
+{"label":"live page, guided path: buy 3x SPY for 25 USDC","hash":"c89b76044f698e829c644129c9bff9e48b3e2e0afae55c5ea8235ad119f7b251","at":"2026-12-23T22:56:58.000Z"}
+{"label":"live page, guided path: 3x BTC 3.017x to 3.000x, paid 0.0647 USDC","hash":"16e21a32dbee8af4fd2111dd6fbc1cfe0b00658b2ae0082559b6dc0107cd013d","at":"2026-12-23T22:58:03.000Z"}
+{"label":"live page, guided path: 3x ETH 3.051x to 3.000x, paid 0.0216 USDC","hash":"a64e8017c0a174eeb97bc16eb0dcb35986a7630de488d4193d318b1a0edf18bb","at":"2026-12-23T22:58:13.000Z"}
+{"label":"live page, guided path: -2x BTC 1.970x to 2.000x, paid 0.0108 USDC","hash":"2346bad0a899627a346e4c42f11074256a4bb85ad099f023f556e5259f95e458","at":"2026-12-23T22:58:23.000Z"}
+{"label":"landing: Buy 3× SPY for 25 USDC, one press","hash":"d337292ab84df79fd82e0abef306765ad6811a0fd90425e5b0e310ff4b9f4185","at":"2026-12-23T23:28:28.000Z"}
+{"label":"guided path: Buy 3× SPY for 25 USDC","hash":"f4f52db38a3532b53b0447af5a0c6ecaf1356bdce02e558134d01875bb3c3887","at":"2026-12-23T23:28:48.000Z"}
+{"label":"guided path: 3× ETH 2.971× to 3.000×, paid 0.0123 USDC","hash":"abfa9d8099f4c21d900de47a3d996910a7fd8735837e373d7b9ff6cb907aea85","at":"2026-12-23T23:29:03.000Z"}
+{"label":"guided path: −2× XLM 2.014× to 2.000×, paid 0.0053 USDC","hash":"b1ad617dda39e68d3b618b4e8662eb5828afcf2e120f6749a398b5659a6ca68b","at":"2026-12-23T23:29:13.000Z"}
+{"label":"guided path: −2× BTC 2.014× to 2.000×, paid 0.0052 USDC","hash":"65a5a99161413090546c34eea18ff92c410e5d10440d9f59d6ffc409509dc95d","at":"2026-12-23T23:29:23.000Z"}
