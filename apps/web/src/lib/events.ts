@@ -22,6 +22,7 @@ export interface LogRow {
   navPerShare?: number;
   leverage?: number;
   account?: string;
+  noteId?: number;
   tx: string;
 }
 
@@ -74,6 +75,7 @@ const row = (e: ChainEvent): LogRow => ({
   navPerShare: e.navPerShare,
   leverage: e.levAfter,
   account: e.account,
+  noteId: e.noteId,
   tx: e.tx,
 });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ASSETS, assetInfo, Notes, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
+import { useChainEvents } from "../lib/events";
 import { ago, countdown, n7, num, priceStr, px, signedPct, signedUsd, trend, usd, utc } from "../lib/format";
 import { useNow, useSize } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
@@ -101,7 +102,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         <ErrorLine error={oracle.error} retry={oracle.reload} />
       </div>
       {held ? (
-        <Written note={held} spot={spot} now={now} onSettled={book.reload} />
+        <Written note={held} spot={spot} read={read?.timestamp} now={now} onSettled={book.reload} />
       ) : (
         <>
           <Stage id={id} up={terms.up}>
@@ -222,12 +223,17 @@ function Stage({ id, up, children }: { id: string; up: boolean; children: React.
 }
 
 /** A note that exists: the same picture, locked, with what is left to do. */
-function Written({ note, spot, now, onSettled }: { note: Note; spot?: number; now: number; onSettled: () => void }) {
+function Written({ note, spot, read, now, onSettled }: { note: Note; spot?: number; read?: bigint; now: number; onSettled: () => void }) {
   const w = useWallet();
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<{ ok: boolean; text: string; tx?: string }>();
   const cap = note.cap_bps / 100;
   const expired = Number(note.expiry) * 1000 <= now;
+  // the keeper usually settles it before anyone here does
+  const events = useChainEvents();
+  const paidIn = note.settled && !res?.tx ? events.data.find((e) => e.kind === "SETTLE" && e.noteId === Number(note.id))?.tx : undefined;
+  // it settles at the first price after its end, which comes up to five minutes later
+  const priced = read === undefined || read >= note.expiry;
   // what it comes to, at the price it ended on or at the one now
   const at = note.settled ? px(note.settle_price) : spot;
   const move = at ? (at / px(note.strike) - 1) * (note.up ? 1 : -1) : 0;
@@ -242,7 +248,9 @@ function Written({ note, spot, now, onSettled }: { note: Note; spot?: number; no
       onSettled();
       w.refresh();
     } catch (e) {
-      setRes({ ok: false, text: why(e) });
+      const text = why(e);
+      if (text === "Already settled") onSettled();
+      else setRes({ ok: false, text });
     } finally {
       setBusy(false);
     }
@@ -263,15 +271,16 @@ function Written({ note, spot, now, onSettled }: { note: Note; spot?: number; no
       <div className="wrap nbar">
         <div className="ticket is-done">
           <p>
-            {note.settled ? "Settled, paid" : expired ? "Ended, not settled" : "Ends in"}{" "}
+            {note.settled ? "Settled, paid" : expired ? (priced ? "Ended, not settled" : "Ended. The next price decides") : "Ends in"}{" "}
             <b className="num">{note.settled ? (BigInt(note.payout) ? usd(n7(note.payout), 4) : "nothing") : expired ? "" : countdown(Number(note.expiry), now)}</b>
+            {paidIn && <TxLink hash={paidIn}>receipt</TxLink>}
           </p>
           {at !== undefined && (
             <p className="stands">
               {note.settled ? "at" : "now"} {priceStr(at)} <b className="num">{signedUsd(worth)}</b>
             </p>
           )}
-          {expired && !note.settled && (
+          {expired && priced && !note.settled && (
             <Btn type="button" className="btn btn-primary btn-lg" onClick={settle} disabled={busy}>
               {busy ? "Settling…" : "Settle it"}
             </Btn>

@@ -71,9 +71,10 @@ export function PayoffStage({
   const seen = useRef("");
   const goal = `${free ?? X(at)}:${Y(gain)}:${Y(-paid)}`;
   if (seen.current !== goal) {
-    // nothing glides in from a place that was never true: before the first quote the line has no height
+    // nothing glides in from a place that was never true: before the first quote the line has no height,
+    // and before the picture is measured it has no place
     const jump = still || !seen.current;
-    seen.current = premium === undefined ? "" : goal;
+    seen.current = premium === undefined || !w ? "" : goal;
     (jump ? kx.jump : kx.set).call(kx, free ?? X(at));
     (jump ? ky.jump : ky.set).call(ky, Y(gain));
     (jump ? flat.jump : flat.set).call(flat, Y(-paid));
