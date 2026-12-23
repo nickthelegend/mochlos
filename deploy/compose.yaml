@@ -1,0 +1,40 @@
+# The chat behind mochlos-stellar.vercel.app: one small container behind Traefik, which only Vercel can use.
+# deploy/up.sh builds it and puts it there. On the server, /opt/hk/mochlos/.env (mode 600) holds two lines:
+# ANTHROPIC_API_KEY, and MOCHLOS_GATE (openssl rand -hex 32).
+# The same MOCHLOS_GATE goes into the Vercel project as a secret. The limits and the $1 a day are in packages/keeper/src/online.ts.
+name: mochlos
+services:
+  chat:
+    build: .
+    image: hk-mochlos
+    init: true
+    restart: unless-stopped
+    environment:
+      MOCHLOS_SITE: https://mochlos-stellar.vercel.app
+      MOCHLOS_SPENT: /data/spent.json
+    env_file: [../.env]
+    volumes: [spent:/data]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && PathPrefix(`/api/agent`)
+      - traefik.http.routers.hk-mochlos.entrypoints=https
+      - traefik.http.routers.hk-mochlos.tls=true
+      - traefik.http.routers.hk-mochlos.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos.service=hk-mochlos
+      - traefik.http.services.hk-mochlos.loadbalancer.server.port=5260
+volumes:
+  spent:
+networks:
+  coolify:
+    external: true

@@ -90,6 +90,10 @@ importers:
       tsx:
         specifier: ^4.21.0
         version: 4.23.16
+    devDependencies:
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
 
   packages/sdk:
     dependencies:
