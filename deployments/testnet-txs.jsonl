@@ -851,3 +851,20 @@
 {"label":"storage: fund_GOLD2L, 2 entries to 2027-06-21","hash":"f8c9263735dfc26790cf9aab2067f060676ac5b7d7413f8c5b261d4cc2476d5d","at":"2026-12-23T20:04:55.542Z"}
 {"label":"storage: token_GOLD, 7 entries to 2027-06-21","hash":"9930116f492a10a9d24a0b708a5c5719e29a2e1e54e0c1a7a49f46873832f2a4","at":"2026-12-23T20:05:00.560Z"}
 {"label":"storage: contract code, 13 entries to 2027-06-21","hash":"ce7e3b75fca4488ad8bb87dc424a61ee9ec2c895f9b1ad525bcff7bd58e385f8","at":"2026-12-23T20:05:10.121Z"}
+{"label":"by hand in the page: bought 2x short QQQ for 25 USDC","hash":"40618c87ece4dc59a541effc3173f30fcae7270e45ed0faadb55359a2b2eed55","at":"2026-12-23T20:06:03.000Z"}
+{"label":"by hand in the page: redeemed the 2x short QQQ","hash":"c94a0f0f13375722696498c0461ccfe20f6a58759503059a8cc889b42b5a04c6","at":"2026-12-23T20:06:28.000Z"}
+{"label":"by hand in the page: redeemed the 3x SPY of the landing's button","hash":"1ec1e8f789decc7296ae0790baee982da08e8e9c9747306849479f949979b9cb","at":"2026-12-23T20:06:53.000Z"}
+{"label":"by hand in the page: bought SPY note 57, ten minutes","hash":"3f95eeee8186fe24e3a3f88cb37a71d9f4c4dc86baa20831b47db326f52b8250","at":"2026-12-23T20:07:28.000Z"}
+{"label":"landing: Buy 3x SPY for 25 USDC, one press","hash":"35f87bb832f1579f4e36fb786d6e661fe52a2d3e67536f2d93d3f791b367a730","at":"2026-12-23T20:08:43.000Z"}
+{"label":"wallet test: swapped 300 XLM for USDC","hash":"4bb2e9860e65d63637173188a576def0b64eb953857fd5aa7ad1f1cadb50f378","at":"2026-12-23T20:08:43.000Z"}
+{"label":"wallet test: bought $25 of 3x SPY","hash":"b8a6bd595ef4e82db5896720980de078b3c414f21a4dd57b8386d8f310f76f57","at":"2026-12-23T20:08:58.000Z"}
+{"label":"wallet test: sold all of the 3x SPY","hash":"f19c83b3c38286242907e75c5348828ffad4eb636ed11011947619a4cfab8abd","at":"2026-12-23T20:09:08.000Z"}
+{"label":"wallet test: bought a SPY note of ten minutes","hash":"175a71c2b5fa4f255b0ad4d535ddcda582c950ae438af2452597b1f9182e47a8","at":"2026-12-23T20:09:43.000Z"}
+{"label":"guided path: Buy 3× SPY for 25 USDC","hash":"2001dcb2735ab302b677fa8722029c7734aef8aabf51ebdb1059d6b69db4ecad","at":"2026-12-23T20:10:58.000Z"}
+{"label":"guided path: 3× ETH 2.985× to 3.000×, paid 0.0064 USDC","hash":"003ce6a9a776e8e11edcbe1b02c8c2dc742a5ecacf554d2c0514b19b8c3d15c9","at":"2026-12-23T20:11:13.000Z"}
+{"label":"our keeper settled SPY note 57: 0.0939 USDC paid for 0.0861","hash":"8b70820239ae33ba60c576cd07c6db2211798efddf29c693b4f8c139c1bd04e5","at":"2026-12-23T20:20:33.000Z"}
+{"label":"wallet test: bought $25 of 3x SPY","hash":"d8269df8c04c33d87bc8da134259ff77b3d2f047d12a45d9421504cf8ce38078","at":"2026-12-23T20:28:18.000Z"}
+{"label":"wallet test: sold all of the 3x SPY","hash":"163c8dc51ce14b7520251aa8b20378edb7c97c8fdcc5a0c24378b1d22994f5b7","at":"2026-12-23T20:28:28.000Z"}
+{"label":"wallet test: bought $25 of 2x short QQQ","hash":"9edf95c3e6e0ff867490641cc047933a8636bcde5f045623c0aabb9e315901ba","at":"2026-12-23T20:28:38.000Z"}
+{"label":"wallet test: sold all of the 2x short QQQ","hash":"f3bff3a879cc0632b82c9bd0a0ec6ef55fa00e4dafe9325d869cf93f78f939a8","at":"2026-12-23T20:28:48.000Z"}
+{"label":"wallet test: put $25 in the vault","hash":"15b906664b6bf015db25fa1fdeebee725b6945529778ba311904523c36c1bf5e","at":"2026-12-23T20:29:13.000Z"}
