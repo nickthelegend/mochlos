@@ -42,8 +42,9 @@ A normal 3x position is a loan. When the price drops, someone sells your collate
   and the full payout is locked before you sign. 21 markets: every crypto, currency and metal price that Reflector's
   testnet feeds really serve.
 
-Nobody runs the funds. Keeping one at its target is a public call that pays the caller, so anyone with a browser tab
-can be the keeper.
+Keeping a fund at its target is a public call that pays the caller, so anyone with a browser tab can be the keeper. One
+keeper is ours. It settles due notes every minute, and levels a fund only when it has left its band or when nobody has
+levelled it for an hour.
 
 ## Proof
 
@@ -83,7 +84,8 @@ GitHub Actions does all of this on a clean machine too: clone, start, the four b
 | BTC, ETH and gold inside the funds | Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets |
 | Blend | Blend's own v2 wasm, but our own pool. Its backstop holds our tokens and insures nothing ([why](docs/feasibility.md)) |
 | Stress slider | Shows the day with and without costs. With: today's Blend interest, and Blend's own auction when the loan breaks. Checked on a real loan we let Blend liquidate: the model said the auction would take $0.8995 and it took $0.8995 ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)). Without: exactly what the stress contract answers. Both assume someone levels the fund at every 15-minute price. It does not promise profit: in a violent day a fund can end with less than the loan had left |
-| Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. While testnet's storage was dear, the first caller after a quiet day also paid the shared storage's overdue rent, about 10 XLM ($1.13); that storage is now paid ahead ([below](#testnet-storage)). Our keeper skips a turn that would lose money, unless the fund has left its band |
+| Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. While testnet's storage was dear, the first caller after a quiet day also paid the shared storage's overdue rent, about 10 XLM ($1.13); that storage is now paid ahead ([below](#testnet-storage)). A keeper in the browser or the terminal skips a turn that would lose money, unless the fund has left its band |
+| Our own keeper | On Dec 23 2026 nobody came for 12 hours, and three notes stayed unpaid that long. Since that evening one runs on our server, from an ordinary testnet account without any rights: [`GBMR…TDKS`](https://stellar.expert/explorer/testnet/account/GBMRKDQ3Q2PGYJWZCSF7CY2YDQVX2IJNZPJETSIECVQXWCGYFBNYTDKS). [Its health](https://mochlos-api.201-18-198-162.sslip.io/api/keeper/health) says how much XLM it has left. It pays a fee that is higher than its reward, up to 1 XLM. If it stops, the funds and notes wait for somebody else |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
 | Agent chat | Online it is limited: 10 questions an hour for one visitor, $1 a day for all. On your own computer it needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
@@ -165,7 +167,7 @@ pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, no
 pnpm test:try          # presses the four buttons of /try in a fresh Chrome, with real testnet transactions
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks Reflector for every listed market
-pnpm keeper --dry-run  # the command-line keeper; without the flag it sends
+pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261
 pnpm restock:desk      # the largest 3x XLM buy the swap desk can fill, and how to refill it
 pnpm extend:storage    # when each contract's storage runs out on testnet, and what 180 days cost; --send pays it, --max-price N stops above N
 pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
@@ -197,7 +199,8 @@ copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
 
 A chat for strangers is `deploy/chat`: 10 questions an hour and 30 a day for one visitor, 200 a day for all, and
 $1 a day, which stands in [online.ts](packages/keeper/src/online.ts) and in no setting. The page reaches it through Vercel
-(`scripts/deploy-web.sh <vercel project> --chat <server>`), and `deploy/check.sh` tests the way there.
+(`scripts/deploy-web.sh <vercel project> --chat <server>`). Our keeper is `deploy/keeper`: it makes its own key at the first
+start and keeps it on that server. `deploy/up.sh` puts either one up, and `deploy/check.sh` tests both.
 
 | Path | What |
 |---|---|

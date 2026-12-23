@@ -19,7 +19,8 @@ contracts do about each:
   expiry. If that slot has aged out of the feed's ~20-record window, it falls back to the oldest record
   after expiry that is still in the window, then to `lastprice` if that is after expiry.
   - A note left unsettled for hours therefore settles at a later price than its expiry slot.
-  - `settle` pays its caller nothing, so nobody hurries. On Dec 23 2026 three notes were up to 12 hours overdue.
+  - `settle` pays its caller nothing, so nobody hurries. On Dec 23 2026 three notes were up to 12 hours overdue. Since that
+    evening our own keeper looks every minute. When it stops, notes wait again.
   - The fallback gives timing optionality only to whoever calls `settle`, and anyone can call it.
 - **Old strike on short notes. Open, not fixed.** A note's strike is Reflector's last recorded price, which can be minutes
   old. Somebody who watches a faster price can buy a note that has already moved their way. For 10-minute BTC notes, an
@@ -97,7 +98,9 @@ contracts do about each:
 ## The app and its server
 
 - **Keys.** The browser wallet is a testnet key in this browser's local storage. Never put a mainnet key there. The
-  server holds no wallet; the Anthropic key stays on the server and is never sent to the page.
+  chat's server holds no wallet; the Anthropic key stays on it and is never sent to the page.
+- **Our keeper** (`deploy/keeper`) is an ordinary testnet account without any rights in the contracts. It makes its key at its
+  first start, in a file only its container reads. Whoever steals it gets test XLM and the rewards, and nothing of the funds.
 - **Extra test XLM.** When a step costs more than the paying account holds, the app or the keeper makes a throwaway
   account, has Friendbot fund it, and merges it into the payer. Above 429 XLM, the most an ordinary transaction can offer,
   a throwaway pays a browser wallet's fee in a fee bump. Its key stays in memory, a wallet gets at most four, counted from the

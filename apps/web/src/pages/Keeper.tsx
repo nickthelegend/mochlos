@@ -3,7 +3,7 @@ import { DEPLOY_LOG, mergeLogs, useChainEvents } from "../lib/events";
 import { useNow } from "../lib/motion";
 import { AgentConsole } from "../ui/AgentConsole";
 import { IconChevron } from "../ui/icons";
-import { KeeperBench, KeeperControl, KeeperRuns, useBench } from "../ui/KeeperBot";
+import { KeeperBench, KeeperControl, KeeperRuns, OurKeeper, useBench } from "../ui/KeeperBot";
 import { CrankBar, KeeperLog } from "../ui/KeeperLog";
 import { ErrorLine } from "../ui/ErrorLine";
 import { NoteBook } from "./Notes";
@@ -29,6 +29,7 @@ export default function Keeper() {
       <div className="wrap">
         <ErrorLine error={funds.error} retry={funds.reload} />
         <KeeperRuns />
+        <OurKeeper />
         <section className="cranks" aria-label="Every fund">
           {LIVE_FUNDS.map((f) => (
             <CrankBar key={f.key} view={view(f.key, f)} onDone={funds.reload} />

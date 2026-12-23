@@ -1,5 +1,5 @@
 /** The keeper in this tab: one button, the lever it is levelling, and what each call paid. */
-import { Fund, type FundInfo } from "@mochlos/sdk";
+import { accountUrl, Fund, type FundInfo } from "@mochlos/sdk";
 import { useMemo } from "react";
 import { LIVE_FUNDS, NET, useFunds, type FundView } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
@@ -146,6 +146,18 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
   return (
     <p className="runs-last">
       Last levelled <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
+      {last.account === NET.d.keeper && " by ours"}
     </p>
   );
 }
+
+/** The one we run on a server (deploy/keeper). It leaves a fund to visitors for an hour. */
+export const OurKeeper = () => (
+  <p className="runs-last">
+    Nobody for an hour?{" "}
+    <a href={accountUrl(NET, NET.d.keeper)} target="_blank" rel="noreferrer" className="text-link">
+      Our own keeper
+    </a>{" "}
+    levels it.
+  </p>
+);

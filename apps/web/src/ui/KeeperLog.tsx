@@ -114,6 +114,7 @@ export function KeeperLog({ rows, loading, error, retry, limit, compact = false,
             </span>
             <span role="cell">
               <span className={`kind ${kindClass(r.kind)}`}>{KIND_TEXT[r.kind]}</span>
+              {r.levBefore !== undefined && r.account === NET.d.keeper && <small> ours</small>}
             </span>
             <span role="cell" className="t-detail">
               {r.detail}
