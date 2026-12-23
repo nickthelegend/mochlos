@@ -1,13 +1,14 @@
 /** Every line of .env.example, put in a .env: the real server, run from a copy of its source that has a .env of its own. */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { networkInterfaces, tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { freePort } from "../../src/port.js";
+import { copyOfKeeper } from "./copy.js";
 
 const REPO = fileURLToPath(new URL("../../../..", import.meta.url));
 const EXAMPLE = readFileSync(join(REPO, ".env.example"), "utf8");
@@ -17,12 +18,7 @@ const ipv6 = Object.values(networkInterfaces()).flat().some((a) => a?.address ==
 let root: string;
 let keeper: string;
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), "mochlos-env-"));
-  keeper = join(root, "packages/keeper");
-  mkdirSync(keeper, { recursive: true });
-  cpSync(join(REPO, "packages/keeper/src"), join(keeper, "src"), { recursive: true });
-  cpSync(join(REPO, "packages/keeper/package.json"), join(keeper, "package.json"));
-  symlinkSync(join(REPO, "packages/keeper/node_modules"), join(keeper, "node_modules"), "dir");
+  ({ root, keeper } = copyOfKeeper());
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

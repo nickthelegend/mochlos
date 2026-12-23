@@ -10,7 +10,8 @@ if (!key) {
 }
 const q = process.argv.slice(2).join(" ") || "Explain each Mochlos fund right now and whether a keeper needs to act.";
 console.log(`model ${MODEL}\n> ${q}\n`);
-const turn = await runAgent(new Anthropic({ apiKey: key }), [{ role: "user", content: q }], (s) => {
+const client = new Anthropic({ apiKey: key });
+const turn = await runAgent((call) => client.messages.create(call), [{ role: "user", content: q }], (s) => {
   console.log(`  tool ${s.name}(${JSON.stringify(s.input)}) ${s.error ? "ERROR " + s.error : "ok"} ${s.ms} ms`);
 });
 console.log(`\n${turn.reply}\n\n(${turn.usage.input} in / ${turn.usage.output} out tokens)`);

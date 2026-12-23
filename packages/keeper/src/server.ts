@@ -4,14 +4,17 @@
  * GET  /api/agent/health    -> {service, ready, model} or Setup required
  * POST /api/agent           {messages:[{role,content}]} -> {reply, steps, model}
  * GET  /api/keeper/check    -> keeper dry run (read only)
+ * With MOCHLOS_SITE set it is the chat behind that page and nothing else, with the limits of online.ts.
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { loadAnthropicKey, numberSetting, REPO, setting } from "./env.js";
-import { MODEL, runAgent } from "./agent.js";
+import { MODEL, runAgent, type Send } from "./agent.js";
 import { inspect } from "./keeper.js";
+import { KEEPER_WRITES } from "./tools.js";
+import { cost, Full, FULL, KEPT, Ledger, most, priced, visitor, Visitors } from "./online.js";
 import { freePort } from "./port.js";
 
 const HOST = setting("MOCHLOS_HOST") ?? "127.0.0.1";
@@ -22,7 +25,28 @@ const WEB = resolve(REPO, "apps/web/dist");
 const MAX_BODY = 64 * 1024;
 
 const key = loadAnthropicKey();
-const client = key ? new Anthropic({ apiKey: key }) : null;
+const online = goOnline();
+// online every try is booked, so the client may not try again by itself
+const client = key ? new Anthropic({ apiKey: key, ...(online && { maxRetries: 0, timeout: 60_000 }) }) : null;
+
+/** The page we answer online and what we count for it, or null on your own computer. Half a setup does not start. */
+function goOnline() {
+  const site = setting("MOCHLOS_SITE");
+  if (!site) return null;
+  const gate = setting("MOCHLOS_GATE") ?? "";
+  const spent = setting("MOCHLOS_SPENT");
+  try {
+    if (new URL(site).origin !== site) throw new Error("MOCHLOS_SITE has to look like https://example.com");
+    if (gate.length < 32) throw new Error("MOCHLOS_GATE needs 32 characters or more, the same as in the page's Vercel project");
+    if (!spent) throw new Error("MOCHLOS_SPENT has to name the file for the day's cost");
+    if (KEEPER_WRITES) throw new Error("MOCHLOS_AGENT_KEEPER would let strangers send our transactions");
+    if (!priced(MODEL)) throw new Error(`The price of ${MODEL} is not known, so its cost can't be limited`);
+    return { site, gate, ledger: new Ledger(spent), visitors: new Visitors() };
+  } catch (e) {
+    console.error(`Mochlos does not go online: ${(e as Error).message}`);
+    process.exit(1);
+  }
+}
 
 const json = (res: ServerResponse, code: number, body: unknown) => {
   res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" });
@@ -79,40 +103,98 @@ function web(res: ServerResponse, path: string, head: boolean) {
   createReadStream(file).pipe(res);
 }
 
+const OFF = "The chat isn't answering.";
 let day = "";
 let used = 0;
 let busy = false;
 
-async function agent(req: IncomingMessage, res: ServerResponse) {
-  if (!client) return json(res, 503, { error: "Setup required: ANTHROPIC_API_KEY" });
+interface Said {
+  role: "user" | "assistant";
+  content: string;
+}
+/** The end of a conversation, cut to size. It has to begin with the visitor, so an answer left at the front goes. */
+export function lastOf(messages: Said[], keep: { messages: number; letters: number }): Said[] {
+  const said = messages.slice(-keep.messages).map((m): Said => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content ?? "").slice(0, keep.letters) }));
+  const some = said.filter((m) => m.content.trim());
+  return some.slice(Math.max(0, some.findIndex((m) => m.role === "user")));
+}
+
+/** Why this question has to wait, or null. */
+function wait(who: string | null): string | null {
   const today = new Date().toISOString().slice(0, 10);
   if (today !== day) [day, used] = [today, 0];
-  if (used >= DAILY) return json(res, 429, { error: `The agent has answered its ${DAILY} questions for today` });
-  if (busy) return json(res, 429, { error: "The agent is answering someone else. Try again in 20 seconds." });
+  if (online?.ledger.full) return FULL;
+  if (used >= DAILY) return `The agent has answered its ${DAILY} questions for today`;
+  const mine = online && who ? online.visitors.wait(who) : null;
+  return mine ?? (busy ? "The agent is answering someone else. Try again in 20 seconds." : null);
+}
+
+async function agent(req: IncomingMessage, res: ServerResponse) {
+  const who = online && visitor(req.headers, online.gate);
+  if (online && (!who || req.headers.origin !== online.site)) return json(res, 403, { error: "Ask on the page." });
+  if (!client) return json(res, 503, { error: online ? OFF : "Setup required: ANTHROPIC_API_KEY" });
+  const early = wait(who);
+  if (early) return json(res, 429, { error: early, full: early === FULL });
   let body = "";
   for await (const c of req) {
     body += c;
     if (body.length > MAX_BODY) return json(res, 413, { error: "That conversation is too long" });
   }
-  let history: { role: "user" | "assistant"; content: string }[];
+  const keep = online ? KEPT : { messages: 12, letters: 4000 };
+  let history: Said[];
   try {
-    const { messages } = JSON.parse(body) as { messages: { role: "user" | "assistant"; content: string }[] };
-    history = messages.slice(-12).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 4000) }));
+    history = lastOf((JSON.parse(body) as { messages: Said[] }).messages, keep);
+    if (history.at(-1)?.role !== "user") throw new Error("no question");
   } catch {
     return json(res, 400, { error: "Send {messages: [{role, content}]}" });
   }
+  // the body took a moment, and somebody else may have asked meanwhile
+  const late = wait(who);
+  if (late) return json(res, 429, { error: late, full: late === FULL });
   busy = true;
   used++;
   try {
-    return json(res, 200, { model: MODEL, ...(await runAgent(client, history)) });
+    if (online && who) {
+      online.visitors.count(who);
+      online.ledger.question();
+    }
+    // the page waits 110 seconds, so nothing starts after 100
+    const end = AbortSignal.timeout(100_000);
+    const send: Send = (call) => client.messages.create(call, { signal: end });
+    return json(res, 200, { model: MODEL, ...(await runAgent(online ? paid(online.ledger, send) : send, history)) });
+  } catch (e) {
+    if (!online) throw e;
+    if (e instanceof Full) return json(res, 429, { error: FULL, full: true });
+    // what happened is for our log; a stranger gets one sentence
+    console.error(`no answer: ${(e as Error).name} ${e instanceof Anthropic.APIError ? (e.status ?? "") : (e as Error).message}`);
+    return json(res, 503, { error: OFF });
   } finally {
     busy = false;
+    if (online) console.log(`${new Date().toISOString()} a question; today $${online.ledger.usd.toFixed(4)}`);
   }
+}
+
+/** Books the most a call can cost, makes it, and puts the real price in its place. */
+function paid(ledger: Ledger, send: Send): Send {
+  return async (call) => {
+    const settle = ledger.book(most(call));
+    try {
+      const answer = await send(call);
+      settle(cost(call.model, answer.usage.input_tokens, answer.usage.output_tokens));
+      return answer;
+    } catch (e) {
+      // refused by Claude's server: free. No answer at all: it may have cost something, so it stays booked.
+      if (e instanceof Anthropic.APIError && e.status) settle(0);
+      throw e;
+    }
+  };
 }
 
 const server = createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url ?? "/", "http://localhost");
+    if (online && !pathname.startsWith("/api/agent")) return json(res, 404, { error: "not found" });
+    if (online && pathname === "/api/agent/health") return json(res, 200, client && !online.ledger.full ? { service: "mochlos", ready: true, model: MODEL } : { service: "mochlos", ready: false, full: online.ledger.full });
     if (pathname === "/api/agent/health") return json(res, 200, client ? { service: "mochlos", ready: true, model: MODEL } : { service: "mochlos", ready: false, setup: "Setup required: ANTHROPIC_API_KEY" });
     if (pathname === "/api/keeper/check") return json(res, 200, await inspect());
     if (pathname === "/api/agent") return req.method === "POST" ? await agent(req, res) : json(res, 405, { error: "POST only" });
@@ -120,10 +202,12 @@ const server = createServer(async (req, res) => {
     if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "GET only" });
     web(res, pathname, req.method === "HEAD");
   } catch (e) {
-    if (!res.headersSent) json(res, 500, { error: (e as Error).message });
+    if (!res.headersSent) json(res, 500, { error: online ? OFF : (e as Error).message });
     else res.end();
   }
 });
+
+if (online) server.requestTimeout = 15_000;
 
 /** Starts on `from` or the next free port, and prints the link once it answers there. */
 async function start(from: number) {
