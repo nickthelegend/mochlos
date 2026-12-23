@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys the second notes contract beside the first. The first one stays, as `notes_old`, until its notes are settled.
 # Note numbers start at 1001, so that no number means two notes. Idempotent.
-# It deploys only the wasm whose tests are in deployments/notes-2-build.log: built from a clean checkout of 932bf5d.
+# It deploys only the wasm that was tested: built from a clean checkout of 932bf5d.
 source "$(dirname "$0")/lib.sh"
 wasm="$WASM_DIR/mochlos_notes.wasm"
 admin=$(addr "$ADMIN")

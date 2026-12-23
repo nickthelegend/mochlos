@@ -60,7 +60,7 @@ asked about build scripts nobody needs, and `pnpm verify` was silent for a minut
 | Wind-down | no new mints; redeem still works; `unwind` clears the debt; only the admin can switch it |
 | Stress | the replay matches the real fund step by step through a crash and a squeeze; the plain loan dies where Blend would liquidate it |
 | Notes | premium against a reference Black-Scholes value; the volatility floor; the whole payout locked at sale; payouts inside the cap, at the cap and at zero; settlement at the recorded price; stale prices and unlisted markets refused; locked USDC cannot be withdrawn |
-| Notes, the second contract | a winner who can't receive USDC is owed and holds nothing up; a large deposit around a purchase doesn't bring the premium back; the premium goes back when there is no price for 7 days, not a second sooner, and never while there is one; 24 random runs with four writers against a second bookkeeping; 200 open notes measured on the built wasm. The 39 tests on a clean checkout: [the log](deployments/notes-2-build.log). The contract was also broken on purpose in 12 ways; two got past the tests at first, both tests were sharpened, and each one is caught now |
+| Notes, the second contract | a winner who can't receive USDC is owed and holds nothing up; a large deposit around a purchase doesn't bring the premium back; the premium goes back when there is no price for 7 days, not a second sooner, and never while there is one; 24 random runs with four writers against a second bookkeeping; 200 open notes measured on the built wasm. The contract was also broken on purpose in 12 ways; two got past the tests at first, both tests were sharpened, and each one is caught now |
 
 ## Offline tests of the SDK and the server
 
