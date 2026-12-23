@@ -7,7 +7,7 @@ mod fund_api {
     pub use crate::*;
 }
 #[path = "testworld.rs"]
-mod testworld;
+pub mod testworld;
 use testworld::*;
 
 fn near(a: i128, b: i128, tol: i128) -> bool {

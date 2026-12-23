@@ -853,3 +853,5 @@ fn spend_allowance(env: &Env, from: &Address, spender: &Address, amount: i128) {
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod stocks_test;
