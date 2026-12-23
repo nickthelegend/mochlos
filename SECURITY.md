@@ -6,7 +6,7 @@ contracts do about each:
 ## Oracle staleness
 
 - Every Mochlos contract that acts on a price reads Reflector through `lastprice`. It refuses prices
-  older than `max_age`: 900 s, which is three Reflector slots.
+  older than `max_age`: 900 s, which is three Reflector slots, and 600 s for the stock funds and their desk.
   - **Fund:** `mint`, `redeem`, `rebalance`, `ripcord` and `unwind` revert with `StaleOracle` (#1).
     `snapshot` still answers, with `fresh: false`. There is a test for this:
     `stale_oracle_stops_mint_redeem_and_rebalance`.
@@ -71,10 +71,27 @@ contracts do about each:
 
 - **Full collateral.** Every note locks its full `max_payout` = notional × leverage × cap at sale. Sales
   that would lock more than free USDC (plus the incoming premium) revert with `VaultFull`.
-- **Invariant:** `USDC held ≥ locked`. Payouts are bounded by `max_payout`, so a settlement can never
-  pay more than was locked. `verify-live.ts` checks the invariant on testnet.
-- **LP withdrawals.** LPs can withdraw only unlocked USDC. Shares are priced at USDC held, with no
-  mark-to-model of open notes. Two consequences:
+- **Invariant:** `USDC held ≥ locked + owed`. Payouts are bounded by `max_payout`, so a settlement can never
+  pay more than was locked. `verify-live.ts` checks on testnet that the vault's own USDC covers what is locked.
+- **A winner who can't receive USDC** (trustline closed, frozen or full) can't hold up the vault. `settle` goes through,
+  frees the whole `max_payout`, and books the payout for the owner. `owed(owner)` shows it, and `claim(owner)` sends it: anyone
+  may call it, and only the owner is paid.
+  - In the first notes contract `settle` failed instead, and for the price of one premium a buyer could keep up to the note's full
+    payout locked for as long as they liked. Found on testnet on Dec 23 2026, fixed in the second contract. The attack is a test:
+    `a_closed_trustline_cannot_hold_the_vault`.
+  - Owed USDC isn't in `vault().assets`, so writers can't withdraw it, no note is sold on it, and the share price leaves it out.
+  - A booking's storage is paid for 120 days. After that it is archived, not deleted, and has to be restored before the claim.
+- **What can still keep a note open, and its payout locked:**
+  - **A feed that never records a price after the note's end** (its ticker is dropped, or the feed stops for good). Only the admin can
+    end this, by giving the market another feed. Test: `a_dead_feed_needs_the_admin`.
+  - **An owner who opens or closes the trustline** in the seconds between a caller's simulation and its transaction. That attempt
+    fails, because a Soroban transaction names in advance what it touches; the next one starts over.
+  - Not among them: an absurd price (it pays the cap, or nothing), a 60-day note whose storage ran out (it is restored), too small a
+    fee (the transaction fails and books nothing).
+- **What can keep a claim from paying:** the owner still can't receive USDC, or Circle, who can freeze any USDC balance, froze the
+  contract's. The booking stays in both cases.
+- **LP withdrawals.** LPs can withdraw only unlocked USDC. Shares are priced at the USDC the vault holds without what it owes, with
+  no mark-to-model of open notes. Two consequences:
   - An LP who withdraws while notes are open leaves the remaining LPs with those notes' outcome.
   - A depositor joining while notes are open shares in their outcome.
 - **Premium model.**
@@ -91,7 +108,7 @@ contracts do about each:
 | Contract | Admin can |
 |---|---|
 | Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
-| Notes | list or disable markets. It cannot touch the vault's USDC. |
+| Notes | list or disable markets, and give a market another price feed. It cannot withdraw the vault's USDC, but the feed decides what open notes pay: a false one could send vault money to note owners, up to each note's locked payout. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
 
