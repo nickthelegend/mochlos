@@ -23,6 +23,10 @@ const PORT = numberSetting("MOCHLOS_PORT", 5260, 1, 65_535);
 const DAILY = numberSetting("MOCHLOS_AGENT_DAILY", 200, 0);
 const WEB = resolve(REPO, "apps/web/dist");
 const MAX_BODY = 64 * 1024;
+/** A question has to be here after this long. */
+const SLOW_MS = 15_000;
+/** Online: how long a quiet connection stays open. Traefik keeps its side for 90 seconds, so it is always the one to hang up. */
+const QUIET_MS = 120_000;
 
 const key = loadAnthropicKey();
 const online = goOnline();
@@ -136,9 +140,17 @@ async function agent(req: IncomingMessage, res: ServerResponse) {
   const early = wait(who);
   if (early) return json(res, 429, { error: early, full: early === FULL });
   let body = "";
-  for await (const c of req) {
-    body += c;
-    if (body.length > MAX_BODY) return json(res, 413, { error: "That conversation is too long" });
+  const slow = setTimeout(() => {
+    res.once("finish", () => req.destroy());
+    json(res, 408, { error: OFF });
+  }, SLOW_MS);
+  try {
+    for await (const c of req) {
+      body += c;
+      if (body.length > MAX_BODY) return json(res, 413, { error: "That conversation is too long" });
+    }
+  } finally {
+    clearTimeout(slow);
   }
   const keep = online ? KEPT : { messages: 12, letters: 4000 };
   let history: Said[];
@@ -207,7 +219,9 @@ const server = createServer(async (req, res) => {
   }
 });
 
-if (online) server.requestTimeout = 15_000;
+// If we hung up first, Traefik would now and then send a question into a closing connection and the visitor would get a 502.
+// The last two also run on a connection that has not been used yet.
+if (online) server.keepAliveTimeout = server.headersTimeout = server.requestTimeout = QUIET_MS;
 
 /** Starts on `from` or the next free port, and prints the link once it answers there. */
 async function start(from: number) {

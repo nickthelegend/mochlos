@@ -10,10 +10,10 @@ Every count below is from a real run on Dec 22 2026, the offline row on Dec 23. 
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper and server, offline | `pnpm test` | 107 | 107 passed |
+| SDK, keeper and server, offline | `pnpm test` | 110 | 110 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts | `pnpm test:testnet` | 31 | 31 passed |
 | **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
-| **Total** | | **203** | |
+| **Total** | | **206** | |
 
 The app itself, in Chrome: `pnpm test:wallet`, 47 of 47 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 88 of 88 screens ([below](#every-screen-at-eight-widths)). Both also run in
@@ -67,7 +67,8 @@ The slider in the app runs the contract's math in TypeScript. The unit tests rep
 stress contract and compare every point as integers, so a one-unit difference fails. The server tests check that it
 never serves a file outside the built app, and that it starts on the next port, and prints that link, when another app
 holds its own on 127.0.0.1, `::1` or all addresses. They also put every line of `.env.example` in a `.env` and check that the
-server does what it says, that a real environment variable wins, and that an empty line changes nothing.
+server does what it says, that a real environment variable wins, and that an empty line changes nothing. For the chat online
+they hold a connection open for 35 quiet seconds, the way the proxy in front of it does, and ask on it.
 
 ## Testnet suites
 
