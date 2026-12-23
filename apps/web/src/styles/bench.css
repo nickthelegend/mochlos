@@ -235,17 +235,9 @@
   line-height: 0;
   margin: 0;
 }
-.poster-claim .falls {
-  line-height: 0;
-}
 /* the arm's top runs slightly downhill, and the second line stands on it */
 .poster-claim .line + .line {
   transform: rotate(-1.15deg);
-  transform-origin: 0 100%;
-}
-.falls {
-  display: inline-block;
-  color: var(--accent);
   transform-origin: 0 100%;
 }
 .poster .line {
@@ -300,11 +292,6 @@
 .reads .is-dead {
   color: var(--down);
 }
-.is-struck {
-  color: var(--accent);
-  text-decoration: line-through;
-  text-decoration-color: var(--down);
-}
 .poster-foot {
   position: absolute;
   left: var(--side);
@@ -316,6 +303,12 @@
 .poster-line {
   font: 500 20px / 1.3 var(--f-ui);
   color: var(--ink-2);
+}
+.poster-line strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 28px / 1.1 var(--f-head);
+  color: var(--ink);
 }
 .poster-foot .btn {
   height: 66px;

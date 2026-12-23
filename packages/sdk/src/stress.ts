@@ -223,6 +223,6 @@ export class StressLens {
 
 const STRESS_ERRORS: Record<number, string> = {
   1: "Bad stress settings",
-  2: "Reflector serves no history for this window",
+  2: "The feed has no history for this window",
   3: "That contract is not a Mochlos fund",
 };

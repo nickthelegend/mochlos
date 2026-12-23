@@ -3,7 +3,7 @@ import { NET } from "./chain";
 import { useLive } from "./store";
 
 /** The terms the board quotes on every market: up, in 1 day, at 3x, on 100 USDC. The cap fits how much each kind moves. */
-export const STANDARD = { up: true, lev: 3, tenor: 86_400, notional: 100, cap: { crypto: 10, metal: 5, fx: 2 } as Record<AssetKind, number> };
+export const STANDARD = { up: true, lev: 3, tenor: 86_400, notional: 100, cap: { etf: 3, stock: 3, crypto: 10, metal: 5, fx: 2 } as Record<AssetKind, number> };
 
 export function standardTerms(market: string): NoteTerms {
   const kind = ASSETS.find((a) => a.id === market)!.kind;

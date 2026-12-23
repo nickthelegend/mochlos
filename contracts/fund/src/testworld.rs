@@ -71,7 +71,21 @@ pub fn mint(env: &Env, token: &Address, to: &Address, amount: i128) {
     StellarAssetClient::new(env, token).mint(to, &amount);
 }
 
-pub fn world() -> World {
+/// Blend itself, before any pool: comet, emitter, factory and backstop, and the backstop money for one pool.
+pub struct Chain {
+    pub env: Env,
+    pub admin: Address,
+    pub usdc: Address,
+    factory: Address,
+    backstop: Address,
+    comet: Address,
+}
+
+pub fn token(env: &Env, admin: &Address) -> Address {
+    env.register_stellar_asset_contract_v2(admin.clone()).address()
+}
+
+pub fn chain() -> Chain {
     let env = Env::default();
     env.mock_all_auths_allowing_non_root_auth();
     env.cost_estimate().budget().reset_unlimited();
@@ -82,11 +96,9 @@ pub fn world() -> World {
     env.ledger().set_max_entry_ttl(3_000_000);
 
     let admin = Address::generate(&env);
-    let sac = |e: &Env| e.register_stellar_asset_contract_v2(admin.clone()).address();
-    let blnd = sac(&env);
-    let busd = sac(&env);
-    let usdc = sac(&env);
-    let xlm = sac(&env);
+    let blnd = token(&env, &admin);
+    let busd = token(&env, &admin);
+    let usdc = token(&env, &admin);
 
     // backstop LP (comet 80/20)
     mint(&env, &blnd, &admin, 5_000_000 * U);
@@ -122,6 +134,38 @@ pub fn world() -> World {
             soroban_sdk::Vec::<(Address, i128)>::new(&env),
         ),
     );
+    Chain { env, admin, usdc, factory: factory_id, backstop: backstop_id, comet: comet_id }
+}
+
+impl Chain {
+    /// An active pool of our own on `oracle`, with a reserve for each (token, c_factor, l_factor).
+    pub fn pool(&self, oracle: &Address, reserves: &[(&Address, u32, u32)]) -> blend::Client<'static> {
+        let env = &self.env;
+        let id = factory::Client::new(env, &self.factory).deploy(
+            &self.admin,
+            &String::from_str(env, "Mochlos test"),
+            &BytesN::from_array(env, &[7; 32]),
+            oracle,
+            &1_000_000,
+            &6,
+            &0,
+        );
+        let pool = blend::Client::new(env, &id);
+        for (t, cf, lf) in reserves {
+            pool.queue_set_reserve(t, &reserve_cfg(*cf, *lf));
+            pool.set_reserve(t);
+        }
+        let lp = comet::Client::new(env, &self.comet).balance(&self.admin);
+        backstop::Client::new(env, &self.backstop).deposit(&self.admin, &id, &lp);
+        pool.set_status(&0);
+        pool
+    }
+}
+
+pub fn world() -> World {
+    let c = chain();
+    let (env, admin, usdc) = (c.env.clone(), c.admin.clone(), c.usdc.clone());
+    let xlm = token(&env, &admin);
 
     // Reflector stand-in + adapter
     let feed_id = env.register(TestFeed, ());
@@ -137,24 +181,8 @@ pub fn world() -> World {
         ],),
     );
 
-    // the pool
-    let pool_id = factory::Client::new(&env, &factory_id).deploy(
-        &admin,
-        &String::from_str(&env, "Mochlos test"),
-        &BytesN::from_array(&env, &[7; 32]),
-        &oracle,
-        &1_000_000,
-        &6,
-        &0,
-    );
-    let pool = blend::Client::new(&env, &pool_id);
-    pool.queue_set_reserve(&usdc, &reserve_cfg(9_500_000, 10_000_000));
-    pool.set_reserve(&usdc);
-    pool.queue_set_reserve(&xlm, &reserve_cfg(8_000_000, 8_500_000));
-    pool.set_reserve(&xlm);
-    let lp = comet.balance(&admin);
-    backstop::Client::new(&env, &backstop_id).deposit(&admin, &pool_id, &lp);
-    pool.set_status(&0);
+    let pool = c.pool(&oracle, &[(&usdc, 9_500_000, 10_000_000), (&xlm, 8_000_000, 8_500_000)]);
+    let pool_id = pool.address.clone();
 
     // lenders
     mint(&env, &usdc, &admin, 1_000_000 * U);

@@ -36,7 +36,7 @@ function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefine
   const d = net.d as Record<string, string>;
   const name = Object.keys(d).find((k) => d[k] === id);
   if (!name) return id === REFLECTOR.external || id === REFLECTOR.fx ? "reflector" : undefined;
-  if (name.startsWith("v2_fund_")) return "fund";
+  if (name.startsWith("v2_fund_") || name.startsWith("stock_fund_")) return "fund";
   if (name.startsWith("fund_")) return "fundV1";
   const known: Record<string, keyof typeof SPECS> = {
     notes: "notes",
@@ -44,10 +44,15 @@ function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefine
     lens: "lens",
     pool: "pool",
     v2_pool: "pool",
+    stock_pool: "pool",
     desk: "desk",
     v2_desk: "desk",
+    stock_desk: "desk",
     oracleAdapter: "adapter",
     v2_adapter: "adapter",
+    stock_adapter: "adapter",
+    // the stock feed answers the same questions as Reflector
+    stockFeed: "reflector",
   };
   return known[name];
 }
@@ -100,7 +105,7 @@ export class ContractHandle {
   }
 
   /** A fund and the notes call the desk, whose error numbers mean other things. */
-  private tableOf = (id: string) => (id === this.net.d.desk || id === this.net.d.v2_desk ? DESK_ERRORS : undefined);
+  private tableOf = (id: string) => ([this.net.d.desk, this.net.d.v2_desk, this.net.d.stock_desk].includes(id as never) ? DESK_ERRORS : undefined);
 
   /** The call from the signer's own account, with its simulation; throws the contract's reason when it would be refused. */
   private async simulate(name: string, args?: object) {

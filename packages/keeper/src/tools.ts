@@ -1,17 +1,17 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import {
+  assetInfo,
   ASSETS,
-  BLOCKED_REASON,
   bandState,
   type BandState,
   Fund,
   funds,
   fromUnits,
-  NOTE_MARKETS,
   Notes,
   price,
+  PriceFeed,
+  priceSource,
   realisedVol,
-  Reflector,
   StressLens,
   TESTNET,
   toUnits,
@@ -22,12 +22,11 @@ import { keeperKey, setting } from "./env.js";
 const n = (v: bigint | number | string) => fromUnits(BigInt(v));
 const fundKeys = funds(TESTNET).map((f) => f.key);
 const assetIds = ASSETS.map((a) => a.id);
-const marketIds = NOTE_MARKETS.map((m) => m.id);
 
 export const KEEPER_WRITES = setting("MOCHLOS_AGENT_KEEPER") === "1";
 
 export const tools: Anthropic.Tool[] = [
-  { name: "list_funds", description: "All Mochlos leverage funds with live NAV, leverage, band and Reflector price time.", input_schema: { type: "object", properties: {} } },
+  { name: "list_funds", description: "All Mochlos leverage funds, stocks and ETFs first, with live NAV, leverage, band, price and its time.", input_schema: { type: "object", properties: {} } },
   {
     name: "get_fund",
     description: "One fund in detail: Blend position (collateral, debt), prices, NAV per share, leverage, band, emergency line, wind-down.",
@@ -36,7 +35,7 @@ export const tools: Anthropic.Tool[] = [
   {
     name: "stress_fund",
     description:
-      "Replays Reflector's last ~22 hours of prices through the fund's own levelling math on chain, next to an untouched loan at the same leverage. multiplier 1 is the real tape; higher multiplies every 15-minute return.",
+      "Replays the last hours of recorded prices (up to 22) through the fund's own levelling math on chain, next to an untouched loan at the same leverage. multiplier 1 is the real tape; higher multiplies every 15-minute return.",
     input_schema: {
       type: "object",
       properties: { fund: { type: "string", enum: fundKeys }, multiplier: { type: "number", description: "1 to 20" } },
@@ -50,16 +49,16 @@ export const tools: Anthropic.Tool[] = [
   },
   {
     name: "get_price",
-    description: "Reflector's latest price and realised volatility from its last 20 records (5-minute slots).",
+    description: "The latest price of a market, where it comes from, and realised volatility from its last 20 records (5-minute slots). Stocks and ETFs: our stock feed. The rest: Reflector.",
     input_schema: { type: "object", properties: { asset: { type: "string", enum: assetIds } }, required: ["asset"] },
   },
   {
     name: "quote_note",
-    description: "Contract-written premium for a capped note. Every market is a live Reflector feed (stocks need a Pyth Pro key and are not available).",
+    description: "Contract-written premium for a capped note, on stocks, ETFs, crypto, currencies or gold.",
     input_schema: {
       type: "object",
       properties: {
-        market: { type: "string", enum: marketIds },
+        market: { type: "string", enum: assetIds },
         up: { type: "boolean" },
         leverage: { type: "number", description: "1 to 5" },
         cap_pct: { type: "number", description: "max move paid, percent" },
@@ -96,7 +95,7 @@ async function fundView(key: string) {
     name: info.name,
     contract: info.id,
     exposure: info.asset,
-    collateral_token_is_stand_in: info.standIn,
+    collateral_is_a_test_token_of_ours: info.standIn,
     nav_usd: n(s.nav),
     nav_per_share_usd: n(s.nav_per_share),
     shares: n(s.supply),
@@ -105,7 +104,7 @@ async function fundView(key: string) {
     band: info.band,
     emergency_line: info.ripcord,
     state: s.wind_down ? "winding down" : STATE[bandState(s, c)],
-    collateral: { asset: info.long ? (info.standIn ? `${info.assetId} (stand-in)` : info.assetId) : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
+    collateral: { asset: info.long ? (info.standIn ? `${info.assetId} (test token)` : info.assetId) : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
     debt: { asset: info.long ? "USDC" : info.asset, amount: n(s.debt), usd: n(s.debt_value), price: price(s.debt_price) },
     price_time: new Date(Number(s.price_time) * 1000).toISOString(),
     price_fresh: s.fresh,
@@ -153,10 +152,12 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       return JSON.parse(JSON.stringify(out, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
     }
     case "get_price": {
-      const r = await Reflector.of(TESTNET, String(a.asset));
+      const r = await PriceFeed.of(TESTNET, String(a.asset));
       const [last, hist] = await Promise.all([r.last(), r.history(20)]);
       return {
         asset: a.asset,
+        name: assetInfo(String(a.asset)).name,
+        source: priceSource(assetInfo(String(a.asset))),
         feed: r.h.contractId,
         price_usd: last ? price(last.price) : null,
         time: last ? new Date(Number(last.timestamp) * 1000).toISOString() : null,
@@ -165,8 +166,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       };
     }
     case "quote_note": {
-      const m = NOTE_MARKETS.find((x) => x.id === a.market);
-      if (!m || !m.live) return { market: a.market, available: false, reason: BLOCKED_REASON };
+      const m = assetInfo(String(a.market));
       const notes = await Notes.connect(TESTNET);
       const q = await notes.quote({
         market: m.id,

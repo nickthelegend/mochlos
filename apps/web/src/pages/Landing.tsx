@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LIVE_FUNDS, useFunds, type FundView } from "../lib/chain";
+import { COIN_FUNDS, LIVE_FUNDS, STOCK_FUNDS, useFunds, type FundView } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
 import { useSize } from "../lib/motion";
 import { fundName } from "../ui/FundPlate";
@@ -13,24 +13,28 @@ import { Rig } from "../ui/Rig";
 export function Landing() {
   const funds = useFunds();
   const events = useChainEvents();
-  const views = (funds.data ?? LIVE_FUNDS.map((info): FundView => ({ info }))).filter((v) => v.info.version === 2);
+  const see = (list: typeof LIVE_FUNDS) => list.map((info): FundView => funds.data?.find((v) => v.info.key === info.key) ?? { info });
+  const stocks = see(STOCK_FUNDS);
 
   return (
     <>
-      <Hero fund={views.find((f) => f.info.key === "XLM3L")} events={events.data} rpcError={!!funds.error} />
+      <Hero fund={stocks[0]} events={events.data} rpcError={!!funds.error} />
 
       <section className="six" aria-labelledby="six-title">
         <div className="wrap six-top">
-          <h2 id="six-title">Six levers, live.</h2>
+          <h2 id="six-title">Stocks and ETFs, live.</h2>
           <Link to="/funds" className="text-link">
             All funds <IconArrow size={18} />
           </Link>
         </div>
-        <LeverRow views={views} />
+        <LeverRow views={stocks} />
+        <p className="wrap page-note">These are test tokens of ours, with no claim on a real share.</p>
+        <h3 className="wrap six-more">Crypto and gold</h3>
+        <LeverRow views={see(COIN_FUNDS)} />
       </section>
 
       <NoteLine />
-      <Keep views={views} />
+      <Keep views={see(LIVE_FUNDS)} />
     </>
   );
 }

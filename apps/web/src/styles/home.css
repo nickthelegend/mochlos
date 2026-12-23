@@ -17,6 +17,14 @@
   justify-content: space-between;
   gap: var(--s5);
 }
+.six .page-note {
+  margin-top: 8px;
+  text-align: center;
+}
+.six-more {
+  margin-top: 72px;
+  font: 600 clamp(28px, 3vw, 44px) / 1 var(--f-head);
+}
 .lrow {
   margin-top: 56px;
   overflow-x: auto;

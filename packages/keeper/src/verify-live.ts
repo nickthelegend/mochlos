@@ -1,5 +1,5 @@
 // Read-only checks against the live testnet deployment. No keys needed.
-import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, Notes, poolOf, price, Reflector, RESTOCK_BELOW, StressLens, TESTNET, tradeRoom } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, Notes, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -8,21 +8,22 @@ const ok = (cond: boolean, msg: string) => {
 };
 
 const d = TESTNET.d;
-for (const version of [2, 1] as const) {
-  const id = poolOf(TESTNET, { version });
+for (const home of [{ version: 2, assetId: "SPY" }, { version: 2, assetId: "XLM" }, { version: 1, assetId: "XLM" }] as const) {
+  const id = poolOf(TESTNET, home);
   const pool = await ContractHandle.connect(TESTNET, id, {});
   const cfg = await pool.read<{ status: number; oracle: string }>("get_config");
   ok(cfg.status === 0, `Blend pool ${id} is active (status ${cfg.status})`);
-  ok(cfg.oracle === adapterOf(TESTNET, { version }), `its oracle is the Reflector adapter ${cfg.oracle}`);
+  ok(cfg.oracle === adapterOf(TESTNET, home), `its oracle is our adapter without an admin ${cfg.oracle}`);
 }
 
-const adapter = await ContractHandle.connect(TESTNET, d.v2_adapter, {});
-for (const [id, token] of [["XLM", d.token_XLM], ["BTC", d.token_BTC], ["ETH", d.token_ETH], ["GOLD", d.token_GOLD]] as const) {
+for (const id of ["SPY", "QQQ", "NVDA", "XLM", "BTC", "ETH", "GOLD"] as const) {
+  const adapter = await ContractHandle.connect(TESTNET, adapterOf(TESTNET, { version: 2, assetId: id }), {});
+  const token = d[`token_${id}`];
   const [mine, theirs] = await Promise.all([
     adapter.read<{ price: bigint }>("lastprice", { asset: { tag: "Stellar", values: [token] } }),
-    (await Reflector.of(TESTNET, id)).last(),
+    (await PriceFeed.of(TESTNET, id)).last(),
   ]);
-  ok(theirs !== null && BigInt(mine.price) === theirs.price, `adapter ${id} price = Reflector's ($${theirs ? price(theirs.price).toPrecision(6) : "?"})`);
+  ok(theirs !== null && BigInt(mine.price) === theirs.price, `adapter ${id} price = ${isShare(id) ? "the stock feed" : "Reflector"}'s ($${theirs ? price(theirs.price).toPrecision(6) : "?"})`);
 }
 
 for (const info of funds(TESTNET)) {

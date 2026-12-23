@@ -740,4 +740,13 @@
 {"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"fcb49f26df94e7f76b960e100d098ddcdb9a83f0c1fd3f2698777be13672009d","at":"2026-12-23T18:10:24.302Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5df1763299bb5ea3c8e77c492f8d8b527b26aaedada6d0996a5092f90861298d","at":"2026-12-23T18:10:39.928Z"}
 {"label":"a note holder closes their USDC trustline","hash":"1024386b2be38ef9f8ce81e7e3df54626ded883c3fae0d5e9a8c055a9f1e2bb1","at":"2026-12-23T18:10:44.742Z"}
+{"label":"the note holder opens the USDC trustline again","hash":"aa857bc6f501bbc9793859564511a7ea4c7a504ea380c76d92633c1b50abc56d","at":"2026-12-23T18:27:44.728Z"}
+{"label":"SAC tSPY","hash":"3ac7a30ad496c24d7b0cb1fbd2cdf9839b70a9a0556582fd4b0aaef5c4ad8d8a","at":"2026-12-23T18:28:24Z"}
+{"label":"SAC tQQQ","hash":"9916f4076c9e8bcc44e87753daff53dabb5bfb2abf43181ba9d7dc4b2f87099b","at":"2026-12-23T18:28:40Z"}
+{"label":"SAC tNVDA","hash":"6f0b04bdf2d66d0f4540593eb07d20002d28262f2a1d26e0bbe2b761348330ef","at":"2026-12-23T18:28:54Z"}
+{"label":"comet join: 99.9 LP for the stock pool","hash":"db2ca299626140f5b5283bb53c8263dba7e26687c852675e6863710e47425972","at":"2026-12-23T18:29:05Z"}
+{"label":"new trader buys USDC on the testnet DEX (100 XLM)","hash":"ee3a10f34392e93d7ec541e248ba9fcf585567c5256ff1c006dca46898c5baf3","at":"2026-12-23T18:30:30.134Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"c1f45b7f063a3568b6fdd994281e531e936305e2020ad5b7bc24d8c007ed4d69","at":"2026-12-23T18:31:15.436Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5d7ccc081295fc9d1406a491673bd6da4efa8b2291c3bb55b14983dfb0517b28","at":"2026-12-23T18:31:20.715Z"}
+{"label":"a note holder closes their USDC trustline","hash":"10dc1832176b2da6370d575ce82e739ea60be42eeb4a9b2cb2bf42e7786fd4bf","at":"2026-12-23T18:31:24.745Z"}
 {"label":"deploy the stock feed: Kraken, Gate, Raydium","hash":"3da757db96c05b014260236554ab51299f5692827e2278d6b50ce8849e8f7948","at":"2026-12-23T18:43:59Z"}

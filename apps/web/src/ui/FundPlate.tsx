@@ -10,14 +10,13 @@ export const fundTitle = (info: FundInfo) => (info.version === 1 ? `${fundName(i
 /** "Goes up 3% when Bitcoin goes up 1%". */
 export const fundPlain = (info: FundInfo) => {
   const n = Math.abs(info.target);
-  const what = info.assetId === "GOLD" ? "gold" : assetInfo(info.assetId).name;
+  const name = assetInfo(info.assetId).name;
+  const what = info.assetId === "GOLD" ? "gold" : name.endsWith("ETF") ? `the ${name}` : name;
   return info.long ? `Moves ${n}% for every 1% ${what} moves` : `Gains ${n}% for every 1% ${what} falls`;
 };
 
-const STOCKS = new Set(["NDX", "AAPL", "NVDA"]);
-
 export function AssetLogo({ id, size = 40 }: { id: string; size?: number }) {
-  return <img className="logo" src={`/logos/${STOCKS.has(id) ? "stock" : id.toLowerCase()}.svg`} alt="" width={size} height={size} decoding="async" />;
+  return <img className="logo" src={`/logos/${id.toLowerCase()}.svg`} alt="" width={size} height={size} decoding="async" />;
 }
 
 export function leverLabel(v: FundView) {

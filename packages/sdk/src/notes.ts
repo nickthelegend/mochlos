@@ -1,5 +1,4 @@
 import { ContractHandle, type Sent, type Signer } from "./chain.js";
-import { ASSETS, type AssetKind } from "./assets.js";
 import { NOTES_ERRORS } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
 
@@ -60,28 +59,6 @@ export interface NoteTerms {
   notional: bigint;
   tenorSeconds: number;
 }
-
-export interface NoteMarketInfo {
-  id: string;
-  label: string;
-  name: string;
-  kind: AssetKind | "stock";
-  feed: string;
-  live: boolean;
-  slow?: boolean;
-}
-
-const FEED_NAME = { external: "Reflector crypto", fx: "Reflector FX" } as const;
-
-/** Markets the app lists: every moving Reflector feed, plus stocks, which need a Pyth Pro key and are not on chain. */
-export const NOTE_MARKETS: NoteMarketInfo[] = [
-  ...ASSETS.map((a) => ({ id: a.id, label: a.label, name: a.name, kind: a.kind, feed: `${FEED_NAME[a.feed]} · ${a.ticker}`, live: true, slow: a.slow })),
-  { id: "NDX", label: "Nasdaq-100", name: "Index", kind: "stock", feed: "Pyth Lazer · QQQ", live: false },
-  { id: "AAPL", label: "Apple", name: "Stock", kind: "stock", feed: "Pyth Lazer · AAPL", live: false },
-  { id: "NVDA", label: "Nvidia", name: "Stock", kind: "stock", feed: "Pyth Lazer · NVDA", live: false },
-];
-
-export const BLOCKED_REASON = "Setup required: Pyth Pro key";
 
 /** Payout of a note at a settlement price (mirrors the contract, 7-decimal USDC). */
 export function payoutAt(n: Pick<Note, "up" | "strike" | "cap_bps" | "notional" | "leverage" | "max_payout">, settle: bigint): bigint {

@@ -1,5 +1,5 @@
 /** Two pictures of a fund's inside: one bar of who owns what it holds, one ruler of the price moves that make it act. */
-import { assetInfo, type FundInfo, type FundSnapshot } from "@mochlos/sdk";
+import { assetInfo, isShare, type FundInfo, type FundSnapshot } from "@mochlos/sdk";
 import { collateralSymbol } from "../lib/chain";
 import { n7, num, signedPct, usd } from "../lib/format";
 import { moveTo } from "../lib/math";
@@ -30,7 +30,7 @@ export function Inside({ info, snap }: { info: FundInfo; snap?: FundSnapshot }) 
         Holds {num(amt, amt < 10 ? 5 : 2)} {collateralSymbol(info)}
         {!info.long && debt > 0 ? `, owes ${num(owed, owed < 10 ? 5 : 2)} ${info.assetId}` : ""}
       </p>
-      {info.standIn && <p className="inside-note">{info.asset} is a test token here.</p>}
+      {info.standIn && <p className="inside-note">Our test token, with no claim on {isShare(info.assetId) ? "a real share" : `real ${assetInfo(info.assetId).name}`}.</p>}
     </div>
   );
 }

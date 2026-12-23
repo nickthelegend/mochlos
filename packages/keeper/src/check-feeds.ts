@@ -1,7 +1,7 @@
-// Checks every Reflector feed Mochlos lists (and the ones it leaves out) over
-// the history Reflector testnet still serves. Read only, no keys:
+// Checks every price Mochlos lists (and the ones it leaves out) over the history the feeds still serve: our stock feed for
+// stocks and ETFs, Reflector for the rest. Read only, no keys:
 //   pnpm check:feeds
-import { ASSETS, ContractHandle, price, REFLECTOR, TESTNET, UNLISTED_FEEDS } from "@mochlos/sdk";
+import { ASSETS, ContractHandle, price, FEEDS, TESTNET, UNLISTED_FEEDS } from "@mochlos/sdk";
 
 const HOURS = 22;
 const now = Math.floor(Date.now() / 300_000) * 300 - 300;
@@ -11,7 +11,7 @@ const listed = new Set((await (await ContractHandle.connect(TESTNET, TESTNET.d.n
 let bad = 0;
 const out = await Promise.all(
   rows.map(async (r) => {
-    const h = await ContractHandle.connect(TESTNET, REFLECTOR[r.feed], {});
+    const h = await ContractHandle.connect(TESTNET, FEEDS[r.feed], {});
     const pts = await Promise.all(
       Array.from({ length: HOURS }, (_, i) =>
         h.read<{ price: bigint } | undefined>("price", { asset: { tag: "Other", values: [r.ticker] }, timestamp: BigInt(now - i * 3600) }).catch(() => undefined),
@@ -32,7 +32,7 @@ const out = await Promise.all(
     };
   }),
 );
-console.log(`Reflector testnet, one sample an hour over the last ${HOURS} hours (it keeps about a day)`);
+console.log(`One sample an hour over the last ${HOURS} hours`);
 console.table(out);
 if (bad) {
   console.log(`${bad} listed feed(s) failed: not served, not moving, or not on the notes contract`);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ASSETS } from "@mochlos/sdk";
-import { FIRST_FUNDS, FUNDS, borrowReserve, useFunds, usePools, type FundView, type Pools } from "../lib/chain";
+import { COIN_FUNDS, FIRST_FUNDS, FUNDS, STOCK_FUNDS, borrowReserve, useFunds, usePools, type FundView, type Pools } from "../lib/chain";
 import { n7, pct, usd } from "../lib/format";
 import { TapLink } from "../motion/kit";
 import { fundState } from "../ui/BandGauge";
@@ -35,8 +35,12 @@ export default function Funds() {
   const coll = sum(funds.data, (s) => s.collateral_value);
   const hit = (words: string) => words.toLowerCase().includes(q.trim().toLowerCase());
   const match = views.filter((v) => (side === "all" || (side === "long") === v.info.long) && hit(`${v.info.name} ${v.info.symbol} ${ASSETS.find((a) => a.id === v.info.assetId)?.name}`));
-  const live = match.filter((v) => v.info.version === 2);
-  const first = match.filter((v) => v.info.version === 1);
+  const of = (list: typeof FUNDS) => match.filter((v) => list.some((f) => f.key === v.info.key));
+  const groups = [
+    { name: "Stocks and ETFs", rows: of(STOCK_FUNDS) },
+    { name: "Crypto and gold", rows: of(COIN_FUNDS) },
+  ].filter((g) => g.rows.length);
+  const first = of(FIRST_FUNDS);
 
   return (
     <div className="page wrap fundsp">
@@ -68,26 +72,28 @@ export default function Funds() {
       </div>
       <ErrorLine error={funds.error} retry={funds.reload} />
 
-      <div className="frows" role="table" aria-label="Funds">
+      {groups.map((g) => (
+      <div className="frows" role="table" aria-label={g.name} key={g.name}>
         <div className="frow is-head" role="row">
-          <span role="columnheader">Fund</span>
+          <span role="columnheader">{g.name}</span>
           <span role="columnheader">Leverage</span>
           <span role="columnheader">Share</span>
           <span role="columnheader">Inside</span>
           <span role="columnheader">Borrowing</span>
         </div>
-        {live.map((v, i) => (
+        {g.rows.map((v, i) => (
           <FundRow key={v.info.key} v={v} pools={pools.data} i={i} />
         ))}
-        {live.length + first.length === 0 && (
-          <p className="none">
-            Nothing matches.{" "}
-            <button type="button" className="link-btn" onClick={() => { setQ(""); setSide("all"); }}>
-              Clear
-            </button>
-          </p>
-        )}
       </div>
+      ))}
+      {match.length === 0 && (
+        <p className="none">
+          Nothing matches.{" "}
+          <button type="button" className="link-btn" onClick={() => { setQ(""); setSide("all"); }}>
+            Clear
+          </button>
+        </p>
+      )}
 
       {first.length > 0 && (
         <details className="fold fr-old" open={!!q}>
@@ -102,7 +108,7 @@ export default function Funds() {
         </details>
       )}
       <p className="page-note">
-        BTC, ETH and gold are test stand-ins. <Link to="/docs#risks">Risks</Link>
+        Test tokens of ours, with no claim on a real share or coin. <Link to="/docs#risks">Risks</Link>
       </p>
     </div>
   );

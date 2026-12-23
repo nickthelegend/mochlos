@@ -30,6 +30,10 @@ export const REFLECTOR = {
   fx: "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
 } as const;
 
+/** Every price feed Mochlos reads. Reflector has no stocks, so those come from our own stock feed (contracts/stock-feed). */
+export const FEEDS = { ...REFLECTOR, stocks: TESTNET_DEPLOYMENT.stockFeed } as const;
+export type FeedKey = keyof typeof FEEDS;
+
 export const txUrl = (net: MochlosNetwork, hash: string) => `${net.explorer}/tx/${hash}`;
 export const contractUrl = (net: MochlosNetwork, id: string) => `${net.explorer}/contract/${id}`;
 export const accountUrl = (net: MochlosNetwork, id: string) => `${net.explorer}/account/${id}`;

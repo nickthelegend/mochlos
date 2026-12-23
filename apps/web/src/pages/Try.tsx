@@ -16,9 +16,9 @@ import { StressCard } from "../ui/StressCard";
 import { TOPPING_UP } from "../ui/Ticket";
 import { WalletSteps } from "../ui/WalletSteps";
 
-const FIRST = fundByKey("XLM3L")!;
-/** What it buys when the desk has no XLM left for 25 USDC of the first. */
-const SECOND = fundByKey("BTC3L")!;
+const FIRST = fundByKey("SPY3L")!;
+/** What it buys when the desk has no SPY left for 25 USDC of the first. */
+const SECOND = fundByKey("QQQ3L")!;
 const SPEND = 25;
 
 type StepId = "wallet" | "buy" | "stress" | "keep";
