@@ -10,7 +10,8 @@ import { copyOfKeeper } from "./copy.js";
 const NOW = 1_800_000_000;
 const HOUR = 3_600;
 const info = funds(TESTNET)[0];
-const fund = (due: CrankView["due"], ago: number, action: Job["action"] = due === "ripcord" ? "ripcord" : due === "none" ? "none" : "rebalance"): Job => ({
+/** `ago`: seconds since its last levelling. It is due `period` seconds after that. */
+const fund = (due: CrankView["due"], ago: number, action: Job["action"] = due === "ripcord" ? "ripcord" : due === "none" ? "none" : "rebalance", period = 600): Job => ({
   id: `${due}-${action}`,
   target: info.key,
   label: info.name,
@@ -18,15 +19,20 @@ const fund = (due: CrankView["due"], ago: number, action: Job["action"] = due ==
   action,
   bounty: 0.01,
   fund: info,
-  crank: { due, last: BigInt(NOW - ago) } as CrankView,
+  crank: { due, last: BigInt(NOW - ago), next: BigInt(NOW - ago + period) } as CrankView,
 });
 const note: Job = { id: "note-1", target: "note 1", label: "Note #1", why: "", action: "settle", bounty: 0 };
 
 describe("work that is left to others", () => {
-  it("is a fund inside its band, until nobody has levelled it for an hour", () => {
-    expect(leftUntil(fund("schedule", 11 * 60), HOUR, NOW)).toBe(NOW - 11 * 60 + HOUR);
-    expect(leftUntil(fund("schedule", HOUR - 1), HOUR, NOW)).toBe(NOW + 1);
-    expect(leftUntil(fund("schedule", HOUR), HOUR, NOW)).toBeUndefined();
+  it("is a fund inside its band, until it has been due for an hour", () => {
+    expect(leftUntil(fund("schedule", 11 * 60), HOUR, NOW)).toBe(NOW - 60 + HOUR);
+    expect(leftUntil(fund("schedule", 600 + HOUR - 1), HOUR, NOW)).toBe(NOW + 1);
+    expect(leftUntil(fund("schedule", 600 + HOUR), HOUR, NOW)).toBeUndefined();
+  });
+  it("is a stock fund too, which is due only after a day", () => {
+    const daily = (ago: number) => fund("schedule", ago, "rebalance", 24 * HOUR);
+    expect(leftUntil(daily(24 * HOUR + 60), HOUR, NOW)).toBe(NOW - 60 + HOUR);
+    expect(leftUntil(daily(25 * HOUR), HOUR, NOW)).toBeUndefined();
   });
   it("is never a fund outside its band, one in an emergency, or a note", () => {
     for (const j of [fund("band", 60), fund("ripcord", 60), fund("none", 60, "unwind"), note]) expect(leftUntil(j, HOUR, NOW)).toBeUndefined();
