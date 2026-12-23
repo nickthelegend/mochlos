@@ -77,7 +77,6 @@
   "token_NVDA": "CDWO7I4ZXKWO2LSZ6NS6DC5PDQ2N6EKOSTC2DDVI6ECAEF2WIF7M7VUZ",
   "stock_mblnd": "done",
   "stock_comet_join": "done",
-  "stockFeed": "CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT",
   "stock_adapter": "CDDK64BA2ZY3GIL5OAYPL3JTHR4TKSTZYX5WQUUQ36PFG3B7CXYD6JTU",
   "stock_desk": "CDU5QHZ33BHXOWZNYBO6GJ6CQN7CUZORHGPSSD4AS5XBZALHUELDEAZC",
   "stock_desk_token_USDC": "done",
@@ -98,5 +97,13 @@
   "stock_reserve_queue_NVDA": "done",
   "stock_reserve_NVDA": "done",
   "stock_backstop": "done",
-  "stock_lend": "done"
+  "stock_lend": "done",
+  "stock_fund_SPY3L": "CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V",
+  "stock_seed_SPY3L": "done",
+  "stock_fund_QQQ3L": "CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ",
+  "stock_seed_QQQ3L": "done",
+  "stock_fund_NVDA3L": "CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN",
+  "stock_seed_NVDA3L": "done",
+  "stock_fund_QQQ2S": "CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV",
+  "stock_seed_QQQ2S": "done"
 }

@@ -780,3 +780,11 @@
 {"label":"backstop deposit for the stock pool","hash":"427fbdb76cefc16602757f290689cb9058c0adc3023b4394eb47abae5b6ade9d","at":"2026-12-23T18:50:30Z"}
 {"label":"stock pool set_status active","hash":"a4c70e9836f39c2189a0c0ceb90182c1b872f358249ee6bc1597a175d7c7333c","at":"2026-12-23T18:50:40Z"}
 {"label":"lend to the stock pool (us): 9000 USDC, 100 SPY, 100 QQQ, 500 NVDA","hash":"d6ca11645b95d0a158ce6e7dddd3c262e13ddb1f138fa08d159acfe448c30a7c","at":"2026-12-23T18:50:44Z"}
+{"label":"deploy fund SPY3L","hash":"4e30ec9e70c63a09140cfa7060827e73dc13d963787c77d68101f8615dbcfbdb","at":"2026-12-23T18:59:25Z"}
+{"label":"seed SPY3L (us): 200 USDC","hash":"6bf3f0cc3109764fd5b4817d7a26f4ef61a6588f5d8f1e2f4f8cf5822464f23d","at":"2026-12-23T18:59:34Z"}
+{"label":"deploy fund QQQ3L","hash":"5273e929baff48021719d789ce6167f60db5856f35e95e5af4719e22bccb8225","at":"2026-12-23T18:59:39Z"}
+{"label":"seed QQQ3L (us): 200 USDC","hash":"bc5040ecf778428bd34c4412d37c01f27838e1c38a1570835cfc79ddcd754e14","at":"2026-12-23T18:59:45Z"}
+{"label":"deploy fund NVDA3L","hash":"1ee9281dc1ac6266b8f960475096b6f17e9e63502d1c4ed138f7c290173762d2","at":"2026-12-23T18:59:55Z"}
+{"label":"seed NVDA3L (us): 200 USDC","hash":"ed7f78915606ec43c1199645e846551c89eb3506100c07f281707fc9d30f84ee","at":"2026-12-23T19:00:04Z"}
+{"label":"deploy fund QQQ2S","hash":"5769c6890e36bb13319f3c6112de68495deade5893b3e273cba00c6ce7e4dde4","at":"2026-12-23T19:00:09Z"}
+{"label":"seed QQQ2S (us): 200 USDC","hash":"77c7103ccc97b546680b05613bcb06e10e2394e1cc6e32c73eee25561e556f46","at":"2026-12-23T19:00:15Z"}
