@@ -4,7 +4,7 @@
  * comes from the snapshot in deployments/events.jsonl (scripts/snapshot-events.ts).
  */
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
-import { notesContracts } from "./both-notes.js";
+import { notesContracts, oldNotes } from "./both-notes.js";
 import { fromUnits } from "./format.js";
 import { funds } from "./fund.js";
 import type { MochlosNetwork } from "./network.js";
@@ -28,6 +28,8 @@ export interface ChainEvent {
   kind: ChainEventKind;
   /** Fund key, or "notes". */
   target: string;
+  /** From the first notes contract, which sells nothing any more. */
+  first?: true;
   /** Who minted, redeemed, cranked, bought or deposited. */
   account?: string;
   usdc?: number;
@@ -46,11 +48,11 @@ export interface ChainEvent {
 
 const n7 = (v: unknown) => fromUnits(BigInt(v as bigint));
 
-function decode(ev: rpc.Api.EventResponse, targets: Map<string, string>): ChainEvent | null {
+function decode(ev: rpc.Api.EventResponse, targets: Map<string, string>, first?: string): ChainEvent | null {
   const topics = ev.topic.map((t) => scValToNative(t) as unknown);
   if (topics[0] !== "mochlos") return null;
   const v = scValToNative(ev.value) as Record<string, unknown>;
-  const base = { id: ev.id, ledger: ev.ledger, at: ev.ledgerClosedAt, tx: ev.txHash, target: targets.get(ev.contractId?.toString() ?? "") ?? "unknown" };
+  const base = { id: ev.id, ledger: ev.ledger, at: ev.ledgerClosedAt, tx: ev.txHash, target: targets.get(ev.contractId?.toString() ?? "") ?? "unknown", ...(ev.contractId?.toString() === first && { first: true as const }) };
   const account = typeof topics[2] === "string" ? topics[2] : undefined;
   switch (topics[1]) {
     case "mint":
@@ -106,6 +108,6 @@ export async function readEvents(net: MochlosNetwork, from = FIRST_LEDGER): Prom
   // a little inside the window: the oldest ledger can fall out while we ask
   for (let s = Math.max(from, oldest + 50); s <= latest; s += SCAN) slices.push(slice(s, Math.min(s + SCAN, latest + 1)));
   const raw = (await Promise.all(slices)).flat();
-  const events = raw.map((e) => decode(e, targets)).filter((e): e is ChainEvent => e !== null);
+  const events = raw.map((e) => decode(e, targets, oldNotes(net))).filter((e): e is ChainEvent => e !== null);
   return { events: events.sort((a, b) => (a.id < b.id ? 1 : -1)), latest };
 }

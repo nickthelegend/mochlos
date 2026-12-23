@@ -15,6 +15,8 @@ export interface LogRow {
   kind: EventKind;
   /** Fund key (XLM3L…), "notes" or "setup". */
   target: string;
+  /** From the first notes contract. */
+  first?: true;
   detail: string;
   levBefore?: number;
   levAfter?: number;
@@ -77,6 +79,7 @@ const row = (e: ChainEvent): LogRow => ({
   at: new Date(e.at),
   kind: KIND[e.kind],
   target: e.target,
+  first: e.first,
   detail: detail(e),
   levBefore: e.levBefore,
   levAfter: e.levBefore === undefined ? undefined : e.levAfter,

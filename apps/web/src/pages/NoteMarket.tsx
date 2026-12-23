@@ -72,7 +72,13 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   const still = hist.findIndex((p) => p.price !== hist[0]?.price);
   const changed = still > 1 ? hist[still - 1].timestamp : read?.timestamp;
   const size = Number(terms.notional) || 0;
-  const even = quote && size > 0 ? px(quote.spot) * (1 + ((terms.up ? 1 : -1) * n7(quote.premium)) / (size * terms.lev)) : undefined;
+  // of the note on screen: the one somebody holds, or the one that these terms would buy
+  const bet = held
+    ? { up: held.up, start: px(held.strike), paid: n7(held.premium), size: n7(held.notional) * n7(held.leverage), vol: held.vol_bps }
+    : quote && size > 0
+      ? { up: terms.up, start: px(quote.spot), paid: n7(quote.premium), size: size * terms.lev, vol: quote.vol_bps }
+      : undefined;
+  const even = bet && bet.start * (1 + ((bet.up ? 1 : -1) * bet.paid) / bet.size);
   const ticket = (bar: boolean) => <NoteTicket bar={bar} market={id} terms={terms} setTerms={setTerms} quote={quote} quoteError={q.error?.message} quoting={quoting} holdings={holdings.data} onDone={book.reload} />;
 
   return (
@@ -143,7 +149,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
           </div>
           <div>
             <dt>Priced for</dt>
-            <dd className="num">{quote ? `${(quote.vol_bps / 100).toFixed(0)}%` : "–"}</dd>
+            <dd className="num">{bet ? `${(bet.vol / 100).toFixed(0)}%` : "–"}</dd>
           </div>
           <div>
             <dt>Vault free</dt>

@@ -30,7 +30,7 @@ export default function Vault() {
   const free = v ? n7(v.free) : undefined;
   const share = has && owed !== undefined ? Math.min(1, owed / has) : 0;
   // one share cost $1.00 on the day of the first deposit
-  const opened = events.data.filter((e) => e.kind === "VAULT").at(-1)?.at;
+  const opened = events.data.filter((e) => e.kind === "VAULT" && !e.first).at(-1)?.at;
   const ticket = (
     <>
       <VaultTicket vault={v} holdings={holdings.data} onDone={book.reload} />
