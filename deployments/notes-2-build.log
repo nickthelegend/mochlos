@@ -1,0 +1,70 @@
+The second notes contract, CA33O4UZDF5J67G2R2Z62FL5AHAFM2RGOVSVAPJAEJRNHP3J26MOWU25, deployed at 2026-12-23T21:01:33Z
+in transaction cf4be6ba251be520a4624b5e9e7356bbae6428a87f7ef1f78b25711ae9e5f836.
+The same tests ran on this checkout before the deploy too, from 20:57:52Z to 20:58:49Z, with exit code 0. A mistake in our script
+emptied that run's log, so this is the log of a second run, after the deploy. Left out: a settings warning of the stellar CLI.
+
+Clean checkout of 932bf5d8f6164b817825f2dd7c1b44c7f99a3aa6, changed files: 0
+rustc 1.94.0 (4a4ef493e 2026-03-02); stellar 30.1.0 (91ab0ef30cfe5c01264433970f496d54fac70b7a)
+
+2026-12-23T20:14:16Z stellar contract build --package mochlos-notes (empty target folder; it had to wait for its turn)
+    Wasm File: ../target/wasm32v1-none/release/mochlos_notes.wasm (32139 bytes optimized (original size was 36836 bytes))
+    Wasm Hash: 55f9b0b157d3313553b7a171743437c732177ff60a9886a6e15fdd2e9dacb133
+    Wasm Size: 32139 bytes optimized (original size was 36836 bytes)
+✅ Build Complete
+55f9b0b157d3313553b7a171743437c732177ff60a9886a6e15fdd2e9dacb133  target/wasm32v1-none/release/mochlos_notes.wasm
+
+2026-12-23T21:09:25Z cargo test -p mochlos-notes --lib (crates.io dependencies compiled before, by the same Cargo.lock)
+test full_test::a_full_vault_still_fits_into_a_transaction ... ignored, needs the built wasm
+test math::tests::exp_and_ln_round_trip ... ok
+test math::tests::capped_call_spread_matches_black_scholes ... ok
+test math::tests::realised_vol_from_oracle_history ... ok
+test math::tests::normal_cdf_matches_tables ... ok
+test fair_test::nor_does_a_deposit_after_the_sale ... ok
+test fair_test::too_little_for_a_share_is_refused ... ok
+test owed_test::a_booking_is_kept_for_120_days ... ok
+test fair_test::a_large_deposit_for_a_second_does_not_buy_the_premium_back ... ok
+test owed_test::a_60_day_note_settles_after_its_storage_ran_out ... ok
+test fair_test::a_vault_that_lost_everything_can_be_filled_again ... ok
+test fair_test::a_deposit_just_before_a_worthless_note_settles_earns_nothing ... ok
+test fair_test::in_and_out_at_once_gives_everything_back ... ok
+test owed_test::a_claim_after_reopening_pays_exactly_once ... ok
+test owed_test::a_closed_trustline_cannot_hold_the_vault ... ok
+test owed_test::a_frozen_or_full_trustline_is_owed_too ... ok
+test owed_test::a_note_cannot_be_sold_on_owed_money ... ok
+test owed_test::a_settle_that_can_pay_is_as_it_was ... ok
+test owed_test::an_absurd_price_settles_too ... ok
+test owed_test::writers_cannot_take_owed_money ... ok
+test refund_test::another_feed_settles_it_sooner ... ok
+test refund_test::seven_days_without_a_price_give_the_premium_back ... ok
+test test::a_big_move_pays_exactly_the_cap ... ok
+test refund_test::an_owner_without_a_trustline_is_owed_the_refund ... ok
+test owed_test::two_owed_notes_of_one_owner_add_up ... ok
+test refund_test::a_price_on_day_6_settles_the_note ... ok
+test test::a_loss_costs_only_the_premium_and_pays_the_writers ... ok
+test test::premium_guard_and_vault_capacity ... ok
+test test::quote_uses_the_vol_floor_on_a_flat_history ... ok
+test test::buying_locks_the_full_max_payout ... ok
+test test::realised_vol_from_the_feed_raises_the_premium ... ok
+test test::down_notes_pay_on_a_drop ... ok
+test test::locked_usdc_cannot_be_withdrawn ... ok
+test test::settlement_uses_the_recorded_expiry_slot_not_a_later_price ... ok
+test test::stale_spot_refuses_a_sale ... ok
+test test::unlisted_markets_have_no_quote ... ok
+test refund_test::a_feed_that_fails_is_no_price ... ok
+test test::settles_a_move_inside_the_cap ... ok
+test refund_test::nobody_can_make_the_feed_fail_by_calling_from_too_deep ... ok
+test random_test::nobody_gets_more_than_their_part_in_any_order ... ok
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 33.35s
+
+2026-12-23T21:09:59Z cargo test -p mochlos-notes --lib -- --ignored --nocapture (200 open notes, on the wasm above)
+                       vault:    4.2M instructions,   1.4 MB
+                  open_notes:    3.1M instructions,   1.6 MB
+                     deposit:    5.4M instructions,   2.0 MB
+                    withdraw:    5.4M instructions,   2.0 MB
+             the list of 200: 13612 bytes of 65536
+          settle, one of 200:    2.1M instructions,   2.0 MB
+              buy, the 200th:    7.8M instructions,   2.2 MB
+          refund, one of 200:    6.6M instructions,   2.1 MB
+test full_test::a_full_vault_still_fits_into_a_transaction ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 4.41s
+2026-12-23T21:10:04Z end, changed files: 0
