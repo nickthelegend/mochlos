@@ -4,7 +4,7 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, Notes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, isShare, Notes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, signedPct, usd } from "../lib/format";
@@ -117,7 +117,7 @@ function useCta() {
   };
 }
 
-function Shell({ seg, children, cta, aria }: { seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; aria: string }) {
+function Shell({ seg, children, cta, aria, foot }: { foot?: string; seg: ReactNode; children: ReactNode; cta: { text: string; onClick?: () => void; disabled: boolean }; aria: string }) {
   return (
     <section className="ticket" aria-label={aria}>
       {seg}
@@ -125,6 +125,7 @@ function Shell({ seg, children, cta, aria }: { seg: ReactNode; children: ReactNo
       <Btn type="button" className="btn btn-primary btn-lg ticket-cta" disabled={cta.disabled} onClick={cta.onClick}>
         {cta.text}
       </Btn>
+      {foot && <p className="ticket-foot">{foot}</p>}
     </section>
   );
 }
@@ -271,6 +272,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       aria={`Buy or redeem ${fundName(info)}`}
       seg={<Seg2 value={side} a={["mint", "Buy"]} b={["redeem", "Redeem"]} onChange={(v) => { setOrder({ side: v, amt: v === "mint" ? "100" : "" }); setTx({ phase: "idle" }); }} label="Buy or redeem" disabledA={!!wind} />}
       cta={c}
+      foot={side === "mint" ? `${isShare(info.assetId) ? "Resets once a day. " : ""}You can lose most of it.` : undefined}
     >
       <Field id={`pay-${info.key}`} label={side === "mint" ? "Pay" : "Redeem"} value={amt} onChange={setAmt} unit={side === "mint" ? "USDC" : "shares"} have={side === "mint" ? (usdcBal !== undefined ? `${num(usdcBal, 2)} yours` : undefined) : shareBal !== undefined ? `${num(shareBal, 4)} yours` : undefined}>
         {side === "mint" ? <Presets value={amt} set={setAmt} max={usdcBal} most={most} /> : <Pct max={Math.min(shareBal ?? 0, most)} set={setAmt} digits={4} />}
@@ -283,7 +285,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
           ["1 share", Number.isFinite(nav) ? usd(nav, 4) : "…"],
           ["At least", a > 0 && Number.isFinite(receive) ? num(receive * 0.98, side === "mint" ? 4 : 2) : "–"],
           ["Borrowing", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
-          ...(side === "mint" && worst !== undefined ? ([["Worst 24 h", `${info.assetId} ${signedPct(worst, 1)}, you ~${signedPct(worst * info.target, 0)}`]] as [string, string][]) : []),
+          ...(side === "mint" && worst !== undefined ? ([["Worst 24 h", `${info.assetId} ${signedPct(worst, 1)}, you about ${signedPct(worst * info.target, 0)}`]] as [string, string][]) : []),
           ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />

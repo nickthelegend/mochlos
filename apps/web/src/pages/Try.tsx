@@ -1,5 +1,6 @@
 /** The guided path: a test wallet, a real buy, a worse day and a paid levelling, one button at a time. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Fund, toUnits, type FundInfo } from "@mochlos/sdk";
 import { fundByKey, NET, useFunds, useHoldings, useRoom } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
@@ -70,6 +71,20 @@ export default function Try() {
     }
   };
 
+  // the landing's button asks for the buy itself: the wallet is made on the way
+  const { state } = useLocation();
+  const nav = useNavigate();
+  const asked = useRef(false);
+  const wanted = !!(state as { buy?: boolean } | null)?.buy;
+  useEffect(() => {
+    if (!wanted || asked.current || !room || (short && !other)) return;
+    asked.current = true;
+    nav(".", { replace: true, state: null });
+    setAt("buy");
+    if (!soldOut) void buy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, room, other]);
+
   const go = (label: string, on: () => void, disabled = false) => (
     <Btn type="button" className="btn btn-primary btn-lg" disabled={disabled} onClick={on}>
       {label}
@@ -94,7 +109,7 @@ export default function Try() {
       id: "buy",
       name: "Buy",
       title: `Buy ${fundName(FUND)}.`,
-      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : "Buying…") : soldOut ? "Sold out for now" : `Pay ${SPEND} USDC`, () => void buy(), buying || soldOut || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
+      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : w.connecting ? "Making a wallet…" : "Buying…") : soldOut ? "Sold out for now" : `Pay ${SPEND} USDC`, () => void buy(), buying || soldOut || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
           <span className="num">
@@ -157,7 +172,7 @@ export default function Try() {
           <div className="try-say">
             <h1 tabIndex={-1}>{s.title}</h1>
             {s.act}
-            {at === "wallet" && <WalletSteps />}
+            {(at === "wallet" || (at === "buy" && (buying || !!w.error))) && <WalletSteps />}
             {at === "buy" && !bought && !err && (price.cost || price.busy || price.error) && <p className="kbot-fee num">{price.error ?? `Network fee ${feeText(price)}`}</p>}
             {at === "buy" && !bought && !err && price.tooDear && <PastRun step="buy" />}
             {at === "buy" && err && (

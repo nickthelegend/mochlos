@@ -58,10 +58,10 @@ export async function inspect() {
 const rank = (j: Job) => (j.action === "ripcord" || j.action === "unwind" ? 0 : j.action === "settle" ? 1 : j.crank?.due === "band" ? 2 : 3);
 export const inOrder = (jobs: Job[]) => [...jobs].sort((a, b) => rank(a) - rank(b));
 
-/** Until when (Unix seconds) this turn is left to somebody else, or undefined: a fund that drifted inside its band, `leave` seconds long. */
+/** Until when (Unix seconds) this turn is left to somebody else, or undefined: a fund that drifted inside its band, `leave` seconds from when it is due. */
 export function leftUntil(j: Job, leave: number, now = Date.now() / 1000): number | undefined {
   if (!leave || j.action !== "rebalance" || j.crank?.due !== "schedule") return undefined;
-  const until = Number(j.crank.last) + leave;
+  const until = Number(j.crank.next) + leave;
   return until > now ? until : undefined;
 }
 

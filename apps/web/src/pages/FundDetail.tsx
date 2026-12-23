@@ -3,21 +3,21 @@ import { useParams } from "react-router-dom";
 import { assetInfo, priceSource, txUrl } from "@mochlos/sdk";
 import { COIN_FUNDS, FIRST_FUNDS, NET, STOCK_FUNDS, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools, useRoom } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
-import { lev, n7, num, priceStr, signedPct, trend, usd } from "../lib/format";
+import { lev, n7, num, usd } from "../lib/format";
 import { markSeries, navSeries } from "../lib/math";
+import { useMedia } from "../lib/motion";
 import { useLive } from "../lib/store";
 import { useWallet } from "../lib/wallet";
 import { Bench } from "../ui/Bench";
-import { Inside, Ruler } from "../ui/FundFacts";
+import { DailyReset, Inside, Ruler } from "../ui/FundFacts";
 import { fundName } from "../ui/FundPlate";
 import { IconChevron } from "../ui/icons";
 import { KeeperLog } from "../ui/KeeperLog";
-import { LineChart } from "../ui/LineChart";
-import { Segmented, Shimmer } from "../ui/primitives";
+import { PriceBoard } from "../ui/PriceBoard";
+import { Shimmer } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { SpecSheet } from "../ui/SpecSheet";
 import { Lost } from "../ui/Lost";
-import { ErrorLine } from "../ui/ErrorLine";
 import { StressCard } from "../ui/StressCard";
 import { FundTicket, Largest, Presets, ranOut, type Order } from "../ui/Ticket";
 import { Btn } from "../motion/kit";
@@ -33,7 +33,7 @@ export default function FundDetail() {
   const w = useWallet();
   const holdings = useHoldings(w.address);
   const room = useRoom(info).data;
-  const [series, setSeries] = useState<"price" | "nav" | "lev">("price");
+  const phone = useMedia("(max-width: 899px)");
   const [sheet, setSheet] = useState(false);
   const [order, setOrder] = useState<Order>({ side: "mint", amt: "100" });
 
@@ -54,13 +54,18 @@ export default function FundDetail() {
   const evPts = navSeries(mine.filter((e) => e.navPerShare !== undefined || e.leverage !== undefined), s);
   const merged = [...evPts, ...marks].sort((a, b) => a.t - b.t);
   const crank = lastCrank(mine);
-  const hist = oracle.data?.history ?? []; // newest first
-  const chartData = series === "price" ? hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: Number(p.price) / 1e14 })).reverse() : merged.map((p) => ({ t: p.t, v: series === "nav" ? p.nav : Math.abs(p.lev) })).filter((p) => Number.isFinite(p.v));
-  const markers = mine
-    .filter((e) => (series === "nav" ? e.navPerShare !== undefined : series === "lev" ? e.leverage !== undefined : false))
-    .map((e) => ({ t: e.at.getTime(), v: series === "nav" ? e.navPerShare! : Math.abs(e.leverage!), label: e.detail, href: txUrl(NET, e.tx) }));
-  const first = chartData[0]?.v;
-  const lastV = chartData.at(-1)?.v;
+  // what a share was worth and how far the fund had drifted: its own moves, and its recent prices in between
+  const own = (label: string, value: "nav" | "lev", fmt: (x: number) => string) => ({
+    value,
+    label,
+    fmt,
+    change: value === "nav",
+    data: merged.map((p) => ({ t: p.t, v: value === "nav" ? p.nav : Math.abs(p.lev) })).filter((p) => Number.isFinite(p.v)),
+    markers: mine
+      .filter((e) => (value === "nav" ? e.navPerShare : e.leverage) !== undefined)
+      .map((e) => ({ t: e.at.getTime(), v: value === "nav" ? e.navPerShare! : Math.abs(e.leverage!), label: e.detail, href: txUrl(NET, e.tx) })),
+  });
+  const lines = [own("Share", "nav", (x) => `$${x.toFixed(4)}`), own("Leverage", "lev", (x) => `${x.toFixed(2)}×`)];
   const lo = c ? n7(c.band_lo) : info.long ? info.band[0] : -info.band[1];
   const hi = c ? n7(c.band_hi) : info.long ? info.band[1] : -info.band[0];
   const rip = c ? n7(c.ripcord) : Math.abs(info.ripcord);
@@ -89,13 +94,15 @@ export default function FundDetail() {
       <Shimmer w="100%" h={56} />
     </div>
   );
-  const fmt = (x: number) => (series === "lev" ? `${x.toFixed(2)}×` : series === "price" ? priceStr(x) : `$${x.toFixed(4)}`);
 
   return (
     <div className="fundp">
       <div className="wrap">
         <div className="fundp-top">
-          <Bench info={info} view={v} siblings={siblings} amount={dollars || 100} crank={crank} error={fund.error?.message ?? v?.error} onDone={fund.reload} />
+          <Bench info={info} view={v} siblings={siblings} amount={dollars || 100} crank={crank} error={fund.error?.message ?? v?.error} onDone={fund.reload}>
+            <PriceBoard id={info.assetId} height={phone ? 210 : 290} others={lines} />
+            <p className="price-src">{priceSource(asset)}</p>
+          </Bench>
           <aside className="fundp-side" aria-label="Trade">
             {ticket}
           </aside>
@@ -109,34 +116,6 @@ export default function FundDetail() {
         </div>
       </section>
 
-      <section className="wrap fchart" aria-label="Chart">
-        <div className="fchart-head">
-          <p className="fchart-now">
-            <strong className="num">{lastV !== undefined ? fmt(lastV) : <Shimmer w={220} h={64} />}</strong>
-            {first !== undefined && lastV !== undefined && series !== "lev" && <span className={`num ${trend(lastV / first - 1)}`}>{signedPct(lastV / first - 1)}</span>}
-          </p>
-          <Segmented
-            label="Series"
-            value={series}
-            onChange={setSeries}
-            size="lg"
-            options={[
-              { value: "price", label: asset.label },
-              { value: "nav", label: "Share" },
-              { value: "lev", label: "Leverage" },
-            ]}
-          />
-        </div>
-        {chartData.length >= 2 ? (
-          <LineChart data={chartData} markers={markers} fmt={fmt} ariaLabel={`${series} chart`} height={360} />
-        ) : oracle.error ? (
-          <ErrorLine error={oracle.error} retry={oracle.reload} />
-        ) : (
-          <div className="chart-wait">{oracle.loading ? "Reading prices…" : "Not enough points yet"}</div>
-        )}
-        <p className="price-src">{priceSource(asset)}</p>
-      </section>
-
       <div className="wrap ffacts">
         <section aria-labelledby="fund-inside">
           <h2 id="fund-inside">Inside</h2>
@@ -145,6 +124,7 @@ export default function FundDetail() {
         <section aria-labelledby="fund-acts">
           <h2 id="fund-acts">When it acts</h2>
           <Ruler info={info} snap={s} lo={lo} hi={hi} rip={rip} liq={liq} />
+          <DailyReset info={info} />
         </section>
       </div>
 

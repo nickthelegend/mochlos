@@ -3,14 +3,16 @@
  * while a plain 3x loan is not, until it is liquidated.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useStressTape, type FundView } from "../lib/chain";
 import { biggestCrank, type LogRow } from "../lib/events";
 import { n7 } from "../lib/format";
-import { useNow, useSize } from "../lib/motion";
+import { useSize } from "../lib/motion";
 import { MAX_MOVE, whatIf, type WhatIf } from "../lib/whatif";
-import { fundName, leverLabel } from "./FundPlate";
+import { leverLabel } from "./FundPlate";
 import { IconArrow } from "./icons";
-import { Btn, TxLink } from "./primitives";
+import { Tape } from "./Market";
+import { Btn } from "./primitives";
 import { money, Readings } from "./Readings";
 import { Rig } from "./Rig";
 
@@ -32,14 +34,9 @@ function useReplay(live: number | undefined, crank?: LogRow) {
   return Math.abs(at === "before" ? crank.levBefore! : crank.levAfter!);
 }
 
-const since = (t: Date, now: number) => {
-  const m = Math.max(1, Math.round((now - t.getTime()) / 60_000));
-  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
-};
-
 export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogRow[]; rpcError?: boolean }) {
   const [ref, box] = useSize<HTMLElement>();
-  const now = useNow(30_000);
+  const nav = useNavigate();
   const { info } = fund;
   const crank = biggestCrank(events, info.key);
   const value = useReplay(fund.snap && fund.snap.supply > 0n ? Math.abs(n7(fund.snap.leverage)) : undefined, crank);
@@ -61,8 +58,8 @@ export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogR
   // the first line runs from your weight to the asset's; the rest fills the long arm up to the fulcrum
   const room = width - 2 * 316 * s;
   const arm = 0.75 * (width - 292 * s) - (170 + 176) * s;
-  // three lines across the phone, or as tall as the space above the weights
-  const wide = Math.min(box.w - 32, (y - 64 - 320 * s) / 0.665);
+  // three lines across the phone, or as tall as the space above the prices and the weights
+  const wide = Math.min(box.w - 32, (y - 64 - 320 * s - 48) / 0.665);
   const big = phone ? wide / 4.5 : Math.min(room / 4.49, box.h * 0.37);
   const small = phone ? wide / 4.68 : Math.min(arm / 9, big * 0.36);
   // the letters stand above the ring of the fulcrum, clear of the line below them
@@ -83,7 +80,15 @@ export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogR
   );
   return (
     <section className={`poster ${pull ? "is-pulled" : ""}`} aria-labelledby="hero-title" ref={ref}>
-      {phone && claim}
+      {phone && (
+        <>
+          {claim}
+          <div className="poster-live">
+            <Tape />
+            <Readings x={pull} asset={info.assetId} />
+          </div>
+        </>
+      )}
       <div className="poster-rig" style={{ top: y, left: gap }}>
         <Rig
           lev={3}
@@ -116,32 +121,20 @@ export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogR
           {!phone && <div className="poster-claim" style={{ left: 170 * s }}>{claim}</div>}
         </Rig>
       </div>
-      <Readings x={pull} ask={phone ? "drops" : undefined} asset={info.assetId} className="poster-read" style={{ top: phone ? y - 196 : y + 74 }} />
+      {!phone && <Readings x={pull} asset={info.assetId} className="poster-read" style={{ top: y + 74 }} />}
       <div className="poster-foot">
         <p className="poster-line">
-          <strong>Never a margin call.</strong> Bring a fund back to 3× and it pays you.
+          <strong>Never a margin call.</strong> You can still lose most of it.
         </p>
         <div className="poster-act">
-          <Btn to="/try" size="lg">
-            Try it, no wallet
+          <Btn size="lg" onClick={() => nav("/try", { state: { buy: true } })}>
+            {phone ? "Buy 3× SPY, no wallet" : "Buy 3× SPY"}
             <IconArrow size={20} />
           </Btn>
-          <p className="poster-proof">
-            {rpcError || fund.error ? (
-              <span className="err-text">Testnet is not answering</span>
-            ) : (
-              crank && (
-                <>
-                  <b className="num">
-                    {Math.abs(crank.levBefore!).toFixed(2)}× → {Math.abs(crank.levAfter!).toFixed(2)}×
-                  </b>
-                  <TxLink hash={crank.tx}>{fundName(info)} levelled {since(crank.at, now)}</TxLink>
-                </>
-              )
-            )}
-          </p>
+          {rpcError || fund.error ? <span className="poster-how err-text">Testnet is not answering</span> : <span className="poster-how">Test money, no wallet</span>}
         </div>
       </div>
+      {!phone && <Tape />}
     </section>
   );
 }

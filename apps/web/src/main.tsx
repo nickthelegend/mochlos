@@ -8,6 +8,7 @@ import "./styles/rig.css";
 import "./styles/bench.css";
 import "./styles/home.css";
 import "./styles/fund.css";
+import "./styles/board.css";
 import "./styles/ticket.css";
 import "./styles/pages.css";
 import { StrictMode, Suspense, lazy } from "react";

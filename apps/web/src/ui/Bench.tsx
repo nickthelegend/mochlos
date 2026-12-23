@@ -3,7 +3,7 @@
  * fund of this coin. The weights are the money in the buy box. Pull the cord to try a price.
  */
 import { feeText } from "../lib/cost";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { assetInfo, type FundInfo } from "@mochlos/sdk";
 import { useStressTape, type FundView } from "../lib/chain";
@@ -21,7 +21,7 @@ import { balance, Rig } from "./Rig";
 
 const TIP = 146;
 
-export function Bench({ info, view, siblings, amount, crank, error, onDone }: { info: FundInfo; view?: FundView; siblings: FundInfo[]; amount: number; crank?: LogRow; error?: string; onDone: () => Promise<unknown> | void }) {
+export function Bench({ info, view, siblings, amount, crank, error, onDone, children }: { children?: ReactNode; info: FundInfo; view?: FundView; siblings: FundInfo[]; amount: number; crank?: LogRow; error?: string; onDone: () => Promise<unknown> | void }) {
   const nav = useNavigate();
   const now = useNow(30_000);
   const [ref, box] = useSize<HTMLDivElement>();
@@ -69,6 +69,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone }: { 
         )}
         {info.version === 1 && <Chip>First version</Chip>}
       </nav>
+      {children}
 
       <div className="bstage" ref={ref}>
         <div className="brail" style={{ top: y + leg }} aria-hidden="true" />
