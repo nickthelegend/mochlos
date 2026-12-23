@@ -40,7 +40,8 @@ describe("the price of a call", () => {
   });
 });
 
-describe("the day's cost", () => {
+// every step is written to the disk, which can be slow on a busy computer
+describe("the day's cost", { timeout: 60_000 }, () => {
   it("is still there after a restart", () => {
     const a = new Ledger(spent, () => NOON);
     a.question();

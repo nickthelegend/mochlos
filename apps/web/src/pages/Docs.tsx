@@ -34,7 +34,7 @@ const EXAMPLE: [string, string, string][] = [
 
 const COMPARE: [string, string, string, string, string][] = [
   ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "Your position"],
-  ["Liquidation", "Notes: never. Funds: ripcord far before Blend's line", "At maintenance margin", "When health < 1", "By Blend"],
+  ["Liquidation", "Notes: never. Funds: an emergency line far before Blend's", "At maintenance margin", "When health < 1", "By Blend"],
   ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
   ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
   ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position"],
@@ -129,7 +129,7 @@ export default function Docs() {
             <strong>Levelling</strong> (<code>rebalance</code> in the contract): anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one), or when ten minutes have passed and it has drifted by half a percent. The caller is paid 0.2% of what the fund trades.
           </li>
           <li>
-            <strong>Emergency, the ripcord:</strong> at 3.6× (3× fund) or 2.4× (the others) anyone may pull the ripcord; the fund delevers to target at once and pays the caller 0.1% of the fund.
+            <strong>Emergency</strong> (<code>ripcord</code> in the contract): at 3.6× (3× fund) or 2.4× (the others) anyone may bring the fund back to its target at once. It pays the caller 0.1% of the fund.
           </li>
           <li>
             <strong>Wind-down:</strong> an admin switch stops new mints; anyone may unwind the debt; holders redeem at NAV.

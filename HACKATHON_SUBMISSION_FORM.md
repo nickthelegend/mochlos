@@ -62,5 +62,5 @@ Stellar mainnet, a rebalancing vault on testnet), OrbitSpread (collateralised op
 - Code: https://github.com/nickthelegend/mochlos
 - Try it: `pnpm start`, then open http://localhost:5260/try
 - Every transaction: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md)
-- Demo video: to be added
+- Demo video: none
 - Live app: https://mochlos-stellar.vercel.app

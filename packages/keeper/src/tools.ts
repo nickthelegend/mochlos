@@ -3,6 +3,7 @@ import {
   ASSETS,
   BLOCKED_REASON,
   bandState,
+  type BandState,
   Fund,
   funds,
   fromUnits,
@@ -29,13 +30,13 @@ export const tools: Anthropic.Tool[] = [
   { name: "list_funds", description: "All Mochlos leverage funds with live NAV, leverage, band and Reflector price time.", input_schema: { type: "object", properties: {} } },
   {
     name: "get_fund",
-    description: "One fund in detail: Blend position (collateral, debt), prices, NAV per share, leverage, band, ripcord, wind-down.",
+    description: "One fund in detail: Blend position (collateral, debt), prices, NAV per share, leverage, band, emergency line, wind-down.",
     input_schema: { type: "object", properties: { fund: { type: "string", enum: fundKeys } }, required: ["fund"] },
   },
   {
     name: "stress_fund",
     description:
-      "Replays Reflector's last ~22 hours of prices through the fund's own rebalance math on chain, next to an untouched loan at the same leverage. multiplier 1 is the real tape; higher multiplies every 15-minute return.",
+      "Replays Reflector's last ~22 hours of prices through the fund's own levelling math on chain, next to an untouched loan at the same leverage. multiplier 1 is the real tape; higher multiplies every 15-minute return.",
     input_schema: {
       type: "object",
       properties: { fund: { type: "string", enum: fundKeys }, multiplier: { type: "number", description: "1 to 20" } },
@@ -77,10 +78,13 @@ export const tools: Anthropic.Tool[] = [
   { name: "keeper_check", description: "What a keeper would do right now for every fund and open note (read only).", input_schema: { type: "object", properties: {} } },
   {
     name: "run_keeper",
-    description: "Runs one keeper pass on testnet (rebalance/ripcord/unwind/settle as needed) and returns the transactions. Only available when the operator enabled it.",
+    description: "Runs one keeper pass on testnet (levels funds, unwinds, settles notes, as needed) and returns the transactions. Only available when the operator enabled it.",
     input_schema: { type: "object", properties: {} },
   },
 ];
+
+/** The states in the app's words, because the chat repeats what it reads. */
+const STATE: Record<BandState, string> = { "in-band": "inside its band", relever: "below its band", delever: "above its band", ripcord: "past its emergency line", empty: "empty", stale: "price too old" };
 
 async function fundView(key: string) {
   const info = funds(TESTNET).find((f) => f.key === key);
@@ -99,8 +103,8 @@ async function fundView(key: string) {
     leverage: n(s.leverage),
     target: info.target,
     band: info.band,
-    ripcord: info.ripcord,
-    state: s.wind_down ? "wind-down" : bandState(s, c),
+    emergency_line: info.ripcord,
+    state: s.wind_down ? "winding down" : STATE[bandState(s, c)],
     collateral: { asset: info.long ? (info.standIn ? `${info.assetId} (stand-in)` : info.assetId) : "USDC", amount: n(s.collateral), usd: n(s.collateral_value), price: price(s.collateral_price) },
     debt: { asset: info.long ? "USDC" : info.asset, amount: n(s.debt), usd: n(s.debt_value), price: price(s.debt_price) },
     price_time: new Date(Number(s.price_time) * 1000).toISOString(),
@@ -129,11 +133,11 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
         price_change_pct: (n(r.path.at(-1)!) - 1) * 100,
         start_usd: 1000,
         fund_end_usd: n(r.fund.at(-1)!),
-        fund_cranks: r.cranks.length,
+        fund_levelled_times: r.cranks.length,
         fund_liquidated_at: at(r.fund_liquidated),
         plain_loan_end_usd: n(r.loan.at(-1)!),
         plain_loan_liquidated_at: at(r.loan_liquidated),
-        assumes: "somebody cranks at every price point; no interest; the liquidated loan pays no auction penalty",
+        assumes: "somebody levels it at every price point; no interest; the liquidated loan pays no auction penalty",
       };
     }
     case "holdings": {

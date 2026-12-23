@@ -95,7 +95,7 @@ export function BandGauge({ value, target, lo, hi, ripcord, liq, inverse, state,
         </li>
         <li>
           <i className="z-ripcord" />
-          ripcord
+          emergency
         </li>
       </ul>
     </div>
@@ -111,7 +111,7 @@ export function stateLabel(s?: BandState | "wind-down") {
     case "delever":
       return "Above its band";
     case "ripcord":
-      return "Past the ripcord";
+      return "Emergency";
     case "stale":
       return "Price is old";
     case "empty":

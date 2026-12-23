@@ -44,7 +44,7 @@ function fundJob(info: FundInfo, snap: FundSnapshot, crank: CrankView): Job {
   const at = `at ${x(snap.leverage)}, target ${Math.abs(info.target)}x`;
   switch (crank.due) {
     case "ripcord":
-      return { ...base, action: "ripcord", why: `Past the ripcord, ${at}` };
+      return { ...base, action: "ripcord", why: `Past its emergency line, ${at}` };
     case "band":
       return { ...base, action: "rebalance", why: `Outside its band, ${at}` };
     case "schedule":

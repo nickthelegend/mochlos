@@ -38,12 +38,12 @@ function log(a: KeeperAction, persist: boolean) {
 export async function inspect() {
   return (await scan(TESTNET)).map((j) => ({
     target: j.target,
-    action: j.action,
+    action: j.action === "rebalance" || j.action === "ripcord" ? "level" : j.action,
     why: j.why,
     bounty_usdc: j.bounty,
     leverage: j.snap && fromUnits(j.snap.leverage),
     band: j.fund?.band,
-    ripcord: j.fund?.ripcord,
+    emergency_line: j.fund?.ripcord,
     nav: j.snap && fromUnits(j.snap.nav),
     expiry: j.note && Number(j.note.expiry),
     error: j.error,
