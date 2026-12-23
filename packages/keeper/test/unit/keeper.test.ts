@@ -1,9 +1,11 @@
 /** Our own keeper is the last to act: what it leaves to others, in what order it works, and what it says about itself. */
 import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { funds, TESTNET, type CrankView, type Job } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
 import { health, inOrder, leftUntil, type Shift } from "../../src/keeper.js";
+import { copyOfKeeper } from "./copy.js";
 
 const NOW = 1_800_000_000;
 const HOUR = 3_600;
@@ -62,4 +64,12 @@ it("refuses half a setup before it touches a key", () => {
     expect(r.stderr).toContain(why);
     expect(r.stdout).toBe("");
   }
+}, 60_000);
+
+it("sends without a repo around it to write its log in, as on the server", () => {
+  const { root, keeper } = copyOfKeeper();
+  const sent = `(await import("./src/keeper.ts")).log({ at: "", target: "note 1", check: "", action: "settle", detail: "", tx: "00" }, false)`;
+  const r = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", sent], { cwd: keeper, encoding: "utf8" });
+  rmSync(root, { recursive: true, force: true });
+  expect(r.stderr).toBe("");
 }, 60_000);

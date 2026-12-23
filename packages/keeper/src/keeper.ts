@@ -33,9 +33,9 @@ const LOG = resolve(REPO, "deployments/keeper-log.jsonl");
 /** A keeper that runs as one file on a server has no repo to write in. */
 const HAS_REPO = existsSync(LOG);
 
-function log(a: KeeperAction, persist: boolean) {
+export function log(a: KeeperAction, persist: boolean) {
   if (persist && a.action !== "none") appendFileSync(LOG, JSON.stringify(a) + "\n");
-  if (a.tx) appendFileSync(resolve(REPO, "deployments/testnet-txs.jsonl"), JSON.stringify({ label: `keeper ${a.action} ${a.target}`, hash: a.tx, at: a.at }) + "\n");
+  if (a.tx && HAS_REPO) appendFileSync(resolve(REPO, "deployments/testnet-txs.jsonl"), JSON.stringify({ label: `keeper ${a.action} ${a.target}`, hash: a.tx, at: a.at }) + "\n");
 }
 
 /** Reads every fund and open note and returns what a keeper would do (no transactions). */
