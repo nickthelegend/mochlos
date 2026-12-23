@@ -11,7 +11,7 @@ export class MochlosError extends Error {
 }
 
 export const FUND_ERRORS: Record<number, string> = {
-  1: "Reflector price is stale: the fund will not act on it",
+  1: "The price is older than 15 minutes: the fund will not act on it",
   2: "The fund is winding down: no new shares",
   3: "Bad amount",
   4: "Slippage: the result is below your minimum",
@@ -27,13 +27,13 @@ export const FUND_ERRORS: Record<number, string> = {
 
 export const NOTES_ERRORS: Record<number, string> = {
   1: "Unknown market",
-  2: "Reflector price is stale: no notes are sold on it",
+  2: "The price is older than 15 minutes: no notes are sold on it",
   3: "Terms out of range",
   4: "The writer vault cannot lock this payout",
   5: "The premium went above your maximum",
   6: "The note has not expired",
   7: "Already settled",
-  8: "Reflector has no price for the expiry yet",
+  8: "There is no price for the expiry yet",
   9: "Bad amount",
   10: "That USDC is locked behind open notes",
   11: "Unknown note",
@@ -42,7 +42,7 @@ export const NOTES_ERRORS: Record<number, string> = {
 
 export const DESK_ERRORS: Record<number, string> = {
   1: "Desk does not trade this token",
-  2: "Reflector price is stale: the desk will not trade",
+  2: "The price is older than 15 minutes: the desk will not trade",
   3: "Nothing sent to swap",
   4: "Slippage",
   5: "The swap desk ran short. Try a smaller amount.",

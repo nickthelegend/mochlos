@@ -15,7 +15,7 @@ import { Btn, Num, Shimmer } from "./primitives";
 const clamp = (v: number) => Math.max(0.03, Math.min(0.97, v));
 
 export function NoteLine() {
-  const [market, setMarket] = useState("XLM");
+  const [market, setMarket] = useState("SPY");
   const [at, setAt] = useState(0.62);
   const [ref, w] = useWidth<HTMLDivElement>(1320);
   const group = useGroupId("note-market");

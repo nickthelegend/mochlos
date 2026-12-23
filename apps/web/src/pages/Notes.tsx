@@ -11,11 +11,14 @@ import { ErrorLine } from "../ui/ErrorLine";
 import { Btn, TapLink } from "../motion/kit";
 
 type Filter = "all" | AssetKind;
-const SHELVES: { kind: AssetKind; name: string }[] = [
+/** Each shelf has one cap for all its markets, so stocks and ETFs can share one. */
+const SHELVES: { kind: AssetKind; also?: AssetKind; name: string }[] = [
+  { kind: "etf", also: "stock", name: "Stocks and ETFs" },
   { kind: "crypto", name: "Crypto" },
   { kind: "fx", name: "Currencies" },
   { kind: "metal", name: "Metals" },
 ];
+const shelfOf = (kind: AssetKind) => SHELVES.find((s) => s.kind === kind || s.also === kind)!.kind;
 
 /** Every market for the same bet: the most you can lose, and the most you can make. */
 export default function NotesPage() {
@@ -28,7 +31,7 @@ export default function NotesPage() {
   const b = book.data;
   const settled = b?.all.filter((n) => n.settled) ?? [];
   const list = tab === "open" ? (b?.open ?? []) : settled;
-  const rows = ASSETS.filter((m) => (filter === "all" || m.kind === filter) && `${m.id} ${m.label} ${m.name}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const rows = ASSETS.filter((m) => (filter === "all" || shelfOf(m.kind) === filter) && `${m.id} ${m.label} ${m.name}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="page wrap notesp">
@@ -55,7 +58,7 @@ export default function NotesPage() {
       <ErrorLine error={book.error ?? board.error} retry={book.error ? book.reload : board.reload} />
 
       {SHELVES.map(({ kind, name }) => {
-        const mine = rows.filter((m) => m.kind === kind);
+        const mine = rows.filter((m) => shelfOf(m.kind) === kind);
         if (!mine.length) return null;
         return (
           <section className="shelf" key={kind} aria-label={name}>

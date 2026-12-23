@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { assetInfo, txUrl } from "@mochlos/sdk";
-import { FIRST_FUNDS, LIVE_FUNDS, NET, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools, useRoom } from "../lib/chain";
+import { assetInfo, priceSource, txUrl } from "@mochlos/sdk";
+import { COIN_FUNDS, FIRST_FUNDS, NET, STOCK_FUNDS, borrowReserve, collateralSymbol, debtSymbol, fundByKey, liquidationLeverage, readFund, useFunds, useHoldings, useOracle, usePools, useRoom } from "../lib/chain";
 import { lastCrank, useChainEvents } from "../lib/events";
 import { lev, n7, num, priceStr, signedPct, trend, usd } from "../lib/format";
 import { markSeries, navSeries } from "../lib/math";
@@ -65,7 +65,7 @@ export default function FundDetail() {
   const hi = c ? n7(c.band_hi) : info.long ? info.band[1] : -info.band[0];
   const rip = c ? n7(c.ripcord) : Math.abs(info.ripcord);
   const shares = holdings.data?.shares[info.key];
-  const siblings = info.version === 2 ? LIVE_FUNDS : FIRST_FUNDS;
+  const siblings = [STOCK_FUNDS, COIN_FUNDS, FIRST_FUNDS].find((l) => l.some((f) => f.key === info.key))!;
   // the same money sits in the buy box and on the lever
   const typed = Number(order.amt) || 0;
   const dollars = order.side === "mint" ? typed : typed * (s ? n7(s.nav_per_share) : 1);
@@ -132,8 +132,9 @@ export default function FundDetail() {
         ) : oracle.error ? (
           <ErrorLine error={oracle.error} retry={oracle.reload} />
         ) : (
-          <div className="chart-wait">{oracle.loading ? "Reading Reflector…" : "Not enough points yet"}</div>
+          <div className="chart-wait">{oracle.loading ? "Reading prices…" : "Not enough points yet"}</div>
         )}
+        <p className="price-src">{priceSource(asset)}</p>
       </section>
 
       <div className="wrap ffacts">
@@ -172,15 +173,15 @@ export default function FundDetail() {
                 head: "Blend pool",
                 rows: [
                   { label: "Pool", id: c?.pool, loading: !c },
-                  { label: `Collateral: ${collateralSymbol(info)}${info.standIn && info.long ? " stand-in" : ""}`, id: c?.collateral, loading: !c },
-                  { label: `Debt: ${debtSymbol(info)}${info.standIn && !info.long ? " stand-in" : ""}`, id: c?.debt, loading: !c },
+                  { label: `Collateral: ${collateralSymbol(info)}${info.standIn && info.long ? ", our test token" : ""}`, id: c?.collateral, loading: !c },
+                  { label: `Debt: ${debtSymbol(info)}${info.standIn && !info.long ? ", our test token" : ""}`, id: c?.debt, loading: !c },
                   { label: "Swap desk", id: c?.desk, loading: !c },
                 ],
               },
               {
                 head: "Price",
                 rows: [
-                  { label: "Reflector adapter", id: c?.oracle, loading: !c },
+                  { label: "Price adapter (no admin)", id: c?.oracle, loading: !c },
                   { label: "Oldest price it accepts", value: c ? `${Number(c.max_age) / 60} min` : "", loading: !c },
                   { label: "Last price", value: s ? new Date(Number(s.price_time) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "", loading: !s },
                 ],

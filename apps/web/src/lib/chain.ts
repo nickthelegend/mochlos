@@ -13,10 +13,11 @@ import {
   fromUnits,
   Fund,
   funds,
+  isShare,
   loanCosts,
   Notes,
   poolOf,
-  Reflector,
+  PriceFeed,
   rpcServer,
   StressLens,
   supplied,
@@ -40,10 +41,13 @@ import { Horizon } from "@stellar/stellar-sdk";
 import { useLive } from "./store";
 
 export const NET = TESTNET;
-/** Every fund, the current set first. */
+/** Every fund: stocks and ETFs, then crypto and gold, then the first version. */
 export const FUNDS: FundInfo[] = funds(NET);
 /** The set the app leads with: cranks pay, drift is re-centred on a schedule. */
 export const LIVE_FUNDS = FUNDS.filter((f) => f.version === 2);
+/** What Mochlos is for: leveraged stocks and ETFs. */
+export const STOCK_FUNDS = LIVE_FUNDS.filter((f) => isShare(f.assetId));
+export const COIN_FUNDS = LIVE_FUNDS.filter((f) => !isShare(f.assetId));
 /** The first set of contracts, still live and redeemable. */
 export const FIRST_FUNDS = FUNDS.filter((f) => f.version === 1);
 export const fundByKey = (key?: string) => FUNDS.find((f) => f.key === key?.toUpperCase());
@@ -79,7 +83,7 @@ export function useFunds() {
 
 export interface ReserveView {
   asset: string;
-  symbol: "XLM" | "USDC" | "GOLD" | "BTC" | "ETH";
+  symbol: FundInfo["assetId"] | "USDC";
   cFactor: number;
   lFactor: number;
   util: number;
@@ -88,15 +92,21 @@ export interface ReserveView {
   borrowed: number;
 }
 
-/** Reserves of both Blend pools, keyed by the fund version that uses them. */
-export type Pools = Record<FundInfo["version"], ReserveView[]>;
+type PoolName = "stocks" | "coins" | "first";
+/** The reserves of our three Blend pools. */
+export type Pools = Record<PoolName, ReserveView[]>;
+const poolName = (info: FundInfo): PoolName => (info.version === 1 ? "first" : isShare(info.assetId) ? "stocks" : "coins");
 
-const RESERVES: Record<FundInfo["version"], ReserveView["symbol"][]> = { 1: ["USDC", "XLM", "GOLD"], 2: ["USDC", "XLM", "BTC", "ETH", "GOLD"] };
+const RESERVES: Record<PoolName, { of: Pick<FundInfo, "version" | "assetId">; holds: ReserveView["symbol"][] }> = {
+  stocks: { of: { version: 2, assetId: "SPY" }, holds: ["USDC", "SPY", "QQQ", "NVDA"] },
+  coins: { of: { version: 2, assetId: "XLM" }, holds: ["USDC", "XLM", "BTC", "ETH", "GOLD"] },
+  first: { of: { version: 1, assetId: "XLM" }, holds: ["USDC", "XLM", "GOLD"] },
+};
 
-async function readPool(version: FundInfo["version"]): Promise<ReserveView[]> {
-  const h = await ContractHandle.connect(NET, poolOf(NET, { version }), {});
+async function readPool(name: PoolName): Promise<ReserveView[]> {
+  const h = await ContractHandle.connect(NET, poolOf(NET, RESERVES[name].of), {});
   return Promise.all(
-    RESERVES[version].map(async (symbol) => {
+    RESERVES[name].holds.map(async (symbol) => {
       const asset = assetToken(NET, symbol)!;
       const r = await h.read<Reserve>("get_reserve", { asset });
       return { asset, symbol, cFactor: r.config.c_factor / 1e7, lFactor: r.config.l_factor / 1e7, util: fromUnits(utilization(r)), borrowApr: fromUnits(borrowApr(r)), supplied: fromUnits(supplied(r)), borrowed: fromUnits(borrowed(r)) };
@@ -105,8 +115,8 @@ async function readPool(version: FundInfo["version"]): Promise<ReserveView[]> {
 }
 
 export async function readPools(): Promise<Pools> {
-  const [one, two] = await Promise.all([readPool(1), readPool(2)]);
-  return { 1: one, 2: two };
+  const [stocks, coins, first] = await Promise.all([readPool("stocks"), readPool("coins"), readPool("first")]);
+  return { stocks, coins, first };
 }
 
 export function usePools() {
@@ -118,7 +128,7 @@ export const debtSymbol = (info: FundInfo): ReserveView["symbol"] => (info.long 
 
 /** The reserve a fund borrows from. */
 export function borrowReserve(info: FundInfo, pools?: Pools) {
-  return pools?.[info.version].find((r) => r.symbol === debtSymbol(info));
+  return pools?.[poolName(info)].find((r) => r.symbol === debtSymbol(info));
 }
 
 /** The largest buy and redeem the swap desk and Blend can take right now; nobody is offered more. */
@@ -128,7 +138,7 @@ export function useRoom(info?: FundInfo) {
 
 /** Leverage (magnitude) at which Blend would liquidate this fund's position. */
 export function liquidationLeverage(info: FundInfo, pools?: Pools): number | undefined {
-  const c = pools?.[info.version].find((r) => r.symbol === collateralSymbol(info));
+  const c = pools?.[poolName(info)].find((r) => r.symbol === collateralSymbol(info));
   const d = borrowReserve(info, pools);
   if (!c || !d) return undefined;
   const r = c.cFactor * d.lFactor; // max debt / collateral value
@@ -139,13 +149,13 @@ export function liquidationLeverage(info: FundInfo, pools?: Pools): number | und
 
 export interface StressTape {
   setup: StressSetup;
-  /** Oldest first: the real Reflector prices the replay runs on. */
+  /** Oldest first: the real prices the replay runs on. A new feed starts with few. */
   tape: PricePoint[];
   /** What a loan pays on this pool today: interest, and Blend's auction when it breaks. */
   costs: LoanCosts;
 }
 
-/** The fund's own rules and the last ~22 hours of its Reflector price from the stress contract, and its Blend pool's costs. */
+/** The fund's own rules and the last hours of its price (up to 22) from the stress contract, and its Blend pool's costs. */
 export function useStressTape(info?: FundInfo) {
   return useLive<StressTape>(
     info ? `stress:${info.key}` : null,
@@ -167,7 +177,7 @@ export interface OracleView {
 }
 
 export async function readOracle(market: string): Promise<OracleView> {
-  const r = await Reflector.of(NET, market);
+  const r = await PriceFeed.of(NET, market);
   const [last, history] = await Promise.all([r.last(), r.history(20)]);
   return { market, last, history };
 }

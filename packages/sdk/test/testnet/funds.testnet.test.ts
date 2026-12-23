@@ -1,6 +1,6 @@
 /**
  * Real Stellar testnet: a fresh account buys USDC on the DEX, mints each
- * fund, checks leverage and NAV against Reflector, and redeems. No mocks.
+ * fund, checks leverage and NAV against its price, and redeems. No mocks.
  */
 import { describe, expect, it } from "vitest";
 import { Fund, funds, fromUnits, TESTNET, tokenBalance, toUnits } from "../../src/index.js";

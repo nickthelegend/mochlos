@@ -68,13 +68,15 @@ export function deploymentGroups(): SpecGroup[] {
         { label: "Notes and writer vault", id: d.notes },
         { label: "Stress replay (reads only)", id: d.stress },
         { label: "Lens (reads only)", id: d.lens },
-        { label: "Swap desk", id: d.v2_desk },
+        { label: "Swap desk, stocks", id: d.stock_desk },
+        { label: "Swap desk, crypto and gold", id: d.v2_desk },
         { label: "Deployer and admin", id: d.admin, account: true },
       ],
     },
     {
       head: "Blend v2, our own instance",
       rows: [
+        { label: "Pool: USDC, SPY, QQQ, NVDA", id: d.stock_pool },
         { label: "Pool: USDC, XLM, BTC, ETH, GOLD", id: d.v2_pool },
         { label: "Pool factory", id: d.poolFactory },
         { label: "Backstop", id: d.backstop },
@@ -85,9 +87,11 @@ export function deploymentGroups(): SpecGroup[] {
     {
       head: "Prices",
       rows: [
+        { label: "Our stock feed", id: d.stockFeed },
         { label: "Reflector crypto feed", id: REFLECTOR.external },
         { label: "Reflector currency and metal feed", id: REFLECTOR.fx },
-        { label: "Adapter for Blend (no admin)", id: d.v2_adapter },
+        { label: "Adapter for the stock pool (no admin)", id: d.stock_adapter },
+        { label: "Adapter for the other pool (no admin)", id: d.v2_adapter },
       ],
     },
     {
@@ -95,9 +99,7 @@ export function deploymentGroups(): SpecGroup[] {
       rows: [
         { label: "USDC (Circle testnet)", id: d.token_USDC },
         { label: "XLM (native)", id: d.token_XLM },
-        { label: "BTC stand-in", id: d.token_BTC },
-        { label: "ETH stand-in", id: d.token_ETH },
-        { label: "GOLD stand-in", id: d.token_GOLD },
+        ...(["SPY", "QQQ", "NVDA", "BTC", "ETH", "GOLD"] as const).map((t) => ({ label: `${t}, our test token`, id: d[`token_${t}`] })),
       ],
     },
     {

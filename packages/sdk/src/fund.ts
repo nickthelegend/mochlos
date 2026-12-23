@@ -1,5 +1,5 @@
 import { ContractHandle, type Sent, type Signer } from "./chain.js";
-import { assetInfo } from "./assets.js";
+import { assetInfo, isShare } from "./assets.js";
 import { FUND_ERRORS } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
 
@@ -13,14 +13,14 @@ export interface FundInfo {
   version: 1 | 2;
   name: string;
   /** Exposure asset: an `AssetInfo` id. */
-  assetId: "XLM" | "BTC" | "ETH" | "GOLD";
+  assetId: "SPY" | "QQQ" | "NVDA" | "XLM" | "BTC" | "ETH" | "GOLD";
   /** Exposure asset label. */
   asset: string;
   target: number;
   band: [number, number];
   ripcord: number;
   long: boolean;
-  /** The collateral or debt asset is a token we issue on testnet, priced by the real Reflector feed. */
+  /** The collateral or debt asset is a test token we issue. It has no claim on the real thing; only its price is real. */
   standIn: boolean;
 }
 
@@ -29,7 +29,7 @@ const LONG3: Shape = { target: 3, band: [2.85, 3.15], ripcord: 3.6, long: true }
 const LONG2: Shape = { target: 2, band: [1.9, 2.1], ripcord: 2.4, long: true };
 const SHORT2: Shape = { target: -2, band: [-2.1, -1.9], ripcord: -2.4, long: false };
 
-/** Every fund, the current set first. */
+/** Every fund: stocks first, then crypto and gold, then the first version. */
 export function funds(net: MochlosNetwork): FundInfo[] {
   const d = net.d;
   const f = (symbol: string, id: string, version: 1 | 2, assetId: FundInfo["assetId"], shape: Shape): FundInfo => {
@@ -47,6 +47,10 @@ export function funds(net: MochlosNetwork): FundInfo[] {
     };
   };
   return [
+    f("SPY3L", d.stock_fund_SPY3L, 2, "SPY", LONG3),
+    f("QQQ3L", d.stock_fund_QQQ3L, 2, "QQQ", LONG3),
+    f("NVDA3L", d.stock_fund_NVDA3L, 2, "NVDA", LONG3),
+    f("QQQ2S", d.stock_fund_QQQ2S, 2, "QQQ", SHORT2),
     f("XLM3L", d.v2_fund_XLM3L, 2, "XLM", LONG3),
     f("BTC3L", d.v2_fund_BTC3L, 2, "BTC", LONG3),
     f("ETH3L", d.v2_fund_ETH3L, 2, "ETH", LONG3),
@@ -59,9 +63,17 @@ export function funds(net: MochlosNetwork): FundInfo[] {
   ];
 }
 
-export const poolOf = (net: MochlosNetwork, f: Pick<FundInfo, "version">) => (f.version === 1 ? net.d.pool : net.d.v2_pool);
-export const deskOf = (net: MochlosNetwork, f: Pick<FundInfo, "version">) => (f.version === 1 ? net.d.desk : net.d.v2_desk);
-export const adapterOf = (net: MochlosNetwork, f: Pick<FundInfo, "version">) => (f.version === 1 ? net.d.oracleAdapter : net.d.v2_adapter);
+type Home = Pick<FundInfo, "version" | "assetId">;
+/** The stock funds have a Blend pool, a swap desk and a price adapter of their own. */
+const homeOf = (net: MochlosNetwork, f: Home) => {
+  const d = net.d;
+  if (f.version === 1) return { pool: d.pool, desk: d.desk, adapter: d.oracleAdapter };
+  if (isShare(f.assetId)) return { pool: d.stock_pool, desk: d.stock_desk, adapter: d.stock_adapter };
+  return { pool: d.v2_pool, desk: d.v2_desk, adapter: d.v2_adapter };
+};
+export const poolOf = (net: MochlosNetwork, f: Home) => homeOf(net, f).pool;
+export const deskOf = (net: MochlosNetwork, f: Home) => homeOf(net, f).desk;
+export const adapterOf = (net: MochlosNetwork, f: Home) => homeOf(net, f).adapter;
 
 export interface FundSnapshot {
   collateral: bigint;

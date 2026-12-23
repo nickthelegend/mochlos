@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { assetInfo, BLOCKED_REASON, NOTE_MARKETS, Notes, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
+import { ASSETS, assetInfo, Notes, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
 import { ago, countdown, n7, num, priceStr, px, signedPct, trend, usd, utc } from "../lib/format";
 import { useNow } from "../lib/motion";
@@ -20,9 +20,8 @@ import { why } from "../lib/net";
 
 export default function NoteMarket() {
   const { market = "" } = useParams();
-  const m = NOTE_MARKETS.find((x) => x.id === market.toUpperCase());
+  const m = ASSETS.find((x) => x.id === market.toUpperCase());
   if (!m) return <Lost title="No such market." to="/notes" action="All notes" />;
-  if (!m.live) return <Lost title={`${m.label} is locked.`} tag={BLOCKED_REASON} to="/notes/GOLD" action="Try gold" art="/art/ui/setup-lock.webp" />;
   return <LiveMarket key={m.id} id={m.id} label={m.label} />;
 }
 
@@ -129,10 +128,11 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
           </p>
         </div>
         {chart.length >= 2 ? (
-          <LineChart data={chart} fmt={priceStr} ariaLabel={`${label} price, last ${hist.length} Reflector records`} height={320} />
+          <LineChart data={chart} fmt={priceStr} ariaLabel={`${label} price, last ${hist.length} records`} height={320} />
         ) : oracle.error ? null : (
-          <div className="chart-wait">{oracle.loading ? "Reading Reflector…" : "Not enough points yet"}</div>
+          <div className="chart-wait">{oracle.loading ? "Reading prices…" : "Not enough points yet"}</div>
         )}
+        <p className="price-src">{priceSource(asset)}</p>
         <dl className="facts">
           <div>
             <dt>Breaks even</dt>
@@ -180,7 +180,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         {tab === "settled" && <NoteBook notes={settled} now={now} loading={book.loading && !book.data} empty={`No ${label} note has settled yet.`} />}
         {tab === "oracle" && (
           <>
-            <div className="nbook is-prices" role="table" aria-label="Reflector records">
+            <div className="nbook is-prices" role="table" aria-label="Price records">
               {hist.slice(0, more ? 200 : 6).map((p, i) => {
                 const prev = hist[i + 1];
                 const ch = prev ? Number(p.price) / Number(prev.price) - 1 : NaN;

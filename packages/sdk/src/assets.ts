@@ -1,16 +1,16 @@
 import type { MochlosNetwork } from "./network.js";
-import { REFLECTOR } from "./network.js";
+import { FEEDS, type FeedKey } from "./network.js";
 
-export type AssetKind = "crypto" | "fx" | "metal";
+export type AssetKind = "etf" | "stock" | "crypto" | "fx" | "metal";
 
-/** A price Reflector testnet really serves. `id` is the market id in the notes contract. */
+/** A price that testnet really serves. `id` is the market id in the notes contract. */
 export interface AssetInfo {
   id: string;
   label: string;
   name: string;
   kind: AssetKind;
-  feed: keyof typeof REFLECTOR;
-  /** Reflector's own symbol for it. */
+  feed: FeedKey;
+  /** The feed's own symbol for it. */
   ticker: string;
   /** Floor under realised vol when the notes contract prices this market (bps a year). */
   volFloorBps: number;
@@ -18,11 +18,18 @@ export interface AssetInfo {
   slow?: boolean;
 }
 
+const share = (kind: "etf" | "stock", id: string, name: string, volFloorBps: number): AssetInfo => ({ id, label: id, name, kind, feed: "stocks", ticker: id, volFloorBps });
 const crypto = (id: string, name: string, volFloorBps = 5000): AssetInfo => ({ id, label: id, name, kind: "crypto", feed: "external", ticker: id, volFloorBps });
 const fx = (id: string, name: string, volFloorBps: number, slow = false): AssetInfo => ({ id, label: id, name, kind: "fx", feed: "fx", ticker: id, volFloorBps, slow });
 
-/** Every Reflector testnet feed that serves a moving price. `scripts/check-feeds.ts` checks the list on chain. */
+/** Every market, stocks and ETFs first. `check-feeds.ts` checks on chain that each has a price that moves. */
 export const ASSETS: AssetInfo[] = [
+  share("etf", "SPY", "S&P 500 ETF", 1500),
+  share("etf", "QQQ", "Nasdaq-100 ETF", 2000),
+  share("stock", "NVDA", "Nvidia", 4000),
+  share("stock", "AAPL", "Apple", 2500),
+  share("stock", "TSLA", "Tesla", 5000),
+  share("etf", "GLD", "Gold ETF", 1500),
   crypto("XLM", "Stellar"),
   crypto("BTC", "Bitcoin", 4000),
   crypto("ETH", "Ethereum"),
@@ -47,7 +54,7 @@ export const ASSETS: AssetInfo[] = [
 ];
 
 /** Feeds Reflector lists that Mochlos does not, with the reason. */
-export const UNLISTED_FEEDS: { ticker: string; feed: keyof typeof REFLECTOR; reason: string }[] = [
+export const UNLISTED_FEEDS: { ticker: string; feed: FeedKey; reason: string }[] = [
   { ticker: "USDC", feed: "external", reason: "Pegged to the dollar every note settles in" },
   { ticker: "USDT", feed: "external", reason: "Pegged to the dollar every note settles in" },
   { ticker: "DAI", feed: "external", reason: "Pegged, and Reflector serves it only now and then" },
@@ -56,11 +63,18 @@ export const UNLISTED_FEEDS: { ticker: string; feed: keyof typeof REFLECTOR; rea
 
 export function assetInfo(id: string): AssetInfo {
   const a = ASSETS.find((x) => x.id === id);
-  if (!a) throw new Error(`no Reflector asset called ${id}`);
+  if (!a) throw new Error(`no market called ${id}`);
   return a;
 }
 
-export const feedId = (a: Pick<AssetInfo, "feed">) => REFLECTOR[a.feed];
+export const feedId = (a: Pick<AssetInfo, "feed">) => FEEDS[a.feed];
+export const isShare = (id: string) => ["etf", "stock"].includes(assetInfo(id).kind);
+
+/** Whose price it is, in the words we always use for it. */
+export function priceSource(a: AssetInfo): string {
+  if (a.feed !== "stocks") return `${a.name}: the price Reflector publishes.`;
+  return `${a.ticker}x, the tokenized ${a.name}${a.kind === "stock" ? " share" : ""}: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.`;
+}
 
 /** Token contract of an asset the funds hold; undefined for note-only markets. */
 export function assetToken(net: MochlosNetwork, id: string): string | undefined {

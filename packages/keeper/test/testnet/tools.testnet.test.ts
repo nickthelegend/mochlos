@@ -7,19 +7,23 @@ const admin = TESTNET.d.admin;
 type Row = Record<string, unknown>;
 
 const calls: [string, unknown, (r: never) => void][] = [
-  ["list_funds", {}, (r: Row[]) => expect(r.length).toBe(9)],
-  ["get_fund", { fund: "BTC3L" }, (r: Row) => expect(r.leverage as number).toBeGreaterThan(2)],
+  ["list_funds", {}, (r: Row[]) => expect(r.length).toBe(13)],
+  ["get_fund", { fund: "SPY3L" }, (r: Row) => expect(r.leverage as number).toBeGreaterThan(2)],
   ["stress_fund", { fund: "BTC3L", multiplier: 6 }, (r: Row) => {
     expect(r.fund_end_usd as number).toBeGreaterThan(0);
     expect(new Date(r.from as string).getTime()).toBeLessThan(new Date(r.to as string).getTime());
   }],
   ["holdings", { address: admin }, (r: Row) => expect(r).toHaveProperty("XLM3L")],
+  ["get_price", { asset: "SPY" }, (r: Row) => {
+    expect(r.price_usd as number).toBeGreaterThan(100);
+    expect(r.source).toMatch(/^SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium/);
+  }],
   ["get_price", { asset: "EUR" }, (r: Row) => expect(r.price_usd as number).toBeGreaterThan(0.5)],
   ["quote_note", { market: "EUR", up: true, leverage: 3, cap_pct: 2, notional_usdc: 100, tenor_hours: 24 }, (r: Row) => {
     expect(r.max_payout_usdc as number).toBeCloseTo(6, 4);
     expect(r.premium_usdc as number).toBeLessThan(6);
   }],
-  ["quote_note", { market: "NDX", up: true, leverage: 3, cap_pct: 2, notional_usdc: 100, tenor_hours: 24 }, (r: Row) => expect(r.available).toBe(false)],
+  ["quote_note", { market: "NVDA", up: false, leverage: 3, cap_pct: 3, notional_usdc: 100, tenor_hours: 24 }, (r: Row) => expect(r.max_payout_usdc as number).toBeCloseTo(9, 4)],
   ["get_vault", {}, (r: Row) => expect(r.free as number).toBeLessThanOrEqual(r.usdc_held as number)],
   ["get_note", { id: 1 }, (r: Row) => expect(r.market).toBe("XLM")],
   ["keeper_check", {}, (r: unknown) => expect(r).toBeTruthy()],

@@ -2,15 +2,15 @@
  * The stress slider: a day of real prices, with every move multiplied by what the slider says, run through the contract's
  * own rebalance math. The fund is set against an ordinary loan of the same leverage that nobody rebalances.
  *
- * Three days: one that fell, one that spiked and turned back (both picked by a rule, see past-days.ts), and the last ~22
- * hours of Reflector. Gold has only the last one.
+ * Three days: one that fell, one that spiked and turned back (both picked by a rule, see past-days.ts), and the last hours
+ * of the fund's own feed, up to 22. Gold has only the last one; a young feed has it once it has an hour to show.
  *
  * It opens with costs: Blend's interest at today's rates, and what Blend's auction takes when a side breaks. The other
  * way is the stress contract's own replay, which leaves both out, and is compared with it number by number.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { agrees, fromUnits, PAST_DAYS, pastTape, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
+import { agrees, fromUnits, isShare, PAST_DAYS, pastTape, replay, StressLens, type FundInfo, type LoanCosts, type Replay } from "@mochlos/sdk";
 import { NET, useStressTape, type StressTape } from "../lib/chain";
 import { signedPct, usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
@@ -92,6 +92,8 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
   const [day, setDay] = useState<Day>(past ? "fell" : "today");
   const old = past && day !== "today" ? past[day] : undefined;
   const t = useMemo(() => tape.data && (old ? { ...tape.data, tape: pastTape(old) } : tape.data), [tape.data, old]);
+  // the feed's own last hours, once there are enough of them to call it a day
+  const lived = !tape.data || tape.data.tape.length >= 5;
   const [withCosts, setWithCosts] = useState(true);
   const costs = withCosts ? t?.costs : undefined;
   const group = useGroupId("costs");
@@ -118,7 +120,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
       <div className="stress-ctl">
         {past && (
           <div className="seg stress-days" role="group" aria-label="Which day">
-            {([["fell", `Fell: ${dateOf(past.fell.from)}`], ["spiked", "Spiked and turned back"], ["today", "Today, live"]] as const).map(([v, l]) => (
+            {([["fell", `Fell: ${dateOf(past.fell.from)}`], ["spiked", "Spiked and turned back"], ["today", "Today, live"]] as const).filter(([v]) => v !== "today" || lived).map(([v, l]) => (
               <TapButton key={v} type="button" aria-pressed={day === v} className={day === v ? "on" : ""} onClick={() => setDay(v)}>
                 {day === v && <Indicator group={days} />}
                 {l}
@@ -164,7 +166,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
           <span className="num">$1,000</span> each. {info.asset}{" "}
           <span className="num">{signedPct(move, 1)}</span>
           <br />
-          {old ? `Coinbase, ${dateOf(old.from)}` : "Reflector"}
+          {old ? `${isShare(info.assetId) ? `${info.assetId}x on Gate` : "Coinbase"}, ${dateOf(old.from)}` : isShare(info.assetId) ? "Our stock feed" : "Reflector"}
         </p>
       </div>
 
@@ -172,7 +174,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
 
       <div className="stress-foot">
         <p className="stress-verdict" aria-live="polite">
-          {r ? verdict(r) : "Reading Reflector…"}
+          {r ? verdict(r) : "Reading prices…"}
         </p>
         <div className="seg stress-seg" role="group" aria-label="Interest and liquidation costs">
           {([[true, "With costs"], [false, "Without"]] as const).map(([v, l]) => (

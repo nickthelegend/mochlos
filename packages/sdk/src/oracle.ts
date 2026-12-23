@@ -1,34 +1,28 @@
 import { assetInfo } from "./assets.js";
 import { ContractHandle } from "./chain.js";
 import type { MochlosNetwork } from "./network.js";
-import { REFLECTOR } from "./network.js";
+import { FEEDS } from "./network.js";
 
 export interface PricePoint {
   price: bigint;
   timestamp: bigint;
 }
 
-/** Reads a Reflector feed directly (simulation only). */
-export class Reflector {
+/** Reads a price feed directly (simulation only): Reflector, or our stock feed, which speaks the same interface. */
+export class PriceFeed {
   private constructor(
     readonly h: ContractHandle,
     readonly ticker: string,
   ) {}
 
   static async connect(net: MochlosNetwork, feed: string, ticker: string) {
-    return new Reflector(await ContractHandle.connect(net, feed, {}), ticker);
+    return new PriceFeed(await ContractHandle.connect(net, feed, {}), ticker);
   }
 
-  /** The feed behind an `AssetInfo` id (XLM, BTC, GOLD, EUR…). */
+  /** The feed behind an `AssetInfo` id (SPY, NVDA, XLM, GOLD…). */
   static of(net: MochlosNetwork, id: string) {
     const a = assetInfo(id);
-    return Reflector.connect(net, REFLECTOR[a.feed], a.ticker);
-  }
-  static xlm(net: MochlosNetwork) {
-    return Reflector.connect(net, REFLECTOR.external, "XLM");
-  }
-  static gold(net: MochlosNetwork) {
-    return Reflector.connect(net, REFLECTOR.fx, "XAU");
+    return PriceFeed.connect(net, FEEDS[a.feed], a.ticker);
   }
 
   private get asset() {
@@ -40,7 +34,7 @@ export class Reflector {
     return r ? { price: BigInt(r.price), timestamp: BigInt(r.timestamp) } : null;
   }
 
-  /** Newest first. Reflector's testnet feeds return nothing above ~20 records. */
+  /** Newest first. Reflector's testnet feeds return nothing above ~20 records; the stock feed starts with none. */
   async history(records = 20): Promise<PricePoint[]> {
     const r = await this.h.read<PricePoint[] | undefined>("prices", { asset: this.asset, records: Math.min(20, records) });
     return (r ?? []).map((p) => ({ price: BigInt(p.price), timestamp: BigInt(p.timestamp) }));

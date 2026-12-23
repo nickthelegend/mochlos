@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  accrue, assetToken, auction, borrowApr, ContractHandle, friendbot, FULL_LOT, fromUnits, keypairSigner, largestPercent, Reflector, supplyApr, TESTNET, trustUsdc,
+  accrue, assetToken, auction, borrowApr, ContractHandle, friendbot, FULL_LOT, fromUnits, keypairSigner, largestPercent, PriceFeed, supplyApr, TESTNET, trustUsdc,
   type Reserve, type Signer,
 } from "../../src/index.js";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -19,7 +19,7 @@ const pool = (signer?: Signer) => ContractHandle.connect(TESTNET, TESTNET.d.v2_p
 const token = (symbol: string) => assetToken(TESTNET, symbol)!;
 type Coin = "XLM" | "USDC";
 const reserve = async (symbol: Coin) => (await pool()).read<Reserve & { data: { last_time: bigint } }>("get_reserve", { asset: token(symbol) });
-const price = async (symbol: Coin) => (await (await Reflector.connect(TESTNET, "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", symbol)).last())!.price;
+const price = async (symbol: Coin) => (await (await PriceFeed.connect(TESTNET, "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", symbol)).last())!.price;
 /** The one amount in a Blend position map. */
 const only = (m: unknown) => {
   const all = m instanceof Map ? [...m.values()] : Array.isArray(m) ? m.map((x) => x[1]) : Object.values(m as object);

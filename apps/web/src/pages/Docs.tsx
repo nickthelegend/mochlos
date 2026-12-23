@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { ASSETS, assetInfo, priceSource } from "@mochlos/sdk";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
   ["funds", "How funds work"],
+  ["prices", "Where the prices come from"],
   ["stress", "The stress replay"],
   ["notes", "How notes work"],
   ["vault", "The vault"],
@@ -28,7 +30,7 @@ const BENCH: [string, string, number][] = [
 const EXAMPLE: [string, string, string][] = [
   ["Open", "100 USDC of margin at $0.120", "Pay 4.20 USDC: up to +10%, 100 USDC, strike $0.120"],
   ["Drop to $0.084", "Margin nearly gone, the exchange closes you", "No margin, so nothing happens"],
-  ["Back to $0.125", "You are not there for it", "Reflector records +4.17%"],
+  ["Back to $0.125", "You are not there for it", "The feed records +4.17%"],
   ["End", "100 USDC lost, plus a fee", "Paid 12.50 USDC, 8.30 after the premium"],
 ];
 
@@ -38,16 +40,15 @@ const COMPARE: [string, string, string, string, string][] = [
   ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
   ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
   ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position"],
-  ["Oracle", "Reflector, for funds and notes alike", "Venue's mark price", "Pool oracle", "Pool oracle"],
+  ["Price", "Our stock feed for stocks and ETFs, Reflector for the rest", "Venue's mark price", "Pool oracle", "Pool oracle"],
 ];
 
 const NOT: [string, string][] = [
   ["A perp.", "There are no funding payments and no margin calls. Funds carry Blend's borrow rate inside their value; notes cost one premium up front."],
   ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The pools' lenders, the swap desk's inventory and the writer vault's depositors are the Mochlos team plus anyone who joins."],
-  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× XLM): when nobody pulls it back in time, or when one price falls so far that nobody could."],
-  ["Stock trading yet.", "Nasdaq-100, Apple and Nvidia notes need a Pyth Pro key. No stock price is estimated."],
-  ["Real BTC, ETH or gold.", "Stellar testnet has none, so those funds hold stand-in tokens we issue, at Reflector's real prices. XLM and USDC are the real testnet assets."],
-  ["Our price opinion.", "Premiums come from the realised volatility of Reflector's own history, with a floor per market, plus the writers' margin set on chain."],
+  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× SPY): when nobody pulls it back in time, or when one price falls so far that nobody could."],
+  ["A real share.", "SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are test tokens of ours. They have no claim on the real thing: no dividends, no votes, nothing to redeem. Only their prices are real. XLM and USDC are testnet's own."],
+  ["Our price opinion.", "Premiums come from the realised volatility of the feed's own history, with a floor per market, plus the writers' margin set on chain."],
 ];
 
 function Table({ head, rows, label }: { head: string[]; rows: string[][]; label: string }) {
@@ -112,15 +113,15 @@ export default function Docs() {
           </nav>
         </aside>
         <article className="docs-body">
-          <p className="lede">Two kinds of leverage on Stellar testnet: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium.</p>
+          <p className="lede">Leveraged stocks and ETFs on Stellar testnet, in two forms: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium. Crypto, gold and currencies work the same way.</p>
 
         <h2 id="funds">How funds work</h2>
         <p>
-          Each fund is a Soroban contract that is also a SEP-41 token. It holds one leveraged position in our own Blend v2 pool. A long fund posts the asset and borrows USDC; a short fund posts USDC and borrows the asset. What the fund is worth is its collateral minus its debt, both priced by Reflector through an adapter contract with no admin and no way to set a price.
+          Each fund is a Soroban contract that is also a SEP-41 token. It holds one leveraged position in our own Blend v2 pool. A long fund posts the asset and borrows USDC; a short fund posts USDC and borrows the asset. What the fund is worth is its collateral minus its debt, both priced through an adapter contract with no admin and no way to set a price.
         </p>
         <ul>
           <li>
-            <strong>Buy:</strong> you pay USDC; the fund flash-borrows, swaps on the desk at the Reflector price, and posts collateral at its target leverage. You get shares at what the fund is worth, in the same transaction, or it fails if you would get too few.
+            <strong>Buy:</strong> you pay USDC; the fund flash-borrows, swaps on the desk at the feed's price, and posts collateral at its target leverage. You get shares at what the fund is worth, in the same transaction, or it fails if you would get too few.
           </li>
           <li>
             <strong>Redeem:</strong> burns shares and pays your part of the fund in USDC. This stays open during a wind-down.
@@ -136,13 +137,30 @@ export default function Docs() {
           </li>
         </ul>
 
+        <h2 id="prices">Where the prices come from</h2>
+        <p>{priceSource(assetInfo("SPY"))} QQQ, NVDA, AAPL, TSLA and GLD work the same way.</p>
+        <ul>
+          <li>
+            <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's.
+          </li>
+          <li>
+            <strong>Three reporters</strong> read one place each, every five minutes. The contract keeps the median, and nothing when fewer than two of them answer. We run all three, so today you trust us for these prices.
+          </li>
+          <li>
+            <strong>Why not Pyth now?</strong> Pyth's and RedStone's stock prices need a paid key. The funds and notes read any feed with the SEP-40 interface.
+          </li>
+          <li>
+            <strong>Crypto, currencies and gold</strong> come from Reflector.
+          </li>
+        </ul>
+
         <h2 id="stress">The stress replay</h2>
         <p>
-          The stress contract takes a fund's own rules and the last 88 prices Reflector recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. The slider starts at the real moves. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
+          The stress contract takes a fund's own rules and the last 88 prices its feed recorded, 15 minutes apart, multiplies every move, and steps a $1,000 position through them with the same rebalance code the fund runs. The slider starts at the real moves. Next to it, an ordinary loan with the same leverage and the same liquidation line gets no rebalancing.
         </p>
         <ul>
           <li>
-            <strong>Three days.</strong> Reflector's testnet feed keeps about 22 hours, so two older days come from Coinbase's public prices, for the year to Dec 23 2026: the 24 hours in which the coin fell the most, and the 24 hours in which it rose the most and still ended within 1% of where it began. The page runs the same math on them; the contract can only be asked about today.
+            <strong>Three days.</strong> The feeds keep a day or two, so two older days come from public prices: the 24 hours in which it fell the most, and the 24 hours in which it rose the most and still ended within 1% of where it began. For stocks and ETFs they are SPYx, QQQx and NVDAx on Gate from Sep 14 to Dec 23 2026, for coins Coinbase in the year to Dec 23 2026. The page runs the same math on them; the contract can only be asked about today.
           </li>
           <li>
             <strong>With costs</strong> adds today's Blend interest and, when the loan breaks, Blend's auction. After the auction it goes on with what is left. <strong>Without</strong> is exactly what the contract answers, and stops where the loan breaks. Both assume someone levels the fund at every point.
@@ -153,16 +171,13 @@ export default function Docs() {
         </ul>
 
         <h2 id="notes">How notes work</h2>
-        <p>A capped note pays a multiple of the move from the strike, up to a cap, at expiry. You choose the direction, the multiplier (1 to 5×), the cap, the amount and the date, from 10 minutes to 60 days away. There are 21 markets: every crypto, currency and metal price that Reflector's testnet feeds really serve.</p>
+        <p>A capped note pays a multiple of the move from the strike, up to a cap, at expiry. You choose the direction, the multiplier (1 to 5×), the cap, the amount and the date, from 10 minutes to 60 days away. There are {ASSETS.length} markets: SPY, QQQ, NVDA, AAPL, TSLA and GLD, then the crypto, currency and gold prices that Reflector's testnet feeds really serve.</p>
         <ul>
           <li>
-            <strong>Premium:</strong> the contract reads Reflector's last 20 records, works out how much the price swings, with a floor per market (XLM 50% a year, gold 12%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
+            <strong>Premium:</strong> the contract reads the feed's last 20 records, works out how much the price swings, with a floor per market (SPY 15% a year, NVDA 40%, XLM 50%), prices the capped option and adds the writers' margin. The quote you see is the contract's own simulation.
           </li>
           <li>
-            <strong>Settlement:</strong> after expiry anyone calls settle; the contract reads Reflector's recorded price for the expiry slot and pays the owner.
-          </li>
-          <li>
-            <strong>Stocks:</strong> Nasdaq-100, Apple and Nvidia notes need a Pyth Pro key, verified on chain by the Pyth Lazer verifier. They show "Setup required: Pyth Pro key" and are never quoted.
+            <strong>Settlement:</strong> after expiry anyone calls settle; the contract reads the feed's recorded price for the expiry slot and pays the owner.
           </li>
         </ul>
 
@@ -182,7 +197,10 @@ export default function Docs() {
         <h2 id="risks">Risks</h2>
         <ul>
           <li>
-            <strong>Oracle staleness:</strong> funds refuse to act on a Reflector price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
+            <strong>The stock feed is ours:</strong> we run its three reporters. If they stop, the price gets old and nothing trades on it. If they lied, the funds and notes would believe them.
+          </li>
+          <li>
+            <strong>Oracle staleness:</strong> funds refuse to act on a price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
           </li>
           <li>
             <strong>Blend pool risk:</strong> these are our own Blend v2 pools. Their lenders and backstop are us, with testnet tokens. A fund can be liquidated by Blend when nobody levels it in time, or when one price jumps past Blend's line.
@@ -191,7 +209,7 @@ export default function Docs() {
             <strong>Writer-vault solvency:</strong> every max payout is locked at purchase, so the vault cannot owe more than it holds; LPs can only withdraw free USDC.
           </li>
           <li>
-            <strong>Stand-ins:</strong> the BTC, ETH and GOLD tokens are ours, priced by Reflector's real feeds. The swap desk's inventory is ours; on mainnet the swap leg would route through a DEX aggregator.
+            <strong>Test tokens:</strong> SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are ours, with no claim on the real thing. The swap desks' inventory is ours; on mainnet the swap leg would route through a DEX aggregator.
           </li>
         </ul>
 
@@ -215,7 +233,7 @@ export default function Docs() {
         <h2 id="credit">Prior art and credit</h2>
         <ul>
           <li>
-            <strong>moor.fund</strong> (Solana): leverage fund tokens with a rebalance band; the layout of our funds pages follows it.
+            <strong>moor.fund</strong> (Solana): leveraged stock and coin tokens with a rebalance band; the layout of our funds pages follows it.
           </li>
           <li>
             <strong>Roster Finance</strong> (Stocklana 1st place): no-liquidation stock leverage with prepaid payouts; our notes follow its model.
@@ -227,7 +245,7 @@ export default function Docs() {
             <strong>OrbitSpread</strong>: collateralized option spreads on Stellar.
           </li>
           <li>
-            <strong>Blend</strong> does all the lending (pool factory, backstop, isolated pools, flash loans in v2). <strong>Reflector</strong> provides every price.
+            <strong>Blend</strong> does all the lending (pool factory, backstop, isolated pools, flash loans in v2). <strong>Reflector</strong> provides the prices that aren't stocks.
           </li>
         </ul>
         </article>

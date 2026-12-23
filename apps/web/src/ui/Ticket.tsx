@@ -316,6 +316,8 @@ export function Presets({ value, set, max, most = Infinity }: { value: string; s
 export const LEVERAGES = [1, 2, 3, 5];
 /** Caps offered, in percent, and the one a time starts with: what this kind of market can move until then. The contract's least is 1%. */
 const CAPS: Record<AssetKind, Record<number, { of: number[]; first: number }>> = {
+  etf: { 600: { of: [1, 2], first: 1 }, 3600: { of: [1, 2, 3], first: 1 }, 86400: { of: [1, 2, 3, 5], first: 3 }, 604800: { of: [2, 3, 5, 10], first: 5 } },
+  stock: { 600: { of: [1, 2, 3], first: 1 }, 3600: { of: [1, 2, 3, 5], first: 2 }, 86400: { of: [2, 3, 5, 10], first: 3 }, 604800: { of: [3, 5, 10, 20], first: 10 } },
   crypto: { 600: { of: [1, 2, 3], first: 2 }, 3600: { of: [1, 2, 3, 5], first: 3 }, 86400: { of: [2, 5, 10, 20], first: 10 }, 604800: { of: [5, 10, 20, 30], first: 20 } },
   metal: { 600: { of: [1, 2], first: 1 }, 3600: { of: [1, 2, 3], first: 2 }, 86400: { of: [1, 2, 5, 10], first: 5 }, 604800: { of: [2, 5, 10, 15], first: 10 } },
   fx: { 600: { of: [1, 2], first: 1 }, 3600: { of: [1, 2], first: 1 }, 86400: { of: [1, 2, 5], first: 2 }, 604800: { of: [1, 2, 5, 10], first: 5 } },

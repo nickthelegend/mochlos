@@ -9,7 +9,7 @@ import { Fund, funds, type CrankView, type FundInfo, type FundSnapshot } from ".
 import type { NetworkCost } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
 import { Notes, type Note } from "./notes.js";
-import { Reflector } from "./oracle.js";
+import { PriceFeed } from "./oracle.js";
 import { rpcServer } from "./read.js";
 
 export type JobAction = "rebalance" | "ripcord" | "unwind" | "settle" | "none";
@@ -40,7 +40,7 @@ function fundJob(info: FundInfo, snap: FundSnapshot, crank: CrankView): Job {
       ? { ...base, action: "unwind", bounty: 0, why: "Winding down: its debt can be unwound" }
       : { ...base, action: "none", bounty: 0, why: "Wound down" };
   }
-  if (!snap.fresh) return { ...base, action: "none", bounty: 0, why: "Reflector price is older than 15 minutes" };
+  if (!snap.fresh) return { ...base, action: "none", bounty: 0, why: "Its price is older than 15 minutes" };
   const at = `at ${x(snap.leverage)}, target ${Math.abs(info.target)}x`;
   switch (crank.due) {
     case "ripcord":
@@ -74,10 +74,10 @@ export async function scan(net: MochlosNetwork): Promise<Job[]> {
     try {
       const note = await notes.note(id);
       if (Number(note.expiry) > now) return { ...base, note, action: "none", why: "Not expired yet" };
-      // a note settles on the first Reflector price at or after its expiry
+      // a note settles on the first price at or after its expiry
       const slot = Math.ceil(Number(note.expiry) / 300) * 300;
-      const last = await (await Reflector.of(net, note.market)).last();
-      if (!last || Number(last.timestamp) < slot) return { ...base, note, action: "none", why: "Expired, waiting for Reflector's price" };
+      const last = await (await PriceFeed.of(net, note.market)).last();
+      if (!last || Number(last.timestamp) < slot) return { ...base, note, action: "none", why: "Expired, waiting for its price" };
       return { ...base, note, action: "settle", why: "Expired: anyone can settle it" };
     } catch (e) {
       return { ...base, action: "none", why: "Could not read this note", error: (e as Error).message };
@@ -137,7 +137,7 @@ const inDanger = (job: Job) => job.action === "ripcord" || job.action === "unwin
 /** What sending `job` from `signer` earns and costs right now. The fee is the simulation's, a little above what the network keeps. */
 export async function jobWorth(net: MochlosNetwork, signer: Signer, job: Job): Promise<Worth> {
   const feed = async (ticker: string) => {
-    const p = await (await Reflector.connect(net, REFLECTOR.external, ticker)).last();
+    const p = await (await PriceFeed.connect(net, REFLECTOR.external, ticker)).last();
     if (!p) throw new Error(`Reflector has no ${ticker} price`);
     return Number(p.price) / 1e14;
   };

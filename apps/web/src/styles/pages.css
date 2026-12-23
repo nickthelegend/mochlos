@@ -51,6 +51,11 @@
   font-size: 17px;
   color: var(--ink-2);
 }
+.price-src {
+  margin-top: 14px;
+  font-size: 16px;
+  color: var(--ink-2);
+}
 .page-note a {
   color: var(--accent-ink);
   font-weight: 600;
@@ -106,6 +111,13 @@
   min-height: 34px;
   font-size: 16px;
   color: var(--ink-2);
+}
+.frow.is-head span:first-child {
+  font: 600 28px / 1.1 var(--f-head);
+  color: var(--ink);
+}
+.frows + .frows {
+  margin-top: 48px;
 }
 .frow.is-head span:nth-child(n + 3),
 .frow > .num {
@@ -1606,7 +1618,12 @@
     padding: 18px 0;
     min-height: 0;
   }
-  .frow.is-head,
+  .frow.is-head {
+    display: block;
+    padding: 0 0 6px;
+    border: 0;
+  }
+  .frow.is-head span:nth-child(n + 2),
   .fr-cost,
   .fr-in {
     display: none !important;
