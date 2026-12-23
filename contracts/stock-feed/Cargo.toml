@@ -1,0 +1,23 @@
+[package]
+name = "mochlos-stock-feed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+mochlos-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+mochlos-common = { workspace = true, features = ["testutils"] }
+mochlos-notes = { path = "../notes" }
+mochlos-oracle-adapter = { path = "../oracle-adapter" }
+ed25519-dalek = "2.2.0"
+rand = "0.8.8"
