@@ -29,9 +29,9 @@ const BENCH: [string, string, number][] = [
 
 /** Fixed, illustrative numbers. */
 const EXAMPLE: [string, string, string][] = [
-  ["Open", "100 USDC of margin at $0.120", "Pay 4.20 USDC: up to +10%, 100 USDC, strike $0.120"],
-  ["Drop to $0.084", "Margin nearly gone, the exchange closes you", "No margin, so nothing happens"],
-  ["Back to $0.125", "You are not there for it", "The feed records +4.17%"],
+  ["Open", "100 USDC of margin at $140", "Pay 4.20 USDC: up to +10%, 100 USDC, strike $140"],
+  ["Drop to $98", "Margin nearly gone, the exchange closes you", "No margin, so nothing happens"],
+  ["Back to $145.83", "You are not there for it", "The feed records +4.17%"],
   ["End", "100 USDC lost, plus a fee", "Paid 12.50 USDC, 8.30 after the premium"],
 ];
 
@@ -213,7 +213,7 @@ export default function Docs() {
         </p>
 
         <h3>A wick, twice</h3>
-        <p>The same 3× on XLM. Fixed numbers for illustration, not live prices.</p>
+        <p>The same 3× on NVDA. Fixed numbers for illustration, not live prices.</p>
         <Table label="Worked example" head={["", "A 3× perp", "Mochlos"]} rows={EXAMPLE} />
 
         <h2 id="contracts">Contracts on testnet</h2>
