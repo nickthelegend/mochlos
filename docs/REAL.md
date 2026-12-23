@@ -1,0 +1,94 @@
+# What is real and what is not
+
+The short list is in the [README](../README.md#what-is-not-real-yet).
+
+## Contracts and prices
+
+Every contract is on Stellar testnet, and `pnpm verify` compares each one with this source. Nothing is quoted from a made-up price.
+When a price is missing or old, the contracts refuse to act and the page says that they wait.
+
+## Stocks and ETFs
+
+- **The price.** SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth
+  Pro. The same holds for QQQx, NVDAx, AAPLx, TSLAx and GLDx. It is the price of a tokenized share that trades around the clock, so it
+  can differ from the stock's.
+- **The feed is ours.** Three reporters sign what their exchange shows, and the contract takes a price when two of them are within 1%
+  of each other. All three run on one server of ours, so for these prices you trust us. The feed began on Dec 23 2026 at 18:45 UTC.
+  [How it works](STOCK-PRICES.md).
+- **The tokens inside the funds are ours.** SPY, QQQ and NVDA are test tokens with no claim on a real share: no dividends, no votes,
+  nothing to redeem.
+- **No key, no Pyth.** Pyth Pro and RedStone sell stock prices for contracts and need a paid key. We have none, and we don't work
+  around it. A pool on mainnet would use one of them.
+- **No tokenized share is on Stellar testnet.** DTC-tokenized assets "are expected to become available on the Stellar network in the
+  first half of 2027" ([stellar.org](https://stellar.org/case-studies/dtcc)); which ones is not announced.
+
+## Other people's money
+
+None yet. The lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
+
+The first notes contract sells nothing in the app any more. It still settles its last two notes, on Dec 24 and 30 2026, and whoever has
+money in its vault finds a "Withdraw" for it on the Vault page.
+
+## Swap desks
+
+Finite. A 3x buy takes three times its money in shares or coins out of a desk. The app reads the desk's stock and what Blend can lend,
+offers no size above that, and says "Sold out for now" when nothing is left. On Dec 22 2026 our own test buys had emptied the crypto
+desk and a $25 buy failed; it was refilled from throwaway accounts
+([`3d95e0f6`](https://stellar.expert/explorer/testnet/tx/3d95e0f62430253b9212f6690bf2c0a0b945a202847c8ba28e1fdf2ebf49edf6)).
+[How to restock](RUN.md#restock-the-swap-desk).
+
+## BTC, ETH and gold inside the funds
+
+Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets.
+Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there.
+
+## Blend
+
+Blend's own v2 wasm, but our own pools. Their backstop holds our tokens and insures nothing ([why](feasibility.md)).
+
+## Stress slider
+
+- Old days, picked by a rule and stored in [past-days.ts](../packages/sdk/src/past-days.ts): Gate's hourly prices for the tokenized
+  shares, Coinbase's 15-minute prices for the coins. And today, from the feed the fund itself uses.
+- Each is shown with and without costs. With: today's Blend interest, and Blend's own auction when the loan breaks. Checked on a real
+  loan we let Blend liquidate: the model said the auction would take $0.8995 and it took $0.8995
+  ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)).
+  Without, for today: exactly what the stress contract answers.
+- It assumes that somebody levels the fund at every price. It does not promise profit: in a violent day a fund can end with less than
+  the loan had left.
+
+## Keeper pay
+
+Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid
+$0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at
+about $130 and a 2x one at $190 when it drifts by half a percent. A keeper in the browser or the terminal skips a turn that would lose
+money, unless the fund has left its band.
+
+## Our own keeper
+
+On Dec 23 2026 nobody came for 12 hours, and three notes stayed unpaid that long. Since that evening one runs on our server, from an
+ordinary testnet account without any rights:
+[`GBMR…TDKS`](https://stellar.expert/explorer/testnet/account/GBMRKDQ3Q2PGYJWZCSF7CY2YDQVX2IJNZPJETSIECVQXWCGYFBNYTDKS). It settles due
+notes every minute. It levels a fund that has left its band at once, and any other fund only when nobody has done it within an hour
+after it was due. It pays a fee that is higher than its reward, up to 1 XLM. If it stops, the funds and notes wait for somebody else.
+[Its health](https://mochlos-api.201-18-198-162.sslip.io/api/keeper/health) says how much XLM it has left.
+
+## Agent chat
+
+Online it is limited: 10 questions an hour for one visitor, $1 a day for all. On your own computer it needs `ANTHROPIC_API_KEY`.
+Without it the chat says "Setup required"; everything else works.
+
+## Wallets
+
+**Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.** With that wallet the app bought
+([`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26)), sold
+([`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e)), wrote a note
+([`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed)) and filled the
+vault ([`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d)), and
+handled a refusal, a locked wallet, a wrong network and a changed account
+([TESTING.md](../TESTING.md#a-wallet-that-speaks-freighters-protocol)). The Freighter extension (now called Varial), xBull, Rabet, Hana
+and Albedo are wired through Stellar Wallets Kit and **not tested**.
+
+## Audit, mainnet
+
+Neither.

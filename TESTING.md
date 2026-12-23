@@ -1,33 +1,37 @@
 # Testing
 
-Every count below is from a real run on Dec 22 2026, the offline row on Dec 23. Rerun them with the command shown.
+Every count below is from a real run on Dec 23 and 24 2026, on macOS (arm64). Rerun them with the command shown.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
-| Leverage fund, against **Blend's real v2 wasm** (Rust) | `cd contracts && cargo test -p mochlos-fund` | 21 | 21 passed |
-| Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 16 | 16 passed |
+| Leverage fund, against **Blend's real v2 wasm** (Rust), 9 of them for the stock funds | `cd contracts && cargo test -p mochlos-fund` | 30 | 30 passed |
+| Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 39 | 39 passed |
+| Stock feed: two of three signed reports (Rust) | `cargo test -p mochlos-stock-feed` | 27 | 27 passed |
 | Swap desk (Rust) | `cargo test -p mochlos-desk` | 6 | 6 passed |
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
-| Reflector adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
+| Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper and server, offline | `pnpm test` | 110 | 110 passed |
-| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts | `pnpm test:testnet` | 31 | 31 passed |
-| **Stellar testnet**: every agent tool, reads only | same command | 12 | 12 passed |
-| **Total** | | **206** | |
+| SDK, keeper, server and reporters, offline | `pnpm test` | 162 | 162 passed |
+| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 56 | 56 passed |
+| **Total** | | **330** | |
 
-The app itself, in Chrome: `pnpm test:wallet`, 47 of 47 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 88 of 88 screens ([below](#every-screen-at-eight-widths)). Both also run in
-[GitHub Actions](.github/workflows/browser.yml), by hand or on a `browser/` branch.
+The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
+`pnpm test:widths`, 104 screens ([below](#every-screen-at-eight-widths)).
 
-`pnpm verify` runs the first seven rows plus 25 read-only checks of the live contracts. The same tests, the typecheck,
-the web build, the start command and the Docker image run in
-[GitHub Actions](.github/workflows/ci.yml) on every push. The testnet suites run
-there too, by hand or on a `testnet/` branch ([testnet.yml](.github/workflows/testnet.yml), about 20 minutes), all but one: the
-real loan that waits for the market to break it, which can take over an hour.
+`pnpm verify` runs the first eight rows, 39 read-only checks of the live contracts, and the comparison below. The same steps
+are written down for [GitHub Actions](.github/workflows/ci.yml), but our account is out of Actions minutes since Dec 23 2026, so the
+last runs were made on our own computer, from a clean clone.
 
-## A fresh clone
+## The deployed contracts are this source
 
-[GitHub Actions](.github/workflows/fresh-clone.yml) does what the README says on a clean Linux machine: it clones `main`, and has
+`pnpm verify` builds the source with the Rust and the Stellar CLI that the deployed files name in their own metadata, and compares
+the sha256 of every contract with the bytes testnet holds. **All 31 are equal, byte for byte:** 24 of ours and
+7 of Blend's, whose hashes Blend publishes. The three funds of the first version, their desk, their
+adapter and the first notes contract are built from the commit they were deployed from. A difference ends in an error.
+
+## A fresh clone, on another machine
+
+Before the stock funds. [GitHub Actions](.github/workflows/fresh-clone.yml) does what the README says on a clean Linux machine: it clones `main`, and has
 no cache, no pnpm, no Rust and no keys. Dec 22 2026, commit [`5e32743`](https://github.com/nickthelegend/mochlos/commit/5e32743), nothing failed:
 
 | Step | Time |
@@ -49,13 +53,15 @@ asked about build scripts nobody needs, and `pnpm verify` was silent for a minut
   factory, backstop and lending pool, from `contracts/vendor/blend` (hash-checked). They fund the backstop, activate
   the pool, supply lenders and run the fund through the real `flash_loan` and `submit`.
 - **The only stand-in is the price feed.** `TestFeed` (`contracts/common/src/testfeed.rs`) speaks Reflector's interface
-  so a test can move the price and the clock. It is compiled only for tests. Every testnet run uses Reflector itself.
+  so a test can move the price and the clock. It is compiled only for tests. Every testnet run uses Reflector or our stock feed.
 
 | Area | What is checked |
 |---|---|
 | Funds | first mint at 3x; worth moves 3x the price; pro-rata redeem; full redeem closes the Blend position; a minimum-out guard; shares move and redeem like any token |
 | Levelling | refused inside the band; a +5% rally and a −3% drop are corrected; the ten-minute schedule opens only with enough drift; the caller is paid the quoted bounty |
 | Ripcord | refused at 3.4x; at 3.63x it pays and returns the fund to 3x |
+| Stock funds | 3x and −2x on one share; the reset is due after a day and not before; levelled at once outside the band; no price for ten minutes stops everything; a gap past the line |
+| Stock feed | one report makes no price; two that agree do; a third that is off is left out; an old, repeated or wrongly signed report is refused; only the prices of a five-minute slot are kept |
 | Stale oracle | after 901 s mint, redeem and crank all refuse, and work again when the price is fresh |
 | Wind-down | no new mints; redeem still works; `unwind` clears the debt; only the admin can switch it |
 | Stress | the replay matches the real fund step by step through a crash and a squeeze; the plain loan dies where Blend would liquidate it |
@@ -75,14 +81,14 @@ they hold a connection open for 35 quiet seconds, the way the proxy in front of 
 
 No mocks: they talk to `https://soroban-testnet.stellar.org` and send real transactions.
 
-- **Funds** (9 tests, one per fund): a fresh friendbot account buys USDC on the testnet DEX, buys 20 USDC of the fund,
+- **Funds** (13 tests, one per fund): a fresh friendbot account buys USDC on the testnet DEX, buys 20 USDC of the fund,
   checks the leverage and the shares' value, redeems everything, and checks that the round trip cost under 0.3 USDC.
-- **Stress** (10 tests): the app's replay equals the contract's for each fund at 1x, 6x and 20x, on that minute's prices, and
-  still does when Reflector drops its oldest price in between.
+- **Stress** (14 tests): the app's replay equals the contract's for each fund at 1x, 6x and 20x, on that minute's prices, and
+  still does when the feed drops its oldest price in between.
 - **Keeper** (2 tests): the scan agrees with every fund's own quote; a fresh account cranks an open fund and its USDC
   balance rises by exactly the bounty in the event. This one is skipped when no paid crank is open.
-- **Notes** (3 tests): the contract's volatility matches the SDK's from the same Reflector records; all 21 markets give
-  a quote; 10-minute notes on XLM, BTC and the euro lock their payout, settle at Reflector's recorded price and release
+- **Notes** (5 tests): for SPY and XLM the contract's volatility matches the SDK's from the same records; all 27 markets give
+  a quote; two buyers who press at the same moment both get their note; 10-minute notes on SPY, NVDA, XLM and the euro lock their payout, settle at the feed's recorded price and release
   the lock.
 - **The second notes contract** (2 tests, about 15 minutes, waits for a price; run on Dec 23 2026 before our keeper knew the contract): a winner
   closes the trustline and the note still settles, the payout is owed ([`04e69dbe`](https://stellar.expert/explorer/testnet/tx/04e69dbe846ca1626ad0a6bbb315b4c07a956542a4f0d439fc5a24da5980ca2c)); the trustline opens
@@ -99,7 +105,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
   Bought 186 ledgers later ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
   to the fourth decimal. The interest it owed was within 5% of the model.
-- **Agent tools** (12 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
+- **Agent tools** (13 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 
 Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
@@ -113,25 +119,28 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. Eleven visitors, 47 checks, ten transactions read back from the ledger, Dec 22 2026:
+`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 23 2026: 54 checks passed, with 14 transactions on testnet.
 
 | The person | What the app did | On testnet |
 |---|---|---|
 | says no, or closes the window, when connecting | stays disconnected: "Cancelled in the wallet. Nothing was sent." | |
 | connects an account the ledger has never seen | has Friendbot fund it, then swaps XLM for USDC | [`988500d8`](https://stellar.expert/explorer/testnet/tx/988500d8781563baf7a4de9f1968bb83a6e0fb952053771ed19ad11a573e73fc) |
 | refuses to sign a buy | says so; the account's sequence number did not move | |
-| buys $25 of 3x XLM, then sells it all | both land | [`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26), [`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e) |
-| buys a BTC note; puts $25 in the vault | both land | [`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed), [`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d) |
+| buys $25 of 3x SPY, then sells it all | both land | [`173d196b`](https://stellar.expert/explorer/testnet/tx/173d196b4e3f20869262000de58224f35a6ce1dbe7667e189d0f938e3d550349), [`219d5138`](https://stellar.expert/explorer/testnet/tx/219d513834ad6327172dd293949e08ae4beffd8e63d2f25b7846428771a6a746) |
+| switches to −2x QQQ on the same page, buys $25 and sells it all | both land | [`71abefcc`](https://stellar.expert/explorer/testnet/tx/71abefccd38da5fb39735fa12ef9c760c433c79249b417bd2e4d670108b3f431), [`2d7a7905`](https://stellar.expert/explorer/testnet/tx/2d7a7905f58ece2a6a91d6ab4e9a5ccde5124f085ab9594ec97070c6aff38b06) |
+| buys a SPY note of ten minutes and waits on its page | our keeper settled it: "Settled, paid nothing", because SPY ended 0.01% under where it began | [`22a15a0d`](https://stellar.expert/explorer/testnet/tx/22a15a0d721eb0a888326c20c0a7e8045b44c24990dd77484975608a7401dbdd), [`42eab0a0`](https://stellar.expert/explorer/testnet/tx/42eab0a01eabb567b5d815cab1aab7fc831c0340f11a8dbc62889a06648e5c06) |
+| puts $25 in the vault | it lands | [`5588108a`](https://stellar.expert/explorer/testnet/tx/5588108a091f39f5ba1df6b74ff09a92dfbd6537883cd94e5de1da334582f971) |
+| has money in the first vault | "In the first vault" and a "Withdraw" stand under the new vault's form; it all comes back | [`1b843dda`](https://stellar.expert/explorer/testnet/tx/1b843dda3737518267a704e24f7ac68e2bc2e9b42d0fbfea6317cf1beb48287a) |
 | reads the network fee before buying a fund and a note, 20 minutes after storage got cheap | 0.04 and 0.20 XLM on screen; testnet charged 0.035 and 0.174. The guided path says "under 0.01 XLM" | [`e215206c`](https://stellar.expert/explorer/testnet/tx/e215206c41c889b85858a04c4611b2925faf500cd8387d45db168b68472c0f70), [`8695952f`](https://stellar.expert/explorer/testnet/tx/8695952fb026fa85b2f8ef775e4d5b079c71445bedb485fedbda62dbee026c4c) |
-| has the wallet on mainnet | the button reads "Switch Varial to Testnet", and works after the switch | [`426795cb`](https://stellar.expert/explorer/testnet/tx/426795cbd5e988c63a0dc1fdba1358b96f53bfb373ce20663b3526bfe8f67787) |
+| has the wallet on mainnet | the button reads "Switch Varial to Testnet", and works after the switch | [`9d1ebd9c`](https://stellar.expert/explorer/testnet/tx/9d1ebd9ce223cc6ba1180bfb73390d4c1647874911afea92502d390e90d4b1fa) |
 | changes network just before signing | the wallet refuses, nothing is sent | |
-| changes to another account in the wallet | the wallet signs with the account the app shows | [`6ede716b`](https://stellar.expert/explorer/testnet/tx/6ede716b89f37a2e815f00adc64a91879ea91094468f51371c12530b00e189bc) |
-| removes the app's account from the wallet | the app sees the wrong signature: "Switch it back to GCBA…SDVQ. Nothing was sent." | |
-| has the wallet locked: when connecting, on reload, when signing | unlocks in the wallet's window; a reload opens no window | [`97470070`](https://stellar.expert/explorer/testnet/tx/9747007051c13ce970f30e23bf3b9d74746dbd0b2ecf328c7e68e7c4889df7d8) |
-| meets a fee above 429 XLM | signs an ordinary transaction; a throwaway account pays in a fee bump | [`69f832a9`](https://stellar.expert/explorer/testnet/tx/69f832a990b61ffc332be82eb118e63f5f54c31bf699f1528b54549b3a6e71af) |
-| is handed a fee bump by the page | the protocol carries it, signed, and it lands | [`ff037435`](https://stellar.expert/explorer/testnet/tx/ff0374359d5155e0945af61f8fb9012ed616356891ca916f2efb447bf1246ba6) |
-| asks for more 3x XLM than the desk can fill | "Largest size now: $1,309", and one tap puts that in the box | |
-| comes when the desk is nearly empty, or empty | $25, $100 and $500 are off and it says "Largest size now: $12"; empty, "The desk is out of XLM." The guided path buys 3x BTC instead | |
+| changes to another account in the wallet | the wallet signs with the account the app shows | [`3180474d`](https://stellar.expert/explorer/testnet/tx/3180474def7a0c4ae7c82ce7caeb704182a997b56ac1c55a9a6bc83c20385a90) |
+| removes the app's account from the wallet | the app sees the wrong signature: "Switch it back to GD52…TCUC. Nothing was sent." | |
+| has the wallet locked: when connecting, on reload, when signing | unlocks in the wallet's window; a reload opens no window | [`005009d1`](https://stellar.expert/explorer/testnet/tx/005009d180eb0832a3f85006535379363d3029ad8ceb0848e20127a6a4d833ff) |
+| meets a fee above 429 XLM | signs an ordinary transaction; a throwaway account pays in a fee bump | [`aa1a44f4`](https://stellar.expert/explorer/testnet/tx/aa1a44f45be7a63ce1294a206bc36097afc986ff96bd5ddae3cd762447d67c9a) |
+| is handed a fee bump by the page | the protocol carries it, signed, and it lands | [`c3e8dac4`](https://stellar.expert/explorer/testnet/tx/c3e8dac436f80b58c1044ba10c023a7d86a956182a7837bc5e6e291da9f2c3dd) |
+| asks for more 3x SPY than the desk can fill | "Largest size now: $3,794 Use it", and one tap puts that in the box | |
+| comes when the desk is nearly empty, or empty | $25, $100 and $500 are off and it says "Largest size now: $12 Use it"; empty, "The desk is out of SPY." The guided path buys 3x QQQ instead | |
 
 The high fee and the low stock are made in the test browser, by changing what the simulation answers; every transaction is real. Writing and running it
 found three faults, now fixed: Stellar Wallets Kit 2.8.0 ships `@stellar/freighter-api` 6.0.0, which never tells the wallet which
@@ -143,10 +152,11 @@ separate authorization, because Rabet can sign neither. Hana's source is not pub
 
 ## Every screen at eight widths
 
-`pnpm start`, then `pnpm test:widths`: 11 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
+`pnpm start`, then `pnpm test:widths`: 13 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
 screen fails when text is cut, leaves the page or its box, or is printed over other text, when a fee or a reward reads as
 nothing, when a choice stands alone on a last line, when the page scrolls sideways or throws an error, or when the first
-screen has more than 45 words (35 on the landing page; the docs have no limit). It leaves a picture of every screen.
+screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
+on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
 ## When testnet storage is dear
 
@@ -157,7 +167,7 @@ and the top-up stay.
 Network fees in XLM for a new visitor's walk, by the price of 1 KB for 30 days. The
 fees are one real walk's, scaled with the price; `packages/sdk/test/unit/prices.test.ts` checks every row. *Quiet days* is
 how long nobody had used the app: the first caller pays the shared storage's overdue rent, and each step here pays its own.
-None is due before March 12 2027, because the shared storage is paid ahead ([README](README.md#testnet-storage)).
+None is due before March 12 2027, because the shared storage is paid ahead ([docs/RUN.md](docs/RUN.md#testnet-storage)).
 *bump*: more than an ordinary transaction can offer, so it goes out in a fee bump. *top-up*: a throwaway account's XLM is
 merged in first. *past run*: it can't be paid, so the app shows the price and a real past run instead.
 
@@ -184,6 +194,8 @@ console errors.
 
 - **The real wallet extensions.** Freighter (now Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit,
   but nobody has signed with one of them yet. Only Freighter's protocol was tested, with a test wallet.
+- **Real shares.** The tokens are ours, and the reporters of their prices too. Pyth Pro and RedStone need a paid key.
+- **Another kind of machine.** We compared the deployed bytes on macOS (arm64) only; another one may build other bytes.
 - **One test failed once, and we don't know why.** `packages/sdk/test/unit/top-up.test.ts` ("refuses on any network but testnet, before
   it asks for anything") failed in one run on Dec 23 2026 at 19:44 UTC. It has passed in every run since. We didn't find the cause; the
   Mac was heavily loaded.

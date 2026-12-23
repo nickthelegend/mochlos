@@ -1,0 +1,71 @@
+# Running it
+
+```bash
+pnpm start             # the whole app on one port (add --fresh to rebuild)
+pnpm verify            # contract and unit tests, live reads, and the deployed contracts against this source. Needs Rust; no keys
+pnpm test              # SDK and keeper unit tests
+pnpm year              # a year of real prices, a fund against a loan (YEAR.md)
+pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
+pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
+pnpm test:try          # presses the four buttons of /try in a fresh Chrome, with real testnet transactions
+pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
+pnpm check:feeds       # asks the feeds for every listed market
+pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261
+pnpm restock:desk      # the largest buy and redeem of every fund, and how to refill the desk for coins
+pnpm extend:storage    # when each contract's storage runs out on testnet, and what 180 days cost; --send pays it, --max-price N stops above N
+pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
+pnpm dev               # the web app with hot reload
+```
+
+## Testnet storage
+
+**Paid ahead to June 21 2027**, the longest testnet allows (180 days), on Dec 22 and 23 2026 with `pnpm extend:storage`: every version
+of the funds, desks and price adapters, the stock feed, both notes contracts and their vaults, the stress replay, the batch reader, our
+test tokens, and Blend's pools and backstop. That is 258 entries, for 20,097 test XLM from friendbot accounts, listed in
+[deployments/extend-storage.jsonl](../deployments/extend-storage.jsonl). Our contracts renew their own storage from May 20. Blend renews
+sooner: its loan records from March 12, its reserves from May 6. The keeper is an ordinary account and stores nothing that runs out.
+
+**The high price is history, and it can come back.** On Dec 22 2026 testnet held more than its 7 GB target, and 1 KB for 30 days
+rose to about 190 XLM. At 18:40 UTC (ledger 6388230) the target became 9 GB and the price fell to 0.20 XLM. It rises
+again if testnet grows past 9 GB. The app is ready for that: we scaled that day's real fees to 4,000 XLM per KB, about 20 times the peak,
+and every step can still be paid. High fees go out in a fee bump, and the app gets more test XLM by itself (tried live:
+[`e6c24c08`](https://stellar.expert/explorer/testnet/tx/e6c24c083e80a62f3fb573ebfdda606f977ed128bdfdb9187504ccf69e9dee73), then [`796c3540`](https://stellar.expert/explorer/testnet/tx/796c35402e40a0331c44daa05dcd31b7b688b4b4a5a4cece35183743b63906f4)). The table is in
+[TESTING.md](../TESTING.md#when-testnet-storage-is-dear).
+
+## Deploying
+
+`docker compose up -d --build` runs everything on one port on any server. `vercel.json` builds the web
+app alone as a static site; the chat then says it is off. The page online is made that way:
+`scripts/deploy-web.sh <vercel project>` builds a committed checkout and uploads only the result, and
+[/commit.txt](https://mochlos-stellar.vercel.app/commit.txt) says which commit it is. Settings are in [.env.example](../.env.example):
+copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
+
+A chat for strangers is `deploy/chat`: 10 questions an hour and 30 a day for one visitor, 200 a day for all, and
+$1 a day, which stands in [online.ts](../packages/keeper/src/online.ts) and in no setting. The page reaches it through Vercel
+(`scripts/deploy-web.sh <vercel project> --chat <server>`). Our keeper is `deploy/keeper`: it makes its own key at the first
+start and keeps it on that server. `deploy/up.sh` puts either one up, and `deploy/check.sh` tests both.
+
+## What is where
+
+| Path | What |
+|---|---|
+| `contracts/fund`, `contracts/common` | the leverage fund and its rebalance rules |
+| `contracts/notes` | notes, writer vault and the pricing math |
+| `contracts/stress`, `contracts/lens` | read-only: the stress replay and batched reads |
+| `contracts/desk`, `contracts/oracle-adapter` | swaps at the feed's price; prices for Blend |
+| `contracts/stock-feed`, `packages/reporter` | the stock feed, and the reporter that signs one exchange's price |
+| `packages/sdk` | typed clients, the replay in TypeScript, the keeper's job list |
+| `packages/keeper` | command-line keeper, agent, and the one server behind `pnpm start` |
+| `apps/web` | the app |
+
+## Restock the swap desk
+
+```sh
+pnpm restock:desk             # the largest buy and redeem of every fund; sends nothing
+pnpm restock:desk --send 2    # swaps in 9,900 test XLM from each of 2 new accounts
+```
+
+Anyone can run it. The desk for coins swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. Each new account adds about
+$350 to the largest 3x XLM buy and takes about 1,100 USDC, which redeems and -2x buys need, so send no more than `pnpm verify`
+asks for. It warns under $1,000 and fails under $100. The other funds can also stop at what Blend has left to lend; more XLM doesn't
+help then. The desk for stocks holds SPY, QQQ and NVDA test tokens that only we can issue, so only we can refill it.

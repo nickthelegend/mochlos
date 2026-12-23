@@ -1,0 +1,22 @@
+# Built during the hackathon
+
+Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: no code, no contract, no design, no art. The first
+commit is [`4236a6f`](https://github.com/nickthelegend/mochlos/commit/4236a6f) of Dec 17, and so is the first transaction on testnet. Days are
+UTC; `git log` shows the author's own time, 5.5 hours ahead.
+
+| When | Commits | What was built |
+|---|---|---|
+| Before Dec 14 | none | Nothing |
+| Dec 17 | [`4236a6f`](https://github.com/nickthelegend/mochlos/commit/4236a6f) to [`005f80f`](https://github.com/nickthelegend/mochlos/commit/005f80f), 26 commits | The first contracts (fund, notes, swap desk, Reflector adapter) on our own Blend pool, the SDK, the keeper, the chat and the first web app |
+| Dec 18 and 19 | [`42baedc`](https://github.com/nickthelegend/mochlos/commit/42baedc) to [`eaf1e70`](https://github.com/nickthelegend/mochlos/commit/eaf1e70), 8 commits | Motion, more art, phone fixes, a first run from a fresh clone |
+| Dec 22 | [`33a1426`](https://github.com/nickthelegend/mochlos/commit/33a1426) to [`7dc5e74`](https://github.com/nickthelegend/mochlos/commit/7dc5e74) | The second contracts (paid levelling, the stress replay, batched reads, 21 markets), the guided path, one start command, every screen redrawn, fees at any storage price, tests with a wallet, CI |
+| Dec 23 | [`c4a9f16`](https://github.com/nickthelegend/mochlos/commit/c4a9f16) to [`dc793d3`](https://github.com/nickthelegend/mochlos/commit/dc793d3) | The page and the chat online, a keeper of our own, the one-year test, the deployed contracts compared with the source |
+| Dec 23, evening | [`2e4f201`](https://github.com/nickthelegend/mochlos/commit/2e4f201) to the latest | Stocks and ETFs: our price feed with three reporters, a Blend pool of its own, 3x SPY, 3x QQQ, 3x NVDA and −2x QQQ, and a second notes contract with six stock markets |
+
+**Shared with our other Stellar projects of the same days.** The chat's loop (`packages/keeper/src/agent.ts`) and the motion
+helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fee bump and the top-up
+(`packages/sdk/src/fee-bump.ts`, `top-up.ts`) started in Orak on Dec 22.
+
+**Not ours.** Blend's contracts (their wasm, unchanged, in `contracts/vendor/blend`), Reflector's prices, the prices that Kraken, Gate,
+Raydium and Coinbase publish, the packages in
+`package.json` and `Cargo.toml`, and the fonts, coin icons and flags named in the [README](../README.md#credit).
