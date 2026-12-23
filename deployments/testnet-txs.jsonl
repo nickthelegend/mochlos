@@ -749,3 +749,33 @@
 {"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"c1f45b7f063a3568b6fdd994281e531e936305e2020ad5b7bc24d8c007ed4d69","at":"2026-12-23T18:31:15.436Z"}
 {"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5d7ccc081295fc9d1406a491673bd6da4efa8b2291c3bb55b14983dfb0517b28","at":"2026-12-23T18:31:20.715Z"}
 {"label":"a note holder closes their USDC trustline","hash":"10dc1832176b2da6370d575ce82e739ea60be42eeb4a9b2cb2bf42e7786fd4bf","at":"2026-12-23T18:31:24.745Z"}
+{"label":"list market SPY (stock feed SPY, 15% vol floor)","hash":"4ed5145dbd548dafb2f6a281bcb33251890b7324ced92e12b869fc82e1bccd08","at":"2026-12-23T18:46:30Z"}
+{"label":"list market QQQ (stock feed QQQ, 20% vol floor)","hash":"b39d77bb45ab84091ed13966806e2a9a9c4269065e7911f6dad1eb9b07bdc56d","at":"2026-12-23T18:46:34Z"}
+{"label":"list market NVDA (stock feed NVDA, 40% vol floor)","hash":"340a659180b327535f19a9970634299c2546dd78694353d9d71f40483e4bc937","at":"2026-12-23T18:46:40Z"}
+{"label":"list market AAPL (stock feed AAPL, 25% vol floor)","hash":"4708bcb847cf4c7477456745a9fa2732a467d78ffdc55534f47703800325563f","at":"2026-12-23T18:46:44Z"}
+{"label":"list market TSLA (stock feed TSLA, 50% vol floor)","hash":"7a74770bbde069cb013948136867699c18abc86edadebe8a22c8051aa67d0e18","at":"2026-12-23T18:46:50Z"}
+{"label":"list market GLD (stock feed GLD, 15% vol floor)","hash":"f3058f8b18a2bd9675f73f6a06ca0c6abf968f7dc32e7eb5a41662a360438677","at":"2026-12-23T18:47:03Z"}
+{"label":"deploy price adapter for the stock pool (USDC from Reflector; SPY, QQQ, NVDA from the stock feed)","hash":"b7e432e59029ceea7cd9cb1897a596c7baf0ff91dc3bdc4e73a29c6b1752bfb3","at":"2026-12-23T18:48:11Z"}
+{"label":"deploy swap desk for the stock funds","hash":"959eb994696ade8c30be5dc11c4ec522011686f3c5848810056fe81ac2de889b","at":"2026-12-23T18:48:20Z"}
+{"label":"stock desk add USDC","hash":"017b0df579f1d26349e0230c0cbe866711f27219e5a7caa3703ba2f0cf1e6eee","at":"2026-12-23T18:48:24Z"}
+{"label":"the note holder opens the USDC trustline again","hash":"62fc2a2e20b70aa71470d65628eab4511c14bc963bf6d973414b5d8def850fc2","at":"2026-12-23T18:48:29.726Z"}
+{"label":"stock desk inventory (us): 9000 USDC","hash":"223afb63dbd91096a2bd63a2af6d95b7b7e3e719d8f19c49b711664a85f8a864","at":"2026-12-23T18:48:30Z"}
+{"label":"notes: settle note 51 from Reflector","hash":"68202a0418bf363d6f08a0fc8a54bdc186bd13da1f561410ad19018e3a5463b9","at":"2026-12-23T18:48:34.861Z"}
+{"label":"stock desk add SPY","hash":"291265a227739258ab0e4a8e7b697ff800160d6a6e525f6a7de9f65379df130e","at":"2026-12-23T18:48:39Z"}
+{"label":"stock desk inventory (us): 50 SPY","hash":"57c4576ab47d03f067b215e0cfc14699926f0e680009412cd7732eb6d362333a","at":"2026-12-23T18:48:45Z"}
+{"label":"stock desk add QQQ","hash":"0f39599e581d751601e5be5679cc848f877fa97886d2c61260927d660bdf9f29","at":"2026-12-23T18:48:54Z"}
+{"label":"stock desk inventory (us): 50 QQQ","hash":"24290ba5269eff5be50bf7605928f62b935e5004bb7d14903122dc0b828c8bf3","at":"2026-12-23T18:49:00Z"}
+{"label":"stock desk add NVDA","hash":"3929a27f5310182898753b92e5ea64d8b98489feea91cbcf3f0c823e4d85cc6f","at":"2026-12-23T18:49:09Z"}
+{"label":"stock desk inventory (us): 250 NVDA","hash":"a7f5566cabfd34e02a1fc9f161b81124b0c511e064227e51845c8b83944ef374","at":"2026-12-23T18:49:15Z"}
+{"label":"factory deploy the stock pool","hash":"e697ce551d94ffcac9eca079092e5da053f62b47c07fb5306b073ad68e257a2b","at":"2026-12-23T18:49:19Z"}
+{"label":"stock pool queue reserve USDC","hash":"087d26bd423a0200edaab6141b22848864641f89ae6e7538c401ef002b91f364","at":"2026-12-23T18:49:25Z"}
+{"label":"stock pool set reserve USDC","hash":"d7f05dd3bd931b8d4a3e61b2ca4fa231f2f4c54e5f618e79ea3205c1391e123a","at":"2026-12-23T18:49:35Z"}
+{"label":"stock pool queue reserve SPY","hash":"081e3e6921333be14c1c26ef93e56b07f0e5fa0fb70116b5976c770055801bc6","at":"2026-12-23T18:49:39Z"}
+{"label":"stock pool set reserve SPY","hash":"86b1c5cddc47f3df12e30b6a3b32cb1a4b09f909e2ac9408ff2f0781f5c46051","at":"2026-12-23T18:49:45Z"}
+{"label":"stock pool queue reserve QQQ","hash":"4c650c087ddeb2f4465de0892f50b6ca781ab37a1bb3aa83fbab75e436395c39","at":"2026-12-23T18:49:58Z"}
+{"label":"stock pool set reserve QQQ","hash":"c40dadc364026d6fc46cb5cc5ad3e10afc7d90e5723234f7f9f5dc67e2bd8793","at":"2026-12-23T18:50:06Z"}
+{"label":"stock pool queue reserve NVDA","hash":"d43c95d1fc0503b7d16295d3c507c3f9ad3e19b595d20ac49adec2513eb450d0","at":"2026-12-23T18:50:15Z"}
+{"label":"stock pool set reserve NVDA","hash":"a6efd4b3e984988b5e5a35fde14925025a30651aa4e2f688f083c2b50fc9118e","at":"2026-12-23T18:50:24Z"}
+{"label":"backstop deposit for the stock pool","hash":"427fbdb76cefc16602757f290689cb9058c0adc3023b4394eb47abae5b6ade9d","at":"2026-12-23T18:50:30Z"}
+{"label":"stock pool set_status active","hash":"a4c70e9836f39c2189a0c0ceb90182c1b872f358249ee6bc1597a175d7c7333c","at":"2026-12-23T18:50:40Z"}
+{"label":"lend to the stock pool (us): 9000 USDC, 100 SPY, 100 QQQ, 500 NVDA","hash":"d6ca11645b95d0a158ce6e7dddd3c262e13ddb1f138fa08d159acfe448c30a7c","at":"2026-12-23T18:50:44Z"}

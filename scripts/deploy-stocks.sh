@@ -50,7 +50,7 @@ fi
 oracle=$(get stock_adapter); echo "adapter $oracle"
 if [ -z "$(get stock_desk)" ]; then
   put stock_desk "$(send "deploy swap desk for the stock funds" contract deploy --source-account "$ADMIN" --wasm-hash "$(code v2_desk)" \
-    -- --owner "$admin" --oracle "$oracle" --fee_bps 10 --max_age 900)"
+    -- --owner "$admin" --oracle "$oracle" --fee_bps 10 --max_age 600)"
 fi
 desk=$(get stock_desk); echo "desk $desk"
 stock() { # token name amount human
@@ -83,7 +83,11 @@ lend() { printf '{"address":"%s","amount":"%s","request_type":0}' "$1" "$2"; }
 once stock_lend invoke "lend to the stock pool (us): 9000 USDC, 100 SPY, 100 QQQ, 500 NVDA" "$ADMIN" "$pool" -- submit --from "$admin" --spender "$admin" --to "$admin" \
   --requests "[$(lend "$USDC" 90000000000),$(lend "$SPY" 1000000000),$(lend "$QQQ" 1000000000),$(lend "$NVDA" 5000000000)]"
 
+[ "${1:-}" = pool ] && { echo "Stopped after the pool, as asked. The funds are not deployed."; exit 0; }
+
 # ---- 3. the funds ---------------------------------------------------------------------
+# They act on a price for ten minutes, until the second one in a row is missing: our feed publishes nothing when its sources
+# disagree. Levelled at once outside the band, and inside it once a day, as leveraged ETFs are: every trade costs the holders 0.3%.
 fund() { # key name long collateral debt target lo hi ripcord
   local key="stock_fund_$1"
   if [ -z "$(get "$key")" ]; then
@@ -92,8 +96,8 @@ fund() { # key name long collateral debt target lo hi ripcord
       --arg symbol "$1" --arg name "$2" --argjson long "$3" --arg c "$4" --arg d "$5" \
       --arg target "$6" --arg lo "$7" --arg hi "$8" --arg rip "$9" \
       '{admin:$admin,pool:$pool,desk:$desk,oracle:$oracle,usdc:$usdc,collateral:$c,debt:$d,long:$long,
-        target:$target,band_lo:$lo,band_hi:$hi,ripcord:$rip,bounty_bps:10,crank_bps:20,period:600,min_drift_bps:50,
-        max_age:900,name:$name,symbol:$symbol}')
+        target:$target,band_lo:$lo,band_hi:$hi,ripcord:$rip,bounty_bps:10,crank_bps:20,period:86400,min_drift_bps:50,
+        max_age:600,name:$name,symbol:$symbol}')
     put "$key" "$(send "deploy fund $1" contract deploy --source-account "$ADMIN" --wasm-hash "$(code v2_fund_XLM3L)" -- --config "$cfg")"
   fi
   once "stock_seed_$1" invoke "seed $1 (us): 200 USDC" "$ADMIN" "$(get "$key")" -- mint --to "$admin" --usdc_in 2000000000 --min_shares 0
