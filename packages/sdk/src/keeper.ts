@@ -2,6 +2,7 @@
  * The keeper's job list, shared by the command line keeper and the one in the
  * browser. Every job is a permissionless contract call: any funded account can send it.
  */
+import { notesContractOf, notesContracts, oldNotes } from "./both-notes.js";
 import type { Sent, Signer } from "./chain.js";
 import { readEvents } from "./events.js";
 import { amount, fromUnits } from "./format.js";
@@ -12,7 +13,7 @@ import { Notes, type Note } from "./notes.js";
 import { PriceFeed } from "./oracle.js";
 import { rpcServer } from "./read.js";
 
-export type JobAction = "rebalance" | "ripcord" | "unwind" | "settle" | "none";
+export type JobAction = "rebalance" | "ripcord" | "unwind" | "settle" | "refund" | "none";
 
 export interface Job {
   id: string;
@@ -54,6 +55,55 @@ function fundJob(info: FundInfo, snap: FundSnapshot, crank: CrankView): Job {
   }
 }
 
+/** How long after its end the second contract lets a note without a price be refunded, and a minute for the ledger's clock. */
+const REFUND_AFTER = 7 * 86_400 + 60;
+
+/**
+ * What can be done about an open note. `last`: when its feed's newest price is from (Unix seconds), undefined when there is none or
+ * the feed fails. `old`: it is in the first contract, which knows no refund.
+ */
+export function noteDue(expiry: number, last: number | undefined, now: number, old: boolean): Pick<Job, "action" | "why"> {
+  if (expiry > now) return { action: "none", why: "Not expired yet" };
+  // a note settles on the first price at or after its expiry
+  if (last !== undefined && last >= Math.ceil(expiry / 300) * 300) return { action: "settle", why: "Expired: anyone can settle it" };
+  if (!old && now >= expiry + REFUND_AFTER) return { action: "refund", why: "No price for 7 days: anyone can send the premium back" };
+  return { action: "none", why: "Expired, waiting for its price" };
+}
+
+/** The open notes of one contract. One that can't be read doesn't stop the work on the other. */
+async function noteJobs(net: MochlosNetwork, contract: string): Promise<Job[]> {
+  const old = contract === oldNotes(net);
+  let notes: Notes, ids: (number | bigint)[];
+  try {
+    notes = await Notes.connect(net, undefined, contract);
+    ids = await notes.openNotes();
+  } catch (e) {
+    const target = `notes ${contract.slice(0, 4)}…${contract.slice(-4)}`;
+    return [{ id: `notes-${contract}`, target, label: "Notes", action: "none", bounty: 0, why: "Could not read the open notes", error: (e as Error).message }];
+  }
+  return Promise.all(
+    ids.map(async (raw): Promise<Job> => {
+      const id = BigInt(raw), now = Date.now() / 1000;
+      const base = { id: `note-${id}`, target: `note ${id}`, label: `Note #${id}`, bounty: 0 };
+      try {
+        const note = await notes.note(id), expiry = Number(note.expiry);
+        let last: number | undefined;
+        if (expiry <= now)
+          try {
+            const p = await (await PriceFeed.of(net, note.market)).last();
+            last = p ? Number(p.timestamp) : undefined;
+          } catch (e) {
+            // a feed that is gone for good is no reason to keep the premium
+            if (noteDue(expiry, undefined, now, old).action !== "refund") throw e;
+          }
+        return { ...base, note, ...noteDue(expiry, last, now, old) };
+      } catch (e) {
+        return { ...base, action: "none", why: "Could not read this note", error: (e as Error).message };
+      }
+    }),
+  );
+}
+
 /** Every fund and open note, with what can be done about it now. Reads only. */
 export async function scan(net: MochlosNetwork): Promise<Job[]> {
   const fundJobs = funds(net).map(async (info): Promise<Job> => {
@@ -65,29 +115,12 @@ export async function scan(net: MochlosNetwork): Promise<Job[]> {
       return { id: info.id, target: info.key, label: info.name, action: "none", bounty: 0, why: "Could not read this fund", fund: info, error: (e as Error).message };
     }
   });
-  const notes = await Notes.connect(net);
-  const ids = await notes.openNotes();
-  const now = Date.now() / 1000;
-  const noteJobs = ids.map(async (raw): Promise<Job> => {
-    const id = BigInt(raw);
-    const base = { id: `note-${id}`, target: `note ${id}`, label: `Note #${id}`, bounty: 0 };
-    try {
-      const note = await notes.note(id);
-      if (Number(note.expiry) > now) return { ...base, note, action: "none", why: "Not expired yet" };
-      // a note settles on the first price at or after its expiry
-      const slot = Math.ceil(Number(note.expiry) / 300) * 300;
-      const last = await (await PriceFeed.of(net, note.market)).last();
-      if (!last || Number(last.timestamp) < slot) return { ...base, note, action: "none", why: "Expired, waiting for its price" };
-      return { ...base, note, action: "settle", why: "Expired: anyone can settle it" };
-    } catch (e) {
-      return { ...base, action: "none", why: "Could not read this note", error: (e as Error).message };
-    }
-  });
-  return Promise.all([...fundJobs, ...noteJobs]);
+  const [f, n] = await Promise.all([Promise.all(fundJobs), Promise.all(notesContracts(net).map((c) => noteJobs(net, c)))]);
+  return [...f, ...n.flat()];
 }
 
 export interface Done extends Sent<bigint> {
-  /** Leverage after a crank, or USDC paid to the owner of a settled note. */
+  /** Leverage after a crank, or USDC for the owner of a note. */
   outcome: string;
 }
 
@@ -112,7 +145,7 @@ export async function receipt(net: MochlosNetwork, txHash: string): Promise<Rece
  * account, as the real call does: from any other account testnet also prices a signature record the call never writes.
  */
 export async function jobCost(net: MochlosNetwork, signer: Signer, job: Job): Promise<NetworkCost> {
-  if (job.action === "settle") return (await Notes.connect(net, signer)).h.cost("settle", { id: job.note!.id });
+  if (job.action === "settle" || job.action === "refund") return (await Notes.connect(net, signer, notesContractOf(net, job.note!.id))).h.cost(job.action, { id: job.note!.id });
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
   return (await Fund.connect(net, job.fund, signer)).h.cost(job.action, { caller: signer.publicKey });
 }
@@ -150,18 +183,26 @@ export function worth(job: Job, cost: NetworkCost, xlmUsd: number, usdcUsd: numb
   const fee = fromUnits(cost.fee) * xlmUsd;
   const pay = job.bounty * usdcUsd;
   const size = job.snap ? fromUnits(job.snap.nav) : 0;
-  const needed = job.action === "settle" || inDanger(job);
+  const needed = job.action === "settle" || job.action === "refund" || inDanger(job);
   // the pay is a share of the trade, and the trade a share of the fund, so it grows with the fund; the fee does not
   return { cost, fee, pay, breakEven: pay > 0 && size > 0 ? (size * fee) / pay : undefined, needed, go: needed || pay >= fee };
 }
 
+/** Settles or refunds a note, and says whether its owner has the money or is owed it. */
+async function endNote(net: MochlosNetwork, signer: Signer, { id, owner }: Note, how: "settle" | "refund"): Promise<Done> {
+  const notes = await Notes.connect(net, signer, notesContractOf(net, id));
+  const before = await notes.owed(owner);
+  const r = await notes[how](id);
+  const usdc = BigInt(r.result);
+  if (!usdc) return { ...r, outcome: "the price did not move its way, so it paid nothing" };
+  const what = how === "settle" ? "" : " of premium";
+  const booked = (await notes.owed(owner)) > before;
+  return { ...r, outcome: booked ? `booked ${amount(fromUnits(usdc))} USDC${what} for the holder, whose account can't receive USDC yet` : `paid the holder ${amount(fromUnits(usdc))} USDC${what}` };
+}
+
 /** Sends the job's transaction from `signer` and waits for it to land. */
 export async function runJob(net: MochlosNetwork, signer: Signer, job: Job): Promise<Done> {
-  if (job.action === "settle") {
-    const r = await (await Notes.connect(net, signer)).settle(job.note!.id);
-    const paid = fromUnits(BigInt(r.result));
-    return { ...r, outcome: paid > 0 ? `paid the holder ${amount(paid)} USDC` : "the price did not move its way, so it paid nothing" };
-  }
+  if (job.action === "settle" || job.action === "refund") return endNote(net, signer, job.note!, job.action);
   if (job.action === "none" || !job.fund) throw new Error(`${job.target}: nothing to do`);
   const f = await Fund.connect(net, job.fund, signer);
   if (job.action === "ripcord") {

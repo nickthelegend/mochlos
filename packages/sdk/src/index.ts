@@ -14,6 +14,7 @@ export * from "./oracle.js";
 export * from "./fund.js";
 export * from "./room.js";
 export * from "./notes.js";
+export * from "./both-notes.js";
 export * from "./stress.js";
 export * from "./past-days.js";
 export * from "./keeper.js";
