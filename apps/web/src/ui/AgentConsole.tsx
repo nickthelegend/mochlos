@@ -56,8 +56,8 @@ type Health = { state: "checking" } | { state: "ready"; model: string } | { stat
 /** A few words to press, and the whole question they send. */
 const TRY: [string, string][] = [
   ["What needs levelling?", "What would a keeper do right now?"],
-  ["Stress 3× BTC", "Stress the 3× BTC fund at 6 times today's moves"],
-  ["Quote a euro note", "Quote a EUR note: up to +2% in 1 day at 3x on 100 USDC"],
+  ["Stress 3× SPY", "Stress the 3× SPY fund at 6 times today's moves"],
+  ["Quote an NVDA note", "Quote an NVDA note: up to +2% in 1 day at 3x on 100 USDC"],
 ];
 
 function summary(s: Step) {
