@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useHoldings, useNotesBook } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
-import { n7 } from "../lib/format";
+import { n7, signedPct } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
 import { KeeperLog } from "../ui/KeeperLog";
@@ -27,6 +27,8 @@ export default function Vault() {
   const owed = v ? n7(v.locked) : undefined;
   const free = v ? n7(v.free) : undefined;
   const share = has && owed !== undefined ? Math.min(1, owed / has) : 0;
+  // one share cost $1.00 on the day of the first deposit
+  const opened = events.data.filter((e) => e.kind === "VAULT").at(-1)?.at;
   const ticket = <VaultTicket vault={v} holdings={holdings.data} onDone={book.reload} />;
 
   return (
@@ -65,6 +67,9 @@ export default function Vault() {
         </p>
         <p>
           <b>{v ? <Num value={n7(v.payouts)} prefix="$" /> : <Shimmer w={150} h={64} />}</b> paid out
+        </p>
+        <p>
+          <b className="num">{v ? signedPct(n7(v.share_price) - 1) : <Shimmer w={150} h={64} />}</b> {opened && `since ${opened.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`}
         </p>
       </section>
 

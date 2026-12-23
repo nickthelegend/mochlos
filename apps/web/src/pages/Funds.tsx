@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ASSETS, BLOCKED_REASON } from "@mochlos/sdk";
+import { ASSETS } from "@mochlos/sdk";
 import { FIRST_FUNDS, FUNDS, borrowReserve, useFunds, usePools, type FundView, type Pools } from "../lib/chain";
 import { n7, pct, usd } from "../lib/format";
 import { TapLink } from "../motion/kit";
@@ -37,7 +37,6 @@ export default function Funds() {
   const match = views.filter((v) => (side === "all" || (side === "long") === v.info.long) && hit(`${v.info.name} ${v.info.symbol} ${ASSETS.find((a) => a.id === v.info.assetId)?.name}`));
   const live = match.filter((v) => v.info.version === 2);
   const first = match.filter((v) => v.info.version === 1);
-  const stocks = side !== "short" && hit("3× Nasdaq-100 NDX stocks");
 
   return (
     <div className="page wrap fundsp">
@@ -80,18 +79,7 @@ export default function Funds() {
         {live.map((v, i) => (
           <FundRow key={v.info.key} v={v} pools={pools.data} i={i} />
         ))}
-        {stocks && (
-          <div className="frow is-blocked" role="row">
-            <span role="cell" className="fr-name">
-              <AssetLogo id="NDX" size={52} />
-              <strong>3× Nasdaq-100</strong>
-            </span>
-            <span role="cell" className="fr-why">
-              {BLOCKED_REASON}
-            </span>
-          </div>
-        )}
-        {live.length + first.length === 0 && !stocks && (
+        {live.length + first.length === 0 && (
           <p className="none">
             Nothing matches.{" "}
             <button type="button" className="link-btn" onClick={() => { setQ(""); setSide("all"); }}>

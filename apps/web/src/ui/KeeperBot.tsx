@@ -59,7 +59,8 @@ function useStatus() {
     case "scanning":
       return "Looking…";
     case "sending":
-      return k.runs[0]?.state === "sending" ? `Levelling ${k.runs[0].job.fund ? fundName(k.runs[0].job.fund) : k.runs[0].job.label}…` : "Next one…";
+      if (k.runs[0]?.state !== "sending") return "Next one…";
+      return k.runs[0].job.fund ? `Levelling ${fundName(k.runs[0].job.fund)}…` : `Settling ${k.runs[0].job.label.toLowerCase()}…`;
     case "waiting":
       return `${k.left ? "Fee beats the pay." : "All level."} Looks again in ${Math.min(60, Math.max(0, Math.ceil(((k.next ?? now) - now) / 1000)))} s`;
     default:

@@ -732,3 +732,11 @@
 {"label":"wallet test online: sold all of it","hash":"bd9c34fc3160588a88a979c5d6305ce6dc5d29d3ee8629506accfd9c81fb0ff4","at":"2026-12-23T04:35:03.000Z"}
 {"label":"wallet test online: bought a BTC note","hash":"0fe18442b6b4209ac41d3b914121039f7da6ca7f6c3b64d7d6b36582254df9d9","at":"2026-12-23T04:35:18.000Z"}
 {"label":"wallet test online: put $25 in the vault","hash":"2d365c537c5c1c11effd2a645448729b99c47772b50190bd2b07c0be71e5d582","at":"2026-12-23T04:35:33.000Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"6045a06c58e194c937fab9c9aecabd1e76075540df0f5796d6fc7d2414ece288","at":"2026-12-23T18:01:34.140Z"}
+{"label":"notes: buy a 1-day BTC note, up to 10% at 3x","hash":"2eceb63e98a07c16c36d91c9d220d2132a10430ebd28e5f696da78e1559d2b49","at":"2026-12-23T18:01:39.338Z"}
+{"label":"notes: buy a 7-day EUR note, down to 5% at 3x","hash":"b97793d9bc6e5c75f4787a204cb33be31503872295d87631a7a4421d6cdda539","at":"2026-12-23T18:01:44.486Z"}
+{"label":"notes: buy a 1-hour XLM note, up to 3% at 3x","hash":"c4089e6e6e1138cb196d531032a332da2b223296c70f260a3b303bc2afc2ecbb","at":"2026-12-23T18:01:49.621Z"}
+{"label":"new trader buys USDC on the testnet DEX (100 XLM)","hash":"1d6819d1dbc446b8707696420839b4e450bbcb3d218eea75f7a852f07a9d5313","at":"2026-12-23T18:10:19.132Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 3x","hash":"fcb49f26df94e7f76b960e100d098ddcdb9a83f0c1fd3f2698777be13672009d","at":"2026-12-23T18:10:24.302Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 3x","hash":"5df1763299bb5ea3c8e77c492f8d8b527b26aaedada6d0996a5092f90861298d","at":"2026-12-23T18:10:39.928Z"}
+{"label":"a note holder closes their USDC trustline","hash":"1024386b2be38ef9f8ce81e7e3df54626ded883c3fae0d5e9a8c055a9f1e2bb1","at":"2026-12-23T18:10:44.742Z"}

@@ -25,7 +25,7 @@ export function Readings({ x, ask, asset, amount = 100, className = "", style }:
         <dd className="num is-fund">{money((x?.fund ?? 1) * amount)}</dd>
       </div>
       <div>
-        <dt>Loan</dt>
+        <dt>Plain loan</dt>
         <dd className={`num ${x?.loanDead ? "is-dead" : ""}`}>{x?.loanDead ? "Liquidated" : money((x?.loan ?? 1) * amount)}</dd>
       </div>
     </dl>

@@ -68,6 +68,11 @@ try {
   if (wrong.length) throw new Error(`the keeper failed: ${wrong.join("; ")}`);
   lap(`4. ${txs.length > 1 ? `levelled ${txs.length - 1}, earned ${await page.locator(".kbot-total strong").innerText()}` : "no fund had drifted, so there was nothing to level"}`);
   await picture("4-level");
+
+  // the page is loaded again: the same wallet is there, and what it bought is still ticked
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator(".try-rail li.done", { hasText: "Buy" }).waitFor({ timeout: 30_000 });
+  lap("5. after a reload the wallet and the buy are still ticked");
   if (errors.length) throw new Error(`page errors: ${errors.join("; ")}`);
 } catch (e) {
   failed = e.message.split("\n")[0];

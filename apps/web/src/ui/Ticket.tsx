@@ -4,7 +4,7 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, Notes, toUnits, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, Notes, toUnits, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, usd } from "../lib/format";
@@ -84,11 +84,14 @@ function TxLine({ s, art }: { s: TxState; art?: string }) {
   );
 }
 
+/** Everything to the last of the seven decimals, so that nothing stays behind. */
+const all = (v: number) => v.toFixed(7).replace(/\.?0+$/, "");
+
 function Pct({ max, set, digits = 2 }: { max: number; set: (v: string) => void; digits?: number }) {
   return (
     <div className="pct-chips" role="group" aria-label="Fill amount">
       {[0.25, 0.5, 1].map((k) => (
-        <TapButton key={k} type="button" className="pct-chip" disabled={!(max > 0)} onClick={() => set((Math.floor(max * k * 10 ** digits) / 10 ** digits).toFixed(digits))}>
+        <TapButton key={k} type="button" className="pct-chip" disabled={!(max > 0)} onClick={() => set(k === 1 ? all(max) : (Math.floor(max * k * 10 ** digits) / 10 ** digits).toFixed(digits))}>
           {k === 1 ? "Max" : `${k * 100}%`}
         </TapButton>
       ))}
@@ -311,8 +314,13 @@ export function Presets({ value, set, max, most = Infinity }: { value: string; s
 // ------------------------------------------------------------------ notes
 
 export const LEVERAGES = [1, 2, 3, 5];
-/** Caps offered: currencies move far less than crypto. */
-export const capsFor = (market: string) => (assetInfo(market).kind === "crypto" ? [2, 5, 10, 20] : [1, 2, 5, 10]);
+/** Caps offered, in percent, and the one a time starts with: what this kind of market can move until then. The contract's least is 1%. */
+const CAPS: Record<AssetKind, Record<number, { of: number[]; first: number }>> = {
+  crypto: { 600: { of: [1, 2, 3], first: 2 }, 3600: { of: [1, 2, 3, 5], first: 3 }, 86400: { of: [2, 5, 10, 20], first: 10 }, 604800: { of: [5, 10, 20, 30], first: 20 } },
+  metal: { 600: { of: [1, 2], first: 1 }, 3600: { of: [1, 2, 3], first: 2 }, 86400: { of: [1, 2, 5, 10], first: 5 }, 604800: { of: [2, 5, 10, 15], first: 10 } },
+  fx: { 600: { of: [1, 2], first: 1 }, 3600: { of: [1, 2], first: 1 }, 86400: { of: [1, 2, 5], first: 2 }, 604800: { of: [1, 2, 5, 10], first: 5 } },
+};
+export const capsFor = (market: string, tenor: number) => CAPS[assetInfo(market).kind][tenor];
 export const TENORS: [number, string][] = [
   [600, "10 min"],
   [3600, "1 h"],

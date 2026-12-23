@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BLOCKED_REASON, NOTE_MARKETS, type AssetKind, type Note } from "@mochlos/sdk";
+import { ASSETS, type AssetKind, type Note } from "@mochlos/sdk";
 import { useNotesBook } from "../lib/chain";
 import { countdown, n7, priceStr, px, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
@@ -10,13 +10,11 @@ import { Segmented, Shimmer } from "../ui/primitives";
 import { ErrorLine } from "../ui/ErrorLine";
 import { Btn, TapLink } from "../motion/kit";
 
-type Kind = AssetKind | "stock";
-type Filter = "all" | Kind;
-const SHELVES: { kind: Kind; name: string }[] = [
+type Filter = "all" | AssetKind;
+const SHELVES: { kind: AssetKind; name: string }[] = [
   { kind: "crypto", name: "Crypto" },
   { kind: "fx", name: "Currencies" },
   { kind: "metal", name: "Metals" },
-  { kind: "stock", name: "Stocks" },
 ];
 
 /** Every market for the same bet: the most you can lose, and the most you can make. */
@@ -30,7 +28,7 @@ export default function NotesPage() {
   const b = book.data;
   const settled = b?.all.filter((n) => n.settled) ?? [];
   const list = tab === "open" ? (b?.open ?? []) : settled;
-  const rows = NOTE_MARKETS.filter((m) => (filter === "all" || m.kind === filter) && `${m.id} ${m.label} ${m.name}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const rows = ASSETS.filter((m) => (filter === "all" || m.kind === filter) && `${m.id} ${m.label} ${m.name}`.toLowerCase().includes(q.trim().toLowerCase()));
 
   return (
     <div className="page wrap notesp">
@@ -63,11 +61,11 @@ export default function NotesPage() {
           <section className="shelf" key={kind} aria-label={name}>
             <h2>
               {name}
-              {kind !== "stock" && <span>Up {STANDARD.cap[kind]}%</span>}
+              <span>Up {STANDARD.cap[kind]}%</span>
             </h2>
             <div className="shelf-in">
               {mine.map((m, i) => (
-                <Market key={m.id} i={i} id={m.id} label={m.label} name={m.name} live={m.live} row={board.data?.find((r) => r.market === m.id)} />
+                <Market key={m.id} i={i} id={m.id} label={m.label} name={m.name} row={board.data?.find((r) => r.market === m.id)} />
               ))}
             </div>
           </section>
@@ -105,17 +103,15 @@ export default function NotesPage() {
   );
 }
 
-function Market({ id, label, name, live, row, i }: { id: string; label: string; name: string; live: boolean; row?: BoardRow; i: number }) {
+function Market({ id, label, name, row, i }: { id: string; label: string; name: string; row?: BoardRow; i: number }) {
   const q = row?.quote;
   return (
-    <TapLink i={i} press={0.98} className={`mk ${live ? "" : "is-blocked"}`} to={`/notes/${id}`} title={name} aria-label={live ? `${name} note${q ? `: lose at most ${usd(n7(q.premium))}, make at most ${usd(n7(q.max_payout) - n7(q.premium))}` : ""}` : `${name}: ${BLOCKED_REASON}`}>
+    <TapLink i={i} press={0.98} className="mk" to={`/notes/${id}`} title={name} aria-label={`${name} note${q ? `: lose at most ${usd(n7(q.premium))}, make at most ${usd(n7(q.max_payout) - n7(q.premium))}` : ""}`}>
       <span className="mk-top">
         <AssetLogo id={id} size={40} />
         <strong>{label}</strong>
       </span>
-      {!live ? (
-        <span className="mk-why">Setup required</span>
-      ) : row?.error ? (
+      {row?.error ? (
         <span className="mk-why err-text">Can't quote</span>
       ) : (
         <span className="mk-bet num">
@@ -127,11 +123,12 @@ function Market({ id, label, name, live, row, i }: { id: string; label: string; 
   );
 }
 
-/** Notes on chain, six at a time: what was bet, what it cost, what came back. */
+/** Notes on chain, six at a time: what was bet, what it cost, what came back or still can. */
 export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: number; loading?: boolean; empty: string }) {
   const [more, setMore] = useState(false);
   if (loading) return <Shimmer w="100%" h={72} />;
   if (!notes.length) return <p className="none">{empty}</p>;
+  const open = notes.every((n) => !n.settled);
   return (
     <>
       <div className="nbook" role="table" aria-label="Notes">
@@ -139,8 +136,8 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
           <span role="columnheader">Note</span>
           <span role="columnheader">Bet</span>
           <span role="columnheader">Paid</span>
-          <span role="columnheader">Got</span>
-          <span role="columnheader">Ended at</span>
+          <span role="columnheader">{open ? "Can get" : "Got"}</span>
+          <span role="columnheader">{open ? "Ends in" : "Ended at"}</span>
         </div>
         {notes.slice(0, more ? 200 : 6).map((n, i) => {
           const exp = Number(n.expiry);
@@ -162,10 +159,10 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
               <span role="cell" className="num" data-label="Paid">
                 {usd(paid, 4)}
               </span>
-              <span role="cell" className={`num ${n.settled && got > paid ? "up" : ""}`} data-label="Got">
-                {n.settled ? (got ? usd(got, 4) : "$0") : `≤ ${usd(n7(n.max_payout), 2)}`}
+              <span role="cell" className={`num ${n.settled && got > paid ? "up" : ""}`} data-label={n.settled ? "Got" : "Can get"}>
+                {n.settled ? (got ? usd(got, 4) : "$0") : usd(n7(n.max_payout), 2)}
               </span>
-              <span role="cell" className="num" data-label={n.settled ? "Ended at" : "Ends in"}>
+              <span role="cell" className="num" data-label={n.settled ? "Ended at" : exp * 1000 <= now ? "" : "Ends in"}>
                 {n.settled ? priceStr(px(n.settle_price)) : exp * 1000 <= now ? "Ready to settle" : countdown(exp, now)}
               </span>
             </TapLink>

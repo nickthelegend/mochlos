@@ -16,7 +16,8 @@
   flex: 1;
   justify-content: center;
 }
-.ticket-seg button.on {
+.ticket-seg button.on,
+.ticket-seg button.on:hover:not(:disabled) {
   color: var(--surface);
 }
 .ticket-seg .ind {

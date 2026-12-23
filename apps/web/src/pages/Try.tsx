@@ -43,7 +43,7 @@ export default function Try() {
   const focus = useBench(funds.data);
   const usdc = h ? n7(h.usdc) : 0;
   const cranked = k.runs.filter((r) => r.state === "done").length;
-  const done: Record<StepId, boolean> = { wallet: !!w.address && usdc > 0, buy: !!bought, stress: stressed, keep: cranked > 0 };
+  const done: Record<StepId, boolean> = { wallet: !!w.address && usdc > 0, buy: !!bought || n7(h?.shares[FUND.key] ?? 0n) > 0.01, stress: stressed, keep: cranked > 0 };
 
   const price = useCost(at === "buy" && w.signer && !bought && usdc >= SPEND && !soldOut ? `try:${FUND.key}:${w.address}` : null, async () =>
     (await Fund.connect(NET, FUND, w.signer)).h.cost("mint", { to: w.address, usdc_in: toUnits(SPEND), min_shares: 0n }),

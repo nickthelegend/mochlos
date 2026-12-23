@@ -186,6 +186,11 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
   const load = right ? trayL : R;
   // the cord hangs from the beam
   const drop = (deg: number, x: number) => Math.sin((deg * Math.PI) / 180) * x;
+  // the thin line's name: between the hub and the cord, or over the free end where the beam is short. It shows once the line is clear of the beam
+  const narrow = width < 860;
+  const clear = Math.max(300 * s, tags ? 108 : 0);
+  const nameX = useTransform(() => (!narrow ? load.get() : right ? R.get() + TIP * s - clear : clear - L.get() - TIP * s));
+  const nameOn = useTransform(() => Math.max(0, Math.min(1, ((loan.get() - fund.get()) * Math.sign(shown) - 3) / 2)));
   const loadY = useTransform(() => drop(fund.get(), load.get()) + 20 * s);
   const cordH = useTransform(() => Math.max(0, cord + hand.get() - loadY.get()));
   const pulled = (dy: number) => {
@@ -223,11 +228,14 @@ export function Rig({ lev, drift = 0, width, scale: s, leg, label, tags, sim, co
   const say = pull ? `${asset} ${pull.move < 0 ? "down" : "up"} ${Math.abs(pull.move * 100).toFixed(0)}%. Fund ${(pull.fund * 100).toFixed(0)}, loan ${pull.loanDead ? "liquidated" : (pull.loan * 100).toFixed(0)}, of 100` : "Level";
 
   return (
-    <div className={`rig ${pull ? "is-pulled" : ""} ${slip ? "is-sliding" : ""} ${width < 860 ? "is-narrow" : ""} ${className}`} ref={box} style={{ width, "--tip": `${TIP * s}px` } as CSSProperties}>
+    <div className={`rig ${pull ? "is-pulled" : ""} ${slip ? "is-sliding" : ""} ${narrow ? "is-narrow" : ""} ${className}`} ref={box} style={{ width, "--tip": `${TIP * s}px` } as CSSProperties}>
       <span className="sr-only" role="img" aria-label={label} />
       {sim && (
         <motion.div className={`rig-loan ${pull?.loanDead ? "is-dead" : ""}`} style={{ x, rotate: loan }} aria-hidden="true">
-          <motion.i className="rig-line" style={{ x: lineX, width, "--clear": `${Math.max(300 * s, tags ? 108 : 0)}px` } as MotionStyle} data-long={lev > 0 ? "l" : "r"} />
+          <motion.i className="rig-line" style={{ x: lineX, width, "--clear": `${clear}px` } as MotionStyle} data-long={lev > 0 ? "l" : "r"} />
+          <motion.span className="rig-name" style={{ x: nameX, opacity: nameOn }}>
+            <i className={right !== narrow ? "at-r" : "at-l"}>Plain loan</i>
+          </motion.span>
         </motion.div>
       )}
       <motion.div className={`rig-stand ${movable ? "can-slide" : ""}`} style={{ x }}>

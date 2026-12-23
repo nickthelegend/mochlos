@@ -35,7 +35,13 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   const w = useWallet();
   const holdings = useHoldings(w.address);
   const now = useNow(1000);
-  const [terms, setTerms] = useState<TermsState>({ up: true, lev: STANDARD.lev, cap: STANDARD.cap[asset.kind], tenor: STANDARD.tenor, notional: String(STANDARD.notional) });
+  const [terms, setState] = useState<TermsState>({ up: true, lev: STANDARD.lev, cap: STANDARD.cap[asset.kind], tenor: STANDARD.tenor, notional: String(STANDARD.notional) });
+  // every time has its own caps, and remembers the one you picked
+  const picked = useRef<Record<number, number>>({});
+  const setTerms = (t: TermsState) => {
+    if (t.tenor === terms.tenor) picked.current[t.tenor] = t.cap;
+    setState(t.tenor === terms.tenor ? t : { ...t, cap: picked.current[t.tenor] ?? capsFor(id, t.tenor).first });
+  };
   const [debounced, setDebounced] = useState(terms);
   const [tab, setTab] = useState<"mine" | "settled" | "oracle">("settled");
   const [more, setMore] = useState(false);
@@ -104,7 +110,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
           <PayoffStage
             asset={label}
             bend={{ up: terms.up, lev: terms.lev, cap: terms.cap, notional: size }}
-            caps={capsFor(id)}
+            caps={capsFor(id, terms.tenor).of}
             strike={quote ? px(quote.spot) : spot}
             premium={quote ? n7(quote.premium) : undefined}
             old={quoting}

@@ -188,15 +188,6 @@
 .fr-cost {
   color: var(--ink-2);
 }
-.frow.is-blocked {
-  color: var(--ink-2);
-}
-.frow.is-blocked .logo {
-  opacity: 0.7;
-}
-.fr-why {
-  font-size: 17px;
-}
 @media (hover: hover) {
   a.frow:hover .fr-name strong,
   a.nrow:hover strong {
@@ -285,13 +276,6 @@
 .mk-why {
   font-size: 16px;
   color: var(--ink-2);
-}
-.mk.is-blocked {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--line-2);
-}
-.mk.is-blocked .logo {
-  opacity: 0.7;
 }
 @media (hover: hover) {
   .mk:hover {
@@ -684,7 +668,8 @@
 }
 .vearn {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
   gap: 40px;
   margin-top: 90px;
 }
@@ -695,7 +680,7 @@
 .vearn b {
   display: block;
   margin-bottom: 8px;
-  font: 600 112px / 0.95 var(--f-mono);
+  font: 600 min(112px, 7.8vw) / 0.95 var(--f-mono);
   letter-spacing: -0.05em;
   color: var(--ink);
 }
@@ -1655,9 +1640,6 @@
     grid-column: 2;
     grid-row: 1;
   }
-  .fr-why {
-    grid-column: 1 / -1;
-  }
 
   .shelf {
     display: block;
@@ -1714,11 +1696,18 @@
   .nrow > [data-label="Paid"] {
     grid-area: 1 / 2;
   }
-  .nrow > [data-label="Got"] {
+  .nrow > [data-label="Got"],
+  .nrow > [data-label="Can get"] {
     grid-area: 2 / 2;
   }
-  .nrow > [data-label^="End"] {
+  .nrow > [data-label="Ended at"] {
     display: none;
+  }
+  .nrow > [data-label="Ends in"],
+  .nrow > [data-label=""] {
+    grid-area: 3 / 1 / auto / -1;
+    padding-left: 58px;
+    text-align: left;
   }
   .is-prices .nrow {
     grid-template-columns: 1.4fr 1fr 0.9fr;
@@ -2178,11 +2167,6 @@
 }
 
 /* between a tablet and a laptop: the longest name and the two-digit prices keep their room */
-@media (min-width: 900px) and (max-width: 1180px) {
-  .frow.is-blocked {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-}
 @media (min-width: 900px) and (max-width: 1339px) {
   .mk {
     padding-inline: 13px;

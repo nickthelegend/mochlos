@@ -102,6 +102,35 @@
 .rig-loan.is-dead .rig-line {
   opacity: 0.35;
 }
+/* its name: under it by the cord, or over the free end of a short beam. It tips with it */
+.rig-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.rig-name i {
+  position: absolute;
+  top: 7px;
+  font: 600 16px / 1 var(--f-ui);
+  white-space: nowrap;
+  color: var(--down);
+}
+.rig-name .at-l {
+  right: 12px;
+}
+.rig-name .at-r {
+  left: 12px;
+}
+.is-narrow .rig-name i {
+  top: auto;
+  bottom: 6px;
+}
+.is-narrow .rig-name .at-l {
+  right: 0;
+}
+.is-narrow .rig-name .at-r {
+  left: 0;
+}
 .rig-pull {
   position: absolute;
   left: 0;
