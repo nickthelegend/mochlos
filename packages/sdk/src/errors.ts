@@ -38,6 +38,8 @@ export const NOTES_ERRORS: Record<number, string> = {
   10: "That USDC is locked behind open notes",
   11: "Unknown note",
   12: "Market is switched off",
+  13: "Nothing is owed to this account",
+  14: "This account can't receive USDC yet. It needs an open USDC trustline with room in it.",
 };
 
 export const DESK_ERRORS: Record<number, string> = {
