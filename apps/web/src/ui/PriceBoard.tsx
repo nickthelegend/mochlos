@@ -19,10 +19,11 @@ export interface OtherLine {
   change?: boolean;
 }
 
-export function PriceBoard({ id, height, name, others = [], children }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; children?: ReactNode }) {
+/** `bare`: the chart alone, where the page already says the price. */
+export function PriceBoard({ id, height, name, others = [], bare, start = "1W" }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; bare?: boolean; start?: Range }) {
   const asset = assetInfo(id);
   const listed = !!gatePair(asset);
-  const [range, setRange] = useState<Range>("1W");
+  const [range, setRange] = useState<Range>(start);
   const [line, setLine] = useState("price");
   const now = useNow(30_000);
   const oracle = useOracle(id);
@@ -39,6 +40,7 @@ export function PriceBoard({ id, height, name, others = [], children }: { id: st
   const change = first !== undefined && big !== undefined && other?.change !== false ? big / first - 1 : undefined;
   return (
     <div className="board">
+      {!bare && (
       <div className="board-head">
         {name}
         <p className="board-now">
@@ -51,6 +53,7 @@ export function PriceBoard({ id, height, name, others = [], children }: { id: st
         </p>
         {others.length > 0 && <Segmented label="Line" value={line} onChange={setLine} options={[{ value: "price", label: asset.label }, ...others.map((o) => ({ value: o.value, label: o.label }))]} />}
       </div>
+      )}
       {oracle.error && !other && <ErrorLine error={oracle.error} retry={oracle.reload} />}
       {data.length >= 2 ? (
         <LineChart data={data} markers={other?.markers} fmt={fmt} ariaLabel={`${other?.label ?? asset.label} chart`} height={height} xFmt={!other && listed && !past.error ? dateOn(range) : undefined} />
@@ -61,11 +64,10 @@ export function PriceBoard({ id, height, name, others = [], children }: { id: st
         {!other && listed && <Segmented label="Range" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r }))} />}
         {!other && read && (
           <span className="board-when">
-            Price {ago(Number(read.timestamp) * 1000, now)}
-            {listed && !past.error ? ", line from Gate" : ""}
+            {bare ? "" : `Price ${ago(Number(read.timestamp) * 1000, now)}`}
+            {listed && !past.error ? (bare ? "Line from Gate" : ", line from Gate") : ""}
           </span>
         )}
-        {children}
       </div>
     </div>
   );

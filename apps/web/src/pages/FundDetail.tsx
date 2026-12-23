@@ -124,6 +124,7 @@ export default function FundDetail() {
         <section aria-labelledby="fund-acts">
           <h2 id="fund-acts">When it acts</h2>
           <Ruler info={info} snap={s} lo={lo} hi={hi} rip={rip} liq={liq} />
+          <p className="never-line">You never get a margin call. The fund itself can be liquidated.</p>
           <DailyReset info={info} />
         </section>
       </div>

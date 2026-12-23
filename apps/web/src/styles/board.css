@@ -92,9 +92,9 @@
 }
 .mkt-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 96px 112px;
+  grid-template-columns: 44px minmax(0, 1fr) 70px 104px;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-height: 78px;
   padding: 0 16px 0 12px;
   border: 0;
@@ -154,6 +154,9 @@
 .spark.down {
   stroke: var(--down);
 }
+.mkt-row .spark {
+  width: 70px;
+}
 .mkt-src {
   grid-column: 1 / -1;
   max-width: 820px;
@@ -193,6 +196,57 @@
   color: var(--ink-2);
 }
 
+/* ------------------------------------------------------------------ a note: the chart in the half of the picture that the bet leaves free */
+.nstage {
+  position: relative;
+}
+.nchart {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  left: max(var(--side), calc(50vw - var(--max) / 2));
+  width: min(44vw, 600px);
+}
+.is-down .nchart {
+  right: max(var(--side), calc(50vw - var(--max) / 2));
+  left: auto;
+}
+.nchart .chart,
+.nchart .chart-wait {
+  margin-top: 0;
+}
+.nfacts {
+  padding-top: 84px;
+}
+
+/* every other fund says how much and which way */
+a.bcoin {
+  position: relative;
+}
+.bcoin small {
+  position: absolute;
+  right: -2px;
+  bottom: -3px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 1;
+  color: var(--surface);
+}
+.bcoin small.is-short {
+  background: var(--down-ink);
+}
+.note-top h2 small {
+  display: block;
+  margin-top: 16px;
+  font: 500 18px / 1.35 var(--f-ui);
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
 /* ------------------------------------------------------------------ a fund: its price first, then its lever */
 .fundp .board {
   position: relative;
@@ -200,6 +254,7 @@
   margin-top: 22px;
 }
 .fundp .price-src {
+  text-wrap: pretty;
   margin: 10px 0 0;
   font-size: 15px;
 }
@@ -209,9 +264,15 @@
   text-align: center;
   color: var(--ink-2);
 }
+.never-line {
+  margin-top: 26px;
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 560;
+}
 .reset-line {
   max-width: 760px;
-  margin-top: 28px;
+  margin-top: 8px;
   font-size: 18px;
   line-height: 1.45;
   color: var(--ink-2);
@@ -252,6 +313,10 @@
   }
 }
 @media (max-width: 899px) {
+  .bcoins {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
   .board-now strong {
     font-size: 50px;
   }
@@ -267,6 +332,28 @@
   }
 }
 @media (max-width: 767px) {
+  .nchart {
+    position: static;
+    width: auto;
+    padding: 10px var(--side) 0;
+  }
+  .nchart .board-foot {
+    margin-top: 0;
+    gap: 12px;
+  }
+  .nchart .seg button {
+    min-height: 40px;
+  }
+  /* chart, bet, both choices and the button stand on one screen */
+  .nstage .pstage {
+    height: clamp(250px, calc(100svh - 72px - 76px - 62px - 72px - 158px - 134px), 420px);
+  }
+  .nchart .board-when {
+    font-size: 14px;
+  }
+  .nfacts {
+    padding-top: 48px;
+  }
   .poster-live {
     position: relative;
     margin: 12px var(--side) 0;
@@ -329,8 +416,8 @@
     border-radius: 26px;
   }
   .mkt-row {
-    grid-template-columns: 40px minmax(0, 1fr) 72px 92px;
-    gap: 12px;
+    grid-template-columns: 40px minmax(0, 1fr) 60px 88px;
+    gap: 10px;
     min-height: 70px;
     padding: 0 10px 0 8px;
   }
@@ -339,9 +426,15 @@
     height: 40px;
   }
   .mkt-row .spark {
-    width: 72px;
+    width: 60px;
   }
   .poster-how {
     display: none;
   }
+}
+.fee-rows dt {
+  white-space: nowrap;
+}
+.fee-rows dd {
+  white-space: pre-line;
 }

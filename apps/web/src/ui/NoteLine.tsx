@@ -4,7 +4,7 @@
  */
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ASSETS, payoutAt } from "@mochlos/sdk";
-import { n7, signedPct, signedUsd } from "../lib/format";
+import { n7, signedPct, signedUsd, usd } from "../lib/format";
 import { useWidth } from "../lib/motion";
 import { STANDARD, standardTerms, useQuote } from "../lib/quotes";
 import { Indicator, TapButton, useGroupId } from "../motion/kit";
@@ -60,6 +60,9 @@ export function NoteLine() {
         <h2 id="note-title">
           Risk {premium !== undefined ? <Num value={premium} prefix="$" /> : <Shimmer w="2.6em" h={44} />}. <br />
           Make up to {most !== undefined ? <Num value={most} prefix="$" className="is-most" /> : <Shimmer w="2.6em" h={44} />}.
+          <small>
+            {asset.label} flat or down by tomorrow: {premium !== undefined ? <>the {usd(premium)} is gone</> : "you lose what you paid"}.
+          </small>
         </h2>
         <Btn to={`/notes/${market}`} variant="ghost" size="lg">
           Open {asset.label} note <IconArrow size={18} />

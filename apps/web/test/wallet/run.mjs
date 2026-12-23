@@ -3,8 +3,8 @@
  * read back from the ledger. This tests Freighter's protocol, not the Freighter extension.
  *
  *   pnpm start                  in one terminal
- *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump stock.
- *                               Needs Google Chrome.
+ *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump stock payout.
+ *                               Needs Google Chrome. `payout` waits for the note that `note` bought: up to 20 minutes.
  *
  * BASE  the app's address (default http://localhost:5260).
  * SHOTS a folder for pictures of the states that are hard to reach by hand.
@@ -18,7 +18,7 @@ import { chromium } from "playwright-core";
 import { TestFreighter } from "./freighter.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5260";
-const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump", "stock"];
+const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump", "stock", "payout"];
 const only = process.argv.slice(2).filter((x) => PARTS.includes(x));
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
 const CANCELLED = "Cancelled in the wallet. Nothing was sent.";
@@ -80,7 +80,7 @@ const charged = (fee, tx) => tx && check(tx.fee_charged / 1e7 <= fee.xlm + 0.1, 
 /** In this browser only, the swap desk says it holds `units` of `token`. Every other answer is testnet's own. */
 async function pretend(context, token, units) {
   const held = nativeToScVal(units, { type: "i128" });
-  const isIt = (contract, func, args) => contract === TESTNET.d.v2_desk && func === "reserve" && args[0] === token;
+  const isIt = (contract, func, args) => contract === TESTNET.d.stock_desk && func === "reserve" && args[0] === token;
   await context.route("https://soroban-testnet.stellar.org/**", async (r) => {
     const q = JSON.parse(r.request().postData() ?? "{}");
     const op = q.method === "simulateTransaction" && TransactionBuilder.fromXDR(q.params.transaction, Networks.TESTNET).operations[0];
@@ -153,7 +153,6 @@ async function visitor(options) {
   return { context, page, wallet, open, pick, connect, button, send, refused, focus, close };
 }
 
-// only `trade` buys 3x XLM, and it sells it again: the swap desk has little XLM to give
 const parts = {
   /** Say no, close the window, then yes with an account the ledger has never seen. */
   async connect() {
@@ -181,35 +180,69 @@ const parts = {
     await v.close();
   },
 
+  /** 3x SPY and, through the switch on its page, 2x short QQQ: bought, then sold again. */
   async trade() {
     const v = await visitor();
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/SPY3L");
     await v.connect();
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     v.wallet.answer = "reject";
     await v.refused("buy, person says no", "Buy", CANCELLED);
     v.wallet.answer = "approve";
-    await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
-    const fee = await feeOn(v, "fund", ".ticket .fee-rows div", ".ticket-cta:not([disabled])");
-    charged(fee, await v.send("bought $25 of 3x XLM", "Buy"));
-    await v.page.locator(".ticket-seg button", { hasText: "Redeem" }).click();
-    await v.page.locator(".ticket .pct-chip", { hasText: "Max" }).click();
-    await v.send("sold all of it", "Redeem");
+    for (const [fund, name] of [["3× SPY", "3x SPY"], ["−2× QQQ", "2x short QQQ"]]) {
+      if (fund !== "3× SPY") await v.page.locator(`.bcoins a[aria-label="${fund}"]`).click();
+      await v.page.locator("h1", { hasText: fund }).waitFor();
+      await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
+      const fee = await feeOn(v, "fund", ".ticket .fee-rows div", ".ticket-cta:not([disabled])");
+      charged(fee, await v.send(`bought $25 of ${name}`, "Buy"));
+      await picture(v.page, `bought-${name.replaceAll(" ", "-")}`);
+      await v.page.locator(".ticket-seg button", { hasText: "Redeem" }).click();
+      await v.page.locator(".ticket .pct-chip", { hasText: "Max" }).click();
+      await v.send(`sold all of the ${name}`, "Redeem");
+    }
     await v.close();
   },
 
   async note() {
     const v = await visitor();
-    await v.open("/notes/BTC");
+    await v.open("/notes/SPY");
     await v.connect();
     await v.page.locator(".note-ticket .pct-chip", { hasText: "10 min" }).first().click();
     const fee = await feeOn(v, "note", ".note-ticket .field-top .num", ".note-ticket .ticket-cta:not([disabled])");
-    charged(fee, await v.send("bought a BTC note", "Buy note"));
+    charged(fee, await v.send("bought a SPY note of ten minutes", "Buy note"));
+    await picture(v.page, "note-bought");
     // the guided path, up to its button; the app connects the wallet it knows by itself
     await v.open("/try");
     await v.page.locator(".try-say .btn-primary", { hasText: "Next" }).click();
     const path = await feeOn(v, "try", ".try-say .kbot-fee", ".try-say .btn-primary:not([disabled])");
     check(path.xlm > 0, `the guided path says "${path.said}" before you press`);
+    await v.close();
+  },
+
+  /** The wallet's own SPY note, from its page: wait for the end and for the feed's next price, then press "Settle it". */
+  async payout() {
+    const v = await visitor();
+    await v.open("/notes/SPY");
+    await v.connect();
+    await v.page.locator("button.connect").click();
+    await v.page.locator('.sheet a[href*="/notes/SPY?note="], [role=dialog] a[href*="/notes/SPY?note="]').first().click();
+    const press = v.page.locator(".ticket.is-done .btn:not([disabled])", { hasText: "Settle it" });
+    await press.waitFor({ timeout: 11 * 60_000 });
+    const line = v.page.locator(".ticket.is-done .ok-line, .ticket.is-done .error-line").first();
+    let said = "";
+    for (let i = 0; i < 10; i++) {
+      await press.click();
+      await line.waitFor({ timeout: 60_000 });
+      said = (await line.innerText()).replace(/\s+/g, " ");
+      if (await v.page.locator(".ticket.is-done .ok-line").count()) break;
+      console.log(`     not yet: ${said}`);
+      await v.page.waitForTimeout(60_000); // the feed's next price comes within five minutes
+    }
+    const hash = (await v.page.locator('.ticket.is-done .ok-line a[href*="/tx/"]').getAttribute("href")).match(/[0-9a-f]{64}/)[0];
+    const tx = await ledger(hash);
+    check(tx.successful && tx.source_account === first.publicKey(), `settled the SPY note: "${said.replace(/ receipt$/, "")}"`, hash);
+    await v.page.locator(".ticket.is-done", { hasText: "Settled, paid" }).waitFor({ timeout: 30_000 });
+    await picture(v.page, "note-settled");
     await v.close();
   },
 
@@ -348,21 +381,21 @@ const parts = {
     let v = await visitor();
     const cta = () => v.page.locator(".ticket-cta").first();
     const line = () => v.page.locator(".ticket .need-usdc", { hasText: /Largest size|out of/ }).first();
-    await v.open("/funds/XLM3L");
+    await v.open("/funds/SPY3L");
     await v.connect();
     await v.page.locator(".ticket input").first().fill("99999");
     await line().waitFor();
     const shown = Number((await line().innerText()).match(/\$([\d,]+)/)[1].replace(/,/g, ""));
     const real = fromUnits((await tradeRoom(TESTNET, funds(TESTNET)[0])).buy);
-    check(Math.abs(shown / real - 1) < 0.02 && (await cta().innerText()) === "Too big for now", `asked for $99,999 of 3x XLM: "${(await line().innerText()).replace(/\s+/g, " ")}"`);
+    check(Math.abs(shown / real - 1) < 0.02 && (await cta().innerText()) === "Too big for now", `asked for $99,999 of 3x SPY: "${(await line().innerText()).replace(/\s+/g, " ")}"`);
     await v.page.locator(".ticket .link-btn", { hasText: "Use it" }).click();
     check(Number(await v.page.locator(".ticket input").first().inputValue()) === shown, `"Use it" puts $${shown} in the box`);
     await v.close();
 
-    // 332.6979 XLM is what the desk really held on Dec 22 2026, when a $25 buy failed
+    // a few dollars of SPY are left: a buy of $25 would fail
     v = await visitor();
-    await pretend(v.context, TESTNET.d.token_XLM, 3_326_979_000n);
-    await v.open("/funds/XLM3L");
+    await pretend(v.context, TESTNET.d.token_SPY, 520_000n);
+    await v.open("/funds/SPY3L");
     await v.connect();
     await line().waitFor();
     const off = await v.page.locator(".ticket .presets .pct-chip:disabled").allInnerTexts();
@@ -370,12 +403,12 @@ const parts = {
     await picture(v.page, "stock-low");
     await v.open("/try");
     await v.page.locator(".try-rail button", { hasText: "Buy" }).click();
-    await v.page.locator("h1", { hasText: "3× BTC" }).waitFor({ timeout: 15_000 }).then(() => check(true, "the guided path buys 3x BTC instead"), () => check(false, "the guided path still wants 3x XLM"));
+    await v.page.locator("h1", { hasText: "3× QQQ" }).waitFor({ timeout: 15_000 }).then(() => check(true, "the guided path buys 3x QQQ instead"), () => check(false, "the guided path still wants 3x SPY"));
     await v.close();
 
     v = await visitor();
-    await pretend(v.context, TESTNET.d.token_XLM, 0n);
-    await v.open("/funds/XLM3L");
+    await pretend(v.context, TESTNET.d.token_SPY, 0n);
+    await v.open("/funds/SPY3L");
     await v.connect();
     await line().waitFor();
     check((await cta().innerText()) === "Sold out for now" && (await cta().isDisabled()), `empty desk: the button says "Sold out for now", the line "${(await line().innerText()).replace(/\s+/g, " ")}"`);
