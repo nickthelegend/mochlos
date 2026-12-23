@@ -441,6 +441,13 @@ a.bcoin {
 .stands {
   display: none;
 }
+.is-done p > a {
+  margin-left: 14px;
+}
+/* what came of it stands beside the words, and the button keeps its place */
+.is-done .btn {
+  order: 1;
+}
 @media (max-width: 767px) {
   .nhead.is-held {
     display: grid;
@@ -468,6 +475,10 @@ a.bcoin {
   }
   .stands {
     display: block;
+  }
+  .is-done p > a {
+    margin-left: 0;
+    font-size: 17px;
   }
   .is-done .stands,
   .is-done .stands b {
