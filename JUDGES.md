@@ -2,8 +2,8 @@
 
 ## Three minutes, no keys
 
-Online: [mochlos-stellar.vercel.app/try](https://mochlos-stellar.vercel.app/try). Only the chat on the Keeper page is off there. Or on
-your own computer:
+Online: [mochlos-stellar.vercel.app/try](https://mochlos-stellar.vercel.app/try). The chat on the Keeper page has a daily limit
+there. Or on your own computer:
 
 ```bash
 pnpm start        # Node 22 or newer, and pnpm: npm install -g pnpm@10
@@ -18,7 +18,7 @@ slider, run the keeper. Everything is sent to Stellar testnet and every step end
 - **Fees are small now, but testnet's storage price can jump.** 1 KB for 30 days cost about 190 XLM on Dec 22 2026 and 0.20 since
   18:40 UTC that day. The fee is on screen before you press. If a step costs more than the test
   wallet holds, the app gets more test XLM first; if even that is not enough, it shows the price and a past run with its links.
-- The chat on the Keeper page needs `ANTHROPIC_API_KEY` in `.env`. Without it the page says so and the rest works.
+- On your own computer the chat on the Keeper page needs `ANTHROPIC_API_KEY` in `.env`. Without it the page says so and the rest works.
 
 ## Check the contracts
 

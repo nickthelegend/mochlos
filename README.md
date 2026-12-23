@@ -85,7 +85,7 @@ GitHub Actions does all of this on a clean machine too: clone, start, the four b
 | Keeper pay | Thin, and it grows with the fund while the fee does not. On Dec 22 2026 a turn cost 0.035 to 0.07 XLM ($0.004 to $0.007) and paid $0.005 to $0.010 on funds holding about $200, so three of the four funds that had drifted paid for themselves. A 3x fund breaks even at about $130 and a 2x one at $190 when it drifts by half a percent. While testnet's storage was dear, the first caller after a quiet day also paid the shared storage's overdue rent, about 10 XLM ($1.13); that storage is now paid ahead ([below](#testnet-storage)). Our keeper skips a turn that would lose money, unless the fund has left its band |
 | Gold's price | Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there |
 | Stocks and the Nasdaq-100 | **BLOCKED: setup required, Pyth Pro key.** Nothing is quoted or sold |
-| Agent chat | Needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
+| Agent chat | Online it is limited: 10 questions an hour for one visitor, $1 a day for all. On your own computer it needs `ANTHROPIC_API_KEY`. Without it the chat says "Setup required"; everything else works |
 | Wallets | **Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.** With that wallet the app bought ([`d4187946`](https://stellar.expert/explorer/testnet/tx/d41879464a74261303e4a5badc451d93e5ab8c187fed1397e4ddd341cd3dcf26)), sold ([`b674de1e`](https://stellar.expert/explorer/testnet/tx/b674de1e2dfb3aa042ede3c0588b25001173c230c2f6babeb556a10d00b0060e)), wrote a note ([`5e10d32e`](https://stellar.expert/explorer/testnet/tx/5e10d32e87b46e5ddadfee96e41dff6ba68296948546dfad166b36aebb0ed0ed)) and filled the vault ([`6764a3e5`](https://stellar.expert/explorer/testnet/tx/6764a3e54c423239ed44311c1586832e14f6eabea4161f59f9ef070cc8daa15d)), and handled a refusal, a locked wallet, a wrong network and a changed account ([TESTING.md](TESTING.md#a-wallet-that-speaks-freighters-protocol)). The Freighter extension (now called Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit and **not tested** |
 | Audit, mainnet | Neither |
 
@@ -193,6 +193,10 @@ app alone as a static site; the chat then says it is off. The page online is mad
 `scripts/deploy-web.sh <vercel project>` builds a committed checkout and uploads only the result, and
 [/commit.txt](https://mochlos-stellar.vercel.app/commit.txt) says which commit it is. Settings are in [.env.example](.env.example):
 copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
+
+A chat for strangers is `deploy/compose.yaml`: 10 questions an hour and 30 a day for one visitor, 200 a day for all, and
+$1 a day, which stands in [online.ts](packages/keeper/src/online.ts) and in no setting. The page reaches it through Vercel
+(`scripts/deploy-web.sh <vercel project> --chat <server>`), and `deploy/check.sh` tests the way there.
 
 | Path | What |
 |---|---|
