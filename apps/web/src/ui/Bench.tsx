@@ -37,7 +37,8 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone, chil
   const target = Math.abs(info.target);
   const asset = assetInfo(info.assetId).label;
   const same = siblings.filter((f) => f.assetId === info.assetId);
-  const coins = [...new Set(siblings.map((f) => f.assetId))].map((id) => siblings.find((f) => f.assetId === id && f.long === info.long) ?? siblings.find((f) => f.assetId === id)!);
+  // the two ways of one share stand side by side
+  const chips = [...new Set(siblings.map((f) => f.assetId))].flatMap((id) => siblings.filter((f) => f.assetId === id));
   const sliding = shown !== info.target;
   const long = shown > 0;
 
@@ -54,16 +55,20 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone, chil
 
   return (
     <section className={`bench-v4 ${pull ? "is-pulled" : sliding ? "is-moving" : ""}`} aria-label={`${fundName(info)} right now`}>
-      <nav className="bcoins" aria-label="Coin">
-        {coins.map((f) =>
-          f.assetId === info.assetId ? (
-            <div className="bcoin on" key={f.assetId}>
+      <nav className="bcoins" aria-label="Funds">
+        {chips.map((f) =>
+          f.key === info.key ? (
+            <div className="bcoin on" key={f.key}>
               <AssetLogo id={f.assetId} size={40} />
               <h1 tabIndex={-1}>{fundName(same.find((x) => x.target === shown) ?? info)}</h1>
             </div>
           ) : (
-            <Link key={f.assetId} to={fundPath(f.key)} className="bcoin" aria-label={fundName(f)} title={fundName(f)}>
+            <Link key={f.key} to={fundPath(f.key)} className="bcoin" aria-label={fundName(f)} title={fundName(f)}>
               <AssetLogo id={f.assetId} size={40} />
+              <small className={`num ${f.long ? "" : "is-short"}`} aria-hidden="true">
+                {f.long ? "" : "−"}
+                {Math.abs(f.target)}×
+              </small>
             </Link>
           ),
         )}

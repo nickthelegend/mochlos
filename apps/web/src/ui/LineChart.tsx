@@ -41,7 +41,8 @@ export function LineChart({ data, markers = [], height = 280, fmt, ariaLabel, xF
   const sorted = [...data].sort((a, b) => a.t - b.t);
   const line = sorted.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
   const area = sorted.length ? `${line} L${x(sorted.at(-1)!.t).toFixed(1)},${height - pad.b} L${x(sorted[0].t).toFixed(1)},${height - pad.b} Z` : "";
-  const ticks = [0, 1, 2, 3].map((i) => v0 + ((v1 - v0) * (i + 0.5)) / 4);
+  const lines = height < 140 ? 2 : 4;
+  const ticks = Array.from({ length: lines }, (_, i) => v0 + ((v1 - v0) * (i + 0.5)) / lines);
   const xt = [0, 0.33, 0.66, 1].map((k) => t0 + (t1 - t0) * k);
   const hp = hover !== null ? sorted[hover] : null;
   const onMove = (e: RPointerEvent<SVGSVGElement>) => {

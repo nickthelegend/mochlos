@@ -859,7 +859,7 @@
 /* six funds side by side, each with its own call */
 .cranks {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin-top: 26px;
   border-radius: 28px;
   background: var(--surface);

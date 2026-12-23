@@ -35,7 +35,7 @@ export function Market() {
         <div className="mkt-act">
           {funds.map((f) => (
             <Btn key={f.key} size="lg" variant={f.long ? "primary" : "ghost"} to={fundPath(f.key)}>
-              {f.long ? `Buy ${f.target}× ${picked.label}` : `${Math.abs(f.target)}× short`}
+              {f.long ? "Up" : "Down"} {Math.abs(f.target)}× {picked.label}
             </Btn>
           ))}
           {funds.length === 0 && (
@@ -91,13 +91,13 @@ function TapeRow({ a }: { a: AssetInfo }) {
 
 function Row({ a, on, pick }: { a: AssetInfo; on: boolean; pick: () => void }) {
   const { spot, week, change, error } = useQuote(a);
-  const long = STOCK_FUNDS.some((f) => f.assetId === a.id);
+  const sides = STOCK_FUNDS.filter((f) => f.assetId === a.id).map((f) => `${f.long ? "Up" : "Down"} ${Math.abs(f.target)}×`);
   return (
     <TapButton type="button" className={`mkt-row ${on ? "on" : ""}`} aria-pressed={on} onClick={pick}>
       <AssetLogo id={a.id} size={44} />
       <span className="mkt-name">
         <b>{a.label}</b>
-        {long ? "3× fund" : "Notes"}
+        {sides.join(" · ") || "Notes"}
       </span>
       <Spark points={week} up={(change ?? 0) >= 0} />
       <span className="mkt-price">

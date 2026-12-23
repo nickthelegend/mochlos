@@ -3,12 +3,12 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ASSETS, assetInfo, Notes, priceSource, realisedVol, type Note, type NoteQuote } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook, useOracle } from "../lib/chain";
 import { ago, countdown, n7, num, priceStr, px, signedPct, trend, usd, utc } from "../lib/format";
-import { useNow } from "../lib/motion";
+import { useNow, useSize } from "../lib/motion";
 import { STANDARD, useQuote } from "../lib/quotes";
 import { useWallet } from "../lib/wallet";
 import { AssetLogo } from "../ui/FundPlate";
-import { LineChart } from "../ui/LineChart";
 import { PayoffStage } from "../ui/PayoffStage";
+import { PriceBoard } from "../ui/PriceBoard";
 import { Num, Segmented, Shimmer, TxLink } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { Lost } from "../ui/Lost";
@@ -67,8 +67,6 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   // slow feeds re-stamp the same price every five minutes: say when it last really changed
   const still = hist.findIndex((p) => p.price !== hist[0]?.price);
   const changed = still > 1 ? hist[still - 1].timestamp : read?.timestamp;
-  const chart = hist.map((p) => ({ t: Number(p.timestamp) * 1000, v: px(p.price) }));
-  const first = chart.at(-1)?.v;
   const size = Number(terms.notional) || 0;
   const even = quote && size > 0 ? px(quote.spot) * (1 + ((terms.up ? 1 : -1) * n7(quote.premium)) / (size * terms.lev)) : undefined;
   const ticket = (bar: boolean) => <NoteTicket bar={bar} market={id} terms={terms} setTerms={setTerms} quote={quote} quoteError={q.error?.message} quoting={quoting} holdings={holdings.data} onDone={book.reload} />;
@@ -106,6 +104,7 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
         <Written note={held} now={now} onSettled={book.reload} />
       ) : (
         <>
+          <Stage id={id} up={terms.up}>
           <PayoffStage
             asset={label}
             bend={{ up: terms.up, lev: terms.lev, cap: terms.cap, notional: size }}
@@ -116,22 +115,12 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
             error={q.error?.message}
             onBend={(b) => setTerms({ ...terms, ...b })}
           />
+          </Stage>
           <div className="wrap nbar">{ticket(true)}</div>
         </>
       )}
 
-      <section className="wrap fchart" aria-label="Price chart">
-        <div className="fchart-head">
-          <p className="fchart-now">
-            <strong className="num">{spot !== undefined ? priceStr(spot) : <Shimmer w={220} h={64} />}</strong>
-            {first !== undefined && spot !== undefined && <span className={`num ${trend(spot / first - 1)}`}>{signedPct(spot / first - 1)}</span>}
-          </p>
-        </div>
-        {chart.length >= 2 ? (
-          <LineChart data={chart} fmt={priceStr} ariaLabel={`${label} price, last ${hist.length} records`} height={320} />
-        ) : oracle.error ? null : (
-          <div className="chart-wait">{oracle.loading ? "Reading prices…" : "Not enough points yet"}</div>
-        )}
+      <section className="wrap nfacts" aria-label="The price behind it">
         <p className="price-src">{priceSource(asset)}</p>
         <dl className="facts">
           <div>
@@ -219,6 +208,19 @@ function LiveMarket({ id, label }: { id: string; label: string }) {
   );
 }
 
+/** The bet, with the price's chart where the bet leaves room for it: beside it on a desk, above it on a phone. */
+function Stage({ id, up, children }: { id: string; up: boolean; children: React.ReactNode }) {
+  const [ref, box] = useSize<HTMLDivElement>();
+  // on a desk it ends above what you can lose
+  const height = box.w < 768 ? 104 : Math.max(150, Math.min(330, box.h - 282));
+  return (
+    <div className={`nstage ${up ? "" : "is-down"}`} ref={ref}>
+      <div className="nchart">{box.w > 0 && <PriceBoard id={id} height={height} bare start="1D" />}</div>
+      {children}
+    </div>
+  );
+}
+
 /** A note that exists: the same picture, locked, with what is left to do. */
 function Written({ note, now, onSettled }: { note: Note; now: number; onSettled: () => void }) {
   const w = useWallet();
@@ -243,6 +245,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
   };
   return (
     <>
+      <Stage id={note.market} up={note.up}>
       <PayoffStage
         asset={note.market}
         bend={{ up: note.up, lev: Number(note.leverage) / 1e7, cap, notional: n7(note.notional) }}
@@ -251,6 +254,7 @@ function Written({ note, now, onSettled }: { note: Note; now: number; onSettled:
         premium={n7(note.premium)}
         ended={note.settled ? { price: px(note.settle_price), payout: n7(note.payout) } : undefined}
       />
+      </Stage>
       <div className="wrap nbar">
         <div className="ticket is-done">
           <p>

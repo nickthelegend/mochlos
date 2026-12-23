@@ -31,7 +31,7 @@ export function Landing() {
         <div className="wrap">
           <Market />
         </div>
-        <h3 className="wrap six-more">Then crypto and gold.</h3>
+        <h3 className="wrap six-more">Crypto and gold, too.</h3>
         <LeverRow views={see(COIN_FUNDS)} />
       </section>
 
