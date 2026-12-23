@@ -929,3 +929,5 @@
 {"label":"vault: a buyer deposits 20 USDC","hash":"d0ab07308ab75ab69409ebdc0a51527132d6bbf654b2d94d9ab15f1505402213","at":"2026-12-23T21:22:05.212Z"}
 {"label":"notes: the same buyer buys a 1-hour BTC note","hash":"435c934c5d6f438e0c4ae454b45d8a60d0018111c3f7121f1f3ea31aa2f100c6","at":"2026-12-23T21:22:10.381Z"}
 {"label":"vault: and withdraws again: the premium isn't in the shares","hash":"f602aba44a63ecbe2a2520f0707ed1667406a5b27c7e1af22b75f73a43b796e2","at":"2026-12-23T21:22:15.829Z"}
+{"label":"vault page: a deposit of 20 USDC in the first vault, to test the way out","hash":"699dc0a9656859e2eea7da998951a93b3fb85508a46a8901b16bed707de55f0c","at":"2026-12-23T21:28:53.000Z"}
+{"label":"vault page: \"Withdraw\" from the first vault gives the 20 USDC back","hash":"7d9c74a6cffa065118893a7b92b5aaee25ceac8cc44264b1802e9ba660de8f9c","at":"2026-12-23T21:29:18.000Z"}

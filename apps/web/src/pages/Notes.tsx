@@ -64,7 +64,7 @@ export default function NotesPage() {
           <section className="shelf" key={kind} aria-label={name}>
             <h2>
               {name}
-              <span>Up {STANDARD.cap[kind]}%</span>
+              <span>+{STANDARD.cap[kind]}%</span>
             </h2>
             <div className="shelf-in">
               {mine.map((m, i) => (
