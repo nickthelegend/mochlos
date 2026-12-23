@@ -220,29 +220,22 @@ const parts = {
     await v.close();
   },
 
-  /** The wallet's own SPY note, from its page: wait for the end and for the feed's next price, then press "Settle it". */
+  /** The wallet's own SPY note, on its page, until it is paid: by the keeper, or by pressing "Settle it" if that comes first. */
   async payout() {
     const v = await visitor();
     await v.open("/notes/SPY");
     await v.connect();
     await v.page.locator("button.connect").click();
     await v.page.locator('.sheet a[href*="/notes/SPY?note="], [role=dialog] a[href*="/notes/SPY?note="]').first().click();
+    const paid = v.page.locator(".ticket.is-done p", { hasText: "Settled, paid" });
     const press = v.page.locator(".ticket.is-done .btn:not([disabled])", { hasText: "Settle it" });
-    await press.waitFor({ timeout: 11 * 60_000 });
-    const line = v.page.locator(".ticket.is-done .ok-line, .ticket.is-done .error-line").first();
-    let said = "";
-    for (let i = 0; i < 10; i++) {
-      await press.click();
-      await line.waitFor({ timeout: 60_000 });
-      said = (await line.innerText()).replace(/\s+/g, " ");
-      if (await v.page.locator(".ticket.is-done .ok-line").count()) break;
-      console.log(`     not yet: ${said}`);
-      await v.page.waitForTimeout(60_000); // the feed's next price comes within five minutes
-    }
-    const hash = (await v.page.locator('.ticket.is-done .ok-line a[href*="/tx/"]').getAttribute("href")).match(/[0-9a-f]{64}/)[0];
+    // ten minutes for the note, five for the feed's next price
+    for (const end = Date.now() + 17 * 60_000; Date.now() < end && !(await paid.count()); await v.page.waitForTimeout(3000)) if (await press.count()) await press.click();
+    const link = v.page.locator('.ticket.is-done a[href*="/tx/"]').first();
+    await link.waitFor({ timeout: 60_000 });
+    const hash = (await link.getAttribute("href")).match(/[0-9a-f]{64}/)[0];
     const tx = await ledger(hash);
-    check(tx.successful && tx.source_account === first.publicKey(), `settled the SPY note: "${said.replace(/ receipt$/, "")}"`, hash);
-    await v.page.locator(".ticket.is-done", { hasText: "Settled, paid" }).waitFor({ timeout: 30_000 });
+    check(tx.successful, `${tx.source_account === first.publicKey() ? "settled its SPY note" : "the keeper settled its SPY note"}: "${(await paid.innerText()).replace(/\s+/g, " ").replace(/ receipt$/, "")}"`, hash);
     await picture(v.page, "note-settled");
     await v.close();
   },
