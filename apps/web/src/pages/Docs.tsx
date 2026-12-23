@@ -36,7 +36,7 @@ const COMPARE: [string, string, string, string, string][] = [
   ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "Your position"],
   ["Liquidation", "Notes: never. Funds: ripcord far before Blend's line", "At maintenance margin", "When health < 1", "By Blend"],
   ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
-  ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, through the UI"],
+  ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
   ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position"],
   ["Oracle", "Reflector, for funds and notes alike", "Venue's mark price", "Pool oracle", "Pool oracle"],
 ];
@@ -44,7 +44,7 @@ const COMPARE: [string, string, string, string, string][] = [
 const NOT: [string, string][] = [
   ["A perp.", "There are no funding payments and no margin calls. Funds carry Blend's borrow rate inside their value; notes cost one premium up front."],
   ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The pools' lenders, the swap desk's inventory and the writer vault's depositors are the Mochlos team plus anyone who joins."],
-  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund could reach Blend's line (5.0× for 3× XLM) only if its leverage ran past the 3.6× ripcord with nobody, including our keeper, pulling it."],
+  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× XLM): when nobody pulls it back in time, or when one price falls so far that nobody could."],
   ["Stock trading yet.", "Nasdaq-100, Apple and Nvidia notes need a Pyth Pro key. No stock price is estimated."],
   ["Real BTC, ETH or gold.", "Stellar testnet has none, so those funds hold stand-in tokens we issue, at Reflector's real prices. XLM and USDC are the real testnet assets."],
   ["Our price opinion.", "Premiums come from the realised volatility of Reflector's own history, with a floor per market, plus the writers' margin set on chain."],
@@ -182,7 +182,7 @@ export default function Docs() {
             <strong>Oracle staleness:</strong> funds refuse to act on a Reflector price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
           </li>
           <li>
-            <strong>Blend pool risk:</strong> these are our own Blend v2 pools. Their lenders and backstop are us, with testnet tokens. A fund could be liquidated by Blend only if its leverage ran past the ripcord to Blend's line with no keeper acting.
+            <strong>Blend pool risk:</strong> these are our own Blend v2 pools. Their lenders and backstop are us, with testnet tokens. A fund can be liquidated by Blend when nobody levels it in time, or when one price jumps past Blend's line.
           </li>
           <li>
             <strong>Writer-vault solvency:</strong> every max payout is locked at purchase, so the vault cannot owe more than it holds; LPs can only withdraw free USDC.
@@ -218,7 +218,7 @@ export default function Docs() {
             <strong>Roster Finance</strong> (Stocklana 1st place): no-liquidation stock leverage with prepaid payouts; our notes follow its model.
           </li>
           <li>
-            <strong>Turbolong</strong> (Stellar): Blend leverage loops through a UI.
+            <strong>Turbolong</strong> (Stellar): Blend leverage loops on mainnet, a rebalancing vault on testnet.
           </li>
           <li>
             <strong>OrbitSpread</strong>: collateralized option spreads on Stellar.

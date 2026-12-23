@@ -19,8 +19,13 @@ contracts do about each:
   expiry. If that slot has aged out of the feed's ~20-record window, it falls back to the oldest record
   after expiry that is still in the window, then to `lastprice` if that is after expiry.
   - A note left unsettled for hours therefore settles at a later price than its expiry slot.
-  - The keeper settles every pass to avoid this.
+  - `settle` pays its caller nothing, so nobody hurries. On Dec 23 2026 three notes were up to 12 hours overdue.
   - The fallback gives timing optionality only to whoever calls `settle`, and anyone can call it.
+- **Old strike on short notes. Open, not fixed.** A note's strike is Reflector's last recorded price, which can be minutes
+  old. Somebody who watches a faster price can buy a note that has already moved their way. For 10-minute BTC notes, an
+  outside check of 25 hours to Dec 23 2026 found that in 107 of 299 five-minute slots BTC had passed the note's break-even
+  by minute 4. The vault loses that money, never more than the note's locked payout. The fix is in the contract: take the
+  strike from the first price after the purchase.
 - **Gold.** Reflector's testnet FX feed published the same XAU price ($3,670.68) across every record we
   read on Dec 17 2026. Gold realised volatility is then 0, so the 12% floor prices gold notes. This is
   the feed's real state, not ours.
@@ -40,8 +45,8 @@ contracts do about each:
   - 3x XLM: Blend liquidates at 5x (c_factor 0.80 × l_factor 1.00), against a 3.6x ripcord. XLM would
     have to fall ~16.7% from target with no keeper acting.
   - −2x XLM: Blend's line is ~4.2x (USDC c 0.95, XLM l 0.85), against a 2.4x ripcord.
-  - If keepers stop, a fund can still be liquidated by Blend. The notes product exists for anyone who
-    wants leverage that can't be.
+  - If keepers stop, a fund can still be liquidated by Blend. So it can with keepers, when one price is 16.7% under the
+    last: nobody can act in between. The notes product exists for anyone who wants leverage that can't be.
 - **Swap leg.** The swap leg is our desk. It quotes at Reflector's price minus 10 bps, from inventory we
   deposit.
   - It cannot be sandwiched or moved by trade size, but its inventory caps fund size (#5 `Inventory`): when it runs

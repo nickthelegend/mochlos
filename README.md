@@ -25,8 +25,9 @@ if another app has that one. Open **/try** and press the buttons in order:
 
 1. **Make a wallet.** A testnet key made in your browser, funded with test XLM and test USDC.
 2. **Buy 3x XLM with 25 USDC.** One transaction. The fund borrows on Blend, swaps and posts the collateral.
-3. **Make the day worse.** Drag the slider. The last 21 hours of real Reflector prices are replayed with bigger moves,
-   and you see the hour an ordinary 3x loan is liquidated while the fund is still open.
+3. **Make the day worse.** Drag the slider. The last 21 hours of real Reflector prices are replayed with bigger moves, for
+   the fund and for an ordinary 3x loan. A steady fall breaks the loan first. A spike that turns back can break the fund
+   first. The page says which one ended higher.
 4. **Level a fund and get paid.** Any fund that drifted pays the first person who puts it back. Your browser does it.
 
 Ctrl-C stops everything. With Docker instead: `docker compose up --build`.
@@ -136,8 +137,8 @@ helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fe
 ## Why Stellar
 
 Blend's pools and Reflector's feeds already live here, and a buy that borrows, swaps and posts collateral fits in one
-Soroban transaction. Leverage tokens exist on other chains; on Stellar we found only borrow-and-loop screens, where
-each user still watches their own health factor.
+Soroban transaction. Leverage tokens exist on other chains. On Stellar, Turbolong loops Blend positions on mainnet and
+has an auto-rebalancing vault on testnet.
 
 ## Contracts
 
@@ -222,8 +223,9 @@ asks for. It prints the largest buy of each fund, warns under $1,000 and fails u
 ## Prior art and credit
 
 [moor.fund](https://moor.fund) (leverage tokens on Solana devnet) is where the fund model comes from.
-[Roster Finance](https://roster.finance) (capped leverage on stocks) inspired the notes. On Stellar, Turbolong loops
-Blend positions from a screen and OrbitSpread sells collateralised option spreads.
+[Roster Finance](https://roster.finance) (capped leverage on stocks) inspired the notes. On Stellar, Turbolong
+([its Community Fund page](https://communityfund.stellar.org/submissions/rec3XPXsjkWBdR107)) loops Blend positions, and
+OrbitSpread sells collateralised option spreads.
 [Blend](https://blend.capital) does all the lending and [Reflector](https://reflector.network) gives every price.
 Coin icons: [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) (CC0). Flags:
 [circle-flags](https://github.com/HatScripts/circle-flags) (MIT). The 3D art was generated with ChatGPT

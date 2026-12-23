@@ -26,8 +26,8 @@ Mochlos
 
 ## What is new on Stellar
 
-- Leverage as a token you can hold and move, priced at what it is worth. Turbolong loops Blend from a screen, but each
-  user still watches their own loan.
+- Leverage as a token you can hold and move today, long and short, priced at what it is worth. Turbolong has a
+  rebalancing vault on testnet; its transferable token is still planned.
 - Capped leverage priced on chain. The contract works out the premium from how much Reflector's own prices moved, not
   from an off-chain quote.
 - A Blend v2 pool priced by Reflector through an adapter that has no admin.
@@ -46,7 +46,7 @@ Haiku.
 ## Others in this space
 
 moor.fund (leverage tokens on Solana devnet), Roster Finance (capped stock leverage on Solana), Turbolong (Blend loops on
-Stellar), OrbitSpread (collateralised option spreads on Stellar).
+Stellar mainnet, a rebalancing vault on testnet), OrbitSpread (collateralised option spreads on Stellar).
 
 ## What is not real yet
 
