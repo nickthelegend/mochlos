@@ -868,3 +868,32 @@
 {"label":"wallet test: bought $25 of 2x short QQQ","hash":"9edf95c3e6e0ff867490641cc047933a8636bcde5f045623c0aabb9e315901ba","at":"2026-12-23T20:28:38.000Z"}
 {"label":"wallet test: sold all of the 2x short QQQ","hash":"f3bff3a879cc0632b82c9bd0a0ec6ef55fa00e4dafe9325d869cf93f78f939a8","at":"2026-12-23T20:28:48.000Z"}
 {"label":"wallet test: put $25 in the vault","hash":"15b906664b6bf015db25fa1fdeebee725b6945529778ba311904523c36c1bf5e","at":"2026-12-23T20:29:13.000Z"}
+{"label":"deploy the second notes contract + writer vault","hash":"cf4be6ba251be520a4624b5e9e7356bbae6428a87f7ef1f78b25711ae9e5f836","at":"2026-12-23T21:01:39Z"}
+{"label":"list market SPY (stock feed SPY, 15% vol floor)","hash":"ffd2100ecfd9347e61dabe8d62363e830b576e2513eb43ff588a0b9c70a5b84c","at":"2026-12-23T21:01:50Z"}
+{"label":"list market QQQ (stock feed QQQ, 20% vol floor)","hash":"dea7ad7970c7dc0a212554098926daa2a2f65c9ef92d42d094f6693a86081c3d","at":"2026-12-23T21:02:03Z"}
+{"label":"list market NVDA (stock feed NVDA, 40% vol floor)","hash":"12a32a946f4b062b817aaddab8d46888d143e7814e26353de8732cff7663900a","at":"2026-12-23T21:02:11Z"}
+{"label":"list market AAPL (stock feed AAPL, 25% vol floor)","hash":"19cd9b9de049b8def981a5daf9461607ff51db50ea69716fbe5c51411f7018d5","at":"2026-12-23T21:02:20Z"}
+{"label":"list market TSLA (stock feed TSLA, 50% vol floor)","hash":"3e85a82e6649e0f7848ba65a1e0b99841a9221d197764d1f9199aea76712a0de","at":"2026-12-23T21:02:26Z"}
+{"label":"list market GLD (stock feed GLD, 15% vol floor)","hash":"61900ed78ec50af18328f9b4eea98bb3c44033f89c3f12f714d7e829be596228","at":"2026-12-23T21:02:35Z"}
+{"label":"list market XLM (Reflector XLM, 50% vol floor)","hash":"acc02fc5e45974747c75a72a0f227ae74dcaae6440d10158cf93ac27fa1bfd7e","at":"2026-12-23T21:02:40Z"}
+{"label":"list market BTC (Reflector BTC, 40% vol floor)","hash":"1ea0d490af1cfb115ad0ec4885de225c3a0d2a825a81ba6cd380629383813abd","at":"2026-12-23T21:02:53Z"}
+{"label":"list market ETH (Reflector ETH, 50% vol floor)","hash":"7795a604811e5899e913b9cfd72e7c80d31a715c89e716c89de968f469a57e6b","at":"2026-12-23T21:02:59Z"}
+{"label":"list market SOL (Reflector SOL, 60% vol floor)","hash":"6d0332957d44b7ccb5017ef43f0220b3fd3b50e9527a677b5ec2ae3b30eecd80","at":"2026-12-23T21:03:05Z"}
+{"label":"list market XRP (Reflector XRP, 50% vol floor)","hash":"cafd37541b5e96dad6188589fb78ffcf7becd29f38efac20ee60d55b8a19764d","at":"2026-12-23T21:03:13Z"}
+{"label":"list market ADA (Reflector ADA, 60% vol floor)","hash":"c1558a8ab1c0b923320181e2ed7cbe1d55ed101d6568cba4847acb75dd8d79cc","at":"2026-12-23T21:03:22Z"}
+{"label":"list market AVAX (Reflector AVAX, 60% vol floor)","hash":"fab4a0d8f301a07273f7157ef857947eed74c8bfb73f28fba1990c0b7bae4fec","at":"2026-12-23T21:03:30Z"}
+{"label":"list market LINK (Reflector LINK, 60% vol floor)","hash":"14c7fab4fdc798245bc6abd4d729508b93aa5cd3b087bd4809299f7491d2c522","at":"2026-12-23T21:03:43Z"}
+{"label":"list market DOT (Reflector DOT, 60% vol floor)","hash":"32ebfde922708271c36d6ff5f92fbc4ea632ffc968830240121e80b098142106","at":"2026-12-23T21:03:49Z"}
+{"label":"list market ATOM (Reflector ATOM, 60% vol floor)","hash":"50d3db6d61e545a8dd6b439afa4dc968e0e6180e362f1a7431376a3fa66de1d8","at":"2026-12-23T21:03:55Z"}
+{"label":"list market UNI (Reflector UNI, 60% vol floor)","hash":"07577387bd8f334466324892a40c1607601ffd89b2f67103b0c583296bf5451c","at":"2026-12-23T21:04:09Z"}
+{"label":"list market EURC (Reflector EURC, 9% vol floor)","hash":"6fe2aeda1179df858470577afb011c492183e0fa657aa18386856e67d669da21","at":"2026-12-23T21:04:17Z"}
+{"label":"list market GOLD (Reflector XAU, 12% vol floor)","hash":"8dc2d72d5b0c5e360492e18aff722aab25327010df5d30b42ee4c9beae5bc7ee","at":"2026-12-23T21:04:26Z"}
+{"label":"list market EUR (Reflector EUR, 9% vol floor)","hash":"873c50e47c33c26d2ea94bea4dc38c503c86c618afbf5fabb4c2a648d68a8e75","at":"2026-12-23T21:04:35Z"}
+{"label":"list market GBP (Reflector GBP, 10% vol floor)","hash":"d7af6e16976dda586c24c8a46cad83bda893a9c85cacfbf8ff01892229ae2d75","at":"2026-12-23T21:04:44Z"}
+{"label":"list market CHF (Reflector CHF, 9% vol floor)","hash":"5b53317279d5b05db3b19871c512e6056b6994f6982f73c9607b439bf79021d8","at":"2026-12-23T21:04:50Z"}
+{"label":"list market CAD (Reflector CAD, 8% vol floor)","hash":"16c58516aa87928617cbbaf8aa1c626d3379546cc5143288b24416776ec41b01","at":"2026-12-23T21:05:03Z"}
+{"label":"list market MXN (Reflector MXN, 14% vol floor)","hash":"986233fd7a02a3b9f8f023e7c349956659628ca07c3744d2c546fe2fcc596c40","at":"2026-12-23T21:05:09Z"}
+{"label":"list market BRL (Reflector BRL, 16% vol floor)","hash":"e5124fff1c2d64e15476b11ee5ce930482ca8d41d79f8f2ad0e6cb5c52cf5816","at":"2026-12-23T21:05:15Z"}
+{"label":"list market THB (Reflector THB, 9% vol floor)","hash":"fa165b3f6c54ef6957b7dabe81e691fe53d80577b4f9e6555d5c9d234a8c1a38","at":"2026-12-23T21:05:19Z"}
+{"label":"list market ARS (Reflector ARS, 25% vol floor)","hash":"80437113556a26840662a7ea8d01f140d1fbdff11c986ec6ee41d5415d4d484d","at":"2026-12-23T21:05:25Z"}
+{"label":"second writer vault: we deposit 3000 USDC","hash":"332de564c8d65fe4861ac5cc847d581b6dcf56a64dff77670f190328e6e86b7e","at":"2026-12-23T21:05:35Z"}
