@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useHoldings, useNotesBook } from "../lib/chain";
+import { notesContractOf } from "@mochlos/sdk";
+import { NET, useHoldings, useNotesBook } from "../lib/chain";
 import { useChainEvents } from "../lib/events";
 import { n7, signedPct, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
@@ -22,7 +23,9 @@ export default function Vault() {
   const [sheet, setSheet] = useState(false);
   const b = book.data;
   const v = b?.vault;
-  const moves = events.data.filter((e) => e.kind === "NOTE BUY" || e.kind === "VAULT" || e.kind === "SETTLE" || e.kind === "BOOKED");
+  // this vault only: the first contract keeps its own notes and its own money
+  const moves = events.data.filter((e) => !e.first && (e.kind === "NOTE BUY" || e.kind === "VAULT" || e.kind === "SETTLE" || e.kind === "BOOKED"));
+  const owes = (b?.open ?? []).filter((n) => notesContractOf(NET, n.id) === NET.d.notes);
   const has = v ? n7(v.assets) : undefined;
   const owed = v ? n7(v.locked) : undefined;
   // a premium is earned over its note's life: what is still to earn isn't in the share's price
@@ -80,12 +83,12 @@ export default function Vault() {
         </p>
       </section>
 
-      {b && b.open.length > 0 && (
+      {owes.length > 0 && (
         <section className="written" aria-labelledby="owes-title">
           <div className="sec-head">
             <h2 id="owes-title">What it could owe</h2>
           </div>
-          <NoteBook notes={b.open} now={now} empty="" />
+          <NoteBook notes={owes} now={now} empty="" />
         </section>
       )}
       <section className="flog vlog" aria-labelledby="moves-title">

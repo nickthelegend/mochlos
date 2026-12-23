@@ -905,3 +905,5 @@
 {"label":"storage: notes, 12 entries to 2027-06-21","hash":"e83e1bf363190c2e1ad1aaa1c347dd2b113bec91998bfaacbe77e03cfd373b98","at":"2026-12-23T21:16:49.815Z"}
 {"label":"storage: notes_old, 2 entries to 2027-06-21","hash":"5a772c80aa1f8c4e0ad3d4d4b0b60604661b749492fcf153d107c7af614d5534","at":"2026-12-23T21:16:54.916Z"}
 {"label":"storage: contract code, 1 entry to 2027-06-21","hash":"744447de5d4708096ca8eeaf574d146b412a77942c240d7b1b51e9c862df4813","at":"2026-12-23T21:17:20.433Z"}
+{"label":"note page, new contract: the app's own wallet buys SPY note 1007 for ten minutes, up to +1% at 3x","hash":"23704d7f0037f255c8688666702c34ddab107fe6f53c55c516449995043daf45","at":"2026-12-23T21:09:18.000Z"}
+{"label":"note page, new contract: \"Settle it\" on SPY note 1007 pays 0.0102 USDC","hash":"90887a7f18348c6b5cec61ba42ca0a9f81c575bb02f5d99ad0bfd1e6006cfe69","at":"2026-12-23T21:21:18.000Z"}
