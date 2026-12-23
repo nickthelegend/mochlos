@@ -6,6 +6,7 @@ import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 const SECTIONS: [string, string][] = [
   ["funds", "How funds work"],
   ["prices", "Where the prices come from"],
+  ["year", "A year next to a loan"],
   ["stress", "The stress replay"],
   ["notes", "How notes work"],
   ["vault", "The vault"],
@@ -41,6 +42,14 @@ const COMPARE: [string, string, string, string, string][] = [
   ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
   ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position. Vault shares on testnet"],
   ["Price", "Our stock feed for stocks and ETFs, Reflector for the rest", "Venue's mark price", "Pool oracle", "Pool oracle"],
+];
+
+/** docs/YEAR.md, "What the daily reset costs": pnpm year on Dec 23 2026, with the rules of the funds on testnet. */
+const YEAR: string[][] = [
+  ["3× SPY", "0", "$4.50", "$24", "$2.50"],
+  ["3× QQQ", "0", "$8.50", "$38", "$2.70"],
+  ["3× NVDA", "45 of 336", "$25.20", "$252", "$4.20"],
+  ["−2× QQQ", "0", "$10.90", "$43", "$3.30"],
 ];
 
 const NOT: [string, string][] = [
@@ -151,6 +160,23 @@ export default function Docs() {
           </li>
           <li>
             <strong>Crypto, currencies and gold</strong> come from Reflector.
+          </li>
+        </ul>
+
+        <h2 id="year">A year next to a loan</h2>
+        <p>
+          $1,000 in the fund and $1,000 in a plain loan with the same leverage, held 30 days from every midnight to Dec 23 2026: 336 holds that overlap. No fund was liquidated. On SPY and QQQ no loan was either, and most loans ended a little higher. What a fund gives you is 3× in one token you can hold and pass on, with no loan to manage.
+        </p>
+        <Table label="A year next to a loan" head={["Per $1,000 a month", "Loans liquidated", "Behind the loan", "At worst", "Behind each day's move"]} rows={YEAR} />
+        <ul>
+          <li>
+            <strong>Why behind:</strong> every reset trades, which costs 0.3% of the trade, and it buys after a rise and sells after a fall. Medians, on Gate's hourly closes of SPYx, QQQx and NVDAx.
+          </li>
+          <li>
+            <strong>Borrowing comes on top.</strong> At 5% a year, which is our assumption, a 3× fund ends about $8 further behind each day's move. A loan pays about the same interest.
+          </li>
+          <li>
+            <strong>It is a test on past prices,</strong> with somebody levelling the fund every hour it is due. <a href="https://github.com/nickthelegend/mochlos/blob/main/docs/YEAR.md">All tables and limits</a>
           </li>
         </ul>
 

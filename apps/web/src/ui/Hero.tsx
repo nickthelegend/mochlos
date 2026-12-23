@@ -3,6 +3,7 @@
  * while a plain 3x loan is not, until it is liquidated.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useStressTape, type FundView } from "../lib/chain";
 import { biggestCrank, type LogRow } from "../lib/events";
 import { n7 } from "../lib/format";
@@ -40,6 +41,7 @@ const since = (t: Date, now: number) => {
 export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogRow[]; rpcError?: boolean }) {
   const [ref, box] = useSize<HTMLElement>();
   const now = useNow(30_000);
+  const nav = useNavigate();
   const { info } = fund;
   const crank = biggestCrank(events, info.key);
   const value = useReplay(fund.snap && fund.snap.supply > 0n ? Math.abs(n7(fund.snap.leverage)) : undefined, crank);
@@ -119,13 +121,14 @@ export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogR
       <Readings x={pull} ask={phone ? "drops" : undefined} asset={info.assetId} className="poster-read" style={{ top: phone ? y - 196 : y + 74 }} />
       <div className="poster-foot">
         <p className="poster-line">
-          <strong>Never a margin call.</strong> Bring a fund back to 3× and it pays you.
+          <strong>Never a margin call.</strong> You can still lose most of it.
         </p>
         <div className="poster-act">
-          <Btn to="/try" size="lg">
-            Try it, no wallet
+          <Btn size="lg" onClick={() => nav("/try", { state: { buy: true } })}>
+            {phone ? "Buy 3× SPY, no wallet" : "Buy 3× SPY"}
             <IconArrow size={20} />
           </Btn>
+          <span className="poster-how">Test money, no wallet</span>
           <p className="poster-proof">
             {rpcError || fund.error ? (
               <span className="err-text">Testnet is not answering</span>

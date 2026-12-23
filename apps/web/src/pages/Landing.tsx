@@ -7,6 +7,7 @@ import { Hero } from "../ui/Hero";
 import { IconArrow } from "../ui/icons";
 import { KeeperControl, KeeperRuns, useBench } from "../ui/KeeperBot";
 import { LeverRow } from "../ui/LeverRow";
+import { Market } from "../ui/Market";
 import { NoteLine } from "../ui/NoteLine";
 import { Rig } from "../ui/Rig";
 
@@ -27,9 +28,10 @@ export function Landing() {
             All funds <IconArrow size={18} />
           </Link>
         </div>
-        <LeverRow views={stocks} />
-        <p className="wrap page-note">These are test tokens of ours, with no claim on a real share.</p>
-        <h3 className="wrap six-more">Crypto and gold</h3>
+        <div className="wrap">
+          <Market />
+        </div>
+        <h3 className="wrap six-more">Then crypto and gold.</h3>
         <LeverRow views={see(COIN_FUNDS)} />
       </section>
 

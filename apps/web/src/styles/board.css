@@ -1,0 +1,258 @@
+/* One price with its chart: on the landing and at the top of every fund. */
+.board {
+  min-width: 0;
+}
+.board-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+.board-head .seg {
+  margin-left: auto;
+}
+.board-now {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+.board-now strong {
+  font-size: 72px;
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+.board-now i {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.board .chart,
+.board .chart-wait {
+  margin-top: 14px;
+}
+.board .chart-line {
+  stroke-width: 3;
+}
+.board-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 10px;
+}
+.board-when {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ landing: the market */
+.mkt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 424px;
+  gap: 28px 56px;
+  align-items: start;
+  margin-top: 48px;
+}
+.mkt h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 600 40px / 1 var(--f-head);
+}
+.mkt h3 span:last-child {
+  font: 500 17px / 1.2 var(--f-ui);
+  color: var(--ink-2);
+}
+.mkt .board-now {
+  margin-left: auto;
+}
+.mkt-act {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  margin-top: 26px;
+}
+.mkt-act p {
+  margin-left: 8px;
+  font-size: 17px;
+  color: var(--ink-2);
+}
+.mkt-list {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: var(--shadow-plate);
+}
+.mkt-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 96px 112px;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms;
+}
+.mkt-row:hover {
+  background: var(--surface-2);
+}
+.mkt-row.on {
+  background: var(--accent-12);
+}
+.mkt-row b {
+  display: block;
+}
+.mkt-name,
+.mkt-price {
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.mkt-name b {
+  font: 600 22px / 1.15 var(--f-head);
+  color: var(--ink);
+}
+.mkt-price {
+  text-align: right;
+  white-space: nowrap;
+}
+.mkt-price b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mkt-price .shimmer {
+  margin-left: auto;
+}
+.mkt-price .up {
+  color: var(--up);
+}
+.mkt-price .down {
+  color: var(--down-ink);
+}
+.spark {
+  width: 96px;
+  height: 34px;
+  fill: none;
+  stroke: var(--up);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.spark.down {
+  stroke: var(--down);
+}
+.mkt-src {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.poster-how {
+  font: 500 17px / 1.3 var(--f-ui);
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------ a fund: its price first, then its lever */
+.fundp .board {
+  position: relative;
+  z-index: 2;
+  margin-top: 22px;
+}
+.fundp .price-src {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+.reset-line {
+  max-width: 760px;
+  margin-top: 28px;
+  font-size: 18px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.reset-line strong,
+.reset-line b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.reset-line a {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+@media (min-width: 900px) {
+  .fundp-side {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+@media (max-width: 1160px) {
+  .mkt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 899px) {
+  .board-now strong {
+    font-size: 50px;
+  }
+  .board-now {
+    font-size: 19px;
+    gap: 12px;
+  }
+  .board-head .seg {
+    margin-left: 0;
+  }
+  .fundp .board {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 767px) {
+  .mkt {
+    gap: 24px;
+    margin-top: 28px;
+  }
+  .mkt .board-now {
+    width: 100%;
+    margin-left: 0;
+  }
+  .mkt-act .btn {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .mkt-act p {
+    width: 100%;
+    margin: 0;
+  }
+  .mkt-list {
+    margin: 0 -8px;
+    padding: 6px;
+    border-radius: 26px;
+  }
+  .mkt-row {
+    grid-template-columns: 40px minmax(0, 1fr) 72px 92px;
+    gap: 12px;
+    min-height: 70px;
+    padding: 0 10px 0 8px;
+  }
+  .mkt-row .asset-logo {
+    width: 40px;
+    height: 40px;
+  }
+  .mkt-row .spark {
+    width: 72px;
+  }
+  .poster-how {
+    display: none;
+  }
+}

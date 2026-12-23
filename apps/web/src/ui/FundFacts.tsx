@@ -1,4 +1,5 @@
 /** Two pictures of a fund's inside: one bar of who owns what it holds, one ruler of the price moves that make it act. */
+import { Link } from "react-router-dom";
 import { assetInfo, isShare, type FundInfo, type FundSnapshot } from "@mochlos/sdk";
 import { collateralSymbol } from "../lib/chain";
 import { n7, num, signedPct, usd } from "../lib/format";
@@ -32,6 +33,20 @@ export function Inside({ info, snap }: { info: FundInfo; snap?: FundSnapshot }) 
       </p>
       {info.standIn && <p className="inside-note">Our test token, with no claim on {isShare(info.assetId) ? "a real share" : `real ${assetInfo(info.assetId).name}`}.</p>}
     </div>
+  );
+}
+
+/** `pnpm year` on Dec 23 2026: $1,000 held 30 days, how far the fund ended behind a loan nobody touches. The median of 336 holds. */
+const BEHIND: Record<string, number> = { SPY3L: 4.5, QQQ3L: 8.5, NVDA3L: 25.2, QQQ2S: 10.9 };
+
+export function DailyReset({ info }: { info: FundInfo }) {
+  const usdBehind = BEHIND[info.key];
+  if (!usdBehind) return null;
+  return (
+    <p className="reset-line">
+      <strong>Resets once a day, like the leveraged ETFs you know.</strong> That costs: last year about{" "}
+      <b className="num">{usd(usdBehind)}</b> per $1,000 a month next to a plain {Math.abs(info.target)}× loan. <Link to="/docs#year">How we measured</Link>
+    </p>
   );
 }
 

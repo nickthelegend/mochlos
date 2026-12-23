@@ -115,3 +115,16 @@ export function useSize<T extends HTMLElement>() {
   }, []);
   return [ref, box] as const;
 }
+
+/** Whether a media query holds right now, and again when it changes. */
+export function useMedia(query: string) {
+  const [on, set] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const go = () => set(m.matches);
+    go();
+    m.addEventListener("change", go);
+    return () => m.removeEventListener("change", go);
+  }, [query]);
+  return on;
+}
