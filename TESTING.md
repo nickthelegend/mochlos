@@ -60,6 +60,7 @@ asked about build scripts nobody needs, and `pnpm verify` was silent for a minut
 | Wind-down | no new mints; redeem still works; `unwind` clears the debt; only the admin can switch it |
 | Stress | the replay matches the real fund step by step through a crash and a squeeze; the plain loan dies where Blend would liquidate it |
 | Notes | premium against a reference Black-Scholes value; the volatility floor; the whole payout locked at sale; payouts inside the cap, at the cap and at zero; settlement at the recorded price; stale prices and unlisted markets refused; locked USDC cannot be withdrawn |
+| Notes, the second contract | a winner who can't receive USDC is owed and holds nothing up; a large deposit around a purchase doesn't bring the premium back; the premium goes back when there is no price for 7 days, not a second sooner, and never while there is one; 24 random runs with four writers against a second bookkeeping; 200 open notes measured on the built wasm. The 39 tests on a clean checkout: [the log](deployments/notes-2-build.log). The contract was also broken on purpose in 12 ways; two got past the tests at first, both tests were sharpened, and each one is caught now |
 
 ## Offline tests of the SDK and the server
 
@@ -178,4 +179,6 @@ console errors.
 
 - **The real wallet extensions.** Freighter (now Varial), xBull, Rabet, Hana and Albedo are wired through Stellar Wallets Kit,
   but nobody has signed with one of them yet. Only Freighter's protocol was tested, with a test wallet.
-- **Stocks and the Nasdaq-100.** BLOCKED: setup required, Pyth Pro key.
+- **One test failed once, and we don't know why.** `packages/sdk/test/unit/top-up.test.ts` ("refuses on any network but testnet, before
+  it asks for anything") failed in one run on Dec 23 2026 at 19:44 UTC. It has passed in every run since. We didn't find the cause; the
+  Mac was heavily loaded.

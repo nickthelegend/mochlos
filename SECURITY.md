@@ -6,7 +6,7 @@ contracts do about each:
 ## Oracle staleness
 
 - Every Mochlos contract that acts on a price reads Reflector through `lastprice`. It refuses prices
-  older than `max_age`: 900 s, which is three Reflector slots.
+  older than `max_age`: 900 s, which is three Reflector slots, and 600 s for the stock funds and their desk.
   - **Fund:** `mint`, `redeem`, `rebalance`, `ripcord` and `unwind` revert with `StaleOracle` (#1).
     `snapshot` still answers, with `fresh: false`. There is a test for this:
     `stale_oracle_stops_mint_redeem_and_rebalance`.
@@ -71,27 +71,71 @@ contracts do about each:
 
 - **Full collateral.** Every note locks its full `max_payout` = notional × leverage × cap at sale. Sales
   that would lock more than free USDC (plus the incoming premium) revert with `VaultFull`.
-- **Invariant:** `USDC held ≥ locked`. Payouts are bounded by `max_payout`, so a settlement can never
-  pay more than was locked. `verify-live.ts` checks the invariant on testnet.
-- **LP withdrawals.** LPs can withdraw only unlocked USDC. Shares are priced at USDC held, with no
-  mark-to-model of open notes. Two consequences:
-  - An LP who withdraws while notes are open leaves the remaining LPs with those notes' outcome.
-  - A depositor joining while notes are open shares in their outcome.
+- **Invariant:** `USDC held ≥ locked + owed`. Payouts are bounded by `max_payout`, so a settlement can never
+  pay more than was locked. `verify-live.ts` checks on testnet that the vault's own USDC covers what is locked.
+  - A premium is never more than the note's `max_payout` (`quote` caps it). So a refund can't take the vault below what is locked, and
+    `assets − unearned` can't go negative.
+- **A winner who can't receive USDC** (trustline closed, frozen or full) can't hold up the vault. `settle` goes through,
+  frees the whole `max_payout`, and books the payout for the owner. `owed(owner)` shows it, and `claim(owner)` sends it: anyone
+  may call it, and only the owner is paid.
+  - In the first notes contract `settle` failed instead, and for the price of one premium a buyer could keep up to the note's full
+    payout locked for as long as they liked. Found on testnet on Dec 23 2026, fixed in the second contract. The attack is a test:
+    `a_closed_trustline_cannot_hold_the_vault`.
+  - Owed USDC isn't in `vault().assets`, so writers can't withdraw it, no note is sold on it, and the share price leaves it out.
+  - A booking's storage is paid for 120 days. After that it is archived, not deleted, and has to be restored before the claim.
+- **What can still keep a note open, and its payout locked:**
+  - **A feed without a price from after the note's end** (its ticker is dropped, the feed fails, or it is gone). After 7 days anyone may
+    call `refund(id)`: the owner gets the premium back, by the same way as a payout, and the vault's money is free again. The note then
+    says `refunded`. While there is a price, however late it came, `refund` fails and the note can only be settled. The admin can end
+    the wait sooner by giving the market another feed.
+    - A refund is no payout: whoever had won by then gets only the premium.
+    - A feed that can't be called counts as silent. A caller can't bring that about from outside, by calling from too deep inside other
+      contracts: `nobody_can_make_the_feed_fail_by_calling_from_too_deep`. This holds for feeds that answer without calling other
+      contracts. The three behind our markets do (checked on testnet on Dec 23 2026); the admin has to look before listing another.
+    - Leaving the feed's data out of the transaction's footprint, or paying for too little work, doesn't make a feed silent either: the
+      host can't be made to go on after that, so the whole refund fails (`is_recoverable` in soroban-env-host 30.0.1, `error.rs:148`).
+  - **An owner who opens or closes the trustline** in the seconds between a caller's simulation and its transaction, if the caller
+    names only what the simulation touched: a Soroban transaction can't touch anything else, so that attempt fails. Our SDK's `settle`,
+    and so our keeper and the page, names what both endings touch (`packages/sdk/src/both-endings.ts`).
+  - Not among them: an absurd price (it pays the cap, or nothing), a 60-day note whose storage ran out (it is restored), too small a
+    fee (the transaction fails and books nothing).
+- **What can keep a claim from paying:** the owner still can't receive USDC, or Circle, who can freeze any USDC balance, froze the
+  contract's. The booking stays in both cases.
+- **What a writer gets.** Their deposits, plus their part of every premium earned while they were in, minus their part of every payout.
+  A premium is earned evenly from the sale to the note's end. `unearned` is the rest of it: it backs the payouts, but is in no share
+  price. Test, in random order with four writers: `nobody_gets_more_than_their_part_in_any_order`.
+  - In the first notes contract a premium was the writers' at the sale, while its risk stayed with whoever was still in. In a vault of
+    1,000 USDC, somebody could deposit 100,000, buy a note with a premium of 2.11 USDC and withdraw, all at once: the note cost them
+    0.02, and the other writers carried its payout of up to 300. Fixed in the second contract. The attack is a test:
+    `a_large_deposit_for_a_second_does_not_buy_the_premium_back`.
+  - **Open: a writer can leave before a note pays.** Shares aren't priced by what the open notes would pay now. A writer who sees that a
+    note will pay can withdraw before it settles, up to `free`, and leaves the loss to the others. Between a note's end and its
+    settlement that is certain money. Our keeper looks every minute, so it is usually about that long; when it stops, longer. The same
+    goes for a note that waits for a refund: its premium counts as earned until it goes back. And somebody who joins shares in the
+    outcome of the notes that are open.
+  - **Open: the first deposit.** Shares are priced by the USDC the contract holds, so USDC sent to it directly counts for the writers.
+    Whoever holds the only few shares of an otherwise empty vault can make a share so dear that the next depositor loses part of
+    a deposit to rounding. A deposit that would give no share at all fails. We make the first deposit and leave it in.
 - **Premium model.**
   - Realised volatility comes from at most 20 five-minute records (~100 min), which is a noisy
     estimate. The per-market floor (XLM 50%, gold 12%) and the 10% margin are the writers' protection.
   - There is no skew and no rate term, and premiums are floored at 0.01 USDC.
   - A writer can still lose money on a big move. That loss is capped, never unbounded.
-- **Thin feeds.** Each of the 21 markets has its own volatility floor (8% for the Canadian dollar up to 60% for
+- **Thin feeds.** Each of the 27 markets has its own volatility floor (8% for the Canadian dollar up to 60% for
   small coins), because 100 minutes of a quiet feed can say "0%".
-- **Open-note cap.** At most 200 notes can be open, which keeps the settlement list bounded.
+- **Open-note cap.** At most 200 notes can be open, which keeps every call small: with 200 open, the dearest one takes 2% of what a
+  transaction may (`a_full_vault_still_fits_into_a_transaction`).
+  - **Open: the list can be filled cheaply.** The smallest note costs 0.01 USDC, so 200 of them cost 2 USDC, and no other note can be sold
+    until they end, up to 60 days later. Notes that are already sold, deposits, withdrawals, settling and refunds go on.
+    A higher smallest size wouldn't help: a fair premium comes back in payouts on average, so only a charge above the fair price costs
+    anything, and that would make honest small notes too dear.
 
 ## Admin powers
 
 | Contract | Admin can |
 |---|---|
 | Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
-| Notes | list or disable markets. It cannot touch the vault's USDC. |
+| Notes | list or disable markets, and give a market another price feed. It cannot withdraw the vault's USDC, but the feed decides what open notes pay: a false one could send vault money to note owners, up to each note's locked payout, and one without prices would turn payouts into refunds after 7 days. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
 
@@ -115,8 +159,6 @@ contracts do about each:
 
 ## Not in scope
 
-- Stock and Nasdaq-100 markets are BLOCKED. They would need a Pyth Pro key, Pyth Lazer verification on
-  chain, and the market-session label honoured.
 - There is no mainnet deployment.
 
 ## Reporting

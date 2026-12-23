@@ -55,7 +55,7 @@ export async function inspect() {
 }
 
 /** Danger first, then people who wait for their money, then the rest. */
-const rank = (j: Job) => (j.action === "ripcord" || j.action === "unwind" ? 0 : j.action === "settle" ? 1 : j.crank?.due === "band" ? 2 : 3);
+const rank = (j: Job) => (j.action === "ripcord" || j.action === "unwind" ? 0 : j.action === "settle" || j.action === "refund" ? 1 : j.crank?.due === "band" ? 2 : 3);
 export const inOrder = (jobs: Job[]) => [...jobs].sort((a, b) => rank(a) - rank(b));
 
 /** Until when (Unix seconds) this turn is left to somebody else, or undefined: a fund that drifted inside its band, `leave` seconds from when it is due. */

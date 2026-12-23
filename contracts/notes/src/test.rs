@@ -47,7 +47,7 @@ fn world() -> W {
             min_tenor: 600,
             max_tenor: 60 * 86_400,
             max_leverage: 50_000_000,
-        },),
+        }, 1u64),
     );
     let notes = NotesClient::new(&env, &id);
     notes.set_market(&Market {

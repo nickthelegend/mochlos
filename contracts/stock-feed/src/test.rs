@@ -421,7 +421,7 @@ fn notes(w: &W) -> (NotesClient<'static>, Address) {
             min_tenor: 600,
             max_tenor: 60 * 86_400,
             max_leverage: 50_000_000,
-        },),
+        }, 1u64),
     );
     let c = NotesClient::new(&w.env, &id);
     c.set_market(&Market { id: SPY, feed: w.id.clone(), ticker: SPY, vol_floor_bps: 1_000, enabled: true });

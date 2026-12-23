@@ -10,14 +10,22 @@
 //! spread, using realised volatility computed from the Reflector feed's own
 //! price history, floored per market, plus the writers' margin.
 //!
-//! Settlement reads Reflector's recorded price for the first slot at or after
-//! expiry. Anyone may settle.
+//! The writers earn a premium evenly from the sale to the note's end. Until
+//! then the rest of it is in the vault, but in no writer's share price.
+//!
+//! Settlement reads the feed's recorded price for the first slot at or after
+//! expiry. Anyone may settle. If there is no price 7 days later, anyone may
+//! refund the note: its owner gets the premium back.
+//!
+//! An owner who can't receive USDC when their note settles (a closed, frozen
+//! or full trustline) is owed the payout: it leaves the vault at once and
+//! waits under their name until somebody calls `claim`.
 #![no_std]
 
 pub mod math;
 
 use math::{capped_move_value, realised_vol, WAD};
-use mochlos_common::{mul_div_floor, Asset, PriceFeedClient, BPS, SCALAR_7};
+use mochlos_common::{mul_div_ceil, mul_div_floor, Asset, PriceFeedClient, BPS, SCALAR_7};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token::TokenClient,
     Address, Env, Symbol, Vec,
@@ -88,8 +96,12 @@ pub struct Note {
     pub opened: u64,
     pub expiry: u64,
     pub settled: bool,
+    /// 0 for a refunded note: there was no price.
     pub settle_price: i128,
+    /// What its owner got, or is owed: the payout, or the refunded premium.
     pub payout: i128,
+    /// No price came, and the premium went back. Such a note is `settled` too.
+    pub refunded: bool,
 }
 
 #[contracttype]
@@ -99,12 +111,19 @@ pub struct VaultState {
     pub locked: i128,
     pub free: i128,
     pub shares: i128,
-    /// USDC per share, 7 decimals.
+    /// USDC per share without the premiums that aren't earned yet, 7 decimals.
     pub share_price: i128,
     pub open_notes: u32,
+    /// All premiums, without the refunded ones.
     pub premiums: i128,
     pub payouts: i128,
+    /// The part of the open notes' premiums that the writers haven't earned.
+    pub unearned: i128,
 }
+
+/// What an open note's premium needs to be earned over time:
+/// (id, premium, opened, expiry).
+type Running = (u64, i128, u64, u64);
 
 #[contracttype]
 #[derive(Clone)]
@@ -121,6 +140,10 @@ enum Key {
     LpShares(Address),
     Premiums,
     Payouts,
+    /// USDC of settled notes that this owner couldn't receive.
+    Owed(Address),
+    /// The sum of all `Owed`.
+    OwedTotal,
 }
 
 #[contracterror]
@@ -138,6 +161,11 @@ pub enum Error {
     Locked = 10,
     UnknownNote = 11,
     MarketOff = 12,
+    NothingOwed = 13,
+    CannotReceive = 14,
+    NoShares = 15,
+    TooEarly = 16,
+    HasPrice = 17,
 }
 
 #[contractevent(topics = ["mochlos", "note_buy"])]
@@ -162,6 +190,32 @@ pub struct NoteSettled {
     pub payout: i128,
 }
 
+/// There was no price for the note, and its premium went back to its owner.
+#[contractevent(topics = ["mochlos", "note_refund"])]
+pub struct NoteRefunded {
+    #[topic]
+    pub owner: Address,
+    pub id: u64,
+    pub usdc: i128,
+}
+
+/// The payout or refund of note `id` couldn't be sent and is owed to its owner.
+#[contractevent(topics = ["mochlos", "note_owed"])]
+pub struct NoteOwed {
+    #[topic]
+    pub owner: Address,
+    pub id: u64,
+    pub usdc: i128,
+}
+
+/// The owner received everything they were owed.
+#[contractevent(topics = ["mochlos", "owed_paid"])]
+pub struct OwedPaid {
+    #[topic]
+    pub owner: Address,
+    pub usdc: i128,
+}
+
 #[contractevent(topics = ["mochlos", "vault"])]
 pub struct VaultMoved {
     #[topic]
@@ -171,6 +225,10 @@ pub struct VaultMoved {
 }
 
 const TTL: u32 = 535_680;
+/// How long after its end a note waits for a price before it can be refunded.
+const REFUND_AFTER: u64 = 7 * 86_400;
+/// 120 days: whoever is owed money may not look for a while.
+const OWED_TTL: u32 = 2_073_600;
 const MAX_OPEN: u32 = 200;
 const HISTORY: u32 = 20;
 
@@ -179,11 +237,13 @@ pub struct Notes;
 
 #[contractimpl]
 impl Notes {
-    pub fn __constructor(env: Env, config: Config) {
+    /// `first_id`: the number of the first note, so that a contract that
+    /// follows another one doesn't use its numbers again.
+    pub fn __constructor(env: Env, config: Config, first_id: u64) {
         env.storage().instance().set(&Key::Config, &config);
         env.storage().instance().set(&Key::Markets, &Vec::<Symbol>::new(&env));
-        env.storage().instance().set(&Key::Open, &Vec::<u64>::new(&env));
-        env.storage().instance().set(&Key::NextId, &1u64);
+        env.storage().instance().set(&Key::Open, &Vec::<Running>::new(&env));
+        env.storage().instance().set(&Key::NextId, &first_id);
         bump(&env);
     }
 
@@ -191,8 +251,9 @@ impl Notes {
         cfg(&env)
     }
 
-    /// Admin lists a market priced by a Reflector feed. Stocks and the
-    /// Nasdaq-100 are not listed: they need a Pyth Pro feed.
+    /// Admin lists a market, or gives it another feed. The feed speaks SEP-40
+    /// with 14 decimals: Reflector, or Mochlos' stock feed for stocks and ETFs.
+    /// It has to answer without calling other contracts (see `refund`).
     pub fn set_market(env: Env, market: Market) {
         cfg(&env).admin.require_auth();
         let feed = PriceFeedClient::new(&env, &market.feed);
@@ -228,13 +289,19 @@ impl Notes {
     }
 
     /// LP deposits USDC and receives vault shares at the current share price.
+    /// Too little for a single share is refused.
     pub fn deposit(env: Env, lp: Address, usdc: i128) -> i128 {
         lp.require_auth();
         if usdc <= 0 {
             panic_with_error!(&env, Error::BadAmount);
         }
         let v = vault(&env);
-        let shares = if v.shares == 0 || v.assets == 0 { usdc } else { mul_div_floor(usdc, v.shares, v.assets) };
+        // Shares that lost everything are worth nothing, and stay so: a new deposit buys at a price of at least a stroop for
+        // all of them together.
+        let shares = if v.shares == 0 { usdc } else { mul_div_floor(usdc, v.shares, (v.assets - v.unearned).max(1)) };
+        if shares == 0 {
+            panic_with_error!(&env, Error::NoShares);
+        }
         TokenClient::new(&env, &cfg(&env).usdc).transfer(&lp, &env.current_contract_address(), &usdc);
         set_lp(&env, &lp, Self::lp_shares(env.clone(), lp.clone()) + shares);
         env.storage().instance().set(&Key::Shares, &(v.shares + shares));
@@ -243,7 +310,8 @@ impl Notes {
         shares
     }
 
-    /// LP burns shares for USDC. Only unlocked USDC can leave.
+    /// LP burns shares for USDC. Only unlocked USDC can leave, and what isn't
+    /// earned yet of the open notes' premiums stays with those who stay.
     pub fn withdraw(env: Env, lp: Address, shares: i128) -> i128 {
         lp.require_auth();
         let have = Self::lp_shares(env.clone(), lp.clone());
@@ -251,7 +319,7 @@ impl Notes {
             panic_with_error!(&env, Error::BadAmount);
         }
         let v = vault(&env);
-        let usdc = mul_div_floor(shares, v.assets, v.shares);
+        let usdc = mul_div_floor(shares, v.assets - v.unearned, v.shares);
         if usdc > v.free {
             panic_with_error!(&env, Error::Locked);
         }
@@ -293,7 +361,7 @@ impl Notes {
         if q.max_payout > v.free + q.premium {
             panic_with_error!(&env, Error::VaultFull);
         }
-        let mut open: Vec<u64> = env.storage().instance().get(&Key::Open).unwrap();
+        let mut open = open(&env);
         if open.len() >= MAX_OPEN {
             panic_with_error!(&env, Error::VaultFull);
         }
@@ -318,9 +386,10 @@ impl Notes {
             settled: false,
             settle_price: 0,
             payout: 0,
+            refunded: false,
         };
         set_note(&env, &note);
-        open.push_back(id);
+        open.push_back((id, note.premium, note.opened, note.expiry));
         env.storage().instance().set(&Key::Open, &open);
         add(&env, &Key::Locked, q.max_payout);
         add(&env, &Key::Premiums, q.premium);
@@ -335,7 +404,9 @@ impl Notes {
         id
     }
 
-    /// Settles an expired note from Reflector's recorded price. Anyone may call.
+    /// Settles an expired note from its feed's recorded price. Anyone may call.
+    /// It goes through whether or not the owner can receive USDC: a payout
+    /// that can't be sent is owed to them. Returns the payout.
     pub fn settle(env: Env, id: u64) -> i128 {
         let mut note = get_note(&env, id);
         if note.settled {
@@ -345,26 +416,70 @@ impl Notes {
         if now < note.expiry {
             panic_with_error!(&env, Error::NotExpired);
         }
-        let m = market(&env, &note.market);
-        let (price, at) = settlement_price(&env, &m, note.expiry);
+        let Some((price, at)) = settlement_price(&env, &market(&env, &note.market), note.expiry) else {
+            panic_with_error!(&env, Error::PriceUnavailable)
+        };
         let payout = payout_of(&note, price);
-        note.settled = true;
         note.settle_price = price;
-        note.payout = payout;
-        set_note(&env, &note);
-        let mut open: Vec<u64> = env.storage().instance().get(&Key::Open).unwrap();
-        if let Some(i) = open.first_index_of(id) {
-            open.remove(i);
-        }
-        env.storage().instance().set(&Key::Open, &open);
-        add(&env, &Key::Locked, -note.max_payout);
         add(&env, &Key::Payouts, payout);
-        if payout > 0 {
-            TokenClient::new(&env, &cfg(&env).usdc).transfer(&env.current_contract_address(), &note.owner, &payout);
-        }
-        bump(&env);
+        close(&env, &mut note, payout);
         NoteSettled { owner: note.owner, id, settle_price: price, settle_time: at, payout }.publish(&env);
         payout
+    }
+
+    /// Gives the premium back if a note's feed has recorded no price since its
+    /// end, 7 days after it. Anyone may call. While there is a price, however
+    /// late it came, the note can only be settled.
+    pub fn refund(env: Env, id: u64) -> i128 {
+        let mut note = get_note(&env, id);
+        if note.settled {
+            panic_with_error!(&env, Error::Settled);
+        }
+        if env.ledger().timestamp() < note.expiry + REFUND_AFTER {
+            panic_with_error!(&env, Error::TooEarly);
+        }
+        // A feed that fails counts as no price, so a caller mustn't be able to
+        // make it fail, by calling from so deep that no further call fits. In
+        // that case this call fails first, and with it the refund. It reaches
+        // one level deep, as the feeds do, which call nobody else.
+        vault(&env);
+        if settlement_price(&env, &market(&env, &note.market), note.expiry).is_some() {
+            panic_with_error!(&env, Error::HasPrice);
+        }
+        let usdc = note.premium;
+        note.refunded = true;
+        add(&env, &Key::Premiums, -usdc);
+        close(&env, &mut note, usdc);
+        NoteRefunded { owner: note.owner, id, usdc }.publish(&env);
+        usdc
+    }
+
+    /// Sends an owner all they are owed. Anyone may call; only the owner is
+    /// paid. If they still can't receive USDC it fails and they stay owed.
+    pub fn claim(env: Env, owner: Address) -> i128 {
+        let usdc = owed(&env, &owner);
+        if usdc == 0 {
+            panic_with_error!(&env, Error::NothingOwed);
+        }
+        env.storage().persistent().remove(&Key::Owed(owner.clone()));
+        add(&env, &Key::OwedTotal, -usdc);
+        if !send(&env, &owner, usdc) {
+            panic_with_error!(&env, Error::CannotReceive);
+        }
+        bump(&env);
+        OwedPaid { owner, usdc }.publish(&env);
+        usdc
+    }
+
+    /// USDC that waits for this owner.
+    pub fn owed(env: Env, owner: Address) -> i128 {
+        owed(&env, &owner)
+    }
+
+    /// USDC that waits for owners, all together. It is in the contract, but
+    /// not in the vault's `assets`.
+    pub fn owed_total(env: Env) -> i128 {
+        get_i(&env, &Key::OwedTotal)
     }
 
     pub fn note(env: Env, id: u64) -> Note {
@@ -376,7 +491,11 @@ impl Notes {
     }
 
     pub fn open_notes(env: Env) -> Vec<u64> {
-        env.storage().instance().get(&Key::Open).unwrap()
+        let mut ids = Vec::new(&env);
+        for (id, ..) in open(&env).iter() {
+            ids.push_back(id);
+        }
+        ids
     }
 
     pub fn next_id(env: Env) -> u64 {
@@ -400,6 +519,43 @@ fn get_i(env: &Env, k: &Key) -> i128 {
 
 fn add(env: &Env, k: &Key, d: i128) {
     env.storage().instance().set(k, &(get_i(env, k) + d));
+}
+
+fn open(env: &Env) -> Vec<Running> {
+    env.storage().instance().get(&Key::Open).unwrap()
+}
+
+/// Ends a note: frees what it locked, and sends its owner `usdc` or books it
+/// as owed.
+fn close(env: &Env, note: &mut Note, usdc: i128) {
+    note.settled = true;
+    note.payout = usdc;
+    set_note(env, note);
+    let mut open = open(env);
+    if let Some(i) = open.iter().position(|(id, ..)| id == note.id) {
+        open.remove(i as u32);
+    }
+    env.storage().instance().set(&Key::Open, &open);
+    add(env, &Key::Locked, -note.max_payout);
+    if usdc > 0 && !send(env, &note.owner, usdc) {
+        let k = Key::Owed(note.owner.clone());
+        env.storage().persistent().set(&k, &(owed(env, &note.owner) + usdc));
+        env.storage().persistent().extend_ttl(&k, OWED_TTL, OWED_TTL);
+        add(env, &Key::OwedTotal, usdc);
+        NoteOwed { owner: note.owner.clone(), id: note.id, usdc }.publish(env);
+    }
+    bump(env);
+}
+
+fn owed(env: &Env, owner: &Address) -> i128 {
+    env.storage().persistent().get(&Key::Owed(owner.clone())).unwrap_or(0)
+}
+
+/// Sends USDC and says whether it went out. A caller can't make this fail by
+/// paying too little: the host ends the whole transaction when its budget or
+/// its footprint runs out.
+fn send(env: &Env, to: &Address, usdc: i128) -> bool {
+    TokenClient::new(env, &cfg(env).usdc).try_transfer(&env.current_contract_address(), to, &usdc).is_ok()
 }
 
 fn set_lp(env: &Env, lp: &Address, v: i128) {
@@ -429,19 +585,28 @@ fn market(env: &Env, id: &Symbol) -> Market {
 }
 
 fn vault(env: &Env) -> VaultState {
-    let assets = TokenClient::new(env, &cfg(env).usdc).balance(&env.current_contract_address());
+    // what is owed to owners is here too, but isn't the writers' any more
+    let assets = TokenClient::new(env, &cfg(env).usdc).balance(&env.current_contract_address()) - get_i(env, &Key::OwedTotal);
     let locked = get_i(env, &Key::Locked);
     let shares = get_i(env, &Key::Shares);
-    let open: Vec<u64> = env.storage().instance().get(&Key::Open).unwrap();
+    let open = open(env);
+    let now = env.ledger().timestamp();
+    let mut unearned = 0;
+    for (_, premium, opened, expiry) in open.iter() {
+        if now < expiry {
+            unearned += mul_div_ceil(premium, (expiry - now) as i128, (expiry - opened) as i128);
+        }
+    }
     VaultState {
         assets,
         locked,
         free: (assets - locked).max(0),
         shares,
-        share_price: if shares > 0 { mul_div_floor(assets, SCALAR_7, shares) } else { SCALAR_7 },
+        share_price: if shares > 0 { mul_div_floor(assets - unearned, SCALAR_7, shares) } else { SCALAR_7 },
         open_notes: open.len(),
         premiums: get_i(env, &Key::Premiums),
         payouts: get_i(env, &Key::Payouts),
+        unearned,
     }
 }
 
@@ -507,22 +672,26 @@ fn quote(env: &Env, id: &Symbol, up: bool, leverage: i128, cap_bps: u32, notiona
     }
 }
 
-/// Reflector's price for the first 5-minute slot at or after expiry. If that
+/// The feed's price for the first 5-minute slot at or after expiry. If that
 /// record is gone from the feed's history, the oldest record after expiry
 /// that is still in the last 20 is used; failing that, the latest price if
-/// it is from after expiry.
-fn settlement_price(env: &Env, m: &Market, expiry: u64) -> (i128, u64) {
+/// it is from after expiry. `None`: there is no price yet, or the feed is
+/// broken or gone. A feed that fails is asked nothing more, so that it can't
+/// answer with a later price than the one it owes.
+fn settlement_price(env: &Env, m: &Market, expiry: u64) -> Option<(i128, u64)> {
     let feed = PriceFeedClient::new(env, &m.feed);
     let asset = Asset::Other(m.ticker.clone());
-    let res = feed.resolution() as u64;
-    let slot = expiry.div_ceil(res) * res;
-    if let Some(p) = feed.price(&asset, &slot) {
+    let Ok(Ok(res @ 1..)) = feed.try_resolution() else { return None };
+    let slot = expiry.div_ceil(res as u64) * res as u64;
+    let Ok(Ok(exact)) = feed.try_price(&asset, &slot) else { return None };
+    if let Some(p) = exact {
         if p.price > 0 {
-            return (p.price, p.timestamp);
+            return Some((p.price, p.timestamp));
         }
     }
     let mut best: Option<(i128, u64)> = None;
-    if let Some(hist) = feed.prices(&asset, &HISTORY) {
+    let Ok(Ok(hist)) = feed.try_prices(&asset, &HISTORY) else { return None };
+    if let Some(hist) = hist {
         for p in hist.iter() {
             if p.timestamp >= expiry && p.price > 0 {
                 match best {
@@ -532,12 +701,12 @@ fn settlement_price(env: &Env, m: &Market, expiry: u64) -> (i128, u64) {
             }
         }
     }
-    if let Some(b) = best {
-        return b;
+    if best.is_some() {
+        return best;
     }
-    match feed.lastprice(&asset) {
-        Some(p) if p.timestamp >= expiry && p.price > 0 => (p.price, p.timestamp),
-        _ => panic_with_error!(env, Error::PriceUnavailable),
+    match feed.try_lastprice(&asset) {
+        Ok(Ok(Some(p))) if p.timestamp >= expiry && p.price > 0 => Some((p.price, p.timestamp)),
+        _ => None,
     }
 }
 
@@ -547,6 +716,9 @@ pub fn payout_of(n: &Note, price: i128) -> i128 {
     if mv <= 0 {
         return 0;
     }
+    // a move as big as the strike is past every cap; without this an absurd
+    // price would overflow below, and the note could never settle
+    let mv = mv.min(n.strike);
     // parts per billion keeps sub-bps moves
     let mv_ppb = mul_div_floor(mv, 1_000_000_000, n.strike).min(n.cap_bps as i128 * 100_000);
     let exposure = mul_div_floor(n.notional, n.leverage, SCALAR_7);
@@ -555,3 +727,13 @@ pub fn payout_of(n: &Note, price: i128) -> i128 {
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod owed_test;
+#[cfg(test)]
+mod fair_test;
+#[cfg(test)]
+mod random_test;
+#[cfg(test)]
+mod refund_test;
+#[cfg(test)]
+mod full_test;

@@ -1,3 +1,4 @@
+import { goodForBothEndings } from "./both-endings.js";
 import { ContractHandle, type Sent, type Signer } from "./chain.js";
 import { NOTES_ERRORS } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
@@ -34,8 +35,12 @@ export interface Note {
   opened: bigint;
   expiry: bigint;
   settled: boolean;
+  /** 0 for a refunded note. */
   settle_price: bigint;
+  /** What the owner got, or is owed: the payout, or the refunded premium. */
   payout: bigint;
+  /** No price came, and the premium went back. Such a note is `settled` too. Undefined on the old contract. */
+  refunded?: boolean;
 }
 
 export interface VaultState {
@@ -43,10 +48,13 @@ export interface VaultState {
   locked: bigint;
   free: bigint;
   shares: bigint;
+  /** USDC per share, without the premiums that aren't earned yet (the old contract counts those too). */
   share_price: bigint;
   open_notes: number;
   premiums: bigint;
   payouts: bigint;
+  /** The part of the open notes' premiums that the writers haven't earned yet. Undefined on the old contract. */
+  unearned?: bigint;
 }
 
 export interface NoteTerms {
@@ -75,8 +83,14 @@ export function payoutAt(n: Pick<Note, "up" | "strike" | "cap_bps" | "notional" 
 export class Notes {
   private constructor(readonly h: ContractHandle) {}
 
-  static async connect(net: MochlosNetwork, signer?: Signer) {
-    return new Notes(await ContractHandle.connect(net, net.d.notes, NOTES_ERRORS, signer));
+  /** `id`: the notes contract to talk to, e.g. `notes_old`, the one before it. */
+  static async connect(net: MochlosNetwork, signer?: Signer, id: string = net.d.notes) {
+    return new Notes(await ContractHandle.connect(net, id, NOTES_ERRORS, signer));
+  }
+
+  /** The first contract sends every payout or doesn't settle at all: it has no `owed`, no `claim` and no `refund`. */
+  private get old() {
+    return this.h.contractId === (this.h.net.d as Record<string, string>).notes_old;
   }
 
   vault() {
@@ -112,8 +126,29 @@ export class Notes {
   async buyCost(buyer: string, t: NoteTerms, maxPremium?: bigint) {
     return this.h.cost("buy", await this.order(buyer, t, maxPremium));
   }
-  settle(id: bigint): Promise<Sent<bigint>> {
-    return this.h.write("settle", { id });
+  /** Resolves to the payout. If the owner couldn't receive it, it is in `owed` instead of their account. */
+  async settle(id: bigint): Promise<Sent<bigint>> {
+    return this.old ? this.h.write("settle", { id }) : this.end("settle", id);
+  }
+  /** Gives the premium back when no price came within 7 days of the note's end. Anyone may call it. */
+  refund(id: bigint): Promise<Sent<bigint>> {
+    return this.end("refund", id);
+  }
+  private async end(how: "settle" | "refund", id: bigint): Promise<Sent<bigint>> {
+    const { owner } = await this.note(id);
+    return this.h.write(how, { id }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, owner, sim));
+  }
+  /** Sends an owner everything they are owed. Anyone may call it. */
+  claim(owner: string): Promise<Sent<bigint>> {
+    return this.h.write("claim", { owner });
+  }
+  /** USDC of settled notes that this owner couldn't receive yet. */
+  async owed(owner: string): Promise<bigint> {
+    return this.old ? 0n : this.h.read<bigint>("owed", { owner });
+  }
+  /** The same for all owners. It is in the contract, but not in `vault().assets`. */
+  async owedTotal(): Promise<bigint> {
+    return this.old ? 0n : this.h.read<bigint>("owed_total");
   }
   note(id: bigint) {
     return this.h.read<Note>("note", { id });

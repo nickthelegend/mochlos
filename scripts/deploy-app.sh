@@ -44,7 +44,7 @@ fund fund_GOLD2L "Mochlos 2x Gold" GOLD2L true "$GOLD" "$USDC" 20000000 19000000
 if [ -z "$(get notes)" ]; then
   cfg=$(jq -nc --arg admin "$admin" --arg usdc "$USDC" \
     '{admin:$admin,usdc:$usdc,margin_bps:1000,max_age:900,min_tenor:600,max_tenor:5184000,max_leverage:"50000000"}')
-  id=$(send "deploy capped notes + writer vault" contract deploy --source-account "$ADMIN" --wasm "$WASM_DIR/mochlos_notes.wasm" -- --config "$cfg")
+  id=$(send "deploy capped notes + writer vault" contract deploy --source-account "$ADMIN" --wasm "$WASM_DIR/mochlos_notes.wasm" -- --config "$cfg" --first_id 1)
   put notes "$id"
   invoke "list market XLM (Reflector external, 50% vol floor)" "$ADMIN" "$id" -- set_market --market \
     "{\"id\":\"XLM\",\"feed\":\"$REFLECTOR_EXTERNAL\",\"ticker\":\"XLM\",\"vol_floor_bps\":5000,\"enabled\":true}" >/dev/null
