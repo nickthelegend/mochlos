@@ -897,13 +897,35 @@
 {"label":"list market THB (Reflector THB, 9% vol floor)","hash":"fa165b3f6c54ef6957b7dabe81e691fe53d80577b4f9e6555d5c9d234a8c1a38","at":"2026-12-23T21:05:19Z"}
 {"label":"list market ARS (Reflector ARS, 25% vol floor)","hash":"80437113556a26840662a7ea8d01f140d1fbdff11c986ec6ee41d5415d4d484d","at":"2026-12-23T21:05:25Z"}
 {"label":"second writer vault: we deposit 3000 USDC","hash":"332de564c8d65fe4861ac5cc847d581b6dcf56a64dff77670f190328e6e86b7e","at":"2026-12-23T21:05:35Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"08356578f1775d234f6fb8bfad293883d537ff79972e7b6e43d6b5fba4e05f80","at":"2026-12-23T21:07:19.804Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"ae4eeb0908a328e802f6ce1848f54307620d2f9bc0d2ece0dbf1d60703027f30","at":"2026-12-23T21:07:34.815Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"2c404b2a65fa15cf6325f6228d66355282a5696744df78d0c9a952f23d10988b","at":"2026-12-23T21:07:40.035Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"daaa85ccaf6202ef7258911f7c902beb59fdf8235295f220655910c1a8a36d98","at":"2026-12-23T21:07:45.173Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"88bcaac4ccce66252af850aaf5b99ba0caca45137f29142faa45886d12500304","at":"2026-12-23T21:07:50.415Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"704388986aaf63de925008c8b10d8b0ba3d4520c92d5d7f52f6743df0dbe2bae","at":"2026-12-23T21:07:55.547Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"ef664e6f5d88bfab85e483ad5f3d36be2f2683009d7d4b8c98ac97fcfe21c6c5","at":"2026-12-23T21:08:00.682Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"719448d1ecb9d444024a6b4e0a5feb7d0e6f3a91b5e4975ee660792874e51431","at":"2026-12-23T21:08:05.853Z"}
+{"label":"note page, new contract: the app's own wallet buys SPY note 1007 for ten minutes, up to +1% at 3x","hash":"23704d7f0037f255c8688666702c34ddab107fe6f53c55c516449995043daf45","at":"2026-12-23T21:09:18.000Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"bf36bfa89210295fe5186db2dc884561b03bdcb0ca7c544667c4fe62e4d1fad8","at":"2026-12-23T21:10:09.831Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"eb43b8168790147fd21414450c17e80617f133f11528771bacc69a93b3a5c869","at":"2026-12-23T21:10:10.050Z"}
 {"label":"notes: two buyers at the same moment, buyer 1 gets note 1009","hash":"0179bc3fe33dd897bc4ab1545e373910bfc0f2560136d1fcf92ffd4bf72a7ca4","at":"2026-12-23T21:10:19.559Z"}
 {"label":"notes: two buyers at the same moment, buyer 2 gets note 1008","hash":"6392982536b6da8b78310b680fa97ea83f1cb5afa3c17a2595946d6dc0df0bba","at":"2026-12-23T21:10:20.779Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"902503fa4acb00f0f07c708a9d62934bcabfac831063b2eb25bab77adda559fd","at":"2026-12-23T21:11:25.043Z"}
+{"label":"notes: buy a 10-minute SPY note, down to 1% at 3x","hash":"cd903ab9b51f8e0741d69fe5b8f14590df8997977f2455af5bbc6a0f1011e8bf","at":"2026-12-23T21:11:30.199Z"}
 {"label":"storage: token_USDC, 1 entry to 2027-06-21","hash":"d96b643581243f8ff1f0c8e41cccf6c49a9989a0df9acb7c16fcbecffe8645af","at":"2026-12-23T21:16:45.448Z"}
 {"label":"storage: notes, 12 entries to 2027-06-21","hash":"e83e1bf363190c2e1ad1aaa1c347dd2b113bec91998bfaacbe77e03cfd373b98","at":"2026-12-23T21:16:49.815Z"}
 {"label":"storage: notes_old, 2 entries to 2027-06-21","hash":"5a772c80aa1f8c4e0ad3d4d4b0b60604661b749492fcf153d107c7af614d5534","at":"2026-12-23T21:16:54.916Z"}
 {"label":"storage: contract code, 1 entry to 2027-06-21","hash":"744447de5d4708096ca8eeaf574d146b412a77942c240d7b1b51e9c862df4813","at":"2026-12-23T21:17:20.433Z"}
-{"label":"note page, new contract: the app's own wallet buys SPY note 1007 for ten minutes, up to +1% at 3x","hash":"23704d7f0037f255c8688666702c34ddab107fe6f53c55c516449995043daf45","at":"2026-12-23T21:09:18.000Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"7228fdc83d6741b50486f9ab535fc0f22f3097738d3f990e6db39219edd02c7b","at":"2026-12-23T21:20:45.042Z"}
+{"label":"notes: settle a note whose owner has no trustline: owed","hash":"04e69dbe846ca1626ad0a6bbb315b4c07a956542a4f0d439fc5a24da5980ca2c","at":"2026-12-23T21:20:50.707Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"6e8926412ede840172a67c74314eb97ce704785bfd33347c2a7aabe83b9d5351","at":"2026-12-23T21:20:59.825Z"}
+{"label":"notes: settle while the owner opens the trustline: paid","hash":"56170583b565ddf3a23c9556d6968d8291ad0b9afbddab73351a45af25c4b7ad","at":"2026-12-23T21:21:05.683Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"6bca88d47a66fa8e749625743b77f785e0ae1f3675a19cd74874bd0bc5f2e0ca","at":"2026-12-23T21:21:15.045Z"}
 {"label":"note page, new contract: \"Settle it\" on SPY note 1007 pays 0.0102 USDC","hash":"90887a7f18348c6b5cec61ba42ca0a9f81c575bb02f5d99ad0bfd1e6006cfe69","at":"2026-12-23T21:21:18.000Z"}
+{"label":"notes: settle while the owner closes the trustline: owed","hash":"01690b20a807d25f1dab1ad0297a3b2a0e991e1782d05d3f3f9d80c7f1e57c71","at":"2026-12-23T21:21:20.888Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"9bba76eee1b770cc877bcd9be893ed97ee70b1a3702ca28c315cc2ece0fc6edf","at":"2026-12-23T21:21:30.053Z"}
+{"label":"notes: somebody else sends the owner what they are owed","hash":"d1db53ecf40c488ed5a6e8964187d8becce20daf822a24e1738638d33610b631","at":"2026-12-23T21:21:35.272Z"}
+{"label":"new trader buys USDC on the testnet DEX (600 XLM)","hash":"09cb84d0841c5cf2b679d8cdf58787053a48eaf2fd8865c319eb4ae7aaabc5b0","at":"2026-12-23T21:22:00.052Z"}
+{"label":"vault: a buyer deposits 20 USDC","hash":"d0ab07308ab75ab69409ebdc0a51527132d6bbf654b2d94d9ab15f1505402213","at":"2026-12-23T21:22:05.212Z"}
+{"label":"notes: the same buyer buys a 1-hour BTC note","hash":"435c934c5d6f438e0c4ae454b45d8a60d0018111c3f7121f1f3ea31aa2f100c6","at":"2026-12-23T21:22:10.381Z"}
+{"label":"vault: and withdraws again: the premium isn't in the shares","hash":"f602aba44a63ecbe2a2520f0707ed1667406a5b27c7e1af22b75f73a43b796e2","at":"2026-12-23T21:22:15.829Z"}

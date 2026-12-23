@@ -4,7 +4,7 @@ import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { funds, TESTNET, type CrankView, type Job } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
-import { health, inOrder, leftUntil, type Shift } from "../../src/keeper.js";
+import { health, inOrder, leftUntil, watched, type Shift } from "../../src/keeper.js";
 import { copyOfKeeper } from "./copy.js";
 
 const NOW = 1_800_000_000;
@@ -55,6 +55,15 @@ describe("what it says about itself", () => {
   it("is the reason when its account has run dry", () => {
     const error = "Paused: 0.40 XLM left. Too dear today: 12.00 XLM in fees.";
     expect(health({ ...well, xlm: 0.4, error }, NOW * 1000)).toMatchObject({ code: 503, body: { ok: false, xlm_left: 0.4, error } });
+  });
+  it("is which notes it still watches, and when they end", () => {
+    const act = (target: string, ends?: number, tx?: string) => ({ at: "", target, check: "Not expired yet", action: "none" as const, detail: "", ends, tx });
+    const notes = watched([act("XLM3L"), act("note 47", NOW + 600), act("note 1008", NOW - 60, "00"), act("note 46", NOW)]);
+    expect(notes).toEqual([
+      { note: "note 46", ends: "2027-01-15T08:00:00.000Z", now: "Not expired yet" },
+      { note: "note 47", ends: "2027-01-15T08:10:00.000Z", now: "Not expired yet" },
+    ]);
+    expect(health({ ...well, notes }, NOW * 1000).body.notes).toBe(notes);
   });
   it("is that it hangs, when no pass ends any more", () => {
     expect(health({ ...well, looked: NOW * 1000 - 301_000 }, NOW * 1000)).toMatchObject({ code: 503, body: { ok: false, error: expect.stringContaining("five minutes") } });

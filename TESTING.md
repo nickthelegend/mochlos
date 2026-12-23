@@ -84,6 +84,11 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
 - **Notes** (3 tests): the contract's volatility matches the SDK's from the same Reflector records; all 21 markets give
   a quote; 10-minute notes on XLM, BTC and the euro lock their payout, settle at Reflector's recorded price and release
   the lock.
+- **The second notes contract** (2 tests, about 15 minutes, waits for a price; run on Dec 23 2026 before our keeper knew the contract): a winner
+  closes the trustline and the note still settles, the payout is owed ([`04e69dbe`](https://stellar.expert/explorer/testnet/tx/04e69dbe846ca1626ad0a6bbb315b4c07a956542a4f0d439fc5a24da5980ca2c)); the trustline opens
+  ([`56170583`](https://stellar.expert/explorer/testnet/tx/56170583b565ddf3a23c9556d6968d8291ad0b9afbddab73351a45af25c4b7ad)) or closes ([`01690b20`](https://stellar.expert/explorer/testnet/tx/01690b20a807d25f1dab1ad0297a3b2a0e991e1782d05d3f3f9d80c7f1e57c71)) between simulation and ledger, and both settle; somebody else sends the
+  owner everything that is owed, once ([`d1db53ec`](https://stellar.expert/explorer/testnet/tx/d1db53ecf40c488ed5a6e8964187d8becce20daf822a24e1738638d33610b631)). A buyer who deposits before the purchase and withdraws after it
+  ([`f602aba4`](https://stellar.expert/explorer/testnet/tx/f602aba44a63ecbe2a2520f0707ed1667406a5b27c7e1af22b75f73a43b796e2)) has paid the premium.
 - **Network fees** (2 tests): a first buy costs what the simulation showed, within a tenth; a try signed too low on
   purpose is refused by testnet with `INSUFFICIENT_REFUNDABLE_FEE`, and the one retry lands.
 - **Fees when storage is dear** (2 tests, and 2 for the keeper): an offer above 429 XLM goes out in a fee bump and pays only the real fee; an
