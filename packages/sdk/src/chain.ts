@@ -1,6 +1,6 @@
 /** One Soroban contract: reads simulate, writes simulate, make sure the fee can be paid, sign and send. */
 import { Contract, Keypair, TransactionBuilder, contract, rpc, type Transaction, type xdr } from "@stellar/stellar-sdk";
-import { DESK_ERRORS, explain, MochlosError, Refused, whyRefused } from "./errors.js";
+import { DESK_ERRORS, explain, MochlosError, MovedError, Refused, whyRefused } from "./errors.js";
 import { FEE_LIMIT, payWith, sendOnce, SentError, spendable, type Payable } from "./fee-bump.js";
 import { FeeError, growthPerLedger, INCLUSION, networkCost, refundableTooLow, topUpsNeeded, type NetworkCost, type Offer, type Priced } from "./fees.js";
 import { REFLECTOR, type MochlosNetwork } from "./network.js";
@@ -141,20 +141,23 @@ export class ContractHandle {
   /**
    * Simulates, signs and sends a call; resolves once it is in a ledger. Rent can rise between the simulation and
    * the ledger: if the network says the refundable fee was too low, it is simulated and sent once more, with
-   * room for what it got dearer in between. Nothing else is retried. `also` may add to what a simulation says the call needs.
+   * room for what it got dearer in between. The same when somebody else was faster (`MovedError`), but only with a key of our own:
+   * a person's wallet doesn't open a second window unasked. The arguments stay, so the limits on the price stay too. Nothing
+   * else is retried. `also` may add to what a simulation says the call needs.
    */
   async write<T>(name: string, args?: object, also?: Also): Promise<Sent<T>> {
     const seen: Priced[] = [];
     const first = await this.attempt<T>(name, args, (p) => (seen.push(p), networkCost(p.fee)), also);
-    if (first !== "fee") return first;
+    if (first !== "fee" && !(first instanceof MovedError)) return first;
     // as many ledgers as the signature stays good for: a minute, or five when a person reads it in a wallet
     const ledgers = this.signer?.keypair ? 12n : 60n;
-    const second = await this.attempt<T>(name, args, (p) => networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers), also);
+    const second = await this.attempt<T>(name, args, (p) => (first === "fee" ? networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers) : networkCost(p.fee)), also);
+    if (second instanceof MovedError) throw second;
     if (second !== "fee") return second;
-    throw new MochlosError("Testnet storage got dearer twice while sending. Nothing changed; try again.");
+    throw new MochlosError("Testnet storage got dearer while sending. Nothing changed; try again.");
   }
 
-  private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer, also?: Also): Promise<Sent<T> | "fee"> {
+  private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer, also?: Also): Promise<Sent<T> | "fee" | MovedError> {
     const { signer } = this;
     if (!signer) throw new Error("a signer is needed to send a transaction");
     const server = rpcServer(this.net);
@@ -177,7 +180,9 @@ export class ContractHandle {
       const { hash, got } = await sendOnce(server, ready);
       if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
         if (refundableTooLow(got.resultXdr)) return "fee";
-        throw whyRefused(got.diagnosticEventsXdr, this.errors, this.tableOf);
+        const why = whyRefused(got.diagnosticEventsXdr, this.errors, this.tableOf);
+        if (why instanceof MovedError && signer.keypair) return why;
+        throw why;
       }
       return { result: (got.returnValue && got.returnValue.type !== "scvVoid" ? this.client.spec.funcResToNative(name, got.returnValue) : undefined) as T, txHash: hash };
     } catch (e) {

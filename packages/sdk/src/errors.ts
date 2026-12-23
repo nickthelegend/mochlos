@@ -91,14 +91,24 @@ function startedIn(events: unknown[] | undefined, code: number): string | undefi
   return undefined;
 }
 
+/**
+ * The ledger moved on between the simulation and the transaction: a new price came in, or somebody else bought the note whose
+ * number this one was to get. The transaction could only touch what the simulation had touched, so it failed. Nothing changed.
+ */
+export class MovedError extends MochlosError {
+  constructor(raw: string) {
+    super("Somebody else was faster, or the price moved. Nothing changed; try again.", undefined, raw);
+  }
+}
+
 /** Why a transaction that simulated fine was refused in its ledger, from the network's own diagnostic events. */
 export function whyRefused(events: unknown[] | undefined, errors: Table, tableOf?: TableOf): MochlosError {
   const raw = (events ?? []).map((e) => JSON.stringify(e)).join("\n");
   const last = raw.slice(raw.lastIndexOf('"host_fn_failed"'));
   const code = /"error":\{"contract":(\d+)\}/.exec(last)?.[1];
   if (code) return explain(new Refused(`Error(Contract, #${code})`, events), errors, tableOf);
-  // a price published in between lives under a key the simulation could not have declared
-  if (/"error":\{"storage":"exceeded_limit"\}/.test(last)) return new MochlosError("The price moved while this was being sent. Nothing changed; try again.", undefined, raw);
+  // a price published in between, or the next note's number, lives under a key the simulation could not have declared
+  if (/"error":\{"storage":"exceeded_limit"\}/.test(last)) return new MovedError(raw);
   return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
 }
 

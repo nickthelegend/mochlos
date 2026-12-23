@@ -897,3 +897,7 @@
 {"label":"list market THB (Reflector THB, 9% vol floor)","hash":"fa165b3f6c54ef6957b7dabe81e691fe53d80577b4f9e6555d5c9d234a8c1a38","at":"2026-12-23T21:05:19Z"}
 {"label":"list market ARS (Reflector ARS, 25% vol floor)","hash":"80437113556a26840662a7ea8d01f140d1fbdff11c986ec6ee41d5415d4d484d","at":"2026-12-23T21:05:25Z"}
 {"label":"second writer vault: we deposit 3000 USDC","hash":"332de564c8d65fe4861ac5cc847d581b6dcf56a64dff77670f190328e6e86b7e","at":"2026-12-23T21:05:35Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"bf36bfa89210295fe5186db2dc884561b03bdcb0ca7c544667c4fe62e4d1fad8","at":"2026-12-23T21:10:09.831Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"eb43b8168790147fd21414450c17e80617f133f11528771bacc69a93b3a5c869","at":"2026-12-23T21:10:10.050Z"}
+{"label":"notes: two buyers at the same moment, buyer 1 gets note 1009","hash":"0179bc3fe33dd897bc4ab1545e373910bfc0f2560136d1fcf92ffd4bf72a7ca4","at":"2026-12-23T21:10:19.559Z"}
+{"label":"notes: two buyers at the same moment, buyer 2 gets note 1008","hash":"6392982536b6da8b78310b680fa97ea83f1cb5afa3c17a2595946d6dc0df0bba","at":"2026-12-23T21:10:20.779Z"}

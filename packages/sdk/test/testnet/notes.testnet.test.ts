@@ -1,7 +1,8 @@
 /**
  * Real Stellar testnet: quote every market from its feed's own history, buy
  * 10-minute notes on SPY, NVDA, XLM and the euro, wait for expiry, settle them from
- * the recorded price and check the payouts and the vault's locked USDC.
+ * the recorded price and check the payouts and the vault's locked USDC. Our own keeper
+ * looks every minute, so it may be faster; then the payout it made is checked.
  */
 import { describe, expect, it } from "vitest";
 import { ASSETS, Notes, payoutAt, PriceFeed, realisedVol, TESTNET, toUnits } from "../../src/index.js";
@@ -29,15 +30,24 @@ describe("capped notes on testnet", () => {
     }
   });
 
+  it("sells a note to each of two buyers who press at the same moment", { timeout: 300_000 }, async () => {
+    // both simulate the same next number; whoever comes second is refused once and sent again
+    const two = await Promise.all([freshTrader(), freshTrader()]);
+    const terms = { market: "SPY", up: true, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 } as const;
+    const bought = await Promise.all(two.map(async (t) => (await Notes.connect(TESTNET, t.signer)).buy(t.address, terms)));
+    bought.forEach((b, i) => record(`notes: two buyers at the same moment, buyer ${i + 1} gets note ${b.result}`, b.txHash));
+    expect(new Set(bought.map((b) => String(b.result))).size).toBe(2);
+    const notes = await Notes.connect(TESTNET);
+    for (const [i, b] of bought.entries()) expect((await notes.note(BigInt(b.result))).owner).toBe(two[i].address);
+  });
+
   it("sells 10-minute notes on SPY, NVDA, XLM and the euro, locks each payout and settles them from the recorded price", { timeout: 1_800_000 }, async () => {
     const t = await freshTrader();
     const notes = await Notes.connect(TESTNET, t.signer);
     const ids: bigint[] = [];
     for (const [market, up] of [["SPY", true], ["NVDA", false], ["XLM", true], ["EUR", true]] as const) {
       const v0 = await notes.vault();
-      const buy = () => notes.buy(t.address, { market, up, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 });
-      // a new price comes every five minutes; a buy that lands on that second is refused, and signing again is the answer
-      const bought = await buy().catch((e: Error) => (/price moved/.test(e.message) ? buy() : Promise.reject(e)));
+      const bought = await notes.buy(t.address, { market, up, leverage: 30_000_000n, capBps: 200, notional: toUnits(10), tenorSeconds: 600 });
       record(`notes: buy a 10-minute ${market} note, ${up ? "up" : "down"} to 2% at 3x`, bought.txHash);
       expect((await horizonTx(bought.txHash)).successful).toBe(true);
       const id = BigInt(bought.result);
@@ -56,11 +66,13 @@ describe("capped notes on testnet", () => {
         await sleep(20_000);
       }
       const v0 = await notes.vault();
-      const settled = await notes.settle(id);
-      record(`notes: settle ${n.market} note ${id}`, settled.txHash);
+      const settled = await notes.settle(id).catch((e: Error) => (/already settled/i.test(e.message) ? undefined : Promise.reject(e)));
       const after = await notes.note(id);
       expect(after.settled).toBe(true);
-      expect(BigInt(settled.result)).toBe(payoutAt(n, after.settle_price));
+      expect(BigInt(after.payout)).toBe(payoutAt(n, after.settle_price));
+      if (!settled) continue; // our keeper was faster
+      record(`notes: settle ${n.market} note ${id}`, settled.txHash);
+      expect(BigInt(settled.result)).toBe(BigInt(after.payout));
       expect(v0.locked - (await notes.vault()).locked).toBe(n.max_payout);
     }
   });
