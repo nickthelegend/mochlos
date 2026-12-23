@@ -73,6 +73,8 @@ contracts do about each:
   that would lock more than free USDC (plus the incoming premium) revert with `VaultFull`.
 - **Invariant:** `USDC held ≥ locked + owed`. Payouts are bounded by `max_payout`, so a settlement can never
   pay more than was locked. `verify-live.ts` checks on testnet that the vault's own USDC covers what is locked.
+  - A premium is never more than the note's `max_payout` (`quote` caps it). So a refund can't take the vault below what is locked, and
+    `assets − unearned` can't go negative.
 - **A winner who can't receive USDC** (trustline closed, frozen or full) can't hold up the vault. `settle` goes through,
   frees the whole `max_payout`, and books the payout for the owner. `owed(owner)` shows it, and `claim(owner)` sends it: anyone
   may call it, and only the owner is paid.
@@ -90,6 +92,8 @@ contracts do about each:
     - A feed that can't be called counts as silent. A caller can't bring that about from outside, by calling from too deep inside other
       contracts: `nobody_can_make_the_feed_fail_by_calling_from_too_deep`. This holds for feeds that answer without calling other
       contracts. The three behind our markets do (checked on testnet on Dec 23 2026); the admin has to look before listing another.
+    - Leaving the feed's data out of the transaction's footprint, or paying for too little work, doesn't make a feed silent either: the
+      host can't be made to go on after that, so the whole refund fails (`is_recoverable` in soroban-env-host 30.0.1, `error.rs:148`).
   - **An owner who opens or closes the trustline** in the seconds between a caller's simulation and its transaction, if the caller
     names only what the simulation touched: a Soroban transaction can't touch anything else, so that attempt fails. Our SDK's `settle`,
     and so our keeper and the page, names what both endings touch (`packages/sdk/src/both-endings.ts`).
