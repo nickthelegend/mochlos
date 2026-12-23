@@ -12,7 +12,7 @@ export type Looked = Record<Exchange, Shown | string>;
 export interface Keys { reporters: Record<Exchange, Keypair>; payer: Keypair }
 
 /** Asks all three at once. An exchange that fails is its reason instead. */
-export async function lookAround(ask: (e: Exchange) => Promise<Shown> = look): Promise<Looked> {
+export async function lookAround(ask: (e: Exchange) => Promise<Shown> = (e) => look(e)): Promise<Looked> {
   const all = await Promise.allSettled(EXCHANGES.map(ask));
   return Object.fromEntries(all.map((r, i) => [EXCHANGES[i], r.status === "fulfilled" ? r.value : ((r.reason as Error)?.message ?? String(r.reason))])) as Looked;
 }
@@ -46,8 +46,8 @@ export interface Round {
 }
 
 /** One attempt. `last` holds the last stored prices and is brought up to date. */
-export async function attempt(feed: Feed, keys: Keys, slot: number, last: Prices, mostXlm: number, ask = look): Promise<Round> {
-  const [before, looked] = await Promise.all([feed.stored(slot), lookAround(ask)]);
+export async function attempt(feed: Feed, keys: Keys, slot: number, last: Prices, mostXlm: number): Promise<Round> {
+  const [before, looked] = await Promise.all([feed.stored(slot), lookAround()]);
   const open = TICKERS.filter((t) => before[t] === undefined);
   const why = Object.fromEntries(open.map((t) => [t, missing(t, slot, looked, last[t])]));
   const round: Round = { slot, looked, stored: before, without: Object.fromEntries(Object.entries(why).filter(([, w]) => w)), xlm: 0 };

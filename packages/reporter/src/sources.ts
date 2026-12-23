@@ -28,7 +28,10 @@ export interface Shown {
 
 const said = (e: unknown) => (e as Error)?.message ?? String(e);
 
-async function ask<T>(url: string, body?: unknown): Promise<{ data: T; date: number }> {
+/** One question to a public server: its answer, and the time in its `date` header. The tests replay recorded answers. */
+export type Ask = <T>(url: string, body?: unknown) => Promise<{ data: T; date: number }>;
+
+export const ask: Ask = async <T>(url: string, body?: unknown) => {
   const host = new URL(url).host;
   const r = await fetch(url, {
     method: body ? "POST" : "GET",
@@ -40,7 +43,7 @@ async function ask<T>(url: string, body?: unknown): Promise<{ data: T; date: num
   });
   if (!r.ok) throw new Error(`${host} said HTTP ${r.status}`);
   return { data: (await r.json()) as T, date: Math.floor(Date.parse(r.headers.get("date") ?? "") / 1000) };
-}
+};
 
 /** "732.05" as 14 decimals, without going through a floating point number. */
 export function decimal(text: string): bigint {
@@ -81,7 +84,7 @@ async function each(price: (t: Ticker) => Promise<bigint> | bigint): Promise<Pic
 
 interface KrakenTicker { error: string[]; result?: Record<string, { a: string[]; b: string[] }> }
 
-async function kraken(): Promise<Shown> {
+async function kraken(ask: Ask): Promise<Shown> {
   const { data, date } = await ask<KrakenTicker>(`https://api.kraken.com/0/public/Ticker?asset_class=tokenized_asset&pair=${TICKERS.map((t) => `${t}xUSD`).join(",")}`);
   if (data.error.length) throw new Error(`Kraken: ${data.error.join(", ")}`);
   return { at: date, ...(await each((t) => middle(data.result?.[`${t}xUSD`]?.b[0], data.result?.[`${t}xUSD`]?.a[0]))) };
@@ -92,7 +95,7 @@ async function kraken(): Promise<Shown> {
 interface CoinbaseTicker { bid: string; ask: string }
 
 /** What one USDT or USDC costs in dollars: Coinbase's book, or Kraken's while Coinbase doesn't answer. */
-async function dollars(coin: "USDT" | "USDC"): Promise<bigint> {
+export async function dollars(coin: "USDT" | "USDC", ask: Ask): Promise<bigint> {
   const book = async (pair: string) => {
     const { data } = await ask<CoinbaseTicker>(`https://api.exchange.coinbase.com/products/${pair}/ticker`);
     return middle(data.bid, data.ask);
@@ -116,8 +119,8 @@ async function dollars(coin: "USDT" | "USDC"): Promise<bigint> {
 
 interface GateBook { current: number; bids: string[][]; asks: string[][] }
 
-async function gate(): Promise<Shown> {
-  const usdt = await dollars("USDT");
+async function gate(ask: Ask): Promise<Shown> {
+  const usdt = await dollars("USDT", ask);
   let at = Infinity;
   const shown = await each(async (t) => {
     const { data } = await ask<GateBook>(`https://api.gateio.ws/api/v4/spot/order_book?limit=1&currency_pair=${t}X_USDT`);
@@ -181,8 +184,8 @@ export function sharesPerToken(mint: Buffer, now: number): bigint {
   throw new Error("the token doesn't say how many shares it stands for");
 }
 
-async function raydium(): Promise<Shown> {
-  const usdc = await dollars("USDC");
+async function raydium(ask: Ask): Promise<Shown> {
+  const usdc = await dollars("USDC", ask);
   const keys = [...TICKERS.flatMap((t) => [POOLS[t].pool, POOLS[t].mint]), CLOCK];
   const accounts = async (server: string) => {
     const { data } = await ask<{ error?: { message: string }; result?: { value: (Account | null)[] } }>(server, {
@@ -201,12 +204,11 @@ async function raydium(): Promise<Shown> {
   return { at, ...(await each((t) => times(over(poolPrice(read(POOLS[t].pool, RAYDIUM), POOLS[t].mint), sharesPerToken(read(POOLS[t].mint, TOKEN_2022), at)), usdc))) };
 }
 
-const SOURCES: Record<Exchange, () => Promise<Shown>> = { KRAKEN: kraken, GATE: gate, RAYDIUM: raydium };
+const SOURCES: Record<Exchange, (ask: Ask) => Promise<Shown>> = { KRAKEN: kraken, GATE: gate, RAYDIUM: raydium };
 
 /** Asks one exchange. Throws when it has no price at all, or when its clock is more than a minute off ours. */
-export async function look(exchange: Exchange): Promise<Shown> {
-  const shown = await SOURCES[exchange]();
-  const now = Date.now() / 1000;
+export async function look(exchange: Exchange, via: Ask = ask, now = Date.now() / 1000): Promise<Shown> {
+  const shown = await SOURCES[exchange](via);
   if (!(Math.abs(now - shown.at) < 60)) throw new Error(`${exchange}'s time is ${shown.at}, ours ${Math.floor(now)}`);
   return { ...shown, at: Math.min(shown.at, Math.floor(now)) };
 }

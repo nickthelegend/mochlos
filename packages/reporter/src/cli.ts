@@ -14,7 +14,7 @@ import { attempt, lookAround, missing, type Round } from "./reporter.js";
 import { EXCHANGES, TICKERS, type Ticker } from "./sources.js";
 
 /** Seconds into the slot. The later ones only happen while a ticker has no price. */
-const TRIES = [5, 35, 75, 135, 215];
+const TRIES = [8, 35, 75, 135, 215];
 /** Test XLM: the most for one round and for one day (UTC), and when to fetch more from the faucet. */
 const MOST = { round: 1, day: 60 };
 const LOW = 200;
@@ -113,7 +113,11 @@ async function tryOnce(slot: number): Promise<boolean> {
   if (r.tx) say(`${clock(slot)} ${TICKERS.filter((t) => r.stored[t] !== undefined).map((t) => `${t} ${usd(r.stored[t])}`).join("  ")}  ${r.xlm.toFixed(4)} XLM ${r.tx}`);
   else if (!missed.length) say(`${clock(slot)} was stored already`);
   for (const [t, why] of missed) say(`${clock(slot)} NO PRICE for ${t}: ${why}`);
-  for (const e of EXCHANGES) if (typeof r.looked[e] === "string") say(`${clock(slot)} ${e} is out: ${r.looked[e] as string}`);
+  for (const e of EXCHANGES) {
+    const shown = r.looked[e];
+    if (typeof shown === "string") say(`${clock(slot)} ${e} is out: ${shown}`);
+    else for (const [t, why] of Object.entries(shown.left)) say(`${clock(slot)} ${e} has no ${t}: ${why}`);
+  }
   if (process.env.STOCK_LOG && r.tx) appendFileSync(process.env.STOCK_LOG, JSON.stringify(r, (_k, v: unknown) => (typeof v === "bigint" ? String(v) : v)) + "\n");
   return !missed.length;
 }
