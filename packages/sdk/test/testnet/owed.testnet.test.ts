@@ -36,6 +36,8 @@ it("a winner without a trustline is owed, holds nothing up, and is paid once", {
       ids.push(BigInt(got.result));
     }
   expect(ids[0]).toBeGreaterThan(1000n);
+  // nobody can take a premium back before the note has been over for a week
+  await expect(mine.refund(ids[0]!)).rejects.toThrow("7 days after its end");
   const feed = await PriceFeed.of(TESTNET, "BTC");
   const last = Math.ceil(Number((await mine.note(ids.at(-1)!)).expiry) / 300) * 300;
   while (Number((await feed.last())?.timestamp ?? 0) < last) await sleep(15_000);
@@ -92,4 +94,26 @@ it("a winner without a trustline is owed, holds nothing up, and is paid once", {
 
   // the losers are settled too, so that nothing of this test stays open
   for (const id of ids.filter((x) => ![a, b, c].includes(x))) await (await settler()).settle(id);
+});
+
+it("a deposit around a purchase doesn't bring the premium back", { timeout: 600_000 }, async () => {
+  const buyer = await freshTrader("600");
+  const usdc = usdcAsset.contractId(TESTNET.passphrase);
+  const notes = await Notes.connect(TESTNET, buyer.signer);
+  const deposit = toUnits(20);
+  const had = await tokenBalance(TESTNET, usdc, buyer.address);
+  expect(had).toBeGreaterThan(toUnits(25));
+  const put = await notes.deposit(buyer.address, deposit);
+  record("vault: a buyer deposits 20 USDC", put.txHash);
+  const got = await notes.buy(buyer.address, { market: "BTC", up: true, leverage: 50_000_000n, capBps: 200, notional: toUnits(20), tenorSeconds: 3_600 });
+  record("notes: the same buyer buys a 1-hour BTC note", got.txHash);
+  const n = await notes.note(BigInt(got.result));
+  const v = await notes.vault();
+  expect(v.unearned).toBeGreaterThan(0n);
+  const out = await notes.withdraw(buyer.address, BigInt(put.result));
+  record("vault: and withdraws again: the premium isn't in the shares", out.txHash);
+  const cost = had - (await tokenBalance(TESTNET, usdc, buyer.address));
+  // other notes earn meanwhile; of this one a minute or two of the hour
+  expect(cost).toBeGreaterThan((n.premium * 9n) / 10n);
+  expect(cost).toBeLessThanOrEqual(n.premium + 100n);
 });

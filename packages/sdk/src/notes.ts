@@ -35,8 +35,12 @@ export interface Note {
   opened: bigint;
   expiry: bigint;
   settled: boolean;
+  /** 0 for a refunded note. */
   settle_price: bigint;
+  /** What the owner got, or is owed: the payout, or the refunded premium. */
   payout: bigint;
+  /** No price came, and the premium went back. Such a note is `settled` too. Undefined on the old contract. */
+  refunded?: boolean;
 }
 
 export interface VaultState {
@@ -44,10 +48,13 @@ export interface VaultState {
   locked: bigint;
   free: bigint;
   shares: bigint;
+  /** USDC per share, without the premiums that aren't earned yet (the old contract counts those too). */
   share_price: bigint;
   open_notes: number;
   premiums: bigint;
   payouts: bigint;
+  /** The part of the open notes' premiums that the writers haven't earned yet. Undefined on the old contract. */
+  unearned?: bigint;
 }
 
 export interface NoteTerms {
@@ -81,7 +88,7 @@ export class Notes {
     return new Notes(await ContractHandle.connect(net, id, NOTES_ERRORS, signer));
   }
 
-  /** The first contract sends every payout or doesn't settle at all: it has no `owed` and no `claim`. */
+  /** The first contract sends every payout or doesn't settle at all: it has no `owed`, no `claim` and no `refund`. */
   private get old() {
     return this.h.contractId === (this.h.net.d as Record<string, string>).notes_old;
   }
@@ -121,9 +128,15 @@ export class Notes {
   }
   /** Resolves to the payout. If the owner couldn't receive it, it is in `owed` instead of their account. */
   async settle(id: bigint): Promise<Sent<bigint>> {
-    if (this.old) return this.h.write("settle", { id });
+    return this.old ? this.h.write("settle", { id }) : this.end("settle", id);
+  }
+  /** Gives the premium back when no price came within 7 days of the note's end. Anyone may call it. */
+  refund(id: bigint): Promise<Sent<bigint>> {
+    return this.end("refund", id);
+  }
+  private async end(how: "settle" | "refund", id: bigint): Promise<Sent<bigint>> {
     const { owner } = await this.note(id);
-    return this.h.write("settle", { id }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, owner, sim));
+    return this.h.write(how, { id }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, owner, sim));
   }
   /** Sends an owner everything they are owed. Anyone may call it. */
   claim(owner: string): Promise<Sent<bigint>> {

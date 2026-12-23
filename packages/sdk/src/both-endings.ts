@@ -9,7 +9,7 @@ const BYTES = 600;
 const RENT = 3_000_000n;
 
 /**
- * Makes a simulated `settle` good for both of its endings, a payout that is sent and one that is owed.
+ * Makes a simulated `settle` or `refund` good for both of its endings, money that is sent and money that is owed.
  *
  * A Soroban transaction names everything it may touch in advance, from a simulation that saw only one of the two. An owner who
  * opened or closed the trustline a moment later made it fail, and by doing that again and again could keep the note's payout

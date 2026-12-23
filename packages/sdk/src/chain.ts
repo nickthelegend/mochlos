@@ -42,7 +42,7 @@ function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefine
   if (name.startsWith("fund_")) return "fundV1";
   const known: Record<string, keyof typeof SPECS> = {
     notes: "notes",
-    notes_old: "notes",
+    notes_old: "notesV1",
     stress: "stress",
     lens: "lens",
     pool: "pool",
