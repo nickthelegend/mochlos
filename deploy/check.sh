@@ -16,7 +16,8 @@ try "an address made up by the visitor is replaced by Vercel" 400 "${post[@]}" -
 try "another site is refused" 403 "${post[@]}" -H 'origin: https://example.com' "$page/api/agent"
 try "past Vercel, a made-up address is refused" 403 "${post[@]}" -H "origin: $page" -H "$address" "$server/api/agent"
 try "past Vercel, a made-up secret is refused" 403 "${post[@]}" -H "origin: $page" -H "$address" -H 'x-mochlos-gate: guess' "$server/api/agent"
-try "nothing else is served" 404 "$server/api/keeper/check"
+# Traefik knows no other path here, and answers 503 by itself
+try "nothing else is served" 503 "$server/api/keeper/check"
 curl -s -m 20 "$page/api/agent/health"
 echo
 exit $bad
