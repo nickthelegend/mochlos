@@ -334,7 +334,8 @@ function Weights({ at, side, n, mine, s, tag }: { at: "l" | "r"; side: MotionVal
         ))}
       </AnimatePresence>
       {tag && (
-        <motion.p className={`rig-tag at-${at}`} initial={false} animate={{ bottom: 64 * s + (n - 1) * pitch + w * 0.48 + 10 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
+        // it glides when a weight is added; when the machine changes size (the key) it is there at once
+        <motion.p key={s} className={`rig-tag at-${at}`} initial={false} animate={{ bottom: 64 * s + (n - 1) * pitch + w * 0.48 + 10 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}>
           {tag}
         </motion.p>
       )}
