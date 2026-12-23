@@ -4,5 +4,6 @@ COPY keeper.mjs /app/keeper.mjs
 USER node
 ENV NODE_ENV=production
 EXPOSE 5261
-HEALTHCHECK --interval=60s --timeout=5s --start-period=180s CMD wget -qO /dev/null http://127.0.0.1:5261/health
+# only whether it answers: Traefik drops an unhealthy container, and /health is where a keeper that ran dry says so
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD nc -z 127.0.0.1 5261
 CMD ["node", "--max-old-space-size=80", "/app/keeper.mjs", "--loop", "60", "--leave", "60", "--health", "5261"]
