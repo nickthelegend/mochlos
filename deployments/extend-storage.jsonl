@@ -117,3 +117,45 @@
 {"entry":"contract code","entries":4,"hash":"f04e0e4aa7ffc2109618e47bf8528ff7540dc8668e52024eaa44b68b89f8a8bc","until":"2027-06-20 18:51","xlm":82.3015,"at":"2026-12-22T18:51:29.334Z"}
 {"entry":"stock feed: contract code","entries":1,"hash":"bb9ba41960fb50975c8f7839985e8845606fc0840c09d6a975a33985caee76dd","until":"2027-06-21 18:46","xlm":63.6228172,"at":"2026-12-23T18:46:31.000Z"}
 {"entry":"stock feed: contract","entries":1,"hash":"8ab4c17c46d4856b62a5a38edebef2abe9d0fe8f00e07d93b70c5a130b748c62","until":"2027-06-21 18:46","xlm":0.5265437,"at":"2026-12-23T18:46:46.000Z"}
+{"entry":"token_USDC","entries":21,"hash":"a902157d5071ac086f64c0de3fa1f6464845c2a25b3f319829027cac162279f8","until":"2027-06-21 20:01","xlm":0.6543,"at":"2026-12-23T20:01:15.609Z"}
+{"entry":"notes","entries":40,"hash":"df216d3b7cca2c8d3efb9ac1d0df2de320f3237869bd34e46c3c0576fb4cc67b","until":"2027-06-21 20:01","xlm":4.4923,"at":"2026-12-23T20:01:19.553Z"}
+{"entry":"notes","entries":18,"hash":"dc0787c1d748594fbe2cbf1fdcd96d9ffbc6185663295b7f92bff78661c0b881","until":"2027-06-21 20:01","xlm":1.2087,"at":"2026-12-23T20:01:24.639Z"}
+{"entry":"stockFeed","entries":6,"hash":"ff128615b6495560f1e2cb8aff5ed6f2f126aa6e590bbe0aa7b265c7d3796c33","until":"2027-06-21 20:01","xlm":4.5587,"at":"2026-12-23T20:01:29.697Z"}
+{"entry":"stock_pool","entries":15,"hash":"0218dd5c9205edfedc1f1678ce59359a233f59b28228883780ab35d007b914b3","until":"2027-06-21 20:01","xlm":2.0979,"at":"2026-12-23T20:01:34.768Z"}
+{"entry":"token_QQQ","entries":5,"hash":"8e9dbc4700441e1c80a4396d780a6f044d2703c8612d63f7c8773fe272cd1373","until":"2027-06-21 20:01","xlm":0.6866,"at":"2026-12-23T20:01:40.022Z"}
+{"entry":"stock_adapter","entries":1,"hash":"9a7816cd65ec2c7a0cb8c48c866c2a9a0cf4a2c36fc22a5a893860643f5e3df3","until":"2027-06-21 20:01","xlm":0.7488,"at":"2026-12-23T20:01:45.411Z"}
+{"entry":"stock_desk","entries":1,"hash":"51a1f6ba0b136247068f1536dbecb55eb7daa6631a49f44505c5353f3b665f0e","until":"2027-06-21 20:01","xlm":0.4094,"at":"2026-12-23T20:01:50.431Z"}
+{"entry":"stock_fund_QQQ2S","entries":2,"hash":"79c899dafb6a38f5e84fab79c0b981f837de953ecc8d67c369f7315125430808","until":"2027-06-21 20:01","xlm":0.5585,"at":"2026-12-23T20:01:55.445Z"}
+{"entry":"token_NVDA","entries":4,"hash":"77e5001caf8b81a77c8c9e8fe9149da62df9dfc88543e41b050391abb03f4020","until":"2027-06-21 20:01","xlm":0.5867,"at":"2026-12-23T20:02:00.472Z"}
+{"entry":"stock_fund_NVDA3L","entries":2,"hash":"13f25ce1e61caf8aca9eb9c65432ca766769fd61e934afad211bbb6c8811e992","until":"2027-06-21 20:02","xlm":0.5585,"at":"2026-12-23T20:02:05.512Z"}
+{"entry":"stock_fund_QQQ3L","entries":2,"hash":"3bb92671015715687bf46169ccd583012c35a93ca248b169a8ea9387d3610f1a","until":"2027-06-21 20:02","xlm":0.5585,"at":"2026-12-23T20:02:10.831Z"}
+{"entry":"token_SPY","entries":4,"hash":"bcc285e551a52915ce05b747ec9d433eb3669f92a4c8fb4e2ec37d1b6202d021","until":"2027-06-21 20:02","xlm":0.5801,"at":"2026-12-23T20:02:14.733Z"}
+{"entry":"stock_fund_SPY3L","entries":2,"hash":"47e4567b62cfa6d3142764580eba46ff1764f5d18567c74cbbae34f4715039cd","until":"2027-06-21 20:02","xlm":0.5585,"at":"2026-12-23T20:02:19.795Z"}
+{"entry":"backstop","entries":8,"hash":"31f0b22e7fe438a89f2dc6953ea3bc423fc8cce3a9d931ea47c5521e954d71a5","until":"2027-06-21 20:02","xlm":0.163,"at":"2026-12-23T20:02:24.822Z"}
+{"entry":"poolFactory","entries":4,"hash":"dd10a7cfad41864a51e1dc3670399be77347126380c997acee453d6adeb1c46a","until":"2027-06-21 20:02","xlm":0.0285,"at":"2026-12-23T20:02:32.410Z"}
+{"entry":"comet","entries":6,"hash":"a13f80a7117881a730711b9121506ac055c2f068fd61f88350ec45981b6851c2","until":"2027-06-21 20:02","xlm":0.0056,"at":"2026-12-23T20:02:39.945Z"}
+{"entry":"token_MBUSD","entries":2,"hash":"4b60f954a44d09771486ebc9ecf0f1995c211093a258824f2ab1d34435ee8cbe","until":"2027-06-21 20:02","xlm":0.0028,"at":"2026-12-23T20:02:44.999Z"}
+{"entry":"token_MBLND","entries":2,"hash":"0d1b8aca93fb6176d19c0becaed37ec8b91027491254304d43da21bc9f1d7ca7","until":"2027-06-21 20:02","xlm":0.0028,"at":"2026-12-23T20:02:51.306Z"}
+{"entry":"v2_adapter","entries":1,"hash":"b20e7f9da5ab4c21a9ec10840b06388c1e926ac157c0fe495c6c88fa5317cd8a","until":"2027-06-21 20:02","xlm":0.0067,"at":"2026-12-23T20:03:01.359Z"}
+{"entry":"token_XLM","entries":9,"hash":"456e8642fa616458e65a269cc2753c0b2ed2fb014797d0b7a424c527f20655e3","until":"2027-06-21 20:03","xlm":0.0085,"at":"2026-12-23T20:03:11.927Z"}
+{"entry":"v2_pool","entries":19,"hash":"21aa4a45441dce735546d7e09c35bad4f3dbf12ce450b16cb10c314f69c181b4","until":"2027-06-21 20:03","xlm":0.027,"at":"2026-12-23T20:03:19.537Z"}
+{"entry":"v2_fund_XLM3L","entries":2,"hash":"811a1fe5517f4c54fdddf4b2a9af0b65d8322f2768aaf781265e0894b41a96a7","until":"2027-06-21 20:03","xlm":0.0043,"at":"2026-12-23T20:03:24.619Z"}
+{"entry":"v2_desk","entries":1,"hash":"06d0715a9124e034b23457f4e2431a12e687dc38ae17a603baa42ed3107b9ada","until":"2027-06-21 20:03","xlm":0.0036,"at":"2026-12-23T20:03:29.873Z"}
+{"entry":"fund_XLM2S","entries":2,"hash":"9e0548b507c5e608a993543f31fb8c986a408a40ac1fa4cd3dd12b85e326b6fd","until":"2027-06-21 20:03","xlm":0.0039,"at":"2026-12-23T20:03:34.899Z"}
+{"entry":"oracleAdapter","entries":1,"hash":"9fdc63c08f78cb4660a7250b5deb71e1b674aa035021d68ad2db44ee71877adc","until":"2027-06-21 20:03","xlm":0.0043,"at":"2026-12-23T20:03:42.406Z"}
+{"entry":"pool","entries":12,"hash":"94c686787dc6cf146175c958aed89c73c842b0d76f421559859cfc8875868bf2","until":"2027-06-21 20:03","xlm":0.0168,"at":"2026-12-23T20:03:49.959Z"}
+{"entry":"desk","entries":1,"hash":"ed0c4da77166b17274fb6d54038c7651af799b8db44bfda2f6d2e95aa085992a","until":"2027-06-21 20:03","xlm":0.0027,"at":"2026-12-23T20:03:54.972Z"}
+{"entry":"v2_fund_XLM2S","entries":2,"hash":"ca3f9c7bfbc53e2e98bfbccfb0f4241542af4f08f2eec9b83f6183952e15d05f","until":"2027-06-21 20:03","xlm":0.0043,"at":"2026-12-23T20:03:59.999Z"}
+{"entry":"token_ETH","entries":4,"hash":"b7b40770c3882a10449998aa3ea371b0ffc49bc3c92ed08b09545e683ce34eba","until":"2027-06-21 20:04","xlm":0.0045,"at":"2026-12-23T20:04:05.034Z"}
+{"entry":"v2_fund_ETH3L","entries":2,"hash":"13d7e1d536aac4e1173c514a24b6de3fef37c269b2435d2e71d2dc9ab43865b6","until":"2027-06-21 20:04","xlm":0.0043,"at":"2026-12-23T20:04:10.062Z"}
+{"entry":"token_BTC","entries":5,"hash":"50327adac80865ea4d1c2d1375cbbd7fabe1ec6759bab0bc7674204cb9514b1f","until":"2027-06-21 20:04","xlm":0.0054,"at":"2026-12-23T20:04:15.094Z"}
+{"entry":"v2_fund_BTC3L","entries":2,"hash":"1556fa3d66bb8bee6a7a9cc9219546f7405b5c85994fa6ee851fa500c070ad3b","until":"2027-06-21 20:04","xlm":0.0043,"at":"2026-12-23T20:04:20.100Z"}
+{"entry":"v2_fund_BTC2S","entries":2,"hash":"460413831d11d6301ff0b82b08710122cbaec6237686eeaf76904537bafb3588","until":"2027-06-21 20:04","xlm":0.0043,"at":"2026-12-23T20:04:25.396Z"}
+{"entry":"emitter","entries":2,"hash":"e590432d66a852e00261c838c4d859a4101b3928b5dc6210ba269104b311f22b","until":"2027-06-21 20:04","xlm":0.0019,"at":"2026-12-23T20:04:30.407Z"}
+{"entry":"stress","entries":1,"hash":"26e4b0947d67649c3a901d5ab3b8e4ab3c370d1b96c0023e6ddd4e7c0ea28816","until":"2027-06-21 20:04","xlm":0.0006,"at":"2026-12-23T20:04:35.418Z"}
+{"entry":"lens","entries":1,"hash":"e848a2268b013abc9bd526af738b032024b1ce898f055f9f548f101a0105c987","until":"2027-06-21 20:04","xlm":0.0006,"at":"2026-12-23T20:04:40.495Z"}
+{"entry":"v2_fund_GOLD2L","entries":2,"hash":"b2bf340c6d829d565823c9995e3b15dd44851cea8515e7d8a65d4629603eec59","until":"2027-06-21 20:04","xlm":0.0043,"at":"2026-12-23T20:04:45.517Z"}
+{"entry":"fund_XLM3L","entries":2,"hash":"b2dcf5cdfe7aa7beebc3c6cad23db624642664f264d6bc5557b87b93c16d5895","until":"2027-06-21 20:04","xlm":0.0039,"at":"2026-12-23T20:04:50.531Z"}
+{"entry":"fund_GOLD2L","entries":2,"hash":"f8c9263735dfc26790cf9aab2067f060676ac5b7d7413f8c5b261d4cc2476d5d","until":"2027-06-21 20:04","xlm":0.0039,"at":"2026-12-23T20:04:55.542Z"}
+{"entry":"token_GOLD","entries":7,"hash":"9930116f492a10a9d24a0b708a5c5719e29a2e1e54e0c1a7a49f46873832f2a4","until":"2027-06-21 20:04","xlm":0.0072,"at":"2026-12-23T20:05:00.560Z"}
+{"entry":"contract code","entries":13,"hash":"ce7e3b75fca4488ad8bb87dc424a61ee9ec2c895f9b1ad525bcff7bd58e385f8","until":"2027-06-21 20:05","xlm":6.9192,"at":"2026-12-23T20:05:10.121Z"}

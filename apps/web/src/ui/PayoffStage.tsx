@@ -30,6 +30,7 @@ export function PayoffStage({
   error,
   onBend,
   ended,
+  live,
 }: {
   asset: string;
   bend: Bend;
@@ -42,6 +43,8 @@ export function PayoffStage({
   error?: string;
   onBend?: (b: { up: boolean; cap: number }) => void;
   ended?: { price: number; payout: number };
+  /** The price now, on a note that still runs. */
+  live?: number;
 }) {
   const still = useReducedMotion();
   const [ref, box] = useSize<HTMLDivElement>();
@@ -137,10 +140,11 @@ export function PayoffStage({
     if (e.pointerType !== "mouse" && e.type === "pointermove" && !e.buttons) return;
     setProbe(Math.max(-reach, Math.min(reach, (local(e) / w) * 2 * reach - reach)));
   };
-  const endMove = ended && strike ? Math.max(-reach * 0.98, Math.min(reach * 0.98, (ended.price / strike - 1) * 100)) : undefined;
-  const look = endMove ?? probe;
+  const stands = ended?.price ?? live;
+  const standMove = stands && strike ? Math.max(-reach * 0.98, Math.min(reach * 0.98, (stands / strike - 1) * 100)) : undefined;
+  const look = ended ? standMove : (probe ?? standMove);
   const out = look !== undefined ? (ended ? ended.payout - paid : value(look)) : 0;
-  const lookPrice = ended?.price ?? (look !== undefined && strike ? strike * (1 + look / 100) : undefined);
+  const lookPrice = probe !== undefined && !ended && strike ? strike * (1 + probe / 100) : stands;
 
   return (
     <div className={`pstage ${onBend ? "" : "is-written"} ${probe !== undefined && !ended ? "is-probing" : ""}`} ref={ref} onPointerMove={ended ? undefined : seek} onPointerDown={ended ? undefined : seek} onPointerLeave={() => setProbe(undefined)}>
@@ -183,12 +187,13 @@ export function PayoffStage({
           {!touched && <span className={bend.up ? "" : "is-l"}>Drag</span>}
         </motion.div>
       )}
-      {look !== undefined && lookPrice !== undefined && (
+      {/* on a phone it would stand on what you can lose: there the card under the picture says it */}
+      {look !== undefined && lookPrice !== undefined && !(phone && probe === undefined) && (
         <p className={`ps-tag num ${out > 0 ? "is-win" : ""}`} style={{ left: Math.max(84, Math.min(w - 84, X(look))), top: Math.max(8, Y(out) - (phone ? 72 : 82)) }} aria-live="polite">
           <b>
             {signedUsd(out)}
           </b>
-          {ended ? "ended " : "at "}
+          {ended ? "ended " : probe === undefined ? "now " : "at "}
           {priceStr(lookPrice)}
         </p>
       )}

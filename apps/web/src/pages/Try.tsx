@@ -29,7 +29,10 @@ export default function Try() {
   const k = useKeeper();
   const funds = useFunds();
   const h = useHoldings(w.address).data;
-  const [at, setAt] = useState<StepId>("wallet");
+  // the landing's button asks for the buy itself: the wallet is made on the way
+  const { state } = useLocation();
+  const wanted = !!(state as { buy?: boolean } | null)?.buy;
+  const [at, setAt] = useState<StepId>(wanted ? "buy" : "wallet");
   const [buying, setBuying] = useState(false);
   const [bought, setBought] = useState<{ shares: number; tx: string }>();
   const [err, setErr] = useState<string>();
@@ -71,16 +74,12 @@ export default function Try() {
     }
   };
 
-  // the landing's button asks for the buy itself: the wallet is made on the way
-  const { state } = useLocation();
   const nav = useNavigate();
   const asked = useRef(false);
-  const wanted = !!(state as { buy?: boolean } | null)?.buy;
   useEffect(() => {
     if (!wanted || asked.current || !room || (short && !other)) return;
     asked.current = true;
     nav(".", { replace: true, state: null });
-    setAt("buy");
     if (!soldOut) void buy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, room, other]);
@@ -109,7 +108,7 @@ export default function Try() {
       id: "buy",
       name: "Buy",
       title: `Buy ${fundName(FUND)}.`,
-      act: done.buy ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : w.connecting ? "Making a wallet…" : "Buying…") : soldOut ? "Sold out for now" : `Pay ${SPEND} USDC`, () => void buy(), buying || soldOut || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
+      act: done.buy && !buying ? next("stress") : go(buying ? (w.toppingUp ? TOPPING_UP : w.connecting ? "Making a wallet…" : "Buying…") : soldOut ? "Sold out for now" : `Pay ${SPEND} USDC`, () => void buy(), buying || soldOut || w.connecting || price.busy || price.tooDear || (done.wallet && usdc < SPEND)),
       result: bought && (
         <>
           <span className="num">

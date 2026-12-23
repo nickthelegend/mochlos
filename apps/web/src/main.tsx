@@ -13,7 +13,7 @@ import "./styles/ticket.css";
 import "./styles/pages.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { KeeperProvider } from "./lib/keeper";
 import { WalletProvider } from "./lib/wallet";
 import { BottomTabs, Footer, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
@@ -42,6 +42,9 @@ function settleRoute() {
 function Layout() {
   useRouteFocus();
   const loc = useLocation();
+  // the element, not <Outlet/>: while the old page fades out it stays the old page. An <Outlet/> would mount the new one in
+  // its place and then a second time, and a purchase the first copy had begun would be lost to the second.
+  const page = useOutlet();
   const landing = loc.pathname === "/";
   return (
     <div className={`app ${landing ? "is-landing" : "is-app"}`}>
@@ -52,7 +55,7 @@ function Layout() {
       <main id="main">
         <RouteFade id={loc.pathname.startsWith("/funds/") ? "/funds/:key" : loc.pathname} onSwap={settleRoute}>
           <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
-            <Outlet />
+            {page}
           </Suspense>
         </RouteFade>
       </main>

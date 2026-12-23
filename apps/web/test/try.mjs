@@ -1,6 +1,7 @@
 /**
- * The guided path as a new visitor walks it: a fresh browser, the four steps of /try, one button at a time. Real testnet
- * transactions from a wallet the page makes; its key stays in that browser and goes with it.
+ * Two new visitors, each with a fresh browser. One presses the landing's button and holds the fund, with no other press. The
+ * other walks the four steps of /try, one button at a time. Real testnet transactions from wallets the page makes; their keys
+ * stay in those browsers and go with them.
  *
  *   pnpm start          in one terminal
  *   pnpm test:try       in another; needs Google Chrome. BASE, SHOTS (a folder)
@@ -28,6 +29,18 @@ const picture = async (name) => SHOTS && (await page.screenshot({ path: `${SHOTS
 
 let failed;
 try {
+  const one = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const first = await one.newPage();
+  first.on("pageerror", (e) => errors.push(e.message));
+  await first.goto(BASE, { waitUntil: "domcontentloaded" });
+  await first.locator("main button", { hasText: /^Buy 3× SPY/ }).first().click({ timeout: 20_000 });
+  const receipt = first.locator('.try-result a[href*="/tx/"]');
+  await receipt.waitFor({ timeout: 150_000 });
+  txs.push({ label: "landing: Buy 3× SPY for 25 USDC, one press", hash: await hash(receipt) });
+  lap(`0. one press on the landing: ${(await first.locator(".try-result").innerText()).replace(/\s+/g, " ")}  ${txs[0].hash}`);
+  if (SHOTS) await first.screenshot({ path: `${SHOTS}/try-0-landing.png` });
+  await one.close();
+
   await page.goto(`${BASE}/try`, { waitUntil: "domcontentloaded" });
   await button("Make it").click({ timeout: 20_000 });
   await page.locator(".try-result", { hasText: "test USDC" }).waitFor({ timeout: 120_000 });
@@ -42,7 +55,7 @@ try {
   await bought.waitFor({ timeout: 120_000 });
   const what = (await page.locator("h1").innerText()).replace(/\.$/, "");
   txs.push({ label: `guided path: ${what} for 25 USDC`, hash: await hash(bought) });
-  lap(`2. ${what}: ${(await page.locator(".try-result").innerText()).replace(/\s+/g, " ")}. ${fee}  ${txs[0].hash}`);
+  lap(`2. ${what}: ${(await page.locator(".try-result").innerText()).replace(/\s+/g, " ")}. ${fee}  ${txs[1].hash}`);
   await picture("2-buy");
 
   await button("Next").click();
@@ -66,7 +79,7 @@ try {
   }
   const wrong = await page.locator(".runs .run.is-error").allInnerTexts();
   if (wrong.length) throw new Error(`the keeper failed: ${wrong.join("; ")}`);
-  lap(`4. ${txs.length > 1 ? `levelled ${txs.length - 1}, earned ${await page.locator(".kbot-total strong").innerText()}` : "no fund had drifted, so there was nothing to level"}`);
+  lap(`4. ${txs.length > 2 ? `levelled ${txs.length - 2}, earned ${await page.locator(".kbot-total strong").innerText()}` : "no fund had drifted, so there was nothing to level"}`);
   await picture("4-level");
 
   // the page is loaded again: the same wallet is there, and what it bought is still ticked
