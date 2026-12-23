@@ -32,7 +32,7 @@ const prices = new Map<string, Close[]>();
 for (const s of SHARES) prices.set(s, said.days ? await gate.closes(s, 900, quartersFrom, to) : (await gate.closes(s, 3600, from - DAY, to)).filter(([t]) => t >= from));
 for (const c of COINS) prices.set(c, (await coinbase.closes(`${c}-USD`, from - DAY, to)).filter(([t]) => t >= from));
 
-if (said.days) writeDays();
+if (said.days) await writeDays();
 else await table();
 
 function median(of: number[]): number | undefined {
@@ -148,7 +148,15 @@ trades. Rebalancing: the fund buys after a rise and sells after a fall; a loan t
 }
 
 /** The steepest 24 hours of the year, and the 24 hours that rose the most and still ended within 1% of where they began. */
-function writeDays() {
+async function writeDays() {
+  // the largest move of the whole year, from the longest series each exchange keeps
+  const worst: string[] = [];
+  for (const id of prices.keys()) {
+    const year = SHARES.includes(id) ? (await gate.closes(id, 3600, from - DAY, to)).filter(([t]) => t >= from) : prices.get(id)!;
+    const at = new Map(year.map(([t], i) => [t, i]));
+    const moves = year.flatMap(([t, start]) => (at.has(t + DAY) ? [year[at.get(t + DAY)!][1] / start - 1] : []));
+    worst.push(`  ${id}: { fell: ${Math.min(...moves).toFixed(4)}, rose: ${Math.max(...moves).toFixed(4)} },`);
+  }
   const out = [...prices.keys()].map((coin) => {
     const c = prices.get(coin)!;
     const at = new Map(c.map(([t], i) => [t, i]));
@@ -181,6 +189,11 @@ export interface PastDay {
 }
 export const PAST_DAYS: Record<string, { fell: PastDay; spiked: PastDay }> = {
 ${out.join("\n")}
+};
+
+/** The largest fall and the largest rise within any 24 hours from ${day(from)} to ${day(to)}: hourly closes for the shares, 15-minute closes for the coins. */
+export const WORST_DAY: Record<string, { fell: number; rose: number }> = {
+${worst.join("\n")}
 };
 `,
   );

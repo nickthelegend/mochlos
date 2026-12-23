@@ -164,7 +164,7 @@ export default function FundDetail() {
                   { label: "Target", value: lev(info.target) },
                   { label: "Band", value: `${lo.toFixed(2)} to ${hi.toFixed(2)}×`, loading: !c },
                   { label: "Crank pays", value: c?.crank_bps ? `${(c.crank_bps / 100).toFixed(2)}% of the trade` : "nothing on this version", loading: !c },
-                  { label: "Schedule", value: c?.period ? `after ${Number(c.period) / 60} min and ${(c.min_drift_bps! / 100).toFixed(1)}% drift` : "band only", loading: !c },
+                  { label: "Schedule", value: c?.period ? `after ${c.period >= 86_400n ? `${Number(c.period) / 3600} h` : `${Number(c.period) / 60} min`} and ${(c.min_drift_bps! / 100).toFixed(1)}% drift` : "band only", loading: !c },
                   { label: "Ripcord pays", value: c ? `${(c.bounty_bps / 100).toFixed(2)}% of the fund` : "", loading: !c },
                   { label: "Admin (wind-down only)", id: c?.admin, account: true, loading: !c },
                 ],

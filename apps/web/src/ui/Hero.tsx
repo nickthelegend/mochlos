@@ -65,9 +65,9 @@ export function Hero({ fund, events, rpcError }: { fund: FundView; events?: LogR
   const wide = Math.min(box.w - 32, (y - 64 - 320 * s) / 0.665);
   const big = phone ? wide / 4.5 : Math.min(room / 4.49, box.h * 0.37);
   const small = phone ? wide / 4.68 : Math.min(arm / 9, big * 0.36);
-  // the letters stand just above the ring of the fulcrum
+  // the letters stand above the ring of the fulcrum, clear of the line below them
   // (a line box of no height sits 0.35 em above its baseline)
-  const sill = 144 * s + (0.05 + 0.35) * big;
+  const sill = 144 * s + (0.14 + 0.35) * big;
 
   const claim = (
     <h1 id="hero-title" tabIndex={-1}>

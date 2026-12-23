@@ -40,7 +40,7 @@ function fundJob(info: FundInfo, snap: FundSnapshot, crank: CrankView): Job {
       ? { ...base, action: "unwind", bounty: 0, why: "Winding down: its debt can be unwound" }
       : { ...base, action: "none", bounty: 0, why: "Wound down" };
   }
-  if (!snap.fresh) return { ...base, action: "none", bounty: 0, why: "Its price is older than 15 minutes" };
+  if (!snap.fresh) return { ...base, action: "none", bounty: 0, why: "No fresh price, so it waits" };
   const at = `at ${x(snap.leverage)}, target ${Math.abs(info.target)}x`;
   switch (crank.due) {
     case "ripcord":

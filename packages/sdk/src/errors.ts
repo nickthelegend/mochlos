@@ -11,7 +11,7 @@ export class MochlosError extends Error {
 }
 
 export const FUND_ERRORS: Record<number, string> = {
-  1: "The price is older than 15 minutes: the fund will not act on it",
+  1: "There is no fresh price: the fund does nothing on an old one",
   2: "The fund is winding down: no new shares",
   3: "Bad amount",
   4: "Slippage: the result is below your minimum",
@@ -27,7 +27,7 @@ export const FUND_ERRORS: Record<number, string> = {
 
 export const NOTES_ERRORS: Record<number, string> = {
   1: "Unknown market",
-  2: "The price is older than 15 minutes: no notes are sold on it",
+  2: "There is no fresh price: no notes are sold on an old one",
   3: "Terms out of range",
   4: "The writer vault cannot lock this payout",
   5: "The premium went above your maximum",
@@ -42,7 +42,7 @@ export const NOTES_ERRORS: Record<number, string> = {
 
 export const DESK_ERRORS: Record<number, string> = {
   1: "Desk does not trade this token",
-  2: "The price is older than 15 minutes: the desk will not trade",
+  2: "There is no fresh price: the desk does not trade on an old one",
   3: "Nothing sent to swap",
   4: "Slippage",
   5: "The swap desk ran short. Try a smaller amount.",

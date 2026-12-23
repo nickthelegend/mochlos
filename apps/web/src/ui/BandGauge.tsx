@@ -113,7 +113,7 @@ export function stateLabel(s?: BandState | "wind-down") {
     case "ripcord":
       return "Emergency";
     case "stale":
-      return "Price is old";
+      return "No fresh price: it waits";
     case "empty":
       return "Empty";
     case "wind-down":

@@ -4,10 +4,10 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, Notes, toUnits, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, Notes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
-import { n7, num, pct, usd } from "../lib/format";
+import { n7, num, pct, signedPct, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { fundName } from "./FundPlate";
 import type { PastStep } from "../lib/pastRun";
@@ -227,6 +227,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
   const room = useRoom(info).data;
   const most = !room ? Infinity : side === "mint" ? Math.floor(n7(room.buy)) : Math.floor((n7(room.sell) / nav) * 1e4) / 1e4;
   const over = a > most;
+  const worst = WORST_DAY[info.assetId]?.[info.long ? "fell" : "rose"];
   const ready = !!w.signer && !!snap && !stale && a > 0 && have !== undefined && a <= have + 1e-9 && !over;
   const price = useCost(ready ? `${info.key}:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
     const f = await Fund.connect(NET, info, w.signer);
@@ -260,7 +261,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
     amount: a,
     balance: side === "mint" ? usdcBal : shareBal,
     unit: side === "mint" ? "USDC" : "shares",
-    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "Price is old" : side === "mint" && wind ? "Winding down" : most <= 0 ? (side === "mint" ? "Sold out for now" : "Can't redeem now") : over ? "Too big for now" : undefined,
+    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "No fresh price: it waits" : side === "mint" && wind ? "Winding down" : most <= 0 ? (side === "mint" ? "Sold out for now" : "Can't redeem now") : over ? "Too big for now" : undefined,
     busy: tx.phase === "busy",
     run,
     price,
@@ -282,6 +283,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
           ["1 share", Number.isFinite(nav) ? usd(nav, 4) : "…"],
           ["At least", a > 0 && Number.isFinite(receive) ? num(receive * 0.98, side === "mint" ? 4 : 2) : "–"],
           ["Borrowing", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
+          ...(side === "mint" && worst !== undefined ? ([["Worst 24 h", `${info.assetId} ${signedPct(worst, 1)}, you ~${signedPct(worst * info.target, 0)}`]] as [string, string][]) : []),
           ...(ready ? ([["Network fee", feeText(price)]] as [string, string][]) : []),
         ]}
       />

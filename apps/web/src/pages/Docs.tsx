@@ -35,11 +35,11 @@ const EXAMPLE: [string, string, string][] = [
 ];
 
 const COMPARE: [string, string, string, string, string][] = [
-  ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "Your position"],
-  ["Liquidation", "Notes: never. Funds: an emergency line far before Blend's", "At maintenance margin", "When health < 1", "By Blend"],
+  ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "What you put in"],
+  ["Liquidation", "Notes: never. Funds: an emergency line far before Blend's", "At maintenance margin", "When health < 1", "Not by price: it borrows the coin it holds"],
   ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
   ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
-  ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position"],
+  ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position. Vault shares on testnet"],
   ["Price", "Our stock feed for stocks and ETFs, Reflector for the rest", "Venue's mark price", "Pool oracle", "Pool oracle"],
 ];
 
@@ -127,7 +127,7 @@ export default function Docs() {
             <strong>Redeem:</strong> burns shares and pays your part of the fund in USDC. This stays open during a wind-down.
           </li>
           <li>
-            <strong>Levelling</strong> (<code>rebalance</code> in the contract): anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one), or when ten minutes have passed and it has drifted by half a percent. The caller is paid 0.2% of what the fund trades.
+            <strong>Levelling</strong> (<code>rebalance</code> in the contract): anyone may put a fund back on target when it leaves its band (2.85 to 3.15× for a 3× fund, 1.9 to 2.1× for a 2× one). Inside its band, once it has drifted by half a percent, a stock or ETF fund is due a day after the last time, as leveraged ETFs are; the crypto funds after ten minutes. The caller is paid 0.2% of what the fund trades.
           </li>
           <li>
             <strong>Emergency</strong> (<code>ripcord</code> in the contract): at 3.6× (3× fund) or 2.4× (the others) anyone may bring the fund back to its target at once. It pays the caller 0.1% of the fund.
@@ -144,7 +144,7 @@ export default function Docs() {
             <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's.
           </li>
           <li>
-            <strong>Three reporters</strong> read one place each, every five minutes. The contract keeps the median, and nothing when fewer than two of them answer. We run all three, so today you trust us for these prices.
+            <strong>Three reporters</strong> read one place each, every five minutes. The contract keeps the median of those that lie within 1% of another one, and nothing when fewer than two do. Then the funds and notes wait: nobody can buy, redeem or level on a price older than ten minutes. We run all three, so today you trust us for these prices.
           </li>
           <li>
             <strong>Why not Pyth now?</strong> Pyth's and RedStone's stock prices need a paid key. The funds and notes read any feed with the SEP-40 interface.
@@ -200,7 +200,7 @@ export default function Docs() {
             <strong>The stock feed is ours:</strong> we run its three reporters. If they stop, the price gets old and nothing trades on it. If they lied, the funds and notes would believe them.
           </li>
           <li>
-            <strong>Oracle staleness:</strong> funds refuse to act on a price older than their max age (900 s); notes refuse to sell on a stale spot. The UI shows "Oracle stale" instead of a number.
+            <strong>Oracle staleness:</strong> the stock funds do nothing on a price older than 10 minutes, the crypto funds on one older than 15; notes are not sold on an old price either. The page then says "No fresh price: it waits".
           </li>
           <li>
             <strong>Blend pool risk:</strong> these are our own Blend v2 pools. Their lenders and backstop are us, with testnet tokens. A fund can be liquidated by Blend when nobody levels it in time, or when one price jumps past Blend's line.
