@@ -159,3 +159,7 @@
 {"entry":"fund_GOLD2L","entries":2,"hash":"f8c9263735dfc26790cf9aab2067f060676ac5b7d7413f8c5b261d4cc2476d5d","until":"2027-06-21 20:04","xlm":0.0039,"at":"2026-12-23T20:04:55.542Z"}
 {"entry":"token_GOLD","entries":7,"hash":"9930116f492a10a9d24a0b708a5c5719e29a2e1e54e0c1a7a49f46873832f2a4","until":"2027-06-21 20:04","xlm":0.0072,"at":"2026-12-23T20:05:00.560Z"}
 {"entry":"contract code","entries":13,"hash":"ce7e3b75fca4488ad8bb87dc424a61ee9ec2c895f9b1ad525bcff7bd58e385f8","until":"2027-06-21 20:05","xlm":6.9192,"at":"2026-12-23T20:05:10.121Z"}
+{"entry":"token_USDC","entries":1,"hash":"d96b643581243f8ff1f0c8e41cccf6c49a9989a0df9acb7c16fcbecffe8645af","until":"2027-06-21 21:16","xlm":0.0469,"at":"2026-12-23T21:16:45.448Z"}
+{"entry":"notes","entries":12,"hash":"e83e1bf363190c2e1ad1aaa1c347dd2b113bec91998bfaacbe77e03cfd373b98","until":"2027-06-21 21:16","xlm":2.9066,"at":"2026-12-23T21:16:49.815Z"}
+{"entry":"notes_old","entries":2,"hash":"5a772c80aa1f8c4e0ad3d4d4b0b60604661b749492fcf153d107c7af614d5534","until":"2027-06-21 21:16","xlm":0.2587,"at":"2026-12-23T21:16:54.916Z"}
+{"entry":"contract code","entries":1,"hash":"744447de5d4708096ca8eeaf574d146b412a77942c240d7b1b51e9c862df4813","until":"2027-06-21 21:17","xlm":50.0983,"at":"2026-12-23T21:17:20.433Z"}

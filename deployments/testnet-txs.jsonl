@@ -901,3 +901,7 @@
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"eb43b8168790147fd21414450c17e80617f133f11528771bacc69a93b3a5c869","at":"2026-12-23T21:10:10.050Z"}
 {"label":"notes: two buyers at the same moment, buyer 1 gets note 1009","hash":"0179bc3fe33dd897bc4ab1545e373910bfc0f2560136d1fcf92ffd4bf72a7ca4","at":"2026-12-23T21:10:19.559Z"}
 {"label":"notes: two buyers at the same moment, buyer 2 gets note 1008","hash":"6392982536b6da8b78310b680fa97ea83f1cb5afa3c17a2595946d6dc0df0bba","at":"2026-12-23T21:10:20.779Z"}
+{"label":"storage: token_USDC, 1 entry to 2027-06-21","hash":"d96b643581243f8ff1f0c8e41cccf6c49a9989a0df9acb7c16fcbecffe8645af","at":"2026-12-23T21:16:45.448Z"}
+{"label":"storage: notes, 12 entries to 2027-06-21","hash":"e83e1bf363190c2e1ad1aaa1c347dd2b113bec91998bfaacbe77e03cfd373b98","at":"2026-12-23T21:16:49.815Z"}
+{"label":"storage: notes_old, 2 entries to 2027-06-21","hash":"5a772c80aa1f8c4e0ad3d4d4b0b60604661b749492fcf153d107c7af614d5534","at":"2026-12-23T21:16:54.916Z"}
+{"label":"storage: contract code, 1 entry to 2027-06-21","hash":"744447de5d4708096ca8eeaf574d146b412a77942c240d7b1b51e9c862df4813","at":"2026-12-23T21:17:20.433Z"}
