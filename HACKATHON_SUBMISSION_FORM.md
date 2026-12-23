@@ -63,8 +63,4 @@ Stellar), OrbitSpread (collateralised option spreads on Stellar).
 - Try it: `pnpm start`, then open http://localhost:5260/try
 - Every transaction: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md)
 - Demo video: to be added
-- Live app: to be added
-
-## Team
-
-Nivesh Gajengi
+- Live app: https://mochlos-stellar.vercel.app
