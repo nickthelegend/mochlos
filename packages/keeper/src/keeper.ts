@@ -27,6 +27,8 @@ export interface KeeperAction {
   skipped?: boolean;
   /** The network fee could not be paid, so the pass stopped here. */
   paused?: boolean;
+  /** When the note ends, Unix seconds. */
+  ends?: number;
 }
 
 const LOG = resolve(REPO, "deployments/keeper-log.jsonl");
@@ -85,7 +87,7 @@ export async function runOnce(signer: Signer, { dryRun, persist = HAS_REPO, leav
   for (const j of jobs) {
     if (over?.()) break;
     const until = leftUntil(j, leave);
-    const a: KeeperAction = { at: new Date().toISOString(), target: j.target, check: j.why, action: "none", detail: "nothing to do" };
+    const a: KeeperAction = { at: new Date().toISOString(), target: j.target, check: j.why, action: "none", detail: "nothing to do", ends: j.note && Number(j.note.expiry) };
     if (j.error) Object.assign(a, { action: "error", detail: j.error });
     else if (until) Object.assign(a, { detail: `left to others until ${new Date(until * 1000).toISOString().slice(11, 16)} UTC`, skipped: true });
     else if (j.action !== "none") {
@@ -137,7 +139,16 @@ export interface Shift {
   error?: string;
   /** What went wrong with single funds or notes in the last pass. */
   trouble: string[];
+  /** The notes it still watches, in both contracts. */
+  notes?: { note: string; ends: string; now: string }[];
 }
+
+/** The notes that are open after a pass, the next one to end first. */
+export const watched = (acts: KeeperAction[]): Shift["notes"] =>
+  acts
+    .filter((a) => a.ends && !a.tx)
+    .sort((a, b) => a.ends! - b.ends!)
+    .map((a) => ({ note: a.target, ends: new Date(a.ends! * 1000).toISOString(), now: a.check }));
 
 /** The answer to /health: 200 while it works, 503 with the reason when it doesn't. */
 export function health(s: Shift, now = Date.now()) {
@@ -145,6 +156,6 @@ export function health(s: Shift, now = Date.now()) {
   const iso = (ms?: number) => ms && new Date(ms).toISOString();
   return {
     code: error ? 503 : 200,
-    body: { service: "mochlos-keeper", ok: !error, error, account: s.account, xlm_left: s.xlm, looked: iso(s.looked), since: iso(s.since), sent: s.sent, last: s.last, trouble: s.trouble },
+    body: { service: "mochlos-keeper", ok: !error, error, account: s.account, xlm_left: s.xlm, looked: iso(s.looked), since: iso(s.since), sent: s.sent, last: s.last, trouble: s.trouble, notes: s.notes },
   };
 }

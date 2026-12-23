@@ -7,7 +7,7 @@
 import { createServer } from "node:http";
 import { parseArgs } from "node:util";
 import { rpcServer, spendable, TESTNET } from "@mochlos/sdk";
-import { describe, health, runOnce, STUCK_MS, type Shift } from "./keeper.js";
+import { describe, health, runOnce, STUCK_MS, watched, type Shift } from "./keeper.js";
 import { keeperKey } from "./env.js";
 
 const { values: said } = parseArgs({ options: { "dry-run": { type: "boolean" }, loop: { type: "string" }, leave: { type: "string" }, health: { type: "string" } } });
@@ -62,6 +62,7 @@ do {
     const last = acts.filter((a) => a.tx).at(-1);
     if (last) shift.last = { at: last.at, what: `${last.action} ${last.target}`, tx: last.tx! };
     shift.trouble = acts.filter((a) => a.action === "error").map((a) => `${a.target}: ${a.detail}`);
+    shift.notes = watched(acts);
     const dry = acts.find((a) => a.paused);
     shift.error = dry && `Paused: ${shift.xlm.toFixed(2)} XLM left. ${dry.detail} Send test XLM to ${k.address}.`;
     shift.looked = Date.now();
