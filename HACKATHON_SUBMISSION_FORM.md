@@ -15,7 +15,9 @@ Mochlos
 
 - **Leverage funds.** Hold one token; the contract holds a Blend loan for everyone in the fund and trades a little when
   it drifts. Six funds: 3x XLM, 3x BTC, 3x ETH, −2x XLM, −2x BTC, 2x gold. Buying borrows, swaps and posts collateral in
-  one transaction with a Blend flash loan.
+  one transaction with a Blend flash loan. Replayed on the last year of real prices, held for 30 days from every midnight, an
+  ordinary 3x XLM loan was liquidated in 133 of 336 holds and the fund in none; in 208 of them the loan ended higher. The holds
+  overlap, and somebody has to level the fund.
 - **Capped notes.** Pay a small premium for "BTC up to +10% by tomorrow, at 3x". The premium is the most you can lose
   and the whole payout is locked before you sign. 21 markets on live Reflector prices.
 - **A stress slider.** It replays a real day, with bigger moves, through the contract's own

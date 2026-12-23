@@ -34,7 +34,25 @@ Ctrl-C stops everything. With Docker instead: `docker compose up --build`.
 
 ## What it does
 
-A normal 3x position is a loan. When the price drops, someone sells your collateral. Mochlos gives you two other ways:
+A normal 3x position is a loan. When the price drops, someone sells your collateral. We replayed the last year: $1,000 in our fund
+and $1,000 in such a loan, held for 30 days from every midnight.
+
+| | Loan liquidated | Fund liquidated | Loan ended higher | Months that don't overlap: loan liquidated |
+|---|---:|---:|---:|---:|
+| 3x XLM | 133 of 336 | 0 | 208 of 336 | 6 of 12 |
+| 3x BTC | 102 of 336 | 0 | 206 of 336 | 4 of 12 |
+| 3x ETH | 117 of 336 | 0 | 194 of 336 | 4 of 12 |
+| −2x XLM | 99 of 336 | 0 | 229 of 336 | 3 of 12 |
+| −2x BTC | 27 of 336 | 0 | 261 of 336 | 0 of 12 |
+
+The fund was never liquidated, and that has a price: a loan that lasted usually ended higher. In the median, a 3x XLM loan that lasted
+had $1,103 at the end and the fund $864. One that was liquidated had $256 and the fund $391.
+
+This is a test on past prices, not a record and not a promise. The holds overlap, so the last column has the months that don't. All
+three coins fell by about half that year. Interest is left out. And somebody levels the fund at every 15-minute price, which nobody
+has to do. `pnpm year` prints it; more in [docs/YEAR.md](docs/YEAR.md).
+
+Mochlos gives you two ways to hold leverage:
 
 - **Leverage funds.** Hold one token. The contract holds a Blend loan for everyone in the fund and trades a little
   whenever it drifts from its target. Six funds: 3x XLM, 3x BTC, 3x ETH, −2x XLM, −2x BTC and 2x gold.
@@ -162,6 +180,7 @@ The full list is in [deployments/testnet.json](deployments/testnet.json) and on 
 pnpm start             # the whole app on one port (add --fresh to rebuild)
 pnpm verify            # Blend hashes, contract tests, unit tests, live testnet reads. Needs Rust; no keys
 pnpm test              # SDK and keeper unit tests
+pnpm year              # the table above: a year of Coinbase's prices, a fund against a loan
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
 pnpm test:try          # presses the four buttons of /try in a fresh Chrome, with real testnet transactions

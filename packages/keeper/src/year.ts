@@ -38,6 +38,8 @@ function median(of: number[]): number | undefined {
 interface End {
   fund: number;
   loan: number;
+  /** What Blend's auctions took from the loan. */
+  auction: number;
 }
 interface Tally {
   holds: number;
@@ -56,7 +58,7 @@ function hold(setup: Parameters<typeof replay>[0], tape: PricePoint[], length: n
     const [a, b] = [at.get(t), at.get(t + length)];
     if (a === undefined || b === undefined) throw new Error(`Coinbase has no price for ${new Date(t * 1000).toISOString()} or ${new Date((t + length) * 1000).toISOString()}`);
     const x = replay(setup, tape.slice(a, b + 1), 100, costs);
-    const end = { fund: fromUnits(x.fund.at(-1)!), loan: fromUnits(x.loan.at(-1)!) };
+    const end = { fund: fromUnits(x.fund.at(-1)!), loan: fromUnits(x.loan.at(-1)!), auction: fromUnits(x.costs!.loan.penalty) };
     r.holds++;
     if (x.fund_liquidated !== undefined) r.fundSold++;
     if (x.loan_liquidated !== undefined) r.loanSold++;
@@ -78,6 +80,7 @@ async function table() {
   }
   console.log("\n| Fund | Held | Plain loan liquidated | Fund liquidated | Loan liquidated: left in fund, loan | Loan lasted: left in fund, loan | Loan ended higher, of all | No overlap: loan liquidated |");
   console.log("|---|---|---|---|---|---|---|---|");
+  const took: string[] = [];
   for (const info of funds(TESTNET).filter((f) => f.version === 2 && prices.has(f.assetId))) {
     const setup = await lens.setup(info.id);
     const tape = tapeOf(prices.get(info.assetId)!);
@@ -85,9 +88,12 @@ async function table() {
       const r = hold(setup, tape, days * DAY, DAY);
       const alone = hold(setup, tape, days * DAY, days * DAY);
       console.log(`| ${info.target}x ${info.assetId} | ${days} days | ${r.loanSold} of ${r.holds} | ${r.fundSold} | ${mid(r.broke)} | ${mid(r.lasted)} | ${loanWon([...r.lasted, ...r.broke])} | ${alone.loanSold} of ${alone.holds} |`);
+      if (days === 30) took.push(`${info.target}x ${info.assetId} ${usd(median(r.broke.map((y) => y.auction)))}`);
     }
   }
   console.log(`
+Blend's auctions took from each loan they liquidated, 30 days, median: ${took.join(", ")}.
+
 What is left is the median. Read it with its limits:
 - The holds overlap: each one shares most of its days with the next. Only the last column has holds that don't.
 - Somebody levels the fund at every 15-minute price. On testnet nobody has to.
