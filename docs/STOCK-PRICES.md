@@ -49,8 +49,8 @@ the contract gives is the slot's beginning. In the first nine slots
 - **One exchange down:** the other two are enough. **Two down, or no two within 1%:** no price for that slot.
   [Health](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health) says why.
 - **After a jump of more than 15%** all three must agree, so the feed stands still for as long as one exchange is down.
-- **What Mochlos does then:** when the last price is 15 minutes old, the notes sell nothing and the funds stop: no buying, no
-  cashing out, no rebalancing, and no emergency braking either. A note that ends meanwhile waits and is settled at the first
+- **What Mochlos does then:** when the last price is ten minutes old, the stock funds stop: no buying, no cashing out, no
+  rebalancing, and no emergency braking either. At 15 minutes the notes sell nothing. A note that ends meanwhile waits and is settled at the first
   price after its end. Blend's pool is less strict: it goes on with the last price for 24 hours.
 - **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close
   and jump on Monday morning, and this price goes along.
