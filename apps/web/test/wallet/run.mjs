@@ -3,7 +3,7 @@
  * read back from the ledger. This tests Freighter's protocol, not the Freighter extension.
  *
  *   pnpm start                  in one terminal
- *   pnpm test:wallet [part…]    in another: connect trade note vault network accounts locked feebump stock payout.
+ *   pnpm test:wallet [part…]    in another: connect trade note vault firstvault network accounts locked feebump stock payout.
  *                               Needs Google Chrome. `payout` waits for the note that `note` bought: up to 20 minutes.
  *
  * BASE  the app's address (default http://localhost:5260).
@@ -12,13 +12,13 @@
  * Keys are never printed.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { fromUnits, funds, TESTNET, tradeRoom } from "@mochlos/sdk";
+import { fromUnits, funds, keypairSigner, Notes, oldNotes, TESTNET, tradeRoom } from "@mochlos/sdk";
 import { Address, Asset, BASE_FEE, Horizon, Keypair, nativeToScVal, Networks, Operation, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { chromium } from "playwright-core";
 import { TestFreighter } from "./freighter.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5260";
-const PARTS = ["connect", "trade", "note", "vault", "network", "accounts", "locked", "feebump", "stock", "payout"];
+const PARTS = ["connect", "trade", "note", "vault", "firstvault", "network", "accounts", "locked", "feebump", "stock", "payout"];
 const only = process.argv.slice(2).filter((x) => PARTS.includes(x));
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
 const CANCELLED = "Cancelled in the wallet. Nothing was sent.";
@@ -246,6 +246,29 @@ const parts = {
     await v.connect();
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     await v.send("put $25 in the vault", "Deposit");
+    await v.close();
+  },
+
+  /** The page takes no more deposits for the first vault, but whoever is in it gets out. The deposit here goes straight to the contract. */
+  async firstvault() {
+    const n = await Notes.connect(TESTNET, keypairSigner(first, TESTNET.passphrase), oldNotes(TESTNET));
+    const put = await n.deposit(first.publicKey(), 5_0000000n);
+    const v = await visitor();
+    await v.open("/vault");
+    await v.connect();
+    const out = v.page.locator(".old-vault .btn:not([disabled])", { hasText: "Withdraw" });
+    await out.waitFor({ timeout: 30_000 });
+    const said = (await v.page.locator(".old-vault p").first().innerText()).replace(/\s+/g, " ").trim();
+    await out.click();
+    await v.page.locator('.old-vault .tx-line.ok a[href*="/tx/"], .old-vault .tx-line.err').first().waitFor({ timeout: 45_000 });
+    if (await v.page.locator(".old-vault .tx-line.err").count()) check(false, `first vault: ${await v.page.locator(".old-vault .tx-line.err span").first().innerText()}`);
+    else {
+      const line = v.page.locator(".old-vault .tx-line.ok").first();
+      const hash = (await line.locator('a[href*="/tx/"]').first().getAttribute("href")).match(/[0-9a-f]{64}/)[0];
+      const tx = await ledger(hash);
+      check(tx.successful && tx.source_account === first.publicKey() && BigInt(await n.lpShares(first.publicKey())) === 0n, `"${said}": put 5 USDC in the first vault (${put.txHash.slice(0, 8)}), the page took them out again`, hash);
+    }
+    await picture(v.page, "first-vault");
     await v.close();
   },
 

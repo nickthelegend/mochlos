@@ -4,7 +4,7 @@
  * through @mochlos/sdk, signed by the connected wallet.
  */
 import { useState, type ReactNode } from "react";
-import { assetInfo, Fund, isShare, Notes, oldNotes, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
+import { assetInfo, Fund, isShare, Notes, oldNotes, sharesOut, toUnits, WORST_DAY, type AssetKind, type FundInfo, type NoteQuote, type NoteTerms, type TradeRoom, type VaultState } from "@mochlos/sdk";
 import { NET, useRoom, type FundView, type Holdings } from "../lib/chain";
 import { feeText, useCost, type Price } from "../lib/cost";
 import { n7, num, pct, signedPct, usd } from "../lib/format";
@@ -448,7 +448,7 @@ export function OldVault({ vault, holdings, onDone }: { vault?: VaultState; hold
     setTx({ phase: "busy", text: "Simulating, then signing…" });
     try {
       const n = await Notes.connect(NET, w.signer, oldNotes(NET));
-      const r = await n.withdraw(w.address, worth <= free ? shares : toUnits((free / n7(vault.share_price)).toFixed(7)));
+      const r = await n.withdraw(w.address, sharesOut(vault, shares));
       setTx({ phase: "ok", text: `Withdrew ${num(n7(r.result), 4)} USDC`, tx: r.txHash });
       w.refresh();
       onDone?.();

@@ -57,6 +57,14 @@ export interface VaultState {
   unearned?: bigint;
 }
 
+/** How many of `have` shares the vault can pay out now. Rounded down, so that notes that lock the rest never refuse it. */
+export function sharesOut(v: Pick<VaultState, "assets" | "free" | "shares" | "unearned">, have: bigint): bigint {
+  const backing = v.assets - (v.unearned ?? 0n);
+  if (backing <= 0n || v.free <= 0n) return 0n;
+  const most = (v.free * v.shares) / backing;
+  return have < most ? have : most;
+}
+
 export interface NoteTerms {
   /** Market id in the notes contract, e.g. "XLM" or "EUR". */
   market: string;
