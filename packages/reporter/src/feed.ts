@@ -68,7 +68,18 @@ export class Feed {
 
   /** Stores one slot. Resolves once it is in a ledger, with what was stored and what it cost. */
   async submit(payer: Keypair, reports: Report[], mostXlm: number): Promise<{ hash: string; stored: Prices; xlm: number }> {
-    const { tx, sim } = await this.call(payer.publicKey(), "submit", [xdr.ScVal.scvVec(reports.map(reportVal))]);
+    const args = [xdr.ScVal.scvVec(reports.map(reportVal))];
+    // The contract refuses a time later than its ledger's, and a ledger is some seconds behind what was read just now: wait for it.
+    const ready = async (tries: number): ReturnType<Feed["call"]> => {
+      try {
+        return await this.call(payer.publicKey(), "submit", args);
+      } catch (e) {
+        if (!tries || !(e as Error).message.includes(ERRORS[6]!)) throw e;
+        await new Promise((r) => setTimeout(r, 1500));
+        return ready(tries - 1);
+      }
+    };
+    const { tx, sim } = await ready(15);
     const offer = networkCost(BigInt(sim.minResourceFee));
     if (Number(offer.fee) / 1e7 > mostXlm) throw new Error(`one round would cost ${(Number(offer.fee) / 1e7).toFixed(2)} XLM, and ${mostXlm.toFixed(2)} is the most it may`);
     const { hash, got } = await sendOnce(this.server, payWith(payer, tx, sim, Number(offer.max - INCLUSION)));
