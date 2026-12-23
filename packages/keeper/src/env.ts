@@ -40,14 +40,13 @@ export async function keeperKey() {
   let secret = setting("MOCHLOS_KEEPER_SECRET");
   const file = resolve(REPO, ".keeper/keeper.secret");
   if (!secret && existsSync(file)) secret = readFileSync(file, "utf8").trim();
-  let kp: Keypair;
-  if (secret) kp = Keypair.fromSecret(secret);
-  else {
-    kp = Keypair.random();
+  const kp = secret ? Keypair.fromSecret(secret) : Keypair.random();
+  if (!secret) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, kp.secret() + "\n", { mode: 0o600 });
-    await friendbot(TESTNET, kp.publicKey());
   }
+  // ours is new, or friendbot failed the first time, or testnet was reset
+  if (!setting("MOCHLOS_KEEPER_SECRET") && (await fetch(`${TESTNET.horizonUrl}/accounts/${kp.publicKey()}`)).status === 404) await friendbot(TESTNET, kp.publicKey());
   const signer: Signer = keypairSigner(kp, TESTNET.passphrase);
   signer.onTopUp = (busy) => busy && console.log("getting more test XLM for the keeper");
   return { kp, address: kp.publicKey(), signer };

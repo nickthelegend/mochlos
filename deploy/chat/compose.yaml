@@ -1,5 +1,5 @@
 # The chat behind mochlos-stellar.vercel.app: one small container behind Traefik, which only Vercel can use.
-# deploy/up.sh builds it and puts it there. On the server, /opt/hk/mochlos/.env (mode 600) holds two lines:
+# `deploy/up.sh chat` builds it and puts it there. On the server, /opt/hk/mochlos/.env (mode 600) holds two lines:
 # ANTHROPIC_API_KEY, and MOCHLOS_GATE (openssl rand -hex 32).
 # The same MOCHLOS_GATE goes into the Vercel project as a secret. The limits and the $1 a day are in packages/keeper/src/online.ts.
 name: mochlos

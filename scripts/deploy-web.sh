@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Puts the web app online as a static page. It builds a committed checkout and uploads only what was built.
 #   scripts/deploy-web.sh <vercel project> [--dry] [--chat https://our-server]
-# --dry builds and checks, and uploads nothing. --chat sends /api/agent to the server of deploy/compose.yaml; without it
+# --dry builds and checks, and uploads nothing. --chat sends /api/agent to the server of deploy/chat/compose.yaml; without it
 # the chat is off. The app itself knows no server: started on your own computer it only asks your own.
 # The page says which commit it is: <meta name="commit"> in its HTML, and /commit.txt.
 set -euo pipefail

@@ -1,4 +1,4 @@
-# The chat alone, as one file that deploy/up.sh built. Nothing is installed or compiled here.
+# The chat alone, as one file that `deploy/up.sh chat` built. Nothing is installed or compiled here.
 FROM node:24-alpine
 COPY chat.mjs /app/chat.mjs
 # the day's cost is kept here

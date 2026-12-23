@@ -1,0 +1,36 @@
+# Our own keeper: settles due notes every minute, and levels a fund when nobody has for an hour or when it leaves its band.
+# `deploy/up.sh keeper` builds it and puts it there. It is an ordinary testnet account without any rights.
+# It makes its own key at the first start, in /opt/hk/mochlos/keeper/key (mode 600). No setting and no log holds it.
+name: mochlos-keeper
+services:
+  keeper:
+    build: .
+    image: hk-mochlos-keeper
+    container_name: mochlos-keeper
+    init: true
+    restart: unless-stopped
+    # a transaction on its way is waited for
+    stop_grace_period: 2m
+    volumes: [../key:/.keeper]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-keeper.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && Path(`/api/keeper/health`)
+      - traefik.http.routers.hk-mochlos-keeper.entrypoints=https
+      - traefik.http.routers.hk-mochlos-keeper.tls=true
+      - traefik.http.routers.hk-mochlos-keeper.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-keeper.service=hk-mochlos-keeper
+      - traefik.http.services.hk-mochlos-keeper.loadbalancer.server.port=5261
+networks:
+  coolify:
+    external: true

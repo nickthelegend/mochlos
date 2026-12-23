@@ -195,7 +195,7 @@ app alone as a static site; the chat then says it is off. The page online is mad
 [/commit.txt](https://mochlos-stellar.vercel.app/commit.txt) says which commit it is. Settings are in [.env.example](.env.example):
 copy it to `.env`, and `pnpm start` reads it. A real environment variable wins.
 
-A chat for strangers is `deploy/compose.yaml`: 10 questions an hour and 30 a day for one visitor, 200 a day for all, and
+A chat for strangers is `deploy/chat`: 10 questions an hour and 30 a day for one visitor, 200 a day for all, and
 $1 a day, which stands in [online.ts](packages/keeper/src/online.ts) and in no setting. The page reaches it through Vercel
 (`scripts/deploy-web.sh <vercel project> --chat <server>`), and `deploy/check.sh` tests the way there.
 
