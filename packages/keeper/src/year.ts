@@ -97,14 +97,54 @@ async function table() {
       if (days === 30) took.push(`${info.target}x ${info.assetId} ${usd(median(r.broke.map((y) => y.auction)))}`);
     }
   }
+  console.log(`\nBlend's auctions took from each loan they liquidated, 30 days, median: ${took.join(", ")}.`);
+  await behind();
   console.log(`
-Blend's auctions took from each loan they liquidated, 30 days, median: ${took.join(", ")}.
-
 What is left is the median. Read it with its limits:
 - The holds overlap: each one shares most of its days with the next. Only the last column has holds that don't.
 - Somebody levels the fund at every price: every hour for the shares, every 15 minutes for the coins. On testnet nobody has to.
 - No interest, on either side. What Blend's auction takes is counted.
 - It is one year. A fund that isn't liquidated can still lose most of its money.`);
+}
+
+/** How far a fund ends from a plain loan and from its multiple of each day's move, in dollars per $1,000, and what makes it. */
+async function behind() {
+  const usd = (v: number) => `${v < 0 ? "-" : "+"}$${Math.abs(v).toFixed(1)}`;
+  const mid = (x: number[]) => usd(median(x) ?? NaN);
+  const lens = await StressLens.connect(TESTNET);
+  console.log("\nHeld 30 days, all holds, $1,000: the fund minus the other side.\n");
+  console.log("| Fund | Minus a loan: median | Worst | Best | Of it fees | Of it rebalancing | Minus its daily multiple: median | Worst | The same, borrowing at 5% a year | Levelled, times |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|");
+  for (const info of funds(TESTNET).filter((f) => f.version === 2 && prices.has(f.assetId))) {
+    const setup = await lens.setup(info.id);
+    const free = { ...setup, fee_bps: 0, crank_bps: 0, bounty_bps: 0 };
+    const closes = prices.get(info.assetId)!;
+    const tape = tapeOf(closes);
+    const at = new Map(closes.map(([t], i) => [t, i]));
+    const usdAt = (t: number) => closes[at.get(t)!][1];
+    const rows = { loan: [] as number[], fees: [] as number[], path: [] as number[], daily: [] as number[], dear: [] as number[], levels: [] as number[] };
+    for (let t = from; t + 30 * DAY <= to; t += DAY) {
+      const part = tape.slice(at.get(t)!, at.get(t + 30 * DAY)! + 1);
+      const run = (rules: typeof setup, borrow: bigint) => replay(rules, part, 100, { borrow, supply: 0n, healthFactor: rules.health_factor });
+      const [real, noFees, dear] = [run(setup, 0n), run(free, 0n), run(setup, 500_000n)];
+      const fund = fromUnits(real.fund.at(-1)!);
+      const unpaid = fromUnits(noFees.fund.at(-1)!);
+      const loan = fromUnits(real.loan.at(-1)!);
+      let multiple = 1_000;
+      for (let d = 0; d < 30; d++) multiple *= 1 + info.target * (usdAt(t + (d + 1) * DAY) / usdAt(t + d * DAY) - 1);
+      rows.loan.push(fund - loan);
+      rows.fees.push(fund - unpaid);
+      rows.path.push(unpaid - loan);
+      rows.daily.push(fund - multiple);
+      rows.dear.push(fromUnits(dear.fund.at(-1)!) - multiple);
+      rows.levels.push(real.cranks.length);
+    }
+    const cells = [mid(rows.loan), usd(Math.min(...rows.loan)), usd(Math.max(...rows.loan)), mid(rows.fees), mid(rows.path), mid(rows.daily), usd(Math.min(...rows.daily)), mid(rows.dear), median(rows.levels)];
+    console.log(`| ${info.target}x ${info.assetId} | ${cells.join(" | ")} |`);
+  }
+  console.log(`
+Each part is a median of its own, so they need not add up. Fees: 0.1% to the desk and 0.2% to the keeper of what a levelling
+trades. Rebalancing: the fund buys after a rise and sells after a fall; a loan that is left alone does neither.`);
 }
 
 /** The steepest 24 hours of the year, and the 24 hours that rose the most and still ended within 1% of where they began. */
