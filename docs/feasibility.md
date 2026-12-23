@@ -31,10 +31,13 @@ Reflector, instead of Blend's official testnet pool (which runs on a mock admin 
 | USDC | Circle testnet USDC SAC `CBIELTK6…DAMA` (bought on the testnet DEX) | Reflector external `USDC` | real asset, real price |
 | Gold | `GOLD` stand-in issued by us | Reflector FX `XAU` | real price, **stand-in token** |
 | BTC, ETH | `BTC` and `ETH` stand-ins issued by us (added Dec 22) | Reflector external `BTC`, `ETH` | real price, **stand-in tokens** |
-| Nasdaq-100 / stocks | none | needs Pyth Pro | **BLOCKED: Pyth Pro key** |
+| SPY, QQQ, NVDA | stand-ins issued by us (added Dec 23) | our stock feed: the median of Kraken, Gate and Raydium for the tokenized shares ([STOCK-PRICES.md](STOCK-PRICES.md)) | real price, reported by us; **stand-in tokens** |
 
-Gold, BTC and ETH have real oracle prices but no real testnet tokens, so those funds hold tokens we
-issue. They are labelled as test tokens wherever they appear.
+Gold, BTC, ETH and the shares have real prices but no real testnet tokens, so those funds hold tokens we
+issue. They are labelled as test tokens wherever they appear, and have no claim on the real thing.
+
+Reflector has no stock prices on testnet. Pyth Pro and RedStone sell them and need a paid key, which we don't have. So the
+stock price comes from a feed of our own.
 
 ## The second pool (Dec 22 2026)
 
@@ -42,12 +45,22 @@ A pool's oracle and reserves are fixed when it is made, so BTC and ETH needed a 
 the same unmodified Blend factory, with five reserves (XLM, USDC, gold, BTC, ETH) and its own adapter.
 `scripts/deploy-v2.sh` builds it. The first pool and its three funds are untouched and still live.
 
+## The third pool, for stocks and ETFs (Dec 23 2026)
+
+"Mochlos stocks", from the same unmodified Blend factory, with four reserves: USDC, SPY, QQQ and NVDA. Its adapter takes USDC from
+Reflector and the shares from our stock feed. `scripts/deploy-stocks.sh` builds the tokens, the pool, a swap desk, the four funds and
+the note markets. The two other pools are untouched.
+
+The funds use the same contract as the coins, with other numbers: they reset once a day instead of every ten minutes
+([why](YEAR.md#why-once-a-day)) and stop after ten minutes without a price instead of fifteen.
+
 ## What is ours on testnet (said plainly)
 
 - The backstop (MBLND:MBUSD comet LP) is our own tokens. It satisfies Blend's activation rule and
   insures nothing.
 - The pools' lenders are us: 5,000 USDC, 25,000 XLM and 2,000 GOLD in the first; 8,000 USDC, 12,000 XLM, 20 GOLD,
-  5 BTC and 100 ETH in the second.
+  5 BTC and 100 ETH in the second; 9,000 USDC, 100 SPY, 100 QQQ and 500 NVDA in the third.
+- The stock feed's three reporters are us, on one server.
 - The swap desks' inventory is us. On mainnet the swap leg would route through a DEX aggregator.
 
 ## Credit
