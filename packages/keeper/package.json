@@ -12,6 +12,7 @@
     "serve": "tsx src/server.ts",
     "bundle": "esbuild chat=src/server.ts keeper=src/keeper-cli.ts --bundle --platform=node --format=esm --target=node24 --minify-whitespace --legal-comments=none --log-level=warning --banner:js=\"import{createRequire as __r}from'node:module';const require=__r(import.meta.url);\" --outdir=dist --out-extension:.js=.mjs",
     "year": "tsx src/year.ts",
+    "verify:code": "tsx src/verify-code.ts",
     "check:feeds": "tsx src/check-feeds.ts",
     "snapshot:events": "tsx src/snapshot-events.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
