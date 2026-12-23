@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ASSETS } from "@mochlos/sdk";
-import { COIN_FUNDS, FIRST_FUNDS, FUNDS, STOCK_FUNDS, borrowReserve, useFunds, usePools, type FundView, type Pools } from "../lib/chain";
-import { n7, pct, usd } from "../lib/format";
+import { ASSETS, assetInfo } from "@mochlos/sdk";
+import { COIN_FUNDS, FIRST_FUNDS, FUNDS, STOCK_FUNDS, useFunds, type FundView } from "../lib/chain";
+import { n7, priceStr, px, signedPct, trend, usd } from "../lib/format";
+import { useHistory } from "../lib/history";
 import { TapLink } from "../motion/kit";
 import { fundState } from "../ui/BandGauge";
 import { AssetLogo, fundName, fundPath, fundPlain } from "../ui/FundPlate";
 import { IconChevron, IconSearch } from "../ui/icons";
 import { Num, Segmented, Shimmer } from "../ui/primitives";
+import { Spark } from "../ui/Spark";
 import { ErrorLine } from "../ui/ErrorLine";
 
 const sum = (vs: FundView[] | undefined, pick: (v: NonNullable<FundView["snap"]>) => bigint) => vs?.reduce((a, v) => a + (v.snap ? n7(pick(v.snap)) : 0), 0);
@@ -16,7 +18,6 @@ const FULL = 4;
 
 export default function Funds() {
   const funds = useFunds();
-  const pools = usePools();
   const [side, setSide] = useState<"all" | "long" | "short">("all");
   const [q, setQ] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -76,13 +77,13 @@ export default function Funds() {
       <div className="frows" role="table" aria-label={g.name} key={g.name}>
         <div className="frow is-head" role="row">
           <span role="columnheader">{g.name}</span>
+          <span role="columnheader">Price, 1 week</span>
           <span role="columnheader">Leverage</span>
           <span role="columnheader">Share</span>
           <span role="columnheader">Inside</span>
-          <span role="columnheader">Borrowing</span>
         </div>
         {g.rows.map((v, i) => (
-          <FundRow key={v.info.key} v={v} pools={pools.data} i={i} />
+          <FundRow key={v.info.key} v={v} i={i} />
         ))}
       </div>
       ))}
@@ -102,7 +103,7 @@ export default function Funds() {
           </summary>
           <div className="frows" role="table" aria-label={`The first ${FIRST_FUNDS.length} funds`}>
             {first.map((v, i) => (
-              <FundRow key={v.info.key} v={v} pools={pools.data} i={i} />
+              <FundRow key={v.info.key} v={v} i={i} />
             ))}
           </div>
         </details>
@@ -114,11 +115,13 @@ export default function Funds() {
   );
 }
 
-function FundRow({ v, pools, i }: { v: FundView; pools?: Pools; i: number }) {
+function FundRow({ v, i }: { v: FundView; i: number }) {
   const { info, snap, cfg, error } = v;
   const l = snap ? Math.abs(n7(snap.leverage)) : undefined;
   const st = fundState(v);
-  const apr = borrowReserve(info, pools)?.borrowApr;
+  const spot = snap ? px(info.long ? snap.collateral_price : snap.debt_price) : undefined;
+  const week = useHistory(assetInfo(info.assetId), "1W").data;
+  const change = week && spot !== undefined ? spot / week[0].v - 1 : undefined;
   const at = (x: number) => `${Math.min(100, (x / FULL) * 100)}%`;
   const say = l === undefined ? "reading" : `${l.toFixed(2)} times now`;
   return (
@@ -126,6 +129,13 @@ function FundRow({ v, pools, i }: { v: FundView; pools?: Pools; i: number }) {
       <span role="cell" className="fr-name">
         <AssetLogo id={info.assetId} size={52} />
         <strong>{fundName(info)}</strong>
+      </span>
+      <span role="cell" className="fr-price">
+        <Spark points={week?.map((p) => p.v)} up={(change ?? 0) >= 0} />
+        <span>
+          <b className="num">{spot !== undefined ? priceStr(spot) : error ? "–" : <Shimmer w={90} h={22} />}</b>
+          {change !== undefined && <span className={`num ${trend(change)}`}>{signedPct(change)}</span>}
+        </span>
       </span>
       <span role="cell" className="fr-lev">
         <b>{l !== undefined ? <Num value={l} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : error ? <span className="err-text">Can't read</span> : <Shimmer w={92} h={30} />}</b>
@@ -145,9 +155,6 @@ function FundRow({ v, pools, i }: { v: FundView; pools?: Pools; i: number }) {
       </span>
       <span role="cell" className="num fr-in" data-label="Inside">
         {snap ? usd(n7(snap.nav), 0) : error ? "–" : <Shimmer w={60} h={22} />}
-      </span>
-      <span role="cell" className="num fr-cost" data-label="Borrowing">
-        {apr !== undefined ? pct(apr) : <Shimmer w={60} h={22} />}
       </span>
     </TapLink>
   );

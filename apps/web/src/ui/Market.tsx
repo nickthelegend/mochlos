@@ -5,10 +5,11 @@ import { STOCK_FUNDS, useOracle } from "../lib/chain";
 import { priceStr, px, signedPct, trend } from "../lib/format";
 import { useHistory } from "../lib/history";
 import { useWidth } from "../lib/motion";
-import { TapButton } from "../motion/kit";
+import { TapButton, TapLink } from "../motion/kit";
 import { AssetLogo, fundPath } from "./FundPlate";
 import { PriceBoard } from "./PriceBoard";
 import { Btn, Shimmer } from "./primitives";
+import { Spark } from "./Spark";
 
 const SHARES = ASSETS.filter((a) => isShare(a.id));
 
@@ -57,11 +58,39 @@ export function Market() {
   );
 }
 
-function Row({ a, on, pick }: { a: AssetInfo; on: boolean; pick: () => void }) {
+/** The feed's last price, and a week of Gate's to compare it with. */
+function useQuote(a: AssetInfo) {
   const read = useOracle(a.id);
   const week = useHistory(a, "1W").data;
   const spot = read.data ? px(read.data.last!.price) : undefined;
-  const change = week && spot !== undefined ? spot / week[0].v - 1 : undefined;
+  return { spot, week: week?.map((p) => p.v), change: week && spot !== undefined ? spot / week[0].v - 1 : undefined, error: read.error };
+}
+
+/** On the first screen: the shares that have a fund, with their price now. */
+export function Tape() {
+  return (
+    <div className="tape">
+      {SHARES.filter((a) => STOCK_FUNDS.some((f) => f.assetId === a.id)).map((a) => (
+        <TapeRow key={a.id} a={a} />
+      ))}
+    </div>
+  );
+}
+
+function TapeRow({ a }: { a: AssetInfo }) {
+  const { spot, week, change, error } = useQuote(a);
+  return (
+    <TapLink className="tape-row" to={fundPath(STOCK_FUNDS.find((f) => f.assetId === a.id)!.key)}>
+      <AssetLogo id={a.id} size={36} />
+      <b>{a.label}</b>
+      <Spark points={week} up={(change ?? 0) >= 0} />
+      <span className="num">{spot !== undefined ? priceStr(spot) : error ? "–" : <Shimmer w={76} h={18} />}</span>
+    </TapLink>
+  );
+}
+
+function Row({ a, on, pick }: { a: AssetInfo; on: boolean; pick: () => void }) {
+  const { spot, week, change, error } = useQuote(a);
   const long = STOCK_FUNDS.some((f) => f.assetId === a.id);
   return (
     <TapButton type="button" className={`mkt-row ${on ? "on" : ""}`} aria-pressed={on} onClick={pick}>
@@ -70,23 +99,11 @@ function Row({ a, on, pick }: { a: AssetInfo; on: boolean; pick: () => void }) {
         <b>{a.label}</b>
         {long ? "3× fund" : "Notes"}
       </span>
-      <Spark points={week?.map((p) => p.v)} up={(change ?? 0) >= 0} />
+      <Spark points={week} up={(change ?? 0) >= 0} />
       <span className="mkt-price">
-        <b className="num">{spot !== undefined ? priceStr(spot) : read.error ? "–" : <Shimmer w={84} h={20} />}</b>
+        <b className="num">{spot !== undefined ? priceStr(spot) : error ? "–" : <Shimmer w={84} h={20} />}</b>
         {change !== undefined && <span className={`num ${trend(change)}`}>{signedPct(change)}</span>}
       </span>
     </TapButton>
-  );
-}
-
-/** A week in 96 by 34 pixels. */
-function Spark({ points, up }: { points?: number[]; up: boolean }) {
-  if (!points) return <span className="spark" />;
-  const [lo, hi] = [Math.min(...points), Math.max(...points)];
-  const d = points.map((v, i) => `${i ? "L" : "M"}${((i / (points.length - 1)) * 96).toFixed(1)},${(32 - ((v - lo) / (hi - lo || 1)) * 30).toFixed(1)}`).join("");
-  return (
-    <svg className={`spark ${up ? "up" : "down"}`} viewBox="0 0 96 34" aria-hidden="true">
-      <path d={d} />
-    </svg>
   );
 }

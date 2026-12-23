@@ -788,3 +788,24 @@
 {"label":"seed NVDA3L (us): 200 USDC","hash":"ed7f78915606ec43c1199645e846551c89eb3506100c07f281707fc9d30f84ee","at":"2026-12-23T19:00:04Z"}
 {"label":"deploy fund QQQ2S","hash":"5769c6890e36bb13319f3c6112de68495deade5893b3e273cba00c6ce7e4dde4","at":"2026-12-23T19:00:09Z"}
 {"label":"seed QQQ2S (us): 200 USDC","hash":"77c7103ccc97b546680b05613bcb06e10e2394e1cc6e32c73eee25561e556f46","at":"2026-12-23T19:00:15Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f600c347906dc41f451edda07d63db5acf757beade3df1441a80556076ed5f0c","at":"2026-12-23T19:01:56.121Z"}
+{"label":"SPY3L: mint with 20 USDC","hash":"a065e18a04a3794e4dd9a38f68f42879ada84f30b661bbe1963a6cb4b1d879d1","at":"2026-12-23T19:02:05.754Z"}
+{"label":"SPY3L: redeem all shares","hash":"3957c4b4ca731f6775ab9550e87a814818bf1fa723defae96cc6ea744150b007","at":"2026-12-23T19:02:16.178Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"6b8b2e2c5fd4a69a4a7e166b4c89148d7f6101f26e7337d552634670d395a5cb","at":"2026-12-23T19:02:29.723Z"}
+{"label":"QQQ3L: mint with 20 USDC","hash":"b0922b114c15e6766a14e00839beed9e815894164f7682e68fb1cfe0a3de5794","at":"2026-12-23T19:02:35.518Z"}
+{"label":"QQQ3L: redeem all shares","hash":"91b20eb3d153c185139609a19cf9d6b52f402633e48c9c5f8b13f0a876be6e40","at":"2026-12-23T19:02:45.820Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"8943f809394536968a78c85df20fc14f667df01ec5a26c2eb2c2a41824a55c0b","at":"2026-12-23T19:03:00.130Z"}
+{"label":"NVDA3L: mint with 20 USDC","hash":"04e54c4b3313bf7f2ea72ec521175e75407d0a42c0704eaf58e3e93978e5b4b7","at":"2026-12-23T19:03:04.274Z"}
+{"label":"NVDA3L: redeem all shares","hash":"146904a23e01669a8a85adb72c9e4a2b76eb23db77aed0e128f0ed65f378e660","at":"2026-12-23T19:03:13.397Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"2e2fefbe44bfe445b7a1bf0634d30e43aa85806d5592bfeb25c4985e44c9526f","at":"2026-12-23T19:03:25.725Z"}
+{"label":"QQQ2S: mint with 20 USDC","hash":"cb51665faaee3df240e957f687966f0d97207b9f7e09f6229c9459e37e72d817","at":"2026-12-23T19:03:29.834Z"}
+{"label":"QQQ2S: redeem all shares","hash":"04f7992fe929977b7a6753429648bdd9464906feae1483b2f70d744c009e8d97","at":"2026-12-23T19:03:36.585Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"ed152e34864dc983c27e5e9350c2a6cc995cc6bbac2e85c4f1fbc0a8692a3c37","at":"2026-12-23T19:04:51.122Z"}
+{"label":"notes: buy a 10-minute SPY note, up to 2% at 3x","hash":"1f3a1e6e8699eeea747ad06e1ab9f0863adda8f2eaf23fc28b95ba3d625de271","at":"2026-12-23T19:04:56.561Z"}
+{"label":"notes: buy a 10-minute NVDA note, down to 2% at 3x","hash":"ec3c4d2b8c9debc724f83663fd8bcdd2ddd7bf28d2069aef87b8bfac62233d6b","at":"2026-12-23T19:05:05.276Z"}
+{"label":"notes: buy a 10-minute XLM note, up to 2% at 3x","hash":"c4d90ab885e46b0ff5c6d7e65ab094764ef104b7cbe74f12c9310c40705fc917","at":"2026-12-23T19:05:15.874Z"}
+{"label":"notes: buy a 10-minute EUR note, up to 2% at 3x","hash":"62e6a07165da7ba173bfaa06b300fa63aacd73b347827f4e1e948263171488d3","at":"2026-12-23T19:05:31.570Z"}
+{"label":"notes: settle SPY note 53","hash":"be5d4c602ea184b51800829d2ad2eaabecb778c64250a30f3e778fdc703eeca3","at":"2026-12-23T19:15:36.076Z"}
+{"label":"notes: settle NVDA note 54","hash":"5c7da145699953c505abe68183c5f8b3d853bb65b856c932f5e7afea88d1b468","at":"2026-12-23T19:20:24.919Z"}
+{"label":"notes: settle XLM note 55","hash":"fac65076171a2d36fd70aa428426bdce206220dc5932b48b73d9bd730d25afeb","at":"2026-12-23T19:20:49.645Z"}
+{"label":"notes: settle EUR note 56","hash":"1c638861f638b3f9282aedf9b7629923bd4ca2e84365e00178418c8240073cc4","at":"2026-12-23T19:20:55.830Z"}

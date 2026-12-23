@@ -97,7 +97,7 @@
 /* ------------------------------------------------------------------ funds: every row is a gauge on one scale */
 .frow {
   display: grid;
-  grid-template-columns: minmax(190px, 290px) minmax(0, 1fr) 128px 104px 104px;
+  grid-template-columns: 236px 232px minmax(0, 1fr) 116px 92px;
   align-items: center;
   gap: 0 36px;
   min-height: 82px;
@@ -119,7 +119,7 @@
 .frows + .frows {
   margin-top: 48px;
 }
-.frow.is-head span:nth-child(n + 3),
+.frow.is-head span:nth-child(n + 4),
 .frow > .num {
   text-align: right;
 }
@@ -135,6 +135,26 @@
 .fr-name strong {
   font: 600 32px / 1 var(--f-head);
   white-space: nowrap;
+}
+.fr-price {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.fr-price > span {
+  display: grid;
+  gap: 2px;
+}
+.fr-price b {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.fr-price .up {
+  color: var(--up);
+}
+.fr-price .down {
+  color: var(--down-ink);
 }
 .fr-lev {
   position: relative;
@@ -196,8 +216,7 @@
   font-size: 22px;
   font-weight: 520;
 }
-.fr-in,
-.fr-cost {
+.fr-in {
   color: var(--ink-2);
 }
 @media (hover: hover) {
@@ -1508,8 +1527,12 @@
 /* ------------------------------------------------------------------ tablets */
 @media (max-width: 1180px) {
   .frow {
-    grid-template-columns: 200px minmax(0, 1fr) 110px 80px 80px;
+    grid-template-columns: 172px 196px minmax(0, 1fr) 100px;
     gap: 0 20px;
+  }
+  .frow.is-head span:nth-child(5),
+  .fr-in {
+    display: none;
   }
   .fr-name strong {
     font-size: 26px;
@@ -1624,9 +1647,17 @@
     border: 0;
   }
   .frow.is-head span:nth-child(n + 2),
-  .fr-cost,
+  .fr-share,
   .fr-in {
     display: none !important;
+  }
+  .fr-price {
+    justify-self: end;
+    gap: 12px;
+    text-align: right;
+  }
+  .fr-price .spark {
+    width: 64px;
   }
   .fr-name {
     gap: 12px;
@@ -1652,10 +1683,6 @@
   }
   .frow:has(.fr-state) {
     padding-bottom: 30px;
-  }
-  .fr-share {
-    grid-column: 2;
-    grid-row: 1;
   }
 
   .shelf {
