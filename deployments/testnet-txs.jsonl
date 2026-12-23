@@ -714,3 +714,21 @@
 {"label":"wallet test: locked while the app was open: unlocked in the signing window","hash":"537abcca05a71a572608fe61d6e06c2363ee8c1f7c06b7173549a3264f4a2e88","at":"2026-12-22T19:07:07.000Z"}
 {"label":"wallet test: fee above 429 XLM: the wallet signs an ordinary transaction, a throwaway account pays in a fee bump","hash":"225bc2062ee37d671e0c3fac8f1682d11070c663b3cdfb421b276b6f6f88d65c","at":"2026-12-22T19:07:27.000Z"}
 {"label":"wallet test: a fee bump sent straight through the protocol is signed and lands","hash":"730c1f838b6bac88fe4382a0d7408a3e4843dc86497c51609dc727c922d3b781","at":"2026-12-22T19:07:32.000Z"}
+{"label":"public page: friendbot funds the visitor's wallet","hash":"8827573dd479013204518e4494be9f3e19c5a1c12596d085e25087baf40bdc70","at":"2026-12-23T04:32:18.000Z"}
+{"label":"guided path online: 633.17 test USDC for the wallet's test XLM","hash":"a5a507aa90514ee9613001f1f06d9268f84aa98533d1b6e2ebef2d9ede031c91","at":"2026-12-23T04:32:28.000Z"}
+{"label":"guided path online: Buy 3× XLM for 25 USDC","hash":"a4a7410651435e925184a5fc10e1dcf10ce125032b0e98d55be71e13dece441b","at":"2026-12-23T04:32:38.000Z"}
+{"label":"guided path online: a fund levelled, paid 0.7242 USDC","hash":"0c05e7a7148d1b56c2d7149796cc8f8393b6fa11c95a4d7572fe8d1fa05176c3","at":"2026-12-23T04:32:53.000Z"}
+{"label":"guided path online: a fund levelled, paid 0.2479 USDC","hash":"036e13c7e7ab30ec660c45bcb792e712d0e312cc46b650981204e1ba4be11534","at":"2026-12-23T04:33:03.000Z"}
+{"label":"guided path online: a fund levelled, paid 0.0968 USDC","hash":"d02c1d62305ef8d777b4c77f9fe65c0d3ed7dfc7f5f8b0e1aab7668af0352bf8","at":"2026-12-23T04:33:13.000Z"}
+{"label":"guided path online: 3× ETH 2.817× to 3.001×, paid 0.0783 USDC","hash":"3bd2f30dc3f6af02f3493911c05b86dad2a07322f8d6bcbd249e25ee8707587f","at":"2026-12-23T04:33:23.000Z"}
+{"label":"guided path online: −2× XLM 2.121× to 2.001×, paid 0.0464 USDC","hash":"995af99d8cbfec17f80c91cb856f0c2dcd51698780ad0dc6b063e72736e5164b","at":"2026-12-23T04:33:33.000Z"}
+{"label":"guided path online: −2× XLM (first version) 2.138× to 2.000× unpaid","hash":"9aaa885f1322e9fe657c98cbdae7f0f920e5ba53e9c3f492a1ef07f245dbc528","at":"2026-12-23T04:33:43.000Z"}
+{"label":"guided path online: Note #38 paid the holder 0.1134 USDC unpaid","hash":"def4f7588ca40fb5e4a7fcf0e2cff60eeaecf2d4ca4dbd003ee674449de2b3c1","at":"2026-12-23T04:33:53.000Z"}
+{"label":"guided path online: Note #39 the price did not move its way, so it paid nothing unpaid","hash":"13194123e0390e8c5a2bffa3d4e1e1b25374534741d9fc1e51b2210a20df646f","at":"2026-12-23T04:34:03.000Z"}
+{"label":"guided path online: Note #40 the price did not move its way, so it paid nothing unpaid","hash":"de802da09318a5dc3538b6370bd6fbca619c8438d98532e8fab85d6f49b484ae","at":"2026-12-23T04:34:13.000Z"}
+{"label":"public page: friendbot funds the visitor's wallet","hash":"7049033b369d0178f39134d8b075875a6522054a1fb67bec8eeea2340cba442a","at":"2026-12-23T04:34:28.000Z"}
+{"label":"wallet test online: swapped 300 XLM for USDC","hash":"964461f788a01833af82aad4c6f803c055e4b374aa0f942df86551db1d6f9b98","at":"2026-12-23T04:34:38.000Z"}
+{"label":"wallet test online: bought $25 of 3x XLM","hash":"fc0ee41b0ec99a13bfa18c6f38d276abd0d823d9a20afdbe8b403880adc58eb6","at":"2026-12-23T04:34:53.000Z"}
+{"label":"wallet test online: sold all of it","hash":"bd9c34fc3160588a88a979c5d6305ce6dc5d29d3ee8629506accfd9c81fb0ff4","at":"2026-12-23T04:35:03.000Z"}
+{"label":"wallet test online: bought a BTC note","hash":"0fe18442b6b4209ac41d3b914121039f7da6ca7f6c3b64d7d6b36582254df9d9","at":"2026-12-23T04:35:18.000Z"}
+{"label":"wallet test online: put $25 in the vault","hash":"2d365c537c5c1c11effd2a645448729b99c47772b50190bd2b07c0be71e5d582","at":"2026-12-23T04:35:33.000Z"}
