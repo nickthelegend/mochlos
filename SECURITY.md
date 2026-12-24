@@ -56,6 +56,8 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
   price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
   orders waiting of which only one still fits: they can fill the better one first. A keeper takes these choices away. Ours looks at
   every tick, does liquidations and closes first and large orders before small ones, and anybody can run one.
+- **A keeper that gets no answer.** When testnet doesn't say what became of a transaction, our keepers look at the contract again and may
+  send a new one for the same job. The contract does each job once, so nothing is paid out twice. It can cost the keeper a second network fee.
 - **Orders in the same ledger.** Positions have running numbers, and a transaction names in advance what it writes. So an order also
   names the next 15 numbers. When more than 15 orders of others get in between its simulation and its ledger, it fails and has to be
   signed again. Somebody who sends that many small orders into every ledger can keep others from opening. They can't keep anybody in:
