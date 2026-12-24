@@ -3,7 +3,7 @@
 import http from "node:http";
 import { Keypair, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ContractHandle, FUND_ERRORS, isBusy, keypairSigner, PatientServer, rpcServer, TESTNET, type MochlosNetwork } from "../../src/index.js";
+import { ContractHandle, FUND_ERRORS, isBusy, keypairSigner, PatientServer, rpcServer, SentError, TESTNET, type MochlosNetwork } from "../../src/index.js";
 
 const BUSY = "Testnet is busy. Try again in a moment.";
 const FULL = { error: { code: -32000, message: "preflight queue full; retry later" } };
@@ -16,14 +16,16 @@ const YES = { result: { latestLedger: 9, minResourceFee: "4711", transactionData
 const no = (error: string) => ({ result: { latestLedger: 9, error, events: [] } });
 
 /** What it says to each question, one after the other; the last one for ever. A number is an HTTP status. */
-let says: Record<string, (object | number)[]>, asked: Record<string, number>, srv: http.Server, net: MochlosNetwork, n = 0;
+let says: Record<string, (object | number)[]>, asked: Record<string, number>, sent: string[], srv: http.Server, net: MochlosNetwork, n = 0;
 beforeEach(async () => {
   asked = {};
+  sent = [];
   srv = http.createServer((req, res) => {
     let b = "";
     req.on("data", (d) => (b += d)).on("end", () => {
-      const { id, method } = JSON.parse(b), list = says[method]!;
+      const { id, method, params } = JSON.parse(b), list = says[method]!;
       asked[method] = (asked[method] ?? 0) + 1;
+      if (method === "sendTransaction") sent.push(params.transaction);
       const a = list.length > 1 ? list.shift()! : list[0]!;
       res.writeHead(typeof a === "number" ? a : 200, { "content-type": "application/json" }).end(typeof a === "number" ? "" : JSON.stringify({ jsonrpc: "2.0", id, ...a }));
     });
@@ -57,6 +59,15 @@ describe("before a payment", () => {
       await expect((await fund()).write("rebalance", { caller })).rejects.toMatchObject({ message: BUSY });
       expect(asked).toEqual({ getLedgerEntries: 1, simulateTransaction: 5 });
     }
+  });
+  it("busy when it is sent: only the very same signed transaction again, and never \"try again\"", async () => {
+    const real = setTimeout;
+    vi.stubGlobal("setTimeout", (f: () => void, ms: number) => real(f, ms === 2000 ? 1 : ms)); // the pause between two offers
+    says = { getLedgerEntries: [HERE], simulateTransaction: [YES], sendTransaction: [FULL] };
+    const e = await (await fund()).write("rebalance", { caller }).catch((e: unknown) => e);
+    expect(e).toBeInstanceOf(SentError);
+    expect((e as Error).message).toMatch(/It may have gone through/);
+    expect([sent.length, new Set(sent).size, asked.simulateTransaction]).toEqual([5, 1, 1]);
   });
   it("busy for ever is never \"Account not found\"", async () => {
     says = { getLedgerEntries: [FULL] };
