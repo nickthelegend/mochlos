@@ -18,6 +18,12 @@ export interface Signer {
   keypair?: Keypair;
   /** Told when more test XLM is on its way, and when that is over. */
   onTopUp?: (busy: boolean) => void;
+  /**
+   * Told when others were quicker, so that the call has to be signed once more: "Others were quicker. Sign once more." The wallet
+   * opens again as soon as this is through, twice at the most; whoever doesn't want that throws. Without it a person's wallet is
+   * asked only once.
+   */
+  onAgain?: () => void | Promise<void>;
 }
 
 export function keypairSigner(kp: Keypair, passphrase: string): Signer {
@@ -43,6 +49,7 @@ function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefine
   const known: Record<string, keyof typeof SPECS> = {
     notes: "notes",
     notes_old: "notesV1",
+    trade: "trade",
     stress: "stress",
     lens: "lens",
     pool: "pool",
@@ -68,6 +75,11 @@ export class ContractHandle {
     private readonly errors: Record<number, string>,
     private readonly signer?: Signer,
   ) {}
+
+  /** The address that signs and pays for what this sends. */
+  get signerKey(): string | undefined {
+    return this.signer?.publicKey;
+  }
 
   static async connect(net: MochlosNetwork, contractId: string, errors: Record<number, string>, signer?: Signer) {
     const opts = {
@@ -110,12 +122,18 @@ export class ContractHandle {
   /** A fund and the notes call the desk, whose error numbers mean other things. */
   private tableOf = (id: string) => ([this.net.d.desk, this.net.d.v2_desk, this.net.d.stock_desk].includes(id as never) ? DESK_ERRORS : undefined);
 
+  /**
+   * What a call bids for its place when a ledger is full, in stroops on top of what it costs. In a ledger with room everybody pays
+   * the network's 100, whatever they bid.
+   */
+  bid: (name: string) => bigint = () => INCLUSION;
+
   /** The call from the signer's own account, with its simulation; throws the contract's reason when it would be refused. */
   private async simulate(name: string, args?: object, also?: Also) {
     try {
       const server = rpcServer(this.net);
       const from = this.signer?.publicKey ?? this.net.readAccount;
-      const tx = new TransactionBuilder(await server.getAccount(from), { fee: String(INCLUSION), networkPassphrase: this.net.passphrase })
+      const tx = new TransactionBuilder(await server.getAccount(from), { fee: String(this.bid(name)), networkPassphrase: this.net.passphrase })
         .addOperation(new Contract(this.contractId).call(name, ...this.client.spec.funcArgsToScVals(name, args ?? {})))
         .setTimeout(this.signer?.keypair ? 60 : 300) // a person needs time to read what their wallet shows
         .build();
@@ -129,8 +147,8 @@ export class ContractHandle {
   }
 
   /** What this call would cost in network fees right now, and how much extra XLM it needs first. Nothing is sent. */
-  async cost(name: string, args?: object): Promise<NetworkCost> {
-    const offer = networkCost((await this.simulate(name, args)).fee);
+  async cost(name: string, args?: object, also?: Also): Promise<NetworkCost> {
+    const offer = networkCost((await this.simulate(name, args, also)).fee);
     const server = rpcServer(this.net);
     const { signer } = this;
     // nobody connected yet: a new wallet, which starts with friendbot's first 10,000
@@ -141,20 +159,24 @@ export class ContractHandle {
   /**
    * Simulates, signs and sends a call; resolves once it is in a ledger. Rent can rise between the simulation and
    * the ledger: if the network says the refundable fee was too low, it is simulated and sent once more, with
-   * room for what it got dearer in between. The same when somebody else was faster (`MovedError`), but only with a key of our own:
-   * a person's wallet doesn't open a second window unasked. The arguments stay, so the limits on the price stay too. Nothing
-   * else is retried. `also` may add to what a simulation says the call needs.
+   * room for what it got dearer in between. The same up to twice when somebody else was faster (`MovedError`), with a key of our
+   * own, or with a person's wallet if `onAgain` can tell them why it opens again. The arguments stay, so the limits on the price
+   * stay too. Nothing else is retried. `also` may add to what a simulation says the call needs.
    */
   async write<T>(name: string, args?: object, also?: Also): Promise<Sent<T>> {
     const seen: Priced[] = [];
-    const first = await this.attempt<T>(name, args, (p) => (seen.push(p), networkCost(p.fee)), also);
-    if (first !== "fee" && !(first instanceof MovedError)) return first;
     // as many ledgers as the signature stays good for: a minute, or five when a person reads it in a wallet
     const ledgers = this.signer?.keypair ? 12n : 60n;
-    const second = await this.attempt<T>(name, args, (p) => (first === "fee" ? networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers) : networkCost(p.fee)), also);
-    if (second instanceof MovedError) throw second;
-    if (second !== "fee") return second;
-    throw new MochlosError("Testnet storage got dearer while sending. Nothing changed; try again.");
+    for (let dearer = false, moved = 0; ; ) {
+      const got = await this.attempt<T>(name, args, (p) => (dearer ? networkCost(p.fee, 3n, growthPerLedger(seen.at(-1), p) * ledgers) : (seen.push(p), networkCost(p.fee))), also);
+      if (got === "fee") {
+        if (dearer) throw new MochlosError("Testnet storage got dearer while sending. Nothing changed; try again.");
+        dearer = true;
+      } else if (got instanceof MovedError) {
+        if (++moved > 2) throw got;
+        await this.signer?.onAgain?.();
+      } else return got;
+    }
   }
 
   private async attempt<T>(name: string, args: object | undefined, price: (now: Priced) => Offer, also?: Also): Promise<Sent<T> | "fee" | MovedError> {
@@ -181,7 +203,7 @@ export class ContractHandle {
       if (got.status === rpc.Api.GetTransactionStatus.FAILED) {
         if (refundableTooLow(got.resultXdr)) return "fee";
         const why = whyRefused(got.diagnosticEventsXdr, this.errors, this.tableOf);
-        if (why instanceof MovedError && signer.keypair) return why;
+        if (why instanceof MovedError && (signer.keypair || signer.onAgain)) return why;
         throw why;
       }
       return { result: (got.returnValue && got.returnValue.type !== "scvVoid" ? this.client.spec.funcResToNative(name, got.returnValue) : undefined) as T, txHash: hash };

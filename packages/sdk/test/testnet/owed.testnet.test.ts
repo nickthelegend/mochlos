@@ -92,8 +92,11 @@ it("a winner without a trustline is owed, holds nothing up, and is paid once", {
   expect((await read.vault()).payouts).toBe(vault.payouts);
   await expect((await settler()).claim(owner.address)).rejects.toThrow("Nothing is owed");
 
-  // the losers are settled too, so that nothing of this test stays open
-  for (const id of ids.filter((x) => ![a, b, c].includes(x))) await (await settler()).settle(id);
+  // the losers are settled too, so that nothing of this test stays open. Our keeper on the server may have done it by now
+  for (const id of ids.filter((x) => ![a, b, c].includes(x))) {
+    await (await settler()).settle(id).catch((e: Error) => (/already settled/i.test(e.message) ? undefined : Promise.reject(e)));
+    expect((await read.note(id)).settled).toBe(true);
+  }
 });
 
 it("a deposit around a purchase doesn't bring the premium back", { timeout: 600_000 }, async () => {

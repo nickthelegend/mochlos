@@ -45,6 +45,8 @@ Reflector's testnet gold feed often repeats one price for hours, so gold funds a
 ## Blend
 
 Blend's own v2 wasm, but our own pools. Their backstop holds our tokens and insures nothing ([why](feasibility.md)).
+On testnet nobody else lends there, so we supply the test USDC that the funds borrow ourselves (`pnpm restock:pool`). The interest they pay
+says nothing about mainnet.
 
 ## Stress slider
 

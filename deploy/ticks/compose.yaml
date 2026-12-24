@@ -1,0 +1,36 @@
+# A price for Trade every ten seconds, signed by the same three reporters as the stock feed: https://…/api/ticks/latest,
+# /api/ticks/<time>, /api/ticks/stream and /api/ticks/health. `deploy/up.sh ticks` builds it and puts it there.
+# It only reads the reporters' key file, which mochlos-stock-reporter made on the server. No setting and no log holds a key.
+name: mochlos-ticks
+services:
+  ticks:
+    build: .
+    image: hk-mochlos-ticks
+    container_name: mochlos-ticks
+    init: true
+    restart: unless-stopped
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [/opt/hk/mochlos/stock-reporter/keys:/keys:ro]
+    read_only: true
+    tmpfs: [/tmp:size=4m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 112m
+    memswap_limit: 112m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-ticks.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && PathPrefix(`/api/ticks/`)
+      - traefik.http.routers.hk-mochlos-ticks.entrypoints=https
+      - traefik.http.routers.hk-mochlos-ticks.tls=true
+      - traefik.http.routers.hk-mochlos-ticks.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-ticks.service=hk-mochlos-ticks
+      - traefik.http.services.hk-mochlos-ticks.loadbalancer.server.port=5263
+networks:
+  coolify:
+    external: true

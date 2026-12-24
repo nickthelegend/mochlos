@@ -1,0 +1,18 @@
+2026-12-24T16:06:35Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T16:06:41Z tick 400: 700
+2026-12-24T16:06:41Z   ok  every USDC in one place before the withdrawal: 2030.0628 = pool 1681.5478 (485.0000 locked) + stakes 137.5150 + orders 211.0000 + owed 0.0000
+2026-12-24T16:06:55Z       keeper: settle GAERBFOYNJZC32EHMXB3ZT5P4F3L3T7AVZ4CVMUCUIDM2VDQDY467GRR 8074967576 5.2 s after the tick
+2026-12-24T16:06:55Z   ok  a withdrawal with positions open: to the unit: 8074967576 from the contract, 8074967576 from the SDK, in units of 0.0000001, at tick 410
+2026-12-24T16:06:56Z   ok  every USDC in one place after the withdrawal: 1222.5661 = pool 874.0511 (485.0000 locked) + stakes 137.5150 + orders 211.0000 + owed 0.0000
+2026-12-24T16:06:56Z 807.4968 USDC for half of 1598.9853 shares, with 485.0000 USDC locked behind open positions
+2026-12-24T16:06:56Z   ok  half of the shares are gone
+2026-12-24T16:07:15Z       keeper: settle GAERBFOYNJZC32EHMXB3ZT5P4F3L3T7AVZ4CVMUCUIDM2VDQDY467GRR 0 5.3 s after the tick
+2026-12-24T16:07:16Z   ok  it came back, with every share
+2026-12-24T16:08:07Z   ok  a stranger taking the lowest value for somebody else is refused: This call needs somebody else's signature too.
+2026-12-24T16:08:08Z   ok  nothing moved
+2026-12-24T16:08:11Z tick 490: 714
+2026-12-24T16:08:21Z tick 500: 714
+2026-12-24T16:08:21Z   ok  our keeper leaves it alone
+2026-12-24T16:08:26Z   ok  its owner took what the page would have shown: 97.0441 USDC
+2026-12-24T16:08:26Z   ok  every USDC in one place at the end: 1125.5219 = pool 777.0069 (485.0000 locked) + stakes 137.5150 + orders 211.0000 + owed 0.0000
+2026-12-24T16:08:30Z everything as it should be

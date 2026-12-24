@@ -45,6 +45,38 @@ export const NOTES_ERRORS: Record<number, string> = {
   17: "There is a price for this note: it can be settled",
 };
 
+export const TRADE_ERRORS: Record<number, string> = {
+  1: "This ticker isn't traded here",
+  2: "New positions are stopped for now. Closing always works.",
+  3: "The stake has to be between 1 and 100,000 USDC",
+  4: "That leverage isn't offered for this ticker",
+  5: "These prices don't fit together: check the limit, the take profit and the stop loss",
+  6: "Ten orders and positions are the most one account can have",
+  7: "The pool has no room for this size right now. Try a smaller one.",
+  8: "There is no position with this number",
+  9: "This can't be done in the state it is in",
+  10: "It is closing already",
+  11: "That share can't be closed. At least 0.50 USDC of stake has to stay, or close all of it.",
+  12: "Its price can still come",
+  13: "Its price didn't come in time",
+  14: "That isn't the first price after the order",
+  15: "That price is too old, or its time is still to come",
+  16: "A price from somebody who isn't one of the three reporters",
+  17: "The same reporter twice",
+  18: "The third reporter may still answer",
+  19: "The exchanges don't agree on a price right now",
+  20: "The price isn't there yet",
+  21: "The two prices of a liquidation have to be 10 to 60 seconds apart",
+  22: "Bad amount",
+  23: "Your last request to the pool is still waiting for its price",
+  24: "Nothing was asked of the pool",
+  25: "Shares can leave an hour after the last deposit",
+  26: "Nothing is owed to this account",
+  27: "This account can't receive USDC yet. It needs an open USDC trustline with room in it.",
+  28: "Bad market settings",
+  29: "No new price keys are announced, or the stock feed names others by now",
+};
+
 export const DESK_ERRORS: Record<number, string> = {
   1: "Desk does not trade this token",
   2: "There is no fresh price: the desk does not trade on an old one",
@@ -108,7 +140,8 @@ export function whyRefused(events: unknown[] | undefined, errors: Table, tableOf
   const code = /"error":\{"contract":(\d+)\}/.exec(last)?.[1];
   if (code) return explain(new Refused(`Error(Contract, #${code})`, events), errors, tableOf);
   // a price published in between, or the next note's number, lives under a key the simulation could not have declared
-  if (/"error":\{"storage":"exceeded_limit"\}/.test(last)) return new MovedError(raw);
+  // or the call has more to do by now than in the simulation
+  if (/"error":\{"(storage|budget)":"exceeded_limit"\}/.test(last) || /resources? exceeds amount specified|instructions exceeds amount specified/.test(raw)) return new MovedError(raw);
   return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
 }
 

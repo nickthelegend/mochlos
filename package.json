@@ -21,6 +21,7 @@
     "keeper": "pnpm --filter @mochlos/keeper run keeper",
     "extend:storage": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run extend:storage",
     "restock:desk": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run restock:desk",
+    "restock:pool": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run restock:pool",
     "agent": "pnpm --filter @mochlos/keeper run agent",
     "year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",

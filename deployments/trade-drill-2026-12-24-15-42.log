@@ -1,0 +1,31 @@
+2026-12-24T15:42:57Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T15:43:01Z tick 980: 700
+2026-12-24T15:43:01Z 10. everybody gets out while two dozen accounts send small orders into every ledger
+2026-12-24T15:43:05Z order 424: ann long 20x, to close
+2026-12-24T15:43:10Z order 425: ann long 20x, to stop
+2026-12-24T15:43:14Z       keeper: fill 424 Open 4.9 s after the tick
+2026-12-24T15:43:15Z order 426: ben long 20x, to liquidate
+2026-12-24T15:43:20Z order 427: cem long 20x at 600 or better, to cancel
+2026-12-24T15:43:24Z       keeper: fill 426 Open 4.9 s after the tick
+2026-12-24T15:43:24Z       keeper: fill 425 Open 4.9 s after the tick
+2026-12-24T15:43:56Z       the pool's money has to stay for another while: no withdrawal and no deposit this time
+2026-12-24T15:44:04Z   ok  the close went through
+2026-12-24T15:44:05Z       keeper: fill 424 Closed 5 s after the tick
+2026-12-24T15:44:11Z tick 50: 689
+2026-12-24T15:44:14Z       keeper: trigger 425 Stop 5 s after the tick
+2026-12-24T15:44:15Z   ok  the stop too
+2026-12-24T15:44:21Z tick 60: 665
+2026-12-24T15:44:31Z tick 70: 665
+2026-12-24T15:44:34Z       keeper: liquidate 426 0 5 s after the tick
+2026-12-24T15:44:35Z   ok  the liquidation too
+2026-12-24T15:45:27Z       a small order: Testnet stopped answering. It may have gone through. Check before sending again.
+2026-12-24T15:45:34Z       a small order: Testnet stopped answering. It may have gone through. Check before sending again.
+2026-12-24T15:45:37Z       a small order: Testnet stopped answering. It may have gone through. Check before sending again.
+2026-12-24T15:46:20Z 103 small orders in 17 ledgers: 3 7 10 3 11 5 5 7 4 8 6 9 4 6 8 5 2; the most in one ledger 11; sent again 19 times, given up 5
+2026-12-24T15:46:20Z       exits: in 3.1 s, with 10 small orders in the same ledger
+2026-12-24T15:46:20Z       add: in 4.8 s, with 3 small orders in the same ledger
+2026-12-24T15:46:20Z       close: in 4.9 s, with 11 small orders in the same ledger
+2026-12-24T15:46:20Z       cancel: in 5.1 s, with 5 small orders in the same ledger
+2026-12-24T15:46:20Z   ok  nobody who wanted out had to send anything twice: {"flood":19}
+2026-12-24T15:46:20Z   ok  every USDC in one place after the flood: 2030.0628 = pool 1681.5478 (485.0000 locked) + stakes 137.5150 + orders 211.0000 + owed 0.0000
+2026-12-24T15:46:31Z everything as it should be

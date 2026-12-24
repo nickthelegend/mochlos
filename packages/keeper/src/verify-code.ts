@@ -25,6 +25,7 @@ const NOW: [name: string, id: string, file: string][] = [
   ["stock pool adapter", d.stock_adapter, "mochlos_oracle_adapter"],
   ["stock feed", d.stockFeed, "mochlos_stock_feed"],
   ["notes and vault", d.notes, "mochlos_notes"],
+  ["trade", d.trade, "mochlos_trade"],
   ["swap desk", d.v2_desk, "mochlos_desk"],
   ["stress replay", d.stress, "mochlos_stress"],
   ["batch reader", d.lens, "mochlos_lens"],

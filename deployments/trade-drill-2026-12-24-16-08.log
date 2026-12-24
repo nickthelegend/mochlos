@@ -1,0 +1,15 @@
+Our computer's folder names are left out here.
+2026-12-24T16:08:59Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T16:09:01Z tick 540: 700
+2026-12-24T16:09:01Z 10. everybody gets out while two dozen accounts send small orders into every ledger
+2026-12-24T16:09:01Z STOPPED: MochlosError: The pool has no room for this size right now. Try a smaller one.
+    at explain (packages/keeper/dist/drill-run.js:57526:12)
+    at _ContractHandle.simulate (packages/keeper/dist/drill-run.js:58195:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async _ContractHandle.attempt (packages/keeper/dist/drill-run.js:58237:34)
+    at async _ContractHandle.write (packages/keeper/dist/drill-run.js:58218:23)
+    at async did (packages/keeper/dist/drill-run.js:59553:30)
+    at async open (packages/keeper/dist/drill-run.js:59558:14)
+    at async flooded (packages/keeper/dist/drill-run.js:59654:12)
+    at async packages/keeper/dist/drill-run.js:59739:5
+2026-12-24T16:09:11Z 1 went wrong

@@ -24,3 +24,8 @@ describe("a refused transaction says why", () => {
     expect(explain(new Refused(real.error, []), FUND_ERRORS, tableOf).message).toBe(FUND_ERRORS[5]);
   });
 });
+
+it("a call that needs more than its simulation said was overtaken too", () => {
+  for (const text of ["operation byte-write resources exceeds amount specified", "operation instructions exceeds amount specified"])
+    expect(whyRefused([{ event: { topics: [{ symbol: "error" }, { error: { budget: "exceeded_limit" } }], data: { vec: [{ string: text }] } } }], {}).message, text).toMatch(/^Somebody else was faster/);
+});

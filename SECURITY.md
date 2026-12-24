@@ -18,6 +18,64 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
 - **No price, no action.** Without two reports that agree there is no new price. After ten minutes the stock funds refuse everything,
   the emergency too, while Blend goes on with the last price for up to 24 hours. A fund can't be levelled in that time.
 
+## Trade, up to 20x
+
+- **Whoever has our server decides the price.** The three reporters sign a price every ten seconds, and all three keys are on our
+  server. With two of them somebody could open, close and liquidate at any price. On mainnet: Pyth Pro.
+- **Our admin key alone can't.** The contract keeps the three keys itself. When the feed's admin replaces a reporter, that has to be
+  announced here first (`announce`, anybody can), and the new key counts a day later at the earliest (`change_keys`), only if the
+  feed still names it then. `keys` shows what is announced and from when. Everybody can close before that as long as the old
+  reporters still sign. Around such a change our reporters therefore have to sign with both sets of keys: with the old ones until
+  `change_keys`, with the new ones after it.
+- **Exactly one instance of the reporters may run.** Two would sign two slightly different prices for the same tick, and whoever
+  brings a tick could choose.
+- **What the admin can do:** set the limits for new orders and stop new positions. Orders that still wait then go back in full.
+  Tolerance and spread are written into an order when it is sent, and an order that no longer fits the limits goes back in full too.
+  A change never touches an open position: its size, its line, its fees and what it can win stay as they were
+  (`the_admin_changes_new_positions_and_no_open_one`). No call closes a position, holds up a close or moves anybody's money. The
+  pool's value never depends on a setting: it always takes prices up to 1% apart.
+- **A trader loses the stake at most.** If the price jumps past a position's line between two ticks, the rest of that loss is the
+  pool's. Every other winner is still paid in full, because the most a position can win is locked before it opens.
+- **Long and short before a gap.** One person can hold both at 20x: when the price jumps by 8%, one side loses its stake (5% of its
+  size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
+  most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
+  as large as half of `total` + `net`. So an 8% jump costs the pool at most 4% of `total` + `net`, with no loser on the other side.
+- **Nobody trades with the pool at a price they know.** Deposits and withdrawals are asked for and settle at the first tick after the
+  ledger that took them, like orders, with a least amount below which everything goes back. Shares stay for an hour after a deposit,
+  and 0.1% stays when they leave.
+  - Their value comes from sums over all open positions. A position that jumped past its stake counts a little too well for the
+    pool until it is closed.
+  - Without a price a deposit goes back. For a withdrawal whatever has no price counts as if it had won the most it can. That is the
+    lowest value there is, so only its owner can take it, with their own signature. They can also ask again. So nobody is locked
+    in, and nobody else can choose that value for them by coming late or by leaving reports out.
+  - One open position on a ticker without a price is enough for that, however small it is: all deposits go back, and every withdrawal
+    waits for its owner's signature, until the ticker has a price again or the position is gone.
+  - Money that open positions could win stays. The limits of all tickers together leave at least a quarter of the pool free when a
+    position opens. When the pool shrinks after that, it can be less.
+- **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the
+  price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
+  orders waiting of which only one still fits: they can fill the better one first. A keeper takes these choices away. Ours looks at
+  every tick, does liquidations and closes first and large orders before small ones, and anybody can run one.
+- **Orders in the same ledger.** Positions have running numbers, and a transaction names in advance what it writes. So an order also
+  names the next 15 numbers. When more than 15 orders of others get in between its simulation and its ledger, it fails and has to be
+  signed again. Somebody who sends that many small orders into every ledger can keep others from opening. They can't keep anybody in:
+  closes, stops, liquidations, cancels and requests to the pool don't depend on a running number. Numbers per owner in the contract
+  would end this.
+- **Two prices instead of three.** Where only two exchanges have a price, everybody gets the one that is worse for them: when they
+  open, when they close, and in the pool. So whoever pushes one thin book gains nothing with it. It costs at most the tolerance.
+  15 seconds after a tick two reports are enough, so that a dead reporter stops nobody. Whoever brings only two of three from then on
+  gets everybody the worse price, never a better one. Leaving one out never helps a trader, but somebody else could do it to
+  another trader's close when no keeper filled it for 15 seconds. That costs at most the tolerance times the leverage: at 20x and 30
+  hundredths of a percent 6% of the stake, and 20% once a close has waited ten minutes. An example: 100 USDC long at 20x with nothing
+  won or lost pays 98.00 with all three reports. When the one left out was one of two that said 700 and the third said 698, it is
+  92.28. After ten minutes, with 693.50 as the third, it is 97.98 and 79.41.
+- **Stop loss and take profit.** Whoever brings the tick can choose among those of the last 30 seconds that reached the level, so a stop
+  can fill at any of them. Our keeper takes the first. A take profit pays its own price, and at most 1% less than the tick when it was
+  set on the wrong side.
+- **A close always ends.** Without a price it waits, and it is asked for again about 40 seconds after a tick that all three signed
+  without a price. After ten minutes it takes prices up to 1% apart. When nobody brings a price for a request made after seven days,
+  the stake goes back as it was, without profit or loss. That shows that nobody brought one, not that there was none.
+
 ## Oracle staleness
 
 - Every Mochlos contract that acts on a price reads its feed, Reflector or our stock feed, through `lastprice`. It refuses prices
@@ -156,6 +214,7 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
 | Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
 | Notes | list or disable markets, and give a market another price feed. It cannot withdraw the vault's USDC, but the feed decides what open notes pay: a false one could send vault money to note owners, up to each note's locked payout, and one without prices would turn payouts into refunds after 7 days. |
 | Stock feed | add a ticker or replace a reporter. No call sets or changes a price, but whoever replaces the reporters decides who signs. |
+| Trade | list tickers, set the limits for new orders, and stop new positions. It can't close, block or change an open position, or move the pool's money. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
 

@@ -1,0 +1,87 @@
+2026-12-24T16:11:40Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T16:11:51Z tick 710: 700
+2026-12-24T16:11:51Z 10. everybody gets out while two dozen accounts send small orders into every ledger
+2026-12-24T16:12:04Z       keeper: fill 65 Closed 4.9 s after the tick
+2026-12-24T16:12:04Z       keeper: fill 66 Closed 4.9 s after the tick
+2026-12-24T16:12:04Z       keeper: fill 7 Closed 4.9 s after the tick
+2026-12-24T16:12:04Z       keeper: fill 8 Closed 4.9 s after the tick
+2026-12-24T16:12:04Z       keeper: fill 68 Closed 5 s after the tick
+2026-12-24T16:12:04Z       keeper: fill 67 Closed 5 s after the tick
+2026-12-24T16:12:05Z ann's 1 from before are over
+2026-12-24T16:12:14Z       keeper: fill 62 Closed 4.9 s after the tick
+2026-12-24T16:12:14Z       keeper: fill 70 Closed 5 s after the tick
+2026-12-24T16:12:14Z       keeper: fill 69 Closed 5 s after the tick
+2026-12-24T16:12:14Z       keeper: fill 73 Closed 5 s after the tick
+2026-12-24T16:12:14Z       keeper: fill 71 Closed 5 s after the tick
+2026-12-24T16:12:15Z       keeper: fill 74 Closed 5 s after the tick
+2026-12-24T16:12:15Z       keeper: fill 105 Closed 5 s after the tick
+2026-12-24T16:12:15Z       keeper: fill 72 Closed 5 s after the tick
+2026-12-24T16:12:16Z ben's 3 from before are over
+2026-12-24T16:12:20Z       keeper: fill 76 Closed 10 s after the tick
+2026-12-24T16:12:20Z       keeper: fill 75 Closed 10 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 77 Closed 4.9 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 79 Closed 4.9 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 78 Closed 4.9 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 81 Closed 4.9 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 80 Closed 5 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 84 Closed 5 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 82 Closed 5 s after the tick
+2026-12-24T16:12:24Z       keeper: fill 83 Closed 5 s after the tick
+2026-12-24T16:12:34Z       keeper: fill 85 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 87 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 91 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 88 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 92 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 90 Closed 5 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 89 Closed 5.1 s after the tick
+2026-12-24T16:12:35Z       keeper: fill 86 Closed 5.1 s after the tick
+2026-12-24T16:12:44Z       keeper: fill 93 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 94 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 95 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 98 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 99 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 96 Closed 5 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 100 Closed 5.1 s after the tick
+2026-12-24T16:12:45Z       keeper: fill 97 Closed 5.1 s after the tick
+2026-12-24T16:12:54Z       keeper: fill 101 Closed 5 s after the tick
+2026-12-24T16:12:54Z       keeper: fill 102 Closed 5 s after the tick
+2026-12-24T16:12:54Z       keeper: fill 104 Closed 5 s after the tick
+2026-12-24T16:12:54Z       keeper: fill 103 Closed 5 s after the tick
+2026-12-24T16:12:55Z dan's 10 from before are over
+2026-12-24T16:12:55Z eve's 10 from before are over
+2026-12-24T16:12:55Z fay's 10 from before are over
+2026-12-24T16:12:55Z gus's 10 from before are over
+2026-12-24T16:13:01Z order 531: ann long 20x, to close
+2026-12-24T16:13:06Z order 532: ann long 20x, to stop
+2026-12-24T16:13:11Z order 533: ben long 20x, to liquidate
+2026-12-24T16:13:14Z       keeper: fill 532 Open 5 s after the tick
+2026-12-24T16:13:14Z       keeper: fill 531 Open 5 s after the tick
+2026-12-24T16:13:16Z order 534: cem long 20x at 600 or better, to cancel
+2026-12-24T16:13:24Z       keeper: fill 533 Open 5 s after the tick
+2026-12-24T16:14:05Z       keeper: fill 531 Closed 5 s after the tick
+2026-12-24T16:14:05Z   ok  the close went through
+2026-12-24T16:14:20Z       a small order: Somebody else was faster, or the price moved. Nothing changed; try again.
+2026-12-24T16:14:25Z       keeper: settle GAERBFOYNJZC32EHMXB3ZT5P4F3L3T7AVZ4CVMUCUIDM2VDQDY467GRR 730166061 5.4 s after the tick
+2026-12-24T16:14:25Z   ok  ask_withdraw: to the unit: 730166061 from the contract, 730166061 from the SDK, in units of 0.0000001, at tick 860
+2026-12-24T16:14:45Z       keeper: settle GAERBFOYNJZC32EHMXB3ZT5P4F3L3T7AVZ4CVMUCUIDM2VDQDY467GRR 410148475 5.4 s after the tick
+2026-12-24T16:14:45Z   ok  ask_deposit: to the unit: 410148475 from the contract, 410148475 from the SDK, in units of 0.0000001, at tick 880
+2026-12-24T16:14:46Z   ok  the pool gave and took in the middle of it
+2026-12-24T16:14:51Z tick 890: 689
+2026-12-24T16:14:55Z       keeper: trigger 532 Stop 5 s after the tick
+2026-12-24T16:14:55Z   ok  the stop too
+2026-12-24T16:15:01Z tick 900: 665
+2026-12-24T16:15:11Z tick 910: 665
+2026-12-24T16:15:12Z       a small order: Testnet stopped answering. It may have gone through. Check before sending again.
+2026-12-24T16:15:13Z       a small order: Testnet stopped answering. It may have gone through. Check before sending again.
+2026-12-24T16:15:14Z       keeper: liquidate 533 0 4.9 s after the tick
+2026-12-24T16:15:15Z   ok  the liquidation too
+2026-12-24T16:16:16Z 178 small orders in 25 ledgers: 5 7 9 4 9 7 7 9 4 11 6 11 6 8 5 7 10 4 9 5 9 9 12 2 3; the most in one ledger 12; sent again 31 times, given up 3
+2026-12-24T16:16:16Z       exits: in 3.1 s, with 9 small orders in the same ledger
+2026-12-24T16:16:16Z       add: in 4.8 s, with 4 small orders in the same ledger
+2026-12-24T16:16:16Z       close: in 4.8 s, with 9 small orders in the same ledger
+2026-12-24T16:16:16Z       cancel: in 5.1 s, with 7 small orders in the same ledger
+2026-12-24T16:16:16Z       ask_withdraw: in 4.9 s, with 4 small orders in the same ledger
+2026-12-24T16:16:16Z       ask_deposit: in 4.9 s, with 6 small orders in the same ledger
+2026-12-24T16:16:16Z   ok  nobody who wanted out had to send anything twice: {"flood":31}
+2026-12-24T16:16:17Z   ok  every USDC in one place after the flood: 938.2024 = pool 722.2024 (0.0000 locked) + stakes 0.0000 + orders 216.0000 + owed 0.0000
+2026-12-24T16:16:21Z everything as it should be

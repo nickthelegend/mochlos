@@ -1,0 +1,38 @@
+# Trade's keeper: at every tick it fills orders, closes at take profit and stop loss, and liquidates past the line at two ticks.
+# `deploy/up.sh trade-keeper` builds it and puts it there, after mochlos-ticks. Eight ordinary testnet accounts without any rights.
+# It makes their keys at the first start, in /opt/hk/mochlos/trade-keeper/keys (mode 600). No setting and no log holds one.
+name: mochlos-trade-keeper
+services:
+  keeper:
+    build: .
+    image: hk-mochlos-trade-keeper
+    container_name: mochlos-trade-keeper
+    init: true
+    restart: unless-stopped
+    # a transaction on its way is waited for
+    stop_grace_period: 30s
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [../keys:/keys]
+    read_only: true
+    tmpfs: [/tmp:size=4m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-trade-keeper.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && Path(`/api/trade-keeper/health`)
+      - traefik.http.routers.hk-mochlos-trade-keeper.entrypoints=https
+      - traefik.http.routers.hk-mochlos-trade-keeper.tls=true
+      - traefik.http.routers.hk-mochlos-trade-keeper.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-trade-keeper.service=hk-mochlos-trade-keeper
+      - traefik.http.services.hk-mochlos-trade-keeper.loadbalancer.server.port=5264
+networks:
+  coolify:
+    external: true

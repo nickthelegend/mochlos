@@ -1,0 +1,162 @@
+/**
+ * Ticks for Mochlos Trade (contracts/trade): every ten seconds each reporter signs what its exchange shows. Nothing is sent to
+ * Stellar; whoever opens, closes or liquidates brings the signed words along, and the contract checks them.
+ *
+ * All three always sign, also when their exchange has nothing: then without a price. So the contract knows that nobody left
+ * a report out. A price that isn't there is never replaced by an older one.
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Address, hash, nativeToScVal, xdr, type Keypair } from "@stellar/stellar-sdk";
+import { TESTNET, type Tick, type TickJson } from "@mochlos/sdk";
+import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Exchange, type Ticker } from "./sources.js";
+import type { Prices } from "./feed.js";
+
+export const TICK = 10;
+/** An exchange that needs longer than this signs a tick without prices. */
+const PATIENCE = 4_000;
+/**
+ * Hundredths of a percent: a book wider than this has no price here. The five-minute feed takes twice as much. Whoever puts one
+ * small offer into a wide book moves its middle.
+ */
+export const WIDEST = 100;
+const KEPT = 600;
+
+/** The same as `message(at, prices)` of the trade contract. */
+export function tickMessage(contract: string, at: number, prices: Prices): Buffer {
+  const map = Object.entries(prices)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([t, p]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(t), val: nativeToScVal(p, { type: "i128" }) }));
+  return Buffer.from(
+    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("mochlos_tick"), xdr.ScVal.scvBytes(hash(Buffer.from(TESTNET.passphrase))), new Address(contract).toScVal(), nativeToScVal(at, { type: "u64" }), xdr.ScVal.scvMap(map)]).toXDR(),
+  );
+}
+
+export type Signed = { by: Exchange; prices: Prices; sig: string };
+export const signTick = (contract: string, key: Keypair, by: Exchange, at: number, prices: Prices): Signed => ({ by, prices, sig: Buffer.from(key.sign(tickMessage(contract, at, prices))).toString("hex") });
+
+/** Two reporters want to know what a dollar coin costs at the same moment: that is asked once. */
+export function once(ask: Ask): Ask {
+  const asked = new Map<string, ReturnType<Ask>>();
+  return (<T>(url: string, body?: unknown) => {
+    if (body) return ask<T>(url, body);
+    if (!asked.has(url)) asked.set(url, ask(url));
+    return asked.get(url) as ReturnType<typeof ask<T>>;
+  }) as Ask;
+}
+
+/**
+ * An exchange that says "too many" is left alone: a minute, then twice as long each time, up to ten minutes, and from then
+ * on it is asked half as often. Meanwhile its report has no prices. Both Solana servers count as one, so that a limit of the
+ * first is never the reason to ask the second.
+ */
+export class Polite {
+  private readonly left = new Map<string, { until: number; secs: number }>();
+  /** `every`: asked only at every so many ticks. */
+  constructor(private readonly every: Record<string, number> = {}, private readonly now = () => Date.now() / 1000) {}
+
+  at(tick: number, ask: Ask = plain): Ask {
+    return (async <T>(url: string, body?: unknown) => {
+      const host = new URL(url).host, who = host.includes("solana") ? "solana" : host;
+      const l = this.left.get(who), every = this.every[who] ?? 1;
+      if (l && this.now() < l.until) throw new Error(`${who} said too many, it is left alone for ${Math.ceil(l.until - this.now())} s more`);
+      if ((tick / TICK) % every) throw new Error(`${who} is asked every ${every * TICK} s only`);
+      try {
+        const answer = await ask<T>(url, body);
+        this.left.delete(who);
+        return answer;
+      } catch (e) {
+        // several questions go out at once: the first answer counts, not each of them
+        if (/HTTP (403|418|429)/.test((e as Error).message) && !(this.now() < (this.left.get(who)?.until ?? 0))) {
+          const secs = Math.min(600, (l?.secs ?? 30) * 2);
+          this.left.set(who, { until: this.now() + secs, secs });
+          this.every[who] = Math.min(30, every * 2);
+        }
+        throw e;
+      }
+    }) as Ask;
+  }
+}
+
+export interface Made {
+  tick: Tick;
+  /** Why an exchange or one of its tickers has no price. */
+  left: Partial<Record<Exchange, string | Partial<Record<Ticker, string>>>>;
+}
+
+/** Asks the three exchanges now and signs what they show, as the tick `at`. */
+export async function makeTick(contract: string, keys: Record<Exchange, Keypair>, at: number, via: Ask = plain, patience = PATIENCE): Promise<Made> {
+  const shared = once(via);
+  const left: Made["left"] = {};
+  const reports = await Promise.all(
+    EXCHANGES.map(async (e) => {
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error(`${e} took longer than ${patience / 1000} s`)), patience)));
+      const shown = await Promise.race([look(e, shared, at, WIDEST), late])
+        .catch((err: Error) => ((left[e] = err.message), { prices: {} as Prices, left: {} }))
+        .finally(() => clearTimeout(timer));
+      if (Object.keys(shown.left).length) left[e] = shown.left;
+      return signTick(contract, keys[e], e, at, shown.prices);
+    }),
+  );
+  return { tick: { at, reports: reports as Tick["reports"] }, left };
+}
+
+export const tickJson = (t: Tick): TickJson => ({ at: t.at, reports: t.reports.map((r) => ({ by: r.by, sig: r.sig, prices: Object.fromEntries(Object.entries(r.prices).map(([k, p]) => [k, String(p)])) })) });
+
+/** The ticks of the last ten minutes, and everybody who listens. */
+export class TickBook {
+  private readonly made = new Map<number, Made>();
+  private readonly listeners = new Set<ServerResponse>();
+  /** `more`: what else the health answer says. */
+  constructor(private readonly most = 500, private readonly more: () => object = () => ({})) {}
+
+  add(m: Made) {
+    this.made.set(m.tick.at, m);
+    for (const at of this.made.keys()) if (at < m.tick.at - KEPT) this.made.delete(at);
+    const text = `event: tick\nid: ${m.tick.at}\ndata: ${JSON.stringify(tickJson(m.tick))}\n\n`;
+    for (const l of this.listeners) l.write(text);
+  }
+  get latest(): Made | undefined {
+    return [...this.made.values()].at(-1);
+  }
+  /** Time of the newest tick in which at least two exchanges had this ticker. */
+  last(t: Ticker): number | undefined {
+    return [...this.made.values()].filter((m) => m.tick.reports.filter((r) => r.prices[t] !== undefined).length > 1).at(-1)?.tick.at;
+  }
+  health(now = Date.now() / 1000) {
+    const ages = Object.fromEntries(TICKERS.map((t) => [t, this.last(t)])) as Partial<Record<Ticker, number>>;
+    const old = TICKERS.filter((t) => now - (ages[t] ?? 0) > 60);
+    const why = old.length ? `no tick with two exchanges for ${old.join(", ")} in the last minute` : undefined;
+    return {
+      code: why ? 503 : 200,
+      body: { ok: !why, why, commit: process.env.COMMIT, latest: this.latest?.tick.at, lastGood: ages, left: this.latest?.left, listening: this.listeners.size, ...this.more() },
+    };
+  }
+
+  /** GET …/ticks/latest, /ticks/<at>, /ticks/stream and /ticks/health. Open to every page: it is all signed. */
+  answer(req: IncomingMessage, res: ServerResponse) {
+    const say = (code: number, body: object, cache = "no-store") => res.writeHead(code, { "content-type": "application/json", "cache-control": cache, "access-control-allow-origin": "*" }).end(JSON.stringify(body));
+    const what = /\/ticks\/(latest|stream|health|\d{1,12})$/.exec(new URL(req.url ?? "/", "http://localhost").pathname)?.[1];
+    if (req.method !== "GET" || !what) return say(404, { error: "not found" });
+    if (what === "health") {
+      const { code, body } = this.health();
+      return say(code, body);
+    }
+    if (what === "stream") {
+      if (this.listeners.size >= this.most) return say(503, { error: "too many are listening already" });
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "access-control-allow-origin": "*", "x-accel-buffering": "no" });
+      const now = this.latest;
+      res.write(now ? `retry: 3000\nevent: tick\nid: ${now.tick.at}\ndata: ${JSON.stringify(tickJson(now.tick))}\n\n` : "retry: 3000\n\n");
+      this.listeners.add(res);
+      req.on("close", () => this.listeners.delete(res));
+      return;
+    }
+    if (what === "latest") {
+      const now = this.latest;
+      return now && Date.now() / 1000 - now.tick.at < 30 ? say(200, tickJson(now.tick)) : say(503, { error: "no tick in the last 30 seconds" });
+    }
+    const m = this.made.get(Number(what));
+    // a tick that is there never changes
+    return m ? say(200, tickJson(m.tick), "public, max-age=600") : say(404, { error: "no such tick, or not yet" });
+  }
+}

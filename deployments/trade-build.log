@@ -1,0 +1,208 @@
+Left out here: a settings warning of the stellar CLI and the home folder's name.
+
+clean checkout of a407acedc8c4bb3fe74d3823d4a82be433a87c23, 2026-12-24T15:46:08Z, rustc 1.94.0 (4a4ef493e 2026-03-02), stellar 30.1.0 (91ab0ef30cfe5c01264433970f496d54fac70b7a)
+
+ℹ️  CARGO_BUILD_RUSTFLAGS=--remap-path-prefix=~/.cargo/registry/src= SOROBAN_SDK_BUILD_SYSTEM_SUPPORTS_SPEC_SHAKING_V2=1 STELLAR_CLI_VERSION=30.1.0 cargo rustc --manifest-path=trade/Cargo.toml --crate-type=cdylib --target=wasm32v1-none --release
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling syn v2.0.119
+   Compiling crate-git-revision v0.0.9
+   Compiling strsim v0.11.1
+   Compiling ident_case v1.0.1
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.9
+   Compiling zeroize_derive v1.5.0
+   Compiling heapless v0.9.4
+   Compiling typenum v1.20.1
+   Compiling darling_core v0.24.1
+   Compiling stellar-strkey v1.0.0
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.2
+   Compiling darling_macro v0.24.1
+   Compiling byteorder v1.5.1
+   Compiling schemars v0.8.22
+   Compiling hash32 v0.3.1
+   Compiling darling v0.24.1
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.6
+   Compiling zeroize v1.9.2
+   Compiling stable_deref_trait v1.2.1
+   Compiling dyn-clone v1.0.20
+   Compiling digest v0.10.7
+   Compiling cpufeatures v0.2.17
+   Compiling serde_with_macros v3.25.0
+   Compiling stellar-xdr v30.0.0
+   Compiling data-encoding v2.11.1
+   Compiling cfg-if v1.0.5
+   Compiling sha2 v0.10.9
+   Compiling serde_with v3.25.0
+   Compiling cfg_eval v0.1.2
+   Compiling hex v0.4.3
+   Compiling ethnum v1.5.3
+   Compiling escape-bytes v0.1.1
+   Compiling semver v1.0.28
+   Compiling num-traits v0.2.19
+   Compiling soroban-env-common v30.0.1
+   Compiling equivalent v1.0.3
+   Compiling either v1.19.0
+   Compiling thiserror v1.0.69
+   Compiling hashbrown v0.17.2
+   Compiling indexmap v2.15.0
+   Compiling itertools v0.13.0
+   Compiling thiserror-impl v1.0.69
+   Compiling soroban-env-macros v30.0.1
+   Compiling wasmparser v0.116.1
+   Compiling num-derive v0.4.2
+   Compiling prettyplease v0.2.37
+   Compiling fnv v1.0.7
+   Compiling darling_core v0.20.11
+   Compiling base64 v0.22.1
+   Compiling soroban-spec v30.0.0
+   Compiling darling_macro v0.20.11
+   Compiling soroban-meta v30.0.0
+   Compiling num-integer v0.1.47
+   Compiling rustc_version v0.4.1
+   Compiling static_assertions v1.1.0
+   Compiling soroban-sdk v30.0.0
+   Compiling num-bigint v0.4.8
+   Compiling soroban-spec-rust v30.0.0
+   Compiling darling v0.20.11
+   Compiling macro-string v0.1.4
+   Compiling heck v0.5.0
+   Compiling soroban-sdk-macros v30.0.0
+   Compiling bytes-lit v0.0.6
+   Compiling soroban-env-guest v30.0.1
+   Compiling visibility v0.1.1
+   Compiling mochlos-trade v0.1.0 (contracts/trade)
+    Finished `release` profile [optimized] target(s) in 58.55s
+ℹ️  Build Summary:
+    Wasm File: target/wasm32v1-none/release/mochlos_trade.wasm (53131 bytes optimized (original size was 59864 bytes))
+    Wasm Hash: bcbeed3285d18bba42848993f247b8b6983b80c65d359ca7148ee73d8e1f1c36
+    Wasm Size: 53131 bytes optimized (original size was 59864 bytes)
+    Exported Functions: 31 found
+      • __constructor
+      • add
+      • announce
+      • ask
+      • ask_again
+      • ask_deposit
+      • ask_withdraw
+      • cancel
+      • change_keys
+      • claim
+      • close
+      • config
+      • exits
+      • fill
+      • keys
+      • liquidate
+      • lp
+      • markets
+      • message
+      • next_id
+      • open
+      • owed
+      • past_of
+      • pool
+      • position
+      • positions_of
+      • refund
+      • set_market
+      • settle_ask
+      • stop_new
+      • trigger
+✅ Build Complete
+
+sha256 bcbeed3285d18bba42848993f247b8b6983b80c65d359ca7148ee73d8e1f1c36
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 14s
+     Running unittests src/lib.rs (target/debug/deps/mochlos_trade-0aa1600e77d24fe2)
+
+running 74 tests
+test cases_test::the_sdk_and_the_contract_come_to_the_same_numbers ... ok
+test message_test::a_reporter_signs_the_very_bytes_the_contract_checks ... ok
+test test::a_five_minute_report_is_no_tick_and_a_tick_no_five_minute_report ... ok
+test test::a_limit_order_can_be_taken_back_and_runs_out ... ok
+test test::a_close_never_expires ... ok
+test test::a_caller_who_cant_receive_the_reward_leaves_it_to_the_pool ... ok
+test test::a_limit_order_waits_for_its_price_and_opens_at_the_tick_after ... ok
+test test::a_close_that_waited_ten_minutes_takes_prices_up_to_one_percent_apart ... ok
+test test::a_gap_past_the_line_is_the_pools_loss_and_no_winners ... ok
+test test::a_close_that_was_asked_for_comes_before_a_liquidation ... ok
+test test::a_missed_request_makes_room_for_the_next ... ok
+test test::a_position_that_won_the_most_it_can_is_closed ... ok
+test test::a_net_over_its_limit_only_comes_down ... ok
+test test::a_tick_within_two_seconds_of_the_ledger_doesnt_count_yet ... ok
+test test::a_rest_never_closes_at_the_tick_of_the_first_part ... ok
+test test::a_tick_that_never_came_gives_the_stake_back ... ok
+test test::a_tick_is_a_multiple_of_ten_and_at_most_ten_seconds_ahead_of_the_ledger ... ok
+test test::a_tick_for_another_copy_of_the_contract_is_refused ... ok
+test test::a_tight_tolerance_doesnt_make_leaving_dearer ... ok
+test test::an_announcement_is_dropped_when_the_feed_is_back_to_the_present_keys ... ok
+test test::a_trader_who_cant_receive_is_owed_it_and_holds_nobody_up ... ok
+test test::a_price_worse_than_the_limit_gives_the_stake_back ... ok
+test test::an_exit_needs_a_fresh_tick_from_after_the_opening ... ok
+test test::an_outdated_announcement_never_takes_over ... ok
+test test::closes_in_parts ... ok
+test test::closes_at_the_first_tick_after_it_was_asked_and_cant_choose_another ... ok
+test test::an_order_that_waits_doesnt_open_after_a_stop ... ok
+test test::a_share_is_worth_the_pool_with_what_traders_lost_and_without_what_they_won ... ok
+test test::a_long_and_a_short_get_what_the_move_is_worth ... ok
+test test::holding_costs_by_the_hour ... ok
+test test::both_sides_at_once_over_a_gap_cost_the_pool_what_the_limits_allow ... ok
+test test::every_win_is_locked_before_it_opens ... ok
+test test::exits_that_are_passed_already_give_the_stake_back ... ok
+test test::leaving_a_report_out_pushes_nobody_over ... ok
+test test::less_than_they_asked_for_and_locked_money_go_back ... ok
+test test::a_take_profit_on_the_wrong_side_gives_nothing_away ... ok
+test test::liquidation_takes_two_ticks_and_gives_back_what_is_left ... ok
+test test::never_closes_at_the_tick_it_opened_at ... ok
+test test::more_stake_moves_the_line_away ... ok
+test test::limits_of_a_ticker_hold_for_one_for_all_and_for_one_side ... ok
+test test::new_exits_dont_count_for_a_price_that_is_known_already ... ok
+test test::new_keys_count_a_day_after_they_were_announced ... ok
+test test::no_two_that_agree_is_no_price ... ok
+test test::opens_at_the_first_tick_after_the_ledger_that_took_it_and_at_no_other ... ok
+test test::only_the_owner_touches_a_position_and_only_the_admin_the_limits ... ok
+test test::only_a_close_ever_takes_a_price_that_far_apart ... ok
+test test::one_spike_liquidates_nobody ... ok
+test test::settings_have_bounds ... ok
+test test::shares_stay_an_hour_and_bad_amounts_are_refused ... ok
+test test::refuses_words_that_no_reporter_signed ... ok
+test test::nobody_gains_by_slipping_in_before_a_loss_and_out_after ... ok
+test test::seven_days_without_a_price_give_the_stake_back_as_it_is ... ok
+test test::refuses_orders_that_cant_be ... ok
+test test::somebody_who_leaves_the_pool_and_cant_receive_is_owed_it ... ok
+test test::takes_the_median_and_leaves_out_who_is_far_off ... ok
+test test::the_admin_cant_make_an_order_on_its_way_any_worse ... ok
+test test::the_admin_changes_new_positions_and_no_open_one ... ok
+test test::the_first_deposit_cant_make_a_share_too_dear ... ok
+test test::the_pool_settles_at_the_first_tick_after_it_was_asked_and_at_no_other ... ok
+test test::the_times_and_shares_people_are_told ... ok
+test test::leaving_a_report_out_never_helps_the_trader ... ok
+test test::the_pool_while_there_is_no_price ... ok
+test test::the_spread_makes_the_opening_worse_and_nothing_else ... ok
+test test::the_two_ticks_lie_close_together_and_are_new ... ok
+test test::there_is_no_refund_while_there_is_a_price ... ok
+test test::what_was_announced_takes_over_and_nothing_else ... ok
+test test::with_nothing_open_the_pool_needs_no_tick ... ok
+test test::take_profit_pays_its_price_and_stop_loss_the_ticks ... ok
+test test::only_its_owner_settles_a_withdrawal_without_a_price ... ok
+test test::two_reports_make_a_withdrawal_worse_and_never_better ... ok
+test test::pushing_one_thin_book_gains_nothing ... ok
+test test::the_order_of_requests_at_one_tick_hardly_matters ... ok
+test test::the_ends_of_every_scale ... ok
+test random_test::thousands_of_random_calls_keep_every_usdc_in_one_place has been running for over 60 seconds
+test random_test::thousands_of_random_calls_keep_every_usdc_in_one_place ... ok
+
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 130.97s
+
+ended 2026-12-24T15:51:33Z

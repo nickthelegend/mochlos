@@ -1,7 +1,9 @@
+import { type rpc, scValToNative } from "@stellar/stellar-sdk";
 import { goodForBothEndings } from "./both-endings.js";
 import { ContractHandle, type Sent, type Signer } from "./chain.js";
 import { NOTES_ERRORS } from "./errors.js";
 import type { MochlosNetwork } from "./network.js";
+import { goodForNextNumbers } from "./next-numbers.js";
 
 export interface NoteQuote {
   market: string;
@@ -128,12 +130,13 @@ export class Notes {
   }
   /** Buys at most `maxPremium` (default: quote + 2% for price moves between quote and inclusion). */
   async buy(buyer: string, t: NoteTerms, maxPremium?: bigint): Promise<Sent<bigint>> {
-    return this.h.write("buy", await this.order(buyer, t, maxPremium));
+    return this.h.write("buy", await this.order(buyer, t, maxPremium), this.whateverNumber);
   }
   /** What `buy` would cost in network fees right now. */
   async buyCost(buyer: string, t: NoteTerms, maxPremium?: bigint) {
-    return this.h.cost("buy", await this.order(buyer, t, maxPremium));
+    return this.h.cost("buy", await this.order(buyer, t, maxPremium), this.whateverNumber);
   }
+  private whateverNumber = (sim: rpc.Api.SimulateTransactionSuccessResponse) => goodForNextNumbers(this.h.contractId, "Note", scValToNative(sim.result!.retval) as bigint, sim);
   /** Resolves to the payout. If the owner couldn't receive it, it is in `owed` instead of their account. */
   async settle(id: bigint): Promise<Sent<bigint>> {
     return this.old ? this.h.write("settle", { id }) : this.end("settle", id);

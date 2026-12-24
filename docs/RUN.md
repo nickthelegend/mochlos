@@ -12,6 +12,7 @@ pnpm test:wallet       # drives the running app in Chrome with a test wallet tha
 pnpm check:feeds       # asks the feeds for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261
 pnpm restock:desk      # the largest buy and redeem of every fund, and how to refill the desk for coins
+pnpm restock:pool      # what Blend can still lend to the funds; --send supplies the test USDC that is missing
 pnpm extend:storage    # when each contract's storage runs out on testnet, and what 180 days cost; --send pays it, --max-price N stops above N
 pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
 pnpm dev               # the web app with hot reload
@@ -65,7 +66,8 @@ pnpm restock:desk             # the largest buy and redeem of every fund; sends 
 pnpm restock:desk --send 2    # swaps in 9,900 test XLM from each of 2 new accounts
 ```
 
-Anyone can run it. The desk for coins swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. Each new account adds about
-$350 to the largest 3x XLM buy and takes about 1,100 USDC, which redeems and -2x buys need, so send no more than `pnpm verify`
-asks for. It warns under $1,000 and fails under $100. The other funds can also stop at what Blend has left to lend; more XLM doesn't
-help then. The desk for stocks holds SPY, QQQ and NVDA test tokens that only we can issue, so only we can refill it.
+Anyone can run it. The desk for coins swaps at Reflector's price for whoever sends it tokens, so no owner key is needed. Each new account
+adds about $350 to the largest 3x XLM buy and takes about 1,100 USDC, which redeems and -2x buys need, so send no more than `pnpm verify`
+asks for. It warns under $1,000 and fails under $100. The other funds can also stop at what Blend has left to lend; more XLM doesn't help
+then, but `pnpm restock:pool --send` does: a new account buys test USDC with its XLM and supplies it to Blend. The desk for stocks holds
+SPY, QQQ and NVDA test tokens that only we can issue, so only we can refill it.

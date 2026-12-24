@@ -1,0 +1,9 @@
+2026-12-24T15:31:35Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T15:31:41Z tick 300: 700
+2026-12-24T15:31:41Z 10. how many orders fit into a ledger when two dozen accounts send small orders into every ledger
+2026-12-24T15:32:25Z       a small order: Somebody else was faster, or the price moved. Nothing changed; try again.
+2026-12-24T15:32:36Z       a small order: Somebody else was faster, or the price moved. Nothing changed; try again.
+2026-12-24T15:32:36Z       a small order: Somebody else was faster, or the price moved. Nothing changed; try again.
+2026-12-24T15:34:26Z 83 small orders in 21 ledgers: 6 6 6 4 3 6 4 2 6 6 5 6 6 4 3 1 2 2 3 1 1; the most in one ledger 6; sent again 58 times, given up 13
+2026-12-24T15:34:27Z   ok  every USDC in one place after the flood: 1875.2166 = pool 1654.7016 (485.0000 locked) + stakes 137.5150 + orders 83.0000 + owed 0.0000
+2026-12-24T15:34:31Z everything as it should be

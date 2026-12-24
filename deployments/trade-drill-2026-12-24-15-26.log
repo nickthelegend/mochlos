@@ -1,0 +1,160 @@
+Our computer's folder names are left out here.
+2026-12-24T15:26:09Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T15:26:11Z tick 970: 700
+2026-12-24T15:26:11Z 9. forty small orders are due at one tick, and then a liquidation and a large order
+2026-12-24T15:26:14Z order 63: ann long 20x
+2026-12-24T15:26:24Z       keeper: fill 63 Open 4.6 s after the tick
+2026-12-24T15:26:25Z STOPPED: MochlosError: Ten orders and positions are the most one account can have
+    at explain (packages/keeper/dist/drill-run.js:57526:12)
+    at _ContractHandle.simulate (packages/keeper/dist/drill-run.js:58190:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async _ContractHandle.attempt (packages/keeper/dist/drill-run.js:58232:34)
+    at async _ContractHandle.write (packages/keeper/dist/drill-run.js:58213:23)
+    at async did (packages/keeper/dist/drill-run.js:59542:30)
+    at async packages/keeper/dist/drill-run.js:59581:34
+    at async Promise.all (index 2)
+    at async crowded (packages/keeper/dist/drill-run.js:59580:3)
+    at async packages/keeper/dist/drill-run.js:59707:5
+2026-12-24T15:26:31Z 1 went wrong
+2026-12-24T15:26:56Z drill, made-up price. trade CBA4CQDK6NIVB3LQEHB5NIO4PF4Y2U3IGN3GKZ7WCD76BC3FGF7Y3MJU, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T15:27:01Z tick 20: 700
+2026-12-24T15:27:01Z 9. forty small orders are due at one tick, and then a liquidation and a large order
+2026-12-24T15:27:14Z       keeper: fill 24 Closed 4.6 s after the tick
+2026-12-24T15:27:14Z       keeper: fill 23 Closed 4.6 s after the tick
+2026-12-24T15:27:14Z       keeper: fill 22 Closed 4.7 s after the tick
+2026-12-24T15:27:14Z       keeper: fill 26 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 34 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 25 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 29 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 31 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 32 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 27 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 30 Closed 4.7 s after the tick
+2026-12-24T15:27:24Z       keeper: fill 28 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 33 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 37 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 38 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 36 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 35 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 39 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 41 Closed 4.7 s after the tick
+2026-12-24T15:27:34Z       keeper: fill 42 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 43 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 44 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 49 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 45 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 40 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 48 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 53 Closed 4.7 s after the tick
+2026-12-24T15:27:44Z       keeper: fill 46 Closed 4.8 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 47 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 50 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 52 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 56 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 58 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 54 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 59 Closed 4.7 s after the tick
+2026-12-24T15:27:54Z       keeper: fill 51 Closed 4.7 s after the tick
+2026-12-24T15:28:04Z fay's 10 from before are over
+2026-12-24T15:28:04Z       keeper: fill 55 Closed 4.7 s after the tick
+2026-12-24T15:28:04Z       keeper: fill 57 Closed 4.8 s after the tick
+2026-12-24T15:28:04Z       keeper: fill 60 Closed 4.8 s after the tick
+2026-12-24T15:28:04Z       keeper: fill 61 Closed 4.8 s after the tick
+2026-12-24T15:28:04Z gus's 10 from before are over
+2026-12-24T15:28:04Z eve's 10 from before are over
+2026-12-24T15:28:05Z dan's 10 from before are over
+2026-12-24T15:28:10Z order 64: ann long 20x
+2026-12-24T15:28:26Z       keeper: fill 64 Open 6.3 s after the tick
+2026-12-24T15:29:16Z orders 65 to 104: long 2x at 670 or better, 1 USDC each
+2026-12-24T15:29:16Z   ok  several people's orders got into the same ledger: 40 orders in 10 ledgers
+2026-12-24T15:29:21Z tick 160: 665
+2026-12-24T15:29:25Z order 105: ben long 10x, 200 times as large as one of them
+2026-12-24T15:29:25Z       keeper: fill 66 Waiting 5.3 s after the tick
+2026-12-24T15:29:25Z       keeper: fill 65 Waiting 5.3 s after the tick
+2026-12-24T15:29:25Z       keeper: fill 68 Waiting 5.3 s after the tick
+2026-12-24T15:29:25Z       keeper: fill 69 Waiting 5.3 s after the tick
+2026-12-24T15:29:25Z       keeper: fill 67 Waiting 5.3 s after the tick
+2026-12-24T15:29:25Z       keeper: fill 70 Waiting 5.4 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 71 Waiting 10.3 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 72 Waiting 10.4 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 74 Waiting 10.4 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 73 Waiting 10.4 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 75 Waiting 10.4 s after the tick
+2026-12-24T15:29:30Z       keeper: fill 76 Waiting 10.4 s after the tick
+2026-12-24T15:29:31Z tick 170: 665
+2026-12-24T15:29:34Z       keeper: liquidate 64 0 4.6 s after the tick
+2026-12-24T15:29:34Z       keeper: liquidate 63 0 4.6 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 77 Waiting 15.4 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 80 Waiting 15.5 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 79 Waiting 15.5 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 78 Waiting 15.5 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 81 Waiting 15.5 s after the tick
+2026-12-24T15:29:35Z       keeper: fill 82 Waiting 15.6 s after the tick
+2026-12-24T15:29:40Z       keeper: fill 105 Open 10.5 s after the tick
+2026-12-24T15:29:40Z       keeper: fill 66 Open 10.6 s after the tick
+2026-12-24T15:29:40Z       keeper: fill 67 Open 10.6 s after the tick
+2026-12-24T15:29:40Z       keeper: fill 65 Open 10.6 s after the tick
+2026-12-24T15:29:40Z   ok  the liquidation didn't wait: 4.6 s after its second tick
+2026-12-24T15:29:40Z   ok  the large order didn't either: 10.5 s after its tick, when 5 of the 40 were open
+2026-12-24T15:29:40Z       keeper: fill 68 Open 10.6 s after the tick
+2026-12-24T15:29:40Z       keeper: fill 69 Open 10.7 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 70 Open 15.6 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 83 Waiting 15.7 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 86 Waiting 15.7 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 85 Waiting 15.7 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 84 Waiting 15.7 s after the tick
+2026-12-24T15:29:45Z       keeper: fill 87 Waiting 15.8 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 71 Open 10.7 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 72 Open 10.8 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 74 Open 10.8 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 75 Open 10.8 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 73 Open 10.8 s after the tick
+2026-12-24T15:29:50Z       keeper: fill 76 Open 10.9 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 77 Open 15.8 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 80 Open 15.9 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 78 Open 15.9 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 81 Open 15.9 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 79 Open 15.9 s after the tick
+2026-12-24T15:29:55Z       keeper: fill 82 Open 16 s after the tick
+2026-12-24T15:30:00Z       keeper: fill 83 Open 11 s after the tick
+2026-12-24T15:30:01Z       keeper: fill 85 Open 11.1 s after the tick
+2026-12-24T15:30:01Z       keeper: fill 87 Open 11.1 s after the tick
+2026-12-24T15:30:01Z       keeper: fill 86 Open 11.1 s after the tick
+2026-12-24T15:30:01Z       keeper: fill 84 Open 11.1 s after the tick
+2026-12-24T15:30:01Z       keeper: fill 88 Waiting 11.2 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 89 Waiting 16.1 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 91 Waiting 16.2 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 90 Waiting 16.3 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 94 Waiting 16.3 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 93 Waiting 16.3 s after the tick
+2026-12-24T15:30:06Z       keeper: fill 92 Waiting 16.3 s after the tick
+2026-12-24T15:30:09Z       keeper: fill 96 Waiting 9.6 s after the tick
+2026-12-24T15:30:09Z       keeper: fill 97 Waiting 9.6 s after the tick
+2026-12-24T15:30:09Z       keeper: fill 98 Waiting 9.7 s after the tick
+2026-12-24T15:30:09Z       keeper: fill 100 Waiting 9.7 s after the tick
+2026-12-24T15:30:09Z       keeper: fill 99 Waiting 9.7 s after the tick
+2026-12-24T15:30:11Z       keeper: fill 95 Waiting 11.2 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 88 Open 4.6 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 89 Open 4.6 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 101 Waiting 14.8 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 102 Waiting 14.8 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 104 Waiting 14.8 s after the tick
+2026-12-24T15:30:14Z       keeper: fill 103 Waiting 14.8 s after the tick
+2026-12-24T15:30:19Z       keeper: fill 90 Open 9.8 s after the tick
+2026-12-24T15:30:19Z       keeper: fill 91 Open 9.8 s after the tick
+2026-12-24T15:30:19Z       keeper: fill 92 Open 9.9 s after the tick
+2026-12-24T15:30:19Z       keeper: fill 93 Open 9.9 s after the tick
+2026-12-24T15:30:20Z       keeper: fill 94 Open 10 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 96 Open 4.7 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 97 Open 4.7 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 99 Open 4.7 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 98 Open 4.7 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 100 Open 4.7 s after the tick
+2026-12-24T15:30:24Z       keeper: fill 95 Open 4.7 s after the tick
+2026-12-24T15:30:29Z       keeper: fill 103 Open 9.8 s after the tick
+2026-12-24T15:30:29Z       keeper: fill 104 Open 9.8 s after the tick
+2026-12-24T15:30:29Z       keeper: fill 101 Open 9.8 s after the tick
+2026-12-24T15:30:29Z       keeper: fill 102 Open 9.9 s after the tick
+2026-12-24T15:30:33Z   ok  all forty opened after that: 224 s into the drill
+2026-12-24T15:30:33Z   ok  every USDC in one place at the end: 1792.2166 = pool 1654.7016 (485.0000 locked) + stakes 137.5150 + orders 0.0000 + owed 0.0000
+2026-12-24T15:30:41Z everything as it should be

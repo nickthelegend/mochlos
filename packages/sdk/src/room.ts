@@ -51,6 +51,12 @@ export function lendable(r: Reserve): bigint {
   return left > 0n ? left : 0n;
 }
 
+/** What somebody has to supply so that the pool can lend `want`. 0: it can already. */
+export function supplyFor(r: Reserve, want: bigint): bigint {
+  const most = BigInt(r.config.max_util);
+  return lendable(r) >= want ? 0n : ((borrowed(r) + want) * ONE + most - 1n) / most - supplied(r);
+}
+
 /** The largest buy and redeem `info` can take right now. */
 export async function tradeRoom(net: MochlosNetwork, info: FundInfo): Promise<TradeRoom> {
   const token = assetToken(net, info.assetId)!;

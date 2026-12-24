@@ -52,12 +52,12 @@ export function decimal(text: string): bigint {
   return BigInt(m[1]!) * ONE + BigInt((m[2] ?? "").slice(0, 14).padEnd(14, "0"));
 }
 
-/** Halfway between the best offer to buy and the best offer to sell. A book wider than 2% has no price. */
-export function middle(bid: string | undefined, ask: string | undefined): bigint {
+/** Halfway between the best offer to buy and the best offer to sell. A book wider than `widest` hundredths of a percent has no price. */
+export function middle(bid: string | undefined, ask: string | undefined, widest = 200): bigint {
   if (!bid || !ask) throw new Error("nobody offers to buy or to sell");
   const b = decimal(bid), a = decimal(ask);
   if (b <= 0n || a < b) throw new Error(`bid ${bid} and ask ${ask} make no sense`);
-  if ((a - b) * 50n > b) throw new Error(`bid ${bid} and ask ${ask} are more than 2% apart`);
+  if ((a - b) * 10_000n > b * BigInt(widest)) throw new Error(`bid ${bid} and ask ${ask} are more than ${widest / 100}% apart`);
   return (a + b) / 2n;
 }
 
@@ -84,10 +84,10 @@ async function each(price: (t: Ticker) => Promise<bigint> | bigint): Promise<Pic
 
 interface KrakenTicker { error: string[]; result?: Record<string, { a: string[]; b: string[] }> }
 
-async function kraken(ask: Ask): Promise<Shown> {
+async function kraken(ask: Ask, widest?: number): Promise<Shown> {
   const { data, date } = await ask<KrakenTicker>(`https://api.kraken.com/0/public/Ticker?asset_class=tokenized_asset&pair=${TICKERS.map((t) => `${t}xUSD`).join(",")}`);
   if (data.error.length) throw new Error(`Kraken: ${data.error.join(", ")}`);
-  return { at: date, ...(await each((t) => middle(data.result?.[`${t}xUSD`]?.b[0], data.result?.[`${t}xUSD`]?.a[0]))) };
+  return { at: date, ...(await each((t) => middle(data.result?.[`${t}xUSD`]?.b[0], data.result?.[`${t}xUSD`]?.a[0], widest))) };
 }
 
 // ------------------------------------------------------------------ dollars
@@ -119,12 +119,12 @@ export async function dollars(coin: "USDT" | "USDC", ask: Ask): Promise<bigint> 
 
 interface GateBook { current: number; bids: string[][]; asks: string[][] }
 
-async function gate(ask: Ask): Promise<Shown> {
+async function gate(ask: Ask, widest?: number): Promise<Shown> {
   const usdt = await dollars("USDT", ask);
   let at = Infinity;
   const shown = await each(async (t) => {
     const { data } = await ask<GateBook>(`https://api.gateio.ws/api/v4/spot/order_book?limit=1&currency_pair=${t}X_USDT`);
-    const price = times(middle(data.bids[0]?.[0], data.asks[0]?.[0]), usdt);
+    const price = times(middle(data.bids[0]?.[0], data.asks[0]?.[0], widest), usdt);
     at = Math.min(at, Math.floor(data.current / 1000));
     return price;
   });
@@ -148,7 +148,9 @@ export const POOLS: Record<Ticker, { pool: string; mint: string }> = {
 /** Solana's own public server, and another open one while that doesn't answer. */
 const SOLANA = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
 
-interface Account { owner: string; data: [string, string] }
+export interface Account { owner: string; data: [string, string] }
+/** All that is read from Solana: each ticker's pool and token, and the clock at the end. */
+export const SOLANA_KEYS = [...TICKERS.flatMap((t) => [POOLS[t].pool, POOLS[t].mint]), CLOCK];
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 /** A Solana address as the 32 bytes that stand in an account. */
@@ -186,7 +188,7 @@ export function sharesPerToken(mint: Buffer, now: number): bigint {
 
 async function raydium(ask: Ask): Promise<Shown> {
   const usdc = await dollars("USDC", ask);
-  const keys = [...TICKERS.flatMap((t) => [POOLS[t].pool, POOLS[t].mint]), CLOCK];
+  const keys = SOLANA_KEYS;
   const accounts = async (server: string) => {
     const { data } = await ask<{ error?: { message: string }; result?: { value: (Account | null)[] } }>(server, {
       jsonrpc: "2.0", id: 1, method: "getMultipleAccounts", params: [keys, { encoding: "base64", commitment: "confirmed" }],
@@ -204,11 +206,11 @@ async function raydium(ask: Ask): Promise<Shown> {
   return { at, ...(await each((t) => times(over(poolPrice(read(POOLS[t].pool, RAYDIUM), POOLS[t].mint), sharesPerToken(read(POOLS[t].mint, TOKEN_2022), at)), usdc))) };
 }
 
-const SOURCES: Record<Exchange, (ask: Ask) => Promise<Shown>> = { KRAKEN: kraken, GATE: gate, RAYDIUM: raydium };
+const SOURCES: Record<Exchange, (ask: Ask, widest?: number) => Promise<Shown>> = { KRAKEN: kraken, GATE: gate, RAYDIUM: raydium };
 
-/** Asks one exchange. Throws when it has no price at all, or when its clock is more than a minute off ours. */
-export async function look(exchange: Exchange, via: Ask = ask, now = Date.now() / 1000): Promise<Shown> {
-  const shown = await SOURCES[exchange](via);
+/** Asks one exchange. Throws when it has no price at all, or when its clock is more than a minute off ours. `widest`: see `middle`. */
+export async function look(exchange: Exchange, via: Ask = ask, now = Date.now() / 1000, widest?: number): Promise<Shown> {
+  const shown = await SOURCES[exchange](via, widest);
   if (!(Math.abs(now - shown.at) < 60)) throw new Error(`${exchange}'s time is ${shown.at}, ours ${Math.floor(now)}`);
   return { ...shown, at: Math.min(shown.at, Math.floor(now)) };
 }

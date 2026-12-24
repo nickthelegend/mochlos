@@ -1259,6 +1259,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mochlos-trade"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "mochlos-stock-feed",
+ "rand",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "module-lattice"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"

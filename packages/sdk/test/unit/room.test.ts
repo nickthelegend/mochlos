@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { funds, roomFor, TESTNET, toUnits, type Stock } from "../../src/index.js";
+import { funds, lendable, roomFor, supplyFor, TESTNET, toUnits, type Reserve, type Stock } from "../../src/index.js";
 
 const [XLM3L, BTC3L] = funds(TESTNET);
 const XLM2S = funds(TESTNET).find((f) => f.key === "XLM2S")!;
@@ -23,6 +23,16 @@ describe("the largest trade a fund can take", () => {
     const room = roomFor(XLM2S, { asset: toUnits(332.6979), usdc: toUnits(5558), perDollar: toUnits(9), lendable: toUnits(90_000) });
     expect(dollars(room.buy)).toBe(2751);
     expect(dollars(room.sell)).toBe(18);
+  });
+  it("says what has to be supplied before the pool can lend an amount", () => {
+    // Blend's pool for the coin funds on Dec 24 2026, 16:52 UTC, when a 3x fund took $103 at the most
+    const rate = 1_000_000_000_000n;
+    const pool = (more = 0n) => ({ config: { max_util: 9_500_000 }, data: { b_rate: rate, d_rate: rate, b_supply: toUnits(9390.3551995) + more, d_supply: toUnits(8711.4833305) } }) as unknown as Reserve;
+    const missing = supplyFor(pool(), toUnits(5022));
+    expect(dollars(missing)).toBe(5065);
+    expect(lendable(pool(missing))).toBeGreaterThanOrEqual(toUnits(5022));
+    expect(lendable(pool(missing - 20n))).toBeLessThan(toUnits(5022));
+    expect(supplyFor(pool(missing), toUnits(5022))).toBe(0n);
   });
   it("is zero, not less, with nothing left", () => {
     expect(roomFor(XLM3L, { asset: 0n, usdc: 0n, perDollar: toUnits(9), lendable: 0n })).toMatchObject({ buy: 0n, sell: 0n });

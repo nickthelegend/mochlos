@@ -16,6 +16,7 @@ chain() { stellar contract info interface --output xdr-base64 --network $NET --i
   echo "  adapter: \"$(wasm mochlos_oracle_adapter)\","
   echo "  stress: \"$(wasm mochlos_stress)\","
   echo "  lens: \"$(wasm mochlos_lens)\","
+  echo "  trade: \"$(wasm mochlos_trade)\","
   echo "  reflector: \"$(chain $REFLECTOR_EXTERNAL)\","
   echo "  pool: \"$(chain "$(get v2_pool)")\","
   echo "} as const;"

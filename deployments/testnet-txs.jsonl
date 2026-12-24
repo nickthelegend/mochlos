@@ -1052,3 +1052,47 @@
 {"label":"guided path: 3× ETH 2.971× to 3.000×, paid 0.0123 USDC","hash":"abfa9d8099f4c21d900de47a3d996910a7fd8735837e373d7b9ff6cb907aea85","at":"2026-12-23T23:29:03.000Z"}
 {"label":"guided path: −2× XLM 2.014× to 2.000×, paid 0.0053 USDC","hash":"b1ad617dda39e68d3b618b4e8662eb5828afcf2e120f6749a398b5659a6ca68b","at":"2026-12-23T23:29:13.000Z"}
 {"label":"guided path: −2× BTC 2.014× to 2.000×, paid 0.0052 USDC","hash":"65a5a99161413090546c34eea18ff92c410e5d10440d9f59d6ffc409509dc95d","at":"2026-12-23T23:29:23.000Z"}
+{"label":"deploy Trade","hash":"4413d9408e35b0d526f99dc31ec2e309848cc101f0c6cce05102931598eb2674","at":"2026-12-24T16:17:00Z"}
+{"label":"Trade: SPY up to 20x","hash":"95e2e9e624fcefec53a87179fc3b9d38b538064035ab672a6500197485fb4b38","at":"2026-12-24T16:17:11Z"}
+{"label":"Trade: QQQ up to 20x","hash":"05e5e4e1d637a91722947b2d941c27c07e7cdb869355c55cb20ca7187d4493ba","at":"2026-12-24T16:17:15Z"}
+{"label":"Trade: GLD up to 20x","hash":"c083b0426a5bc68b2786bacaf4f82bdd58ba95073b6359c9859c49da0d57f360","at":"2026-12-24T16:17:19Z"}
+{"label":"Trade: NVDA up to 10x","hash":"ed652e98c1c243906711e303c5de6dbe30989c1feb2bf460d56186bf6f52e304","at":"2026-12-24T16:17:25Z"}
+{"label":"Trade: AAPL up to 10x","hash":"416773e9bf444b2a2ae255eeb8c747ea578c3606678e176a2fb4298f8c734583","at":"2026-12-24T16:17:29Z"}
+{"label":"Trade: TSLA up to 10x","hash":"f48b02b731977829c133713ee555d554eeb2c8e979b30b27c451e77c661d5718","at":"2026-12-24T16:17:35Z"}
+{"label":"Trade's pool: we deposit 200000 USDC","hash":"ec751bfa812d665781fb5185fb2e8c8f669b2359de984dfe2a03384f4df6e902","at":"2026-12-24T16:17:46Z"}
+{"label":"Trade: first position, 10 USDC long SPY at 20x","hash":"7160a89a6f0a2943afbf282c7ea025b6eb2d992e1a50eebec935dc148453aea5","at":"2026-12-24T16:31:44Z"}
+{"label":"Trade: our keeper opens it at the first tick after that","hash":"5a847e8896014b920e52980751941df88f18fe18b2d5f64e0d7e3caf3188feb5","at":"2026-12-24T16:31:54Z"}
+{"label":"Trade: its owner asks to close","hash":"22681847f3363ac5f43a12bf034e9a8b367ba88a0293bd9f4d85895500a65ce6","at":"2026-12-24T16:31:59Z"}
+{"label":"Trade: our keeper closes it at the first tick after that","hash":"f3b351cf94534b623be12dd177521b065d32392286f42b7f32d64c4e8d2249ea","at":"2026-12-24T16:32:14Z"}
+{"label":"Trade: a limit order, short QQQ at 10x","hash":"7ecb448f3ee234f83d028d6d6e5a941a65a71dbd0947509062e06f5192368a35","at":"2026-12-24T16:32:19Z"}
+{"label":"Trade: the limit order cancelled, stake back in full","hash":"1a5ee1b58821b5da71297c5880b5326a6c5870cf9133b5ac5b8faf8c7510b4e1","at":"2026-12-24T16:32:24Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"e6ce727c2b2a9292c8726d1d7d6c790a9fb0e6cb7b81d9b138db8a16fa5e7fce","at":"2026-12-24T16:38:34.810Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"f8ceb7b82e3989778d75282922abda4af933b689cf44f9c27dfdd516f03960cd","at":"2026-12-24T16:38:34.821Z"}
+{"label":"notes: two buyers at the same moment, buyer 1 gets note 1026","hash":"dc60e349f0c85dafbb3b641429f4ea6d2d34ff0d686b73d1be033fae69fd849b","at":"2026-12-24T16:38:41.282Z"}
+{"label":"notes: two buyers at the same moment, buyer 2 gets note 1027","hash":"553da02f571c046e74191a1d73a9984166d8740393f1496f37370adb8b320428","at":"2026-12-24T16:38:41.282Z"}
+{"label":"Blend restock: a throwaway buys 19417.28 test USDC for 9900 XLM on the testnet exchange","hash":"27af7987745b686034a84160c670e3806727eb12b02727befd8d8b58f5dc472b","at":"2026-12-24T16:54:30.581Z"}
+{"label":"Blend restock: it supplies all of that, so that the funds have something to borrow","hash":"95e46012650796f9eff35e7446de0e111f97efb359c94fcb6cdeb271ef82cb5e","at":"2026-12-24T16:54:35.387Z"}
+{"label":"desk restock 1 of 2: a throwaway sends it 9900 XLM","hash":"6c6343815880a3962274c277baef620538238d5979842298bff6c1b5846926a4","at":"2026-12-24T16:55:14.949Z"}
+{"label":"desk restock 1 of 2: swapped for 1191.16 USDC at Reflector's price","hash":"6b6385d7997edf1d7b2667755012b7872f193a01f7752a4b453f705a7e7ad8a0","at":"2026-12-24T16:55:19.765Z"}
+{"label":"desk restock 2 of 2: a throwaway sends it 9900 XLM","hash":"8a1e9bbb5f408192cc634c50c8e23de56241e32331687bf67c2b8db8d2561ef6","at":"2026-12-24T16:55:30.201Z"}
+{"label":"desk restock 2 of 2: swapped for 1190.28 USDC at Reflector's price","hash":"1d4b4ac5e0a9615de948bde2e61f9871bf452f755759f1bf1f8189852afbaf48","at":"2026-12-24T16:55:35.031Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"111224214d943149d90dd3fe25a8838d2c1814faa7e57b9f659e3de8a987bdfc","at":"2026-12-24T16:56:00.044Z"}
+{"label":"3x XLM: a throwaway wallet buys for 500 USDC, after the restock","hash":"5efa50ae14bdc52c8c22f27f599dab47bc3338b8f110fc7d35eaa7636a186fc1","at":"2026-12-24T16:56:05.309Z"}
+{"label":"3x XLM: and redeems all of it for 497.0029 USDC","hash":"dc684cdf776818cc88dda04fe12e5837542082c04e4156055e5b2e76d38c4cea","at":"2026-12-24T16:56:10.756Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"3203963903fda828670c3bbae0ea81d3863f51f5728d285b818c1d4c2e520c11","at":"2026-12-24T17:57:14.812Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"0073a43191fcb47c4b5a30aaf067db095ca3985f5dba07ad7b90b373929b07ea","at":"2026-12-24T17:57:24.821Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"b9277925a0ec01c64ecd462fe35c939efbec380bc4e9e002214246d94eeab715","at":"2026-12-24T17:57:30.002Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"4590d1a06eb1c6be592fb01a155818f3c1ad78efb33f347e1cf003b0ac59178c","at":"2026-12-24T17:57:35.163Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"dd64a8b9229b9b8366907f1a8dd36b0ca1558fbc4b5604b460965118c03b35f7","at":"2026-12-24T17:57:40.345Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"31d705623290339a0a561dd1ddfaca6d9c300294901540609ae7ab62173e6662","at":"2026-12-24T17:57:45.547Z"}
+{"label":"notes: buy a 10-minute BTC note, up to 2% at 5x","hash":"a3d0b4a0058e8c94d96a9ad630dfa94f61fdcec5ba0f0c807407eda4d8f980ef","at":"2026-12-24T17:57:50.718Z"}
+{"label":"notes: buy a 10-minute BTC note, down to 2% at 5x","hash":"56bccd306582db1edf1b24959b188c5419b17845bf47b0dcefae2235b8db22b1","at":"2026-12-24T17:57:55.889Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"9a23ea3ddbd53bd2f59fd56cc922755ee97363fa704605ec1474e43f2e1aeb64","at":"2026-12-24T18:10:49.841Z"}
+{"label":"notes: settle a note whose owner has no trustline: owed","hash":"7cf99fd5257085c61986dbd9d168a42bd9b83356a1276dbe764136b9a6de939e","at":"2026-12-24T18:10:55.586Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"465776068476a31b9052ee170bc39a152f1a5d8f69bd35d7d0c8f6c5900c4e7e","at":"2026-12-24T18:10:59.828Z"}
+{"label":"notes: settle while the owner opens the trustline: paid","hash":"058f419396ff6b61b39a30fb394a6c6c0346a1708c1ae6e742f7bf4371680d70","at":"2026-12-24T18:11:05.612Z"}
+{"label":"a note's owner closes the USDC trustline","hash":"ad154b816348eedb6b268f12097c58f1cb17be1dfeb6fd161eac17b77c53d918","at":"2026-12-24T18:11:14.838Z"}
+{"label":"notes: settle while the owner closes the trustline: owed","hash":"6bd363faf6ce2b4618b25d9d73e2b1a4ec62ddeb3f67937af1e2713da197b92f","at":"2026-12-24T18:11:20.632Z"}
+{"label":"a note's owner opens the USDC trustline","hash":"54a3c0d03e4c94c3ce923e2b1027e0c2f5bf9b4fb3958996b90754310e75756b","at":"2026-12-24T18:11:24.830Z"}
+{"label":"notes: somebody else sends the owner what they are owed","hash":"8b465ff90a4015e857a904781af194ba7cd8cb7a98dac424d6a4f8a20dd78771","at":"2026-12-24T18:11:30.011Z"}
+{"label":"a keeper with no XLM left gets a top-up, then opens its USDC trustline","hash":"2ab7f0289e609b52647138eefc50cf95008397abd207b8b0751526010b781e89","at":"2026-12-24T18:12:14.829Z"}
