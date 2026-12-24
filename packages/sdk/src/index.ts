@@ -7,7 +7,7 @@ export * from "./blend.js";
 export * from "./top-up.js";
 export { sponsorFor, sponsorsNeeded } from "./sponsor.js";
 export { askWallet } from "./signed.js";
-export { rpcServer } from "./read.js";
+export { PatientServer, rpcServer } from "./read.js";
 export * from "./assets.js";
 export * from "./format.js";
 export * from "./oracle.js";

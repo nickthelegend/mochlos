@@ -145,8 +145,30 @@ export function whyRefused(events: unknown[] | undefined, errors: Table, tableOf
   return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
 }
 
+/** Testnet has no room for a question right now. Nothing was sent. */
+export class BusyError extends MochlosError {
+  constructor(raw: string) {
+    super("Testnet is busy. Try again in a moment.", undefined, raw);
+  }
+}
+
+const CODES: unknown[] = [-32000, -32004], HTTP: unknown[] = [429, 502, 503, 504];
+
+/**
+ * The server turned a question away: its code says so, its HTTP status, or its words ("preflight queue full; retry later"). A number in a
+ * text never does, and what a contract answered is an answer: "Error(Contract, #503)".
+ */
+export function isBusy(e: unknown): boolean {
+  if (e instanceof BusyError) return true;
+  const { code, message, response } = (typeof e === "string" ? { message: e } : (e ?? {})) as { code?: unknown; message?: unknown; response?: { status?: unknown } };
+  const text = String(message ?? "");
+  if (/Error\(\w+, /.test(text)) return false;
+  return CODES.includes(code) || HTTP.includes(response?.status) || /queue full|retry later/i.test(text);
+}
+
 export function explain(e: unknown, errors: Table, tableOf?: TableOf): MochlosError {
   const raw = e instanceof Error ? e.message : typeof e === "string" ? e : JSON.stringify(e);
+  if (isBusy(e)) return e instanceof BusyError ? e : new BusyError(raw);
   const m = /Error\(Contract, #(\d+)\)/.exec(raw);
   if (m) {
     const code = Number(m[1]);

@@ -12,9 +12,9 @@ Every count below is from a real run on Dec 23 and 24 2026, on macOS (arm64). Re
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 234 | 234 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 242 | 242 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 56 | 55 passed, 1 skipped ([in three runs](#the-testnet-runs)) |
-| **Total** | | **476** | 475 passed, 1 skipped |
+| **Total** | | **484** | 483 passed, 1 skipped |
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 128 screens ([below](#every-screen-at-eight-widths)).
