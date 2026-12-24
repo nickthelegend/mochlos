@@ -1,7 +1,7 @@
 // Testnet turns questions away while it has too many of them. A small server on this computer says what testnet says then, and
 // counts how often it is asked. Copyright (c) 2026 Nivesh Gajengi. MIT License.
 import http from "node:http";
-import { Keypair, SorobanDataBuilder, xdr } from "@stellar/stellar-sdk";
+import { Keypair, SorobanDataBuilder, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContractHandle, FUND_ERRORS, isBusy, keypairSigner, PatientServer, rpcServer, SentError, TESTNET, type MochlosNetwork } from "../../src/index.js";
 
@@ -15,7 +15,7 @@ const HERE = { result: { latestLedger: 9, entries: [{ key: xdr.LedgerKey.account
 const YES = { result: { latestLedger: 9, minResourceFee: "4711", transactionData: new SorobanDataBuilder().build().toXdr("base64"), events: [], results: [{ auth: [], xdr: xdr.ScVal.scvU32(7).toXdr("base64") }] } };
 const no = (error: string) => ({ result: { latestLedger: 9, error, events: [] } });
 
-/** What it says to each question, one after the other; the last one for ever. A number is an HTTP status. */
+/** What it says to each question, one after the other; the last one for ever. A number is an HTTP status, and 0 hangs up without an answer. */
 let says: Record<string, (object | number)[]>, asked: Record<string, number>, sent: string[], srv: http.Server, net: MochlosNetwork, n = 0;
 beforeEach(async () => {
   asked = {};
@@ -27,6 +27,7 @@ beforeEach(async () => {
       asked[method] = (asked[method] ?? 0) + 1;
       if (method === "sendTransaction") sent.push(params.transaction);
       const a = list.length > 1 ? list.shift()! : list[0]!;
+      if (a === 0) return void req.socket.destroy();
       res.writeHead(typeof a === "number" ? a : 200, { "content-type": "application/json" }).end(typeof a === "number" ? "" : JSON.stringify({ jsonrpc: "2.0", id, ...a }));
     });
   });
@@ -37,6 +38,7 @@ beforeEach(async () => {
   rpcServer(net).waits = [1, 1, 1, 1];
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   srv.closeAllConnections();
   srv.close();
@@ -60,15 +62,6 @@ describe("before a payment", () => {
       expect(asked).toEqual({ getLedgerEntries: 1, simulateTransaction: 5 });
     }
   });
-  it("busy when it is sent: only the very same signed transaction again, and never \"try again\"", async () => {
-    const real = setTimeout;
-    vi.stubGlobal("setTimeout", (f: () => void, ms: number) => real(f, ms === 2000 ? 1 : ms)); // the pause between two offers
-    says = { getLedgerEntries: [HERE], simulateTransaction: [YES], sendTransaction: [FULL] };
-    const e = await (await fund()).write("rebalance", { caller }).catch((e: unknown) => e);
-    expect(e).toBeInstanceOf(SentError);
-    expect((e as Error).message).toMatch(/It may have gone through/);
-    expect([sent.length, new Set(sent).size, asked.simulateTransaction]).toEqual([5, 1, 1]);
-  });
   it("busy for ever is never \"Account not found\"", async () => {
     says = { getLedgerEntries: [FULL] };
     await expect(cost()).rejects.toMatchObject({ message: BUSY });
@@ -87,6 +80,48 @@ describe("before a payment", () => {
       says = { getLedgerEntries: [HERE], simulateTransaction: [no(text)] };
       await expect(cost()).rejects.toMatchObject({ message: why });
       expect(asked).toEqual({ getLedgerEntries: 1, simulateTransaction: 1 });
+    }
+  });
+});
+
+describe("when a payment is sent", () => {
+  const status = (status: string) => ({ result: { status, latestLedger: 9 } });
+  const LATER = status("TRY_AGAIN_LATER"), LIMIT = { error: { code: -32098, message: "rpc queue for sendTransaction surpassed queue limit of 100 requests" } };
+  /** Signs once and sends; the server gives these answers to its offers. */
+  const send = async (offers: (object | number)[]) => {
+    asked = {};
+    sent = [];
+    says = { getLedgerEntries: [HERE], simulateTransaction: [YES], sendTransaction: [...offers], getTransaction: [status("NOT_FOUND")] };
+    const e = await (await fund()).write("rebalance", { caller }).catch((e: unknown) => e);
+    // whatever it says, only the very same signed transaction was ever offered
+    expect([new Set(sent).size, asked.simulateTransaction], JSON.stringify(offers)).toEqual([1, 1]);
+    return e;
+  };
+  beforeEach(() => {
+    const wait = setTimeout, now = Date.now;
+    vi.stubGlobal("setTimeout", (f: () => void, ms: number) => wait(f, ms === 2000 || ms === 1500 ? 1 : ms)); // between two offers, and two looks
+    vi.spyOn(Date, "now").mockImplementation(() => now() + 60_000 * (asked.getTransaction ?? 0)); // each look at the ledger takes a minute
+  });
+
+  it("every offer turned away: nothing can land, so it may be tried again", async () => {
+    for (const [offers, times] of [[[LATER], 1], [[429], 5], [[LIMIT], 5], [[FULL], 5], [[FULL, 429, LATER], 3]] as [(object | number)[], number][]) {
+      expect(await send(offers), JSON.stringify(offers)).toMatchObject({ name: "MochlosError", message: BUSY });
+      expect([sent.length, asked.getTransaction]).toEqual([times, undefined]);
+    }
+  });
+  it("one offer without an answer, or taken: it may have gone through, with its hash, and never \"try again\"", async () => {
+    // [answers, offers, whether the ledger was asked about it]
+    for (const [offers, times, looked] of [
+      [[0], 5, false], [[502], 5, false], [[503], 5, false], [[504], 5, false],
+      [[0, FULL], 5, false], [[429, 429, 429, 429, 504], 5, false],
+      [[0, LATER], 2, true], [[504, status("ERROR")], 2, true],
+      [[status("PENDING")], 1, true], [[FULL, status("PENDING")], 2, true], [[0, status("DUPLICATE")], 2, true],
+    ] as [(object | number)[], number, boolean][]) {
+      const e = (await send(offers)) as SentError, why = JSON.stringify(offers);
+      expect(e, why).toBeInstanceOf(SentError);
+      expect(e.message, why).toBe("Testnet stopped answering. It may have gone through. Check before sending again.");
+      expect(e.hash, why).toBe(Buffer.from(TransactionBuilder.fromXDR(sent[0]!, net.passphrase).hash()).toString("hex"));
+      expect([sent.length, !!asked.getTransaction], why).toEqual([times, looked]);
     }
   });
 });
@@ -111,5 +146,5 @@ it("waits about eight seconds in all", () => {
 
 it("a number in a text is never busy", () => {
   for (const e of ["Error(Contract, #503)", "it costs 429 XLM", new Error("sold 503 of 504"), { code: 503, message: "x" }, { code: -32602, message: "invalid" }, { response: { status: 500 } }, undefined, null]) expect(isBusy(e), JSON.stringify(e)).toBe(false);
-  for (const e of [FULL.error, { code: -32004 }, "preflight queue full", { response: { status: 429 } }, new Error("Retry later")]) expect(isBusy(e), JSON.stringify(e)).toBe(true);
+  for (const e of [FULL.error, { code: -32004 }, "preflight queue full", "rpc queue for simulateTransaction surpassed queue limit of 100 requests", new Error("sendTransaction TRY_AGAIN_LATER: [null,null]"), { response: { status: 429 } }, new Error("Retry later")]) expect(isBusy(e), JSON.stringify(e)).toBe(true);
 });

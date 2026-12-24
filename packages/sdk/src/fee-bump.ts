@@ -77,7 +77,11 @@ export async function follow(s: rpc.Server, hashes: string[], timeoutMs = 90_000
   }
 }
 
-/** Sends a signed transaction and follows it until the ledger answers. Throws a plain Error when the network turned it
+/** The server turned this offer away before it looked at it: too many requests, or its queue is full. A lost connection doesn't say
+ *  that, and neither does a gateway's 502, 503 or 504: it may have passed the offer on. */
+const turnedAway = (e: unknown) => (e as { response?: { status?: unknown } })?.response?.status === 429 || /queue full|queue limit|retry later/i.test(said(e));
+
+/** Sends a signed transaction and follows it until the ledger answers. Throws what the network said when it turned every offer
  *  down at the door (nothing was sent), and SentError when nobody can tell. */
 export async function sendOnce(s: rpc.Server, tx: Payable, onSent?: (hash: string) => void) {
   const hashes = hashesOf(tx);
@@ -88,8 +92,8 @@ export async function sendOnce(s: rpc.Server, tx: Payable, onSent?: (hash: strin
     try {
       sent = await s.sendTransaction(tx);
     } catch (e) {
-      if (i === 4) throw new SentError(hashes[0], said(e));
-      unsure = true;
+      unsure ||= !turnedAway(e);
+      if (i === 4) throw unsure ? new SentError(hashes[0], said(e)) : e;
       await pause(2000);
     }
   }

@@ -145,7 +145,7 @@ export function whyRefused(events: unknown[] | undefined, errors: Table, tableOf
   return new MochlosError("Testnet refused this transaction. Nothing changed; try again.", undefined, raw);
 }
 
-/** Testnet has no room for a question right now. Nothing was sent. */
+/** Testnet has no room for a question or a transaction right now. Nothing was sent. */
 export class BusyError extends MochlosError {
   constructor(raw: string) {
     super("Testnet is busy. Try again in a moment.", undefined, raw);
@@ -155,15 +155,16 @@ export class BusyError extends MochlosError {
 const CODES: unknown[] = [-32000, -32004], HTTP: unknown[] = [429, 502, 503, 504];
 
 /**
- * The server turned a question away: its code says so, its HTTP status, or its words ("preflight queue full; retry later"). A number in a
- * text never does, and what a contract answered is an answer: "Error(Contract, #503)".
+ * The server turned a question away: its code says so, its HTTP status, or its words ("preflight queue full; retry later", "surpassed queue
+ * limit"). Or a transaction: `sendOnce` says TRY_AGAIN_LATER only when nothing can land. A number in a text never does, and what a contract
+ * answered is an answer: "Error(Contract, #503)".
  */
 export function isBusy(e: unknown): boolean {
   if (e instanceof BusyError) return true;
   const { code, message, response } = (typeof e === "string" ? { message: e } : (e ?? {})) as { code?: unknown; message?: unknown; response?: { status?: unknown } };
   const text = String(message ?? "");
   if (/Error\(\w+, /.test(text)) return false;
-  return CODES.includes(code) || HTTP.includes(response?.status) || /queue full|retry later/i.test(text);
+  return CODES.includes(code) || HTTP.includes(response?.status) || /queue full|queue limit|retry later|TRY_AGAIN_LATER/i.test(text);
 }
 
 export function explain(e: unknown, errors: Table, tableOf?: TableOf): MochlosError {
