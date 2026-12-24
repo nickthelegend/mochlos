@@ -24,6 +24,7 @@
     "restock:pool": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run restock:pool",
     "agent": "pnpm --filter @mochlos/keeper run agent",
     "year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year",
+    "year:trade": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year:trade",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
     "snapshot:events": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run snapshot:events",
     "verify": "bash scripts/verify.sh"

@@ -4,28 +4,29 @@ Every count below is from a real run on Dec 23 and 24 2026, on macOS (arm64). Re
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
-| Leverage fund, against **Blend's real v2 wasm** (Rust), 9 of them for the stock funds | `cd contracts && cargo test -p mochlos-fund` | 30 | 30 passed |
+| Trade and its pool (Rust) | `cd contracts && cargo test -p mochlos-trade` | 74 | 74 passed |
+| Leverage fund, against **Blend's real v2 wasm** (Rust), 9 of them for the stock funds | `cargo test -p mochlos-fund` | 30 | 30 passed |
 | Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 39 | 39 passed |
 | Stock feed: two of three signed reports (Rust) | `cargo test -p mochlos-stock-feed` | 27 | 27 passed |
 | Swap desk (Rust) | `cargo test -p mochlos-desk` | 6 | 6 passed |
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 167 | 167 passed |
-| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 56 | 54 passed, 1 failed, 1 skipped ([why](#the-testnet-run-of-dec-23-2026)) |
-| **Total** | | **335** | 333 passed, 1 failed, 1 skipped |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 234 | 234 passed |
+| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 56 | 55 passed, 1 skipped ([in three runs](#the-testnet-runs)) |
+| **Total** | | **476** | 475 passed, 1 skipped |
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 104 screens ([below](#every-screen-at-eight-widths)).
+`pnpm test:widths`, 128 screens ([below](#every-screen-at-eight-widths)).
 
-`pnpm verify` runs the first eight rows, 39 read-only checks of the live contracts, and the comparison below. The same steps
+`pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
 are written down for [GitHub Actions](.github/workflows/ci.yml), but our account is out of Actions minutes since Dec 23 2026, so the
 last runs were made on our own computer, from a clean clone.
 
 ## The deployed contracts are this source
 
 `pnpm verify` builds the source with the Rust and the Stellar CLI that the deployed files name in their own metadata, and compares
-the sha256 of every contract with the bytes testnet holds. **All 31 are equal, byte for byte:** 24 of ours and
+the sha256 of every contract with the bytes testnet holds. **All 32 are equal, byte for byte:** 25 of ours and
 7 of Blend's, whose hashes Blend publishes. The three funds of the first version, their desk, their
 adapter and the first notes contract are built from the commit they were deployed from. A difference ends in an error.
 
@@ -57,6 +58,7 @@ asked about build scripts nobody needs, and `pnpm verify` was silent for a minut
 
 | Area | What is checked |
 |---|---|
+| Trade | an order never fills at a price signed before its ledger; the median of three, the worse of two, no price from one; two prices past the line for a liquidation; the whole win locked before a position opens, and the pool never pays more; a jump past the line leaves the pool with the rest; deposits and withdrawals settle at the next price; every limit; every fee to the last stroop. The contract was also broken on purpose in 60 ways: the tests catch 59, and the last one changes nothing ([the log](deployments/trade-mistakes.log)) |
 | Funds | first mint at 3x; worth moves 3x the price; pro-rata redeem; full redeem closes the Blend position; a minimum-out guard; shares move and redeem like any token |
 | Levelling | refused inside the band; a +5% rally and a −3% drop are corrected; the ten-minute schedule opens only with enough drift; the caller is paid the quoted bounty |
 | Ripcord | refused at 3.4x; at 3.63x it pays and returns the fund to 3x |
@@ -68,6 +70,41 @@ asked about build scripts nobody needs, and `pnpm verify` was silent for a minut
 | Notes | premium against a reference Black-Scholes value; the volatility floor; the whole payout locked at sale; payouts inside the cap, at the cap and at zero; settlement at the recorded price; stale prices and unlisted markets refused; locked USDC cannot be withdrawn |
 | Notes, the second contract | a winner who can't receive USDC is owed and holds nothing up; a large deposit around a purchase doesn't bring the premium back; the premium goes back when there is no price for 7 days, not a second sooner, and never while there is one; 24 random runs with four writers against a second bookkeeping; 200 open notes measured on the built wasm. The 39 tests on a clean checkout: [the log](deployments/notes-2-build.log). The contract was also broken on purpose in 12 ways; two got past the tests at first, both tests were sharpened, and each one is caught now |
 
+## The trade page, by hand and by script
+
+The page was built before the contract was online. So it was first tried against a stand-in: a contract that lives in the
+browser tab, with the SDK's own arithmetic and Gate's live prices. That shows what a page does when an order fills, a price is
+missing or our keeper is silent. It proves nothing about the contract. **164 checks passed there on Dec 24 2026, and the stand-in isn't in
+this repository.**
+
+The page was then tried on testnet, in Chrome, with fresh throwaway wallets, the live prices, our keeper on the server and real transactions: **191 checks passed in nine runs** on
+Dec 24 2026. Every number the page showed was compared with a second bookkeeping made from the contract's fields and the signed prices alone: opening price,
+liquidation price, fees, what comes back now, the result in dollars and percent, and what was paid. None was off by more than its last digit.
+
+| Tried | On testnet |
+|---|---|
+| A 20x long on SPY, filled at the next price | [`7d1c2d93`](https://stellar.expert/explorer/testnet/tx/7d1c2d935a56cc2d18a8182d03c7b1287516485bc3ee5710fa11643099afd455), [`9b18b415`](https://stellar.expert/explorer/testnet/tx/9b18b4154fed877daf30f0d90d86c9698d03ba956bd664080e1434bdf1e87bb5) |
+| Take profit and stop loss, typed, then the line dragged | [`5b353de6`](https://stellar.expert/explorer/testnet/tx/5b353de661743220977abc2f5072903e2a199891cb969205e262e9094ac1848d), [`6bc9bcba`](https://stellar.expert/explorer/testnet/tx/6bc9bcba42f0b1f34070fcbfcaa5f88b97d954526966a8e04c76c205dba76971) |
+| A quarter closed, then the rest | [`4ffabc7f`](https://stellar.expert/explorer/testnet/tx/4ffabc7f9a44839a60b2304820f6e982c092d8f1ea35f2df144a68b2a80b66ad), [`f05e153d`](https://stellar.expert/explorer/testnet/tx/f05e153d445f5f5e63dd1ba7fe22bdf9d4d20e5e37c1796dc344ac1ab3a02e5b), [`bdf5bfd1`](https://stellar.expert/explorer/testnet/tx/bdf5bfd1603a99c5e99a9105d2d40801afe619392d1b28dced3327d7ac89946a) |
+| NVDA short at its most leverage, opened and closed | [`9bf62ada`](https://stellar.expert/explorer/testnet/tx/9bf62ada9e0669f17cf1721c8d2297fd188d520795699b0075595c6a01c9ca45), [`0a8aa2a8`](https://stellar.expert/explorer/testnet/tx/0a8aa2a8d491b49b91195045f13cb63c721f7c0e8f68c5541311fd8e92dcd966) |
+| A limit order on GLD, cancelled: all of it back | [`993378b3`](https://stellar.expert/explorer/testnet/tx/993378b335a8ed59495345d61edf9e5d2ea079f869dff9f248e6eb4d7bde9af6), [`17eef7ee`](https://stellar.expert/explorer/testnet/tx/17eef7ee80914f56ff1845f9dc926de9970b0ad35055b69c0feec139a2a85802) |
+| A 20x long on QQQ from a phone's window, opened and closed | [`d5645342`](https://stellar.expert/explorer/testnet/tx/d5645342c88400118187460a6c276875f5bc5950500c29f4dd4e33987fe47e89), [`f1092ddc`](https://stellar.expert/explorer/testnet/tx/f1092ddce869127429ca210cbac9cd0ce41b9fc5d18dd0250d244e150e9bd53e) |
+| 100 USDC into the pool, and 40 shares out an hour later | [`1ec86fff`](https://stellar.expert/explorer/testnet/tx/1ec86fffa5737a3d347501e656eaaae318e65f9692dd621636c08eacce81c90d), [`b4f4f557`](https://stellar.expert/explorer/testnet/tx/b4f4f557fcb8423d053c7798b5e3b3398f4165f6f9fe4b1ed0402483a2a29c10), [`ed46c459`](https://stellar.expert/explorer/testnet/tx/ed46c45955c0a07eab2e4d418a2967bcdc0c5009bafd2b37f93685b44d255fbe) |
+| GLD filled up to its limit by a second account: the page says so and offers the other side | [`d6619d5b`](https://stellar.expert/explorer/testnet/tx/d6619d5b8b611c6d17ff3a7a0e1e123962ce78cb934b9bcf33ce1df19ded3547), [`2c5e6c30`](https://stellar.expert/explorer/testnet/tx/2c5e6c30d6808a79d94b5d5c927c9c2378c49d9504555a7b93f0968a8780e481), [`41898dc2`](https://stellar.expert/explorer/testnet/tx/41898dc21965f66bdaf3e03e8770b04a40b098dd2bb8af03ebbd3df33ecdfe28) |
+| 18 orders of others while the wallet's window was open: the first one fails, "Others were quicker", and signing once more opens it | [`34be1ccc`](https://stellar.expert/explorer/testnet/tx/34be1cccf0e8e0b30a7a683bdaf9f1a41990c06c92433941fddb4a4013ede05b), [`f90fdc50`](https://stellar.expert/explorer/testnet/tx/f90fdc50459b88b7ba1193535f3239d0c0ec332ac63e6c4557fdc8fdd0f67e00) |
+
+From pressing the button to the open position it took 13 to 21 seconds in 15 orders, half of them 20 or less.
+
+Not tried on the live contract: a liquidation, a missing price, a silent keeper and an order given back. The page showed them only with the stand-in; the contract's own
+tests cover them (any account may fill there, not only our keeper), and the drill copy on testnet was liquidated at made-up prices ([`2be391b8`](https://stellar.expert/explorer/testnet/tx/2be391b8aa5fc3315a736396852fc25cab40485b27bc7400a030f7ea07f36e2b)).
+
+Testnet showed four faults that the stand-in had not, all fixed and tried again: on a phone the open sheet covered the result of a close; with its receipt
+beside it that result broke into three lines; a closed position took up to 15 seconds to appear in the history; and the pool's two sums ran over the edge of a
+375 px screen once a trade was open.
+
+Every window size is measured, too: the candles are at least 230 px high on a phone of 390x844 while ordering and 150 px at 375x667,
+"Close all" is always in sight, and nothing written on the lever touches its parts at 2x, 6x, 10x, 15x and 20x.
+
 ## Offline tests of the SDK, the server and the page
 
 The slider in the app runs the contract's math in TypeScript. The unit tests replay recorded answers of the deployed
@@ -76,7 +113,8 @@ never serves a file outside the built app, and that it starts on the next port, 
 holds its own on 127.0.0.1, `::1` or all addresses. They also put every line of `.env.example` in a `.env` and check that the
 server does what it says, that a real environment variable wins, and that an empty line changes nothing. For the chat online
 they hold a connection open for 35 quiet seconds, the way the proxy in front of it does, and ask on it. The page's check that the
-lever shows a fund that is due before one that only drifted further, and says when that one resets.
+lever shows a fund that is due before one that only drifted further, and says when that one resets. While a market has only two prices the ticket says what that costs,
+there and back; the test writes the contract's steps out a second time and compares the sum, long and short.
 
 ## Testnet suites
 
@@ -106,17 +144,15 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
   Bought 186 ledgers later ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
   to the fourth decimal. The interest it owed was within 5% of the model.
-- **Agent tools** (13 tests): each tool the chat can call answers from testnet, and the one that sends is refused by
+- **Agent tools** (16 tests, 3 of them about Trade): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 
-### The testnet run of Dec 23 2026
+### The testnet runs
 
-21:37 to 22:42 UTC, file by file.
-
-- **Failed:** the trustline test of the second notes contract, with "Already settled". It has to settle its notes itself, and since 21:22 UTC our
-  keeper settles them first. It passed in full at 21:21 UTC, before that.
-- **Skipped:** the drained keeper that settles a note. No note was due at that moment.
-- **Passed on the second try:** four of the 13 fund tests. Friendbot and Horizon didn't answer from here from 22:01 to 22:06 UTC; in a second try, 22:40 to 22:42 UTC, all four passed.
+- **Dec 24 2026, three runs:** 40 of the SDK's 41 tests passed on a clean checkout. The trustline test of the second notes contract had checked everything and then failed
+  while it tidied up, because our own keeper had already settled the last notes. The test now accepts that, and passed when it ran again. The keeper's 15 tests ran
+  separately: 14 passed, 1 was skipped, because no note was due at that moment. Since then only texts, styles and lists have changed, so they did not run again.
+- **Dec 23 2026:** 54 of 56 passed, four of them on a second try after Friendbot and Horizon hadn't answered; 1 failed for the same reason, 1 was skipped.
 
 Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
 Horizon into [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
@@ -129,7 +165,8 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 23 2026: 54 checks passed, with 14 transactions on testnet.
+`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 24 2026, with the trade page in the app: 54 checks passed, with 14 transactions on testnet. The links
+below are from the run of Dec 23, which passed the same 54.
 
 | The person | What the app did | On testnet |
 |---|---|---|
@@ -162,7 +199,7 @@ separate authorization, because Rabet can sign neither. Hana's source is not pub
 
 ## Every screen at eight widths
 
-`pnpm start`, then `pnpm test:widths`: 13 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
+`pnpm start`, then `pnpm test:widths`: 16 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
 screen fails when text is cut, leaves the page or its box, or is printed over other text, when a fee or a reward reads as
 nothing, when a choice stands alone on a last line, when the page scrolls sideways or throws an error, or when the first
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand

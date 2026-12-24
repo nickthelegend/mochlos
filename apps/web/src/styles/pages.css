@@ -315,7 +315,7 @@
 }
 .nrow {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1.05fr) minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(0, 0.9fr);
   align-items: center;
   gap: 0 24px;
   min-height: 74px;
@@ -635,6 +635,9 @@
   flex-direction: column;
   min-height: clamp(560px, calc(100svh - 74px - 100px), 760px);
 }
+.vwhich {
+  margin-bottom: 18px;
+}
 .vstage h1 {
   position: relative;
   z-index: 1;
@@ -683,6 +686,7 @@
   margin: 18px 0 0;
 }
 .vread dt {
+  white-space: nowrap;
   font-size: 17px;
   color: var(--ink-2);
 }
@@ -1929,6 +1933,9 @@
     padding-top: 24px;
     font-size: 56px;
   }
+  .vwhich {
+    margin: 14px 0 0;
+  }
   .vstage > img {
     width: 660px;
     margin: 0 0 0 calc(100% - 618px);
@@ -1942,7 +1949,8 @@
     margin-top: 14px;
   }
   .vread dd {
-    font-size: 42px;
+    /* two sums of six digits have to fit side by side */
+    font-size: min(42px, 8.6vw);
   }
   .vearn {
     grid-template-columns: 1fr;

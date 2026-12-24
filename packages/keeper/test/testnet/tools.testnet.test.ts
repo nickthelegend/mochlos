@@ -7,6 +7,17 @@ const admin = TESTNET.d.admin;
 type Row = Record<string, unknown>;
 
 const calls: [string, unknown, (r: never) => void][] = [
+  ["trade_markets", {}, (r: { markets: Row[]; pool: Row }) => {
+    expect(r.markets.map((m) => m.ticker)).toEqual(expect.arrayContaining(["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"]));
+    expect(r.pool.free as number).toBeLessThanOrEqual(r.pool.usdc as number);
+  }],
+  ["quote_trade", { ticker: "SPY", long: true, stake_usdc: 100, leverage: 5 }, (r: Row) => {
+    expect(r.size_usd).toBe(500);
+    expect(r.fee_to_open_usdc).toBe(0.25);
+    expect((r.largest_stake_now_usdc as { long: number }).long).toBeGreaterThan(100);
+    expect(r.liquidated_at as number).toBeLessThan(r.price_now as number);
+  }],
+  ["positions", { address: admin }, (r: { open: Row[] }) => expect(Array.isArray(r.open)).toBe(true)],
   ["list_funds", {}, (r: Row[]) => expect(r.length).toBe(13)],
   ["get_fund", { fund: "SPY3L" }, (r: Row) => expect(r.leverage as number).toBeGreaterThan(2)],
   ["stress_fund", { fund: "BTC3L", multiplier: 6 }, (r: Row) => {

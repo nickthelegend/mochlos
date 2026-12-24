@@ -1,5 +1,45 @@
 # How it works
 
+## Trade
+
+```
+  you ── stake, side, leverage ──▶ Trade ◀── the first signed price after your order ── anyone (our keeper)
+                                     │
+                                     ▼
+                         the pool locks the most you can win
+```
+
+- **The price.** Every ten seconds three reporters sign what Kraken, Gate and Raydium show. The contract takes the median of those that
+  agree, and nothing when fewer than two do. Where only two have a price, everybody gets the one that is worse for them. How close they must be is set per ticker: 0.25% for all six today.
+- **The next price, not this one.** An order and a close take the first price signed after the ledger that took them. Nobody can trade on
+  a price they already know. An order goes back in full if the price is worse than the limit you signed or none comes within 30 seconds.
+- **Size.** 2x to 20x on SPY, QQQ and GLD, 2x to 10x on NVDA, AAPL and TSLA. The contract holds one maximum per ticker.
+- **The most you can lose is the stake.** The most you can win is five times the stake, or half the size if that is less. That sum is
+  locked in the pool before the position opens. $100 can win $500 at 20x and at 10x, but only $100 at 2x.
+- **Liquidation.** When what is left of the stake is 0.5% of the size, at 20x about 4.4% against you. Two prices 10 to 60 seconds apart
+  must both be past the line, and the better one counts. What is left goes back to you.
+- **Fees.** 0.05% of the size to open, the same to close, and 0.005% of it an hour. They go to the pool.
+- **Exits and limits.** Take profit, stop loss, a limit price that waits up to 7 days, closing a part, adding stake.
+- **Anyone can be the keeper.** Filling an order, an exit and a liquidation are public calls that pay 0.02 USDC. Ours looks at every
+  price. When it is silent, the page does it for your own positions.
+- **The pool** is the other side of every trade. It keeps what losers lose, pays winners, and carries the part of a loss that is bigger
+  than a stake. Its limits per ticker are in the table below. At most 75% of it can be
+  locked at once. A deposit or withdrawal is asked for first and settles at the next price, like an order. Shares stay an hour, and 0.1% stays
+  when they leave.
+
+| | Most leverage | One position | All together | Longs minus shorts | Opens worse by |
+|---|---:|---:|---:|---:|---:|
+| SPY | 20x | 10% | 45% | 25% | 0% |
+| QQQ | 20x | 10% | 35% | 20% | 0% |
+| GLD | 20x | 5% | 20% | 15% | 0% |
+| NVDA | 10x | 5% | 20% | 10% | 0% |
+| AAPL | 10x | 5% | 15% | 10% | 0% |
+| TSLA | 10x | 5% | 15% | 10% | 0.05% |
+
+The three shares are of the pool. Read from the contract on Dec 24 2026; the admin can change them for new positions.
+
+## Funds and notes
+
 ```
         USDC in                         our stock feed (SPY, QQQ, NVDA)
            │                            Reflector (coins, currencies, gold)
@@ -24,7 +64,8 @@
 - **Notes.** The contract prices each note itself, from how much the feed's last prices moved, with a floor per market and a 10% margin
   for the writers. It pays from the writer vault, which can never owe more than it holds.
 - **No fresh price, no trade.** The stock funds stop at ten minutes without a new price, everything else at fifteen.
-- **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. It cannot send transactions unless you start
+- **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. For trades it reads the markets, the pool and your
+  positions, and works out a quote; it opens none. It cannot send transactions unless you start
   it with `MOCHLOS_AGENT_KEEPER=1`.
 
 What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock price is made: [STOCK-PRICES.md](STOCK-PRICES.md).
@@ -33,6 +74,7 @@ What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock pri
 
 | | Address |
 |---|---|
+| **Trade and its pool** | [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS) |
 | 3x SPY · 3x QQQ · 3x NVDA · −2x QQQ | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) |
 | Stock feed | [`CCQB…OVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT) |
 | Stocks: Blend pool · swap desk · price adapter | [`CAH7…B7RM`](https://stellar.expert/explorer/testnet/contract/CAH75BKRYGIHUXKV6ILRF4OMF5ZUJHQYN5NQ5BRILXZIIWEPJRGIB7RM) · [`CDU5…EAZC`](https://stellar.expert/explorer/testnet/contract/CDU5QHZ33BHXOWZNYBO6GJ6CQN7CUZORHGPSSD4AS5XBZALHUELDEAZC) · [`CDDK…6JTU`](https://stellar.expert/explorer/testnet/contract/CDDK64BA2ZY3GIL5OAYPL3JTHR4TKSTZYX5WQUUQ36PFG3B7CXYD6JTU) |

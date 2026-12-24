@@ -1,0 +1,288 @@
+/** Trade an ETF or a stock with leverage: its price, big and live, and the lever that decides how much of it moves for you. */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { assetInfo, priceSource, TradeState, TradeWhy, type TradePosition } from "@mochlos/sdk";
+import { STEPS, useCandles, type Step } from "../lib/candles";
+import { useHoldings } from "../lib/chain";
+import { useActs, useDesk, useHelper, useMine, useNewKeys, useOwed, usePast, useReceipts, withRules } from "../lib/desk";
+import { n7, priceStr, px, signedPct, signedUsd, trend, utc } from "../lib/format";
+import { useMedia, useNow } from "../lib/motion";
+import { now, openAt, usePrice } from "../lib/ticks";
+import { daysGone, awayStr, marketOf, MIN_LEV, plan, SLIP, tradePath, TRADE_MARKETS, usMarketOpen, type Market } from "../lib/trade";
+import { useWallet } from "../lib/wallet";
+import { Indicator, TapButton, TapLink } from "../motion/kit";
+import { AssetLogo } from "../ui/FundPlate";
+import { IconChevron, IconClose } from "../ui/icons";
+import { Lost } from "../ui/Lost";
+import { exitsOf, PositionPanel, type Exits } from "../ui/PositionPanel";
+import { Ended, Owed, Positions, Strip, useStanding } from "../ui/Positions";
+import { Btn, Segmented, Shimmer } from "../ui/primitives";
+import { money } from "../ui/Readings";
+import { Sheet } from "../ui/Shell";
+import { TradeChart, type Level } from "../ui/TradeChart";
+import { EMPTY, TradeTicket, type Draft } from "../ui/TradeTicket";
+
+export default function Trade() {
+  const { ticker } = useParams();
+  const market = marketOf(ticker ?? "SPY");
+  if (!market) return <Lost title="No such market." to={tradePath("SPY")} action="Trade SPY" />;
+  return <Desk listed={market} />;
+}
+
+const cents = (v: number) => v.toFixed(2);
+
+function Desk({ listed }: { listed: Market }) {
+  const a = assetInfo(listed.id);
+  const nav = useNavigate();
+  const from = (useLocation().state ?? {}) as Partial<Draft> & { position?: string };
+  const phone = useMedia("(max-width: 899px)");
+  const w = useWallet();
+  const [step, setStep] = useState<Step>("1h");
+  const [draft, setDraft] = useState<Draft>({ ...EMPTY, long: from.long ?? true, lev: from.lev ?? 20 });
+  /** What the phone's sheet shows; the desktop always shows the order or the picked position. */
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState(false);
+  const [what, setWhat] = useState(false);
+  const [picked, setPicked] = useState<bigint | undefined>(from.position ? BigInt(from.position) : undefined);
+  const [exits, setExits] = useState<Exits>({ take: "", stop: "" });
+  const [seen, setSeen] = useState<bigint>();
+  const came = useRef(now());
+
+  const desk = useDesk().data;
+  const market = withRules(listed, desk);
+  const quote = usePrice(market);
+  const { price } = quote;
+  const candles = useCandles(market.id, step);
+  const clock = useNow(30_000);
+
+  const live = useMine(w.address).data;
+  const mine = live ?? [];
+  const past = usePast(w.address, live).data ?? [];
+  const receipts = useReceipts(w.address, [...mine, ...past].map((p) => `${p.id}${p.state}${p.closing_bps}`).join());
+  const acts = useActs();
+  const owed = useOwed(w.address);
+  const newKeys = useNewKeys().data;
+  const rules = (id: string) => withRules(marketOf(id) ?? { id, max: 0, spreadBps: 0, toleranceBps: 30 }, desk);
+  useHelper(mine, acts);
+  const usdc = useHoldings(w.address).data?.usdc;
+  const purse = usdc === undefined ? undefined : n7(usdc);
+
+  // the first stake fits the wallet; from then on it is theirs
+  const typed = useRef(false);
+  const set = (d: Partial<Draft>) => {
+    if (d.stake !== undefined) typed.current = true;
+    setDraft((o) => ({ ...o, ...d }));
+  };
+  useEffect(() => {
+    if (!typed.current && purse !== undefined && purse >= 1 && purse < Number(EMPTY.stake)) setDraft((o) => ({ ...o, stake: String(Math.floor(purse)) }));
+  }, [purse]);
+
+  // the position in the panel; it goes when it is over or belongs to another market
+  const one = mine.find((p) => p.id === picked && p.ticker === market.id);
+  /** What the phone's sheet showed is over: it goes down, so that the result can be read. */
+  const over = !!live && picked !== undefined && !mine.some((p) => p.id === picked);
+  useEffect(() => {
+    if (over) setOpen(false);
+  }, [over]);
+  const chain = one && `${one.id}:${one.take}:${one.stop}`;
+  useEffect(() => {
+    if (one) setExits(exitsOf(one));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain]);
+  const pick = (p?: TradePosition) => {
+    acts.clear();
+    setPicked(p?.id);
+    if (p && p.ticker !== market.id) nav(tradePath(p.ticker), { state: { position: String(p.id) } });
+    if (phone) setOpen(!!p);
+  };
+  const standing = useStanding(one ?? NOBODY, market);
+
+  const lev = Math.max(MIN_LEV, Math.min(draft.lev, market.max));
+  const p = plan(market, Number(draft.stake) || 0, lev, draft.long, Number(draft.limit) || openAt(quote, draft.long));
+  const levels = useMemo<Level[]>(() => {
+    const at = (v: string | bigint) => (typeof v === "bigint" ? px(v) : Number(v));
+    const own = one
+      ? { long: one.long, liq: standing?.liq, away: standing?.away, entry: at(one.entry), limit: one.entry || !one.until ? 0 : at(one.limit), ...exits, move: (k: "take" | "stop") => (v: number) => setExits((e) => ({ ...e, [k]: cents(v) })) }
+      : { long: draft.long, liq: p.liq, away: p.away, entry: 0, limit: Number(draft.limit), take: draft.take, stop: draft.stop, move: (k: "take" | "stop") => (v: number) => set({ [k]: cents(v) }) };
+    const out: Level[] = [];
+    if (own.entry) out.push({ key: "entry", price: own.entry, long: own.long, label: "Opened", more: standing && <b className={`num tline-gain ${standing.result >= 0 ? "up" : "down"}`}>{signedUsd(standing.result)}</b> });
+    if (own.liq && own.liq > 0) out.push({ key: "liq", price: own.liq, away: own.away, long: own.long, label: "Liquidated" });
+    if (own.limit) out.push({ key: "limit", price: own.limit, long: own.long, label: "Limit", move: one ? undefined : (v) => set({ limit: cents(v) }) });
+    if (Number(own.take)) out.push({ key: "take", price: Number(own.take), long: own.long, label: "Take profit", move: own.move("take") });
+    if (Number(own.stop)) out.push({ key: "stop", price: Number(own.stop), long: own.long, label: "Stop loss", move: own.move("stop") });
+    return out;
+  }, [one, standing?.liq, standing?.away, standing?.result, exits, draft, p.liq, p.away]);
+
+  useEffect(() => {
+    document.title = price ? `${priceStr(price)} ${a.label} · Mochlos` : `Trade ${a.label} · Mochlos`;
+    return () => void (document.title = "Mochlos");
+  }, [price, a.label]);
+
+  const days = daysGone(market.id, draft.long, lev);
+  const owes = <Owed usdc={owed.data} acts={acts} done={owed.reload} />;
+  const receipt = (x?: TradePosition) => x && receipts?.get(String(x.id));
+  const last = past[0];
+  const ended = last && Number(last.ended) > came.current && last.id !== seen && last.why !== TradeWhy.Cancelled ? last : undefined;
+  const panel = one ? (
+    <PositionPanel p={one} market={market} price={price} acts={acts} exits={exits} setExits={setExits} usdc={purse} receipt={receipt(one)} phone={phone} shut={() => pick()} />
+  ) : (
+    <TradeTicket
+      market={market}
+      quote={quote}
+      draft={draft}
+      set={set}
+      desk={desk}
+      usdc={purse}
+      acts={acts}
+      explain={() => setWhat(true)}
+      sent={(id) => {
+        setPicked(id);
+        setOpen(false);
+      }} phone={phone} />
+  );
+  /** On the phone the order takes the whole screen, without the site's bar, so that the chart stays big. */
+  const alone = phone && open && !over;
+  const strip = one ?? mine.filter((x) => x.ticker === market.id).at(-1) ?? mine.at(-1);
+  const table = (mine.length > 0 || past.length > 0) && <Positions key={w.address} mine={mine} past={past} receipts={receipts} on={one?.id} pick={(x) => pick(x.id === one?.id && !phone ? undefined : x)} acts={acts} markets={rules} />;
+
+  return (
+    <>
+    <div className={`trade ${open ? "is-ordering" : ""}`}>
+      <div className="trade-top">
+        <h1 tabIndex={-1}>
+          <TapButton type="button" className="trade-name" onClick={() => setList(true)} aria-label={`${a.label}, ${a.name}. Change market`}>
+            <AssetLogo id={a.id} size={44} />
+            <b>{a.label}</b>
+            <IconChevron size={20} />
+          </TapButton>
+          {!phone && (
+            <span className="trade-name">
+              <AssetLogo id={a.id} size={44} />
+              <b>{a.label}</b>
+              <i>{a.name}</i>
+            </span>
+          )}
+        </h1>
+        <p className="trade-price">
+          <strong className="num">{price ? priceStr(price) : quote.error ? "–" : <Shimmer w={150} h={36} />}</strong>
+          {quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)}</span>}
+        </p>
+        {(alone || !!newKeys || !usMarketOpen(clock)) && (
+          <p className="trade-closed">
+            {alone && <span>Testnet</span>}
+            {newKeys ? <Link to="/docs#prices">New signers {utc(newKeys * 1000).slice(0, 5)}</Link> : !usMarketOpen(clock) && <span>US market closed</span>}
+          </p>
+        )}
+        <nav className="trade-pick" aria-label="Markets">
+          {TRADE_MARKETS.map((m) => (
+            <TapLink key={m.id} to={tradePath(m.id)} className={m.id === market.id ? "on" : ""} aria-current={m.id === market.id ? "page" : undefined}>
+              {m.id === market.id && <Indicator group="trade-pick" />}
+              <AssetLogo id={m.id} size={26} />
+              {assetInfo(m.id).label}
+            </TapLink>
+          ))}
+        </nav>
+      </div>
+
+      <div className="trade-main">
+      <section className="trade-chart" aria-label={`${a.label} price`}>
+        <TradeChart candles={candles} price={price} step={step} levels={levels} label={`${a.label} candles, now ${price ? priceStr(price) : "reading"}`} />
+        <Segmented label="Candle" value={step} onChange={setStep} options={STEPS.map((x) => ({ value: x, label: x === "1d" ? "1D" : x }))} />
+      </section>
+
+      {!phone && (
+        <>
+          {owes}
+          <Ended p={ended} receipt={receipt(ended)} shut={() => setSeen(ended?.id)} />
+          {table}
+        </>
+      )}
+      </div>
+
+      {phone ? (
+        alone ? (
+          <section className="trade-side is-sheet" aria-label={one ? "Position" : "Order"}>
+            {!one && (
+              <TapButton type="button" className="icon-btn trade-shut" onClick={() => setOpen(false)} aria-label="Close">
+                <IconClose size={20} />
+              </TapButton>
+            )}
+            {panel}
+          </section>
+        ) : (
+          <div className="trade-dock">
+            {owes}
+            <Ended p={ended} receipt={receipt(ended)} shut={() => setSeen(ended?.id)} />
+            {strip && <Strip p={strip} market={rules(strip.ticker)} pick={() => pick(strip)} acts={acts} />}
+            {[true, false].map((long) => (
+              <Btn
+                key={String(long)}
+                size="lg"
+                full
+                variant={long ? "primary" : "ghost"}
+                onClick={() => {
+                  setPicked(undefined);
+                  set({ long });
+                  setOpen(true);
+                }}
+              >
+                {long ? "Long" : "Short"}
+              </Btn>
+            ))}
+          </div>
+        )
+      ) : (
+        <aside className="trade-side" aria-label={one ? "Position" : "Order"}>
+          {panel}
+        </aside>
+      )}
+    </div>
+      {phone && !alone && table}
+      <p className="trade-src">
+        {priceSource(a)} <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a>
+      </p>
+
+      <Sheet open={list} onClose={() => setList(false)} title="Markets">
+        <div className="trade-list">
+          {TRADE_MARKETS.map((m) => (
+            <TapButton
+              key={m.id}
+              type="button"
+              onClick={() => {
+                setList(false);
+                nav(tradePath(m.id));
+              }}
+            >
+              <AssetLogo id={m.id} size={40} />
+              <b>{assetInfo(m.id).label}</b>
+              <span>{assetInfo(m.id).name}</span>
+              {rules(m.id).read && <i className="num">{rules(m.id).max}×</i>}
+            </TapButton>
+          ))}
+        </div>
+      </Sheet>
+      <Sheet open={what} onClose={() => setWhat(false)} title={`What ${lev}× means`}>
+        <div className="trade-what">
+          <p>
+            A 1% move in {a.label} is {lev}% of your stake.
+          </p>
+          <p>
+            {awayStr(p.away)} against you closes the position. What is left of the stake comes back.
+          </p>
+          <p>A gap when the US market opens can take the whole stake, never more.</p>
+          {days !== undefined && (
+            <p>
+              On {days} of the last 365 days, a {lev}× {a.label} {draft.long ? "long" : "short"} from midnight would have been liquidated within a day.
+            </p>
+          )}
+          <p>The most this one can win is {money(p.maxWin)}.</p>
+          {quote.said && quote.said.low !== quote.said.high && <p>Only two exchanges have a price for {a.label} now, so it opens and closes at the worse one.</p>}
+          <p>It opens at the next price. If that is over {SLIP * 100}% worse than now, your stake comes back.</p>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+/** Stands in where no position is picked. */
+const NOBODY = { state: TradeState.Closed, ticker: "" } as TradePosition;

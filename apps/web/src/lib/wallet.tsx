@@ -33,6 +33,8 @@ interface WalletCtx {
   connecting: boolean;
   /** More test XLM is on its way, because the next step costs more than the wallet holds. */
   toppingUp: boolean;
+  /** Others were quicker and the step has to be signed once more: `go` opens the wallet again, `stop` ends it. */
+  again?: { go: () => void; stop: () => void };
   error?: string;
   wrongNetwork: boolean;
   steps: SetupStep[];
@@ -59,6 +61,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<Active>();
   const [connecting, setConnecting] = useState(false);
   const [toppingUp, setToppingUp] = useState(false);
+  const [again, setAgain] = useState<WalletCtx["again"]>();
   const [error, setError] = useState<string>();
   const [wrongNetwork, setWrongNetwork] = useState(false);
   const [steps, setSteps] = useState<SetupStep[]>([]);
@@ -67,7 +70,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const address = active?.signer.publicKey;
 
   const refresh = useCallback(() => {
-    for (const key of ["holdings:", "fund:", "funds", "room:", "notes", "events"]) invalidate(key);
+    for (const key of ["holdings:", "fund:", "funds", "room:", "notes", "events", "trade-"]) invalidate(key);
   }, []);
 
   const openPanel = useCallback((open: boolean) => {
@@ -94,6 +97,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const k = await kit();
     const c = await k.connect(id, quiet);
     c.signer.onTopUp = setToppingUp;
+    // the test wallet's key is here and signs again by itself. A person is asked, and with a button: some wallets open only after a click
+    if (!c.signer.keypair)
+      c.signer.onAgain = () =>
+        new Promise<void>((go, stop) => {
+          const end = (f: () => void) => () => {
+            setAgain(undefined);
+            f();
+          };
+          setAgain({ go: end(go), stop: end(() => stop(new Error("Stopped. Nothing changed."))) });
+        });
     const name = id === BURNER_ID ? "Testnet burner" : ((await k.listWallets()).find((w) => w.id === id)?.name ?? id);
     setWrongNetwork(c.wrongNetwork);
     setActive({ id, name, signer: c.signer });
@@ -193,8 +206,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [active, attach]);
 
   const value = useMemo<WalletCtx>(
-    () => ({ name: active?.name, isBurner: active?.id === BURNER_ID, address, signer: active?.signer, connecting, toppingUp, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh }),
-    [active, address, connecting, toppingUp, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh],
+    () => ({ name: active?.name, isBurner: active?.id === BURNER_ID, address, signer: active?.signer, connecting, toppingUp, again, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh }),
+    [active, address, connecting, toppingUp, again, error, wrongNetwork, steps, wallets, panelOpen, openPanel, connect, startBurner, getUsdc, disconnect, forgetBurner, refresh],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

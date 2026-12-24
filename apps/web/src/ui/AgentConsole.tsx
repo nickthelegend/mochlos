@@ -55,9 +55,9 @@ type Health = { state: "checking" } | { state: "ready"; model: string } | { stat
 
 /** A few words to press, and the whole question they send. */
 const TRY: [string, string][] = [
+  ["$100 on SPY at 20×", "What would a $100 long on SPY at 20x come to right now?"],
   ["What needs levelling?", "What would a keeper do right now?"],
   ["Stress 3× SPY", "Stress the 3× SPY fund at 6 times today's moves"],
-  ["Quote an NVDA note", "Quote an NVDA note: up to +2% in 1 day at 3x on 100 USDC"],
 ];
 
 function summary(s: Step) {
@@ -67,7 +67,7 @@ function summary(s: Step) {
   let tail = "ok";
   if (Array.isArray(o)) tail = `${o.length} rows`;
   else if (o && typeof o === "object") {
-    const keys = ["leverage", "nav_per_share_usd", "price_usd", "premium_usdc", "usdc_held", "state"].filter((k) => k in o);
+    const keys = ["liquidated_at", "leverage", "nav_per_share_usd", "price_usd", "premium_usdc", "usdc_held", "state"].filter((k) => k in o);
     tail = keys.length ? keys.map((k) => `${k.replace(/_usd(c)?$/, "")} ${typeof o[k as keyof typeof o] === "number" ? num(Number(o[k as keyof typeof o]), 4) : String(o[k as keyof typeof o])}`).join(", ") : `${Object.keys(o).length} fields`;
   }
   return `${s.name}(${args}) → ${tail}`;

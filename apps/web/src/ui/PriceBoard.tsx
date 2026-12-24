@@ -19,8 +19,8 @@ export interface OtherLine {
   change?: boolean;
 }
 
-/** `bare`: the chart alone, where the page already says the price. */
-export function PriceBoard({ id, height, name, others = [], bare, start = "1W" }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; bare?: boolean; start?: Range }) {
+/** `bare`: the chart alone, where the page already says the price. `live`: the price orders fill at, in place of the feed's. */
+export function PriceBoard({ id, height, name, others = [], bare, live, start = "1W" }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; bare?: boolean; live?: { price?: number }; start?: Range }) {
   const asset = assetInfo(id);
   const listed = !!gatePair(asset);
   const [range, setRange] = useState<Range>(start);
@@ -31,7 +31,7 @@ export function PriceBoard({ id, height, name, others = [], bare, start = "1W" }
   const other = others.find((o) => o.value === line);
   // what the contracts act on is the number; Gate's history is only the line behind it
   const read = oracle.data?.last;
-  const spot = read ? px(read.price) : undefined;
+  const spot = live ? live.price : read ? px(read.price) : undefined;
   const own = (oracle.data?.history ?? []).map((p) => ({ t: Number(p.timestamp) * 1000, v: px(p.price) })).reverse();
   const data = other ? other.data : listed && !past.error ? (past.data ?? []) : own;
   const big = other ? data.at(-1)?.v : spot;
@@ -54,7 +54,7 @@ export function PriceBoard({ id, height, name, others = [], bare, start = "1W" }
         {others.length > 0 && <Segmented label="Line" value={line} onChange={setLine} options={[{ value: "price", label: asset.label }, ...others.map((o) => ({ value: o.value, label: o.label }))]} />}
       </div>
       )}
-      {oracle.error && !other && <ErrorLine error={oracle.error} retry={oracle.reload} />}
+      {oracle.error && !other && !live && <ErrorLine error={oracle.error} retry={oracle.reload} />}
       {data.length >= 2 ? (
         <LineChart data={data} markers={other?.markers} fmt={fmt} ariaLabel={`${other?.label ?? asset.label} chart`} height={height} xFmt={!other && listed && !past.error ? dateOn(range) : undefined} />
       ) : (
@@ -62,7 +62,7 @@ export function PriceBoard({ id, height, name, others = [], bare, start = "1W" }
       )}
       <div className="board-foot">
         {!other && listed && <Segmented label="Range" value={range} onChange={setRange} options={RANGES.map((r) => ({ value: r, label: r }))} />}
-        {!other && read && (
+        {!other && read && !live && (
           <span className="board-when">
             {bare ? "" : `Price ${ago(Number(read.timestamp) * 1000, now)}`}
             {listed && !past.error ? (bare ? "Line from Gate" : ", line from Gate") : ""}

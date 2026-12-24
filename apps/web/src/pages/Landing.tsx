@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { COIN_FUNDS, LIVE_FUNDS, STOCK_FUNDS, useFunds, type FundView } from "../lib/chain";
-import { useChainEvents } from "../lib/events";
+import { LIVE_FUNDS, STOCK_FUNDS, useFunds, type FundView } from "../lib/chain";
+import { useDesk, withRules } from "../lib/desk";
 import { useSize } from "../lib/motion";
+import { TRADE_MARKETS } from "../lib/trade";
 import { fundName } from "../ui/FundPlate";
 import { Hero } from "../ui/Hero";
 import { IconArrow } from "../ui/icons";
@@ -13,26 +14,31 @@ import { Rig } from "../ui/Rig";
 
 export function Landing() {
   const funds = useFunds();
-  const events = useChainEvents();
+  const desk = useDesk().data;
+  const markets = TRADE_MARKETS.map((m) => withRules(m, desk));
   const see = (list: typeof LIVE_FUNDS) => list.map((info): FundView => funds.data?.find((v) => v.info.key === info.key) ?? { info });
-  const stocks = see(STOCK_FUNDS);
 
   return (
     <>
-      <Hero fund={stocks[0]} events={events.data} rpcError={!!funds.error} />
+      <Hero markets={markets} />
 
       <section className="six" aria-labelledby="six-title">
         <div className="wrap six-top">
-          <h2 id="six-title">Stocks and ETFs, live.</h2>
+          <h2 id="six-title">Long or short, day and night.</h2>
+        </div>
+        <div className="wrap">
+          <Market markets={markets} />
+        </div>
+      </section>
+
+      <section className="six" aria-labelledby="hold-title">
+        <div className="wrap six-top">
+          <h2 id="hold-title">Or hold it at 3×.</h2>
           <Link to="/funds" className="text-link">
             All funds <IconArrow size={18} />
           </Link>
         </div>
-        <div className="wrap">
-          <Market />
-        </div>
-        <h3 className="wrap six-more">Crypto and gold, too.</h3>
-        <LeverRow views={see(COIN_FUNDS)} />
+        <LeverRow views={see(STOCK_FUNDS)} />
       </section>
 
       <NoteLine />

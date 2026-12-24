@@ -19,6 +19,13 @@ export const IconLever = (p: P) => (
     <path d="M6 20h12" />
   </Svg>
 );
+export const IconCandles = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 3.5V7M7 15v4.5M17 4.5V9M17 16v4" />
+    <rect x="4.5" y="7" width="5" height="8" rx="1" />
+    <rect x="14.5" y="9" width="5" height="7" rx="1" />
+  </Svg>
+);
 export const IconNote = (p: P) => (
   <Svg {...p}>
     <path d="M4 18h16" />

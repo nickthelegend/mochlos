@@ -13,9 +13,17 @@ import {
   price,
   PriceFeed,
   priceSource,
+  mostNow,
+  priceIn,
+  quoteTrade,
   realisedVol,
   StressLens,
   TESTNET,
+  Ticks,
+  Trade,
+  TradeState,
+  TradeWhy,
+  worthAt,
   toUnits,
 } from "@mochlos/sdk";
 import { inspect, runOnce } from "./keeper.js";
@@ -28,6 +36,30 @@ const assetIds = ASSETS.map((a) => a.id);
 export const KEEPER_WRITES = setting("MOCHLOS_AGENT_KEEPER") === "1";
 
 export const tools: Anthropic.Tool[] = [
+  {
+    name: "trade_markets",
+    description: "Trade, the main product: every ETF and stock that can be traded long or short, its live price, its most leverage, how much is held long and short, and the pool behind it. Also says whether new positions are taken.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "quote_trade",
+    description: "What a leveraged position would come to at the price of now: size, liquidation price and distance, fees, most it can win and lose, and the largest stake the pool takes right now. It opens nothing.",
+    input_schema: {
+      type: "object",
+      properties: {
+        ticker: { type: "string", enum: ["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"] },
+        long: { type: "boolean" },
+        stake_usdc: { type: "number", description: "1 or more" },
+        leverage: { type: "number", description: "2 up to the market's most" },
+      },
+      required: ["ticker", "long", "stake_usdc", "leverage"],
+    },
+  },
+  {
+    name: "positions",
+    description: "A Stellar address's open trades and orders with their result at the price of now, and its last ended ones.",
+    input_schema: { type: "object", properties: { address: { type: "string" } }, required: ["address"] },
+  },
   { name: "list_funds", description: "All Mochlos leverage funds, stocks and ETFs first, with live NAV, leverage, band, price and its time.", input_schema: { type: "object", properties: {} } },
   {
     name: "get_fund",
@@ -113,9 +145,79 @@ async function fundView(key: string) {
   };
 }
 
+/** Trade and the newest tick. Without a contract or a price it says so, and never answers with an older one. */
+async function trading() {
+  if (!DEPLOYED.trade) throw new Error("Trading isn't open yet.");
+  const t = await Trade.connect(TESTNET);
+  const [markets, pool, tick] = await Promise.all([t.markets(), t.pool(), new Ticks(TICKS_URL).latest().catch(() => undefined)]);
+  return { t, markets, pool, tick };
+}
+const DEPLOYED: { trade?: string; ticks?: string } = TESTNET.d as object;
+const TICKS_URL = setting("MOCHLOS_TICKS") ?? DEPLOYED.ticks ?? "https://mochlos-api.201-18-198-162.sslip.io/api/ticks";
+const NO_PRICE = "no price right now: nothing opens and nothing is liquidated";
+const usd14 = (v: bigint) => Number(v) / 1e14;
+const cents = (v: number) => Math.round(v * 100) / 100;
+
 export async function runTool(name: string, input: unknown): Promise<unknown> {
   const a = (input ?? {}) as Record<string, unknown>;
   switch (name) {
+    case "trade_markets": {
+      const { markets, pool, tick } = await trading();
+      return {
+        price_time: tick ? new Date(tick.at * 1000).toISOString() : null,
+        new_positions: pool.stopped ? "stopped for now; closing always works" : tick ? "open" : NO_PRICE,
+        markets: markets.map(({ market: m, book: b }) => {
+          const now = tick && priceIn(tick, m.ticker, m.tolerance_bps);
+          return { ticker: m.ticker, name: assetInfo(m.ticker).name, price_usd: now ? cents(usd14(now.price)) : null, most_leverage: m.max_leverage / 100, prices_agree_within_pct: m.tolerance_bps / 100, held_long_usd: n(b.long.size), held_short_usd: n(b.short.size) };
+        }),
+        price_source: priceSource(assetInfo("SPY")),
+        pool: { usdc: n(pool.usdc), locked_for_winners: n(pool.locked), free: n(pool.usdc - pool.locked), note: "The other side of every trade. On testnet its money is the Mochlos team's plus anyone's who joins." },
+      };
+    }
+    case "quote_trade": {
+      const { markets, pool, tick } = await trading();
+      const found = markets.find((x) => x.market.ticker === a.ticker);
+      if (!found) throw new Error(`${String(a.ticker)} can't be traded here`);
+      const m = found.market, long = Boolean(a.long), stake = Number(a.stake_usdc), leverage = Math.round(Number(a.leverage) * 100);
+      if (!(stake >= 1)) throw new Error("The smallest stake is 1 USDC.");
+      if (leverage < 200 || leverage > m.max_leverage) throw new Error(`${m.ticker} takes 2x to ${m.max_leverage / 100}x.`);
+      const now = tick && priceIn(tick, m.ticker, m.tolerance_bps);
+      if (!now) return { quote: null, reason: NO_PRICE };
+      const room = (side: boolean) => Math.floor(n(mostNow(pool, m, found.book, side, leverage).stake));
+      const q = quoteTrade({ stake: toUnits(stake), leverage, long, price: now.toOpen(long), spreadBps: m.spread_bps });
+      return {
+        ticker: m.ticker,
+        side: long ? "long" : "short",
+        stake_usdc: stake,
+        leverage: leverage / 100,
+        size_usd: n(q.size),
+        price_now: cents(usd14(now.price)),
+        price_time: new Date(tick.at * 1000).toISOString(),
+        liquidated_at: cents(usd14(q.line)),
+        liquidated_after_a_move_of_pct: Math.floor(Math.abs(usd14(q.line) / usd14(now.toOpen(long)) - 1) * 1000 + 0.02) / 10,
+        fee_to_open_usdc: n(q.fee),
+        fee_to_close_usdc: n(q.fee),
+        fee_per_hour_usdc: n(q.perHour),
+        largest_stake_now_usdc: { long: room(true), short: room(false) },
+        most_to_lose_usdc: stake,
+        most_to_win_usdc: n(q.maxWin),
+        new_positions: pool.stopped ? "stopped for now" : "open",
+        opens_at: "the first price after the order, not this one",
+      };
+    }
+    case "positions": {
+      const { t, markets, tick } = await trading();
+      const address = String(a.address);
+      const [open, past] = await Promise.all([t.positionsOf(address), t.pastOf(address)]);
+      const view = (p: (typeof open)[number]) => ({ ticker: p.ticker, side: p.long ? "long" : "short", leverage: p.leverage / 100, stake_usdc: n(p.put), state: TradeState[p.state] });
+      return {
+        open: open.map((p) => {
+          const now = p.state === TradeState.Open && tick && priceIn(tick, p.ticker, markets.find((x) => x.market.ticker === p.ticker)?.market.tolerance_bps ?? p.tolerance_bps);
+          return { ...view(p), opened_at_price: p.entry ? cents(usd14(p.entry)) : null, result_now_usdc: now ? cents(n(worthAt(p, now.toClose(p.long), Math.floor(Date.now() / 1000)).left + p.paid - p.put)) : null };
+        }),
+        ended: past.map((p) => ({ ...view(p), why: TradeWhy[p.why], paid_back_usdc: n(p.paid), result_usdc: cents(n(p.paid - p.put)) })),
+      };
+    }
     case "list_funds":
       return Promise.all(fundKeys.map(fundView));
     case "get_fund":

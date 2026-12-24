@@ -147,7 +147,7 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
   if (!last) return null;
   return (
     <p className="runs-last">
-      Last levelled <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
+      Levelled <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
       {last.account === NET.d.keeper && " by ours"}
     </p>
   );

@@ -242,7 +242,7 @@ const parts = {
 
   async vault() {
     const v = await visitor();
-    await v.open("/vault");
+    await v.open("/vault/notes");
     await v.connect();
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     await v.send("put $25 in the vault", "Deposit");
@@ -254,7 +254,7 @@ const parts = {
     const n = await Notes.connect(TESTNET, keypairSigner(first, TESTNET.passphrase), oldNotes(TESTNET));
     const put = await n.deposit(first.publicKey(), 5_0000000n);
     const v = await visitor();
-    await v.open("/vault");
+    await v.open("/vault/notes");
     await v.connect();
     const out = v.page.locator(".old-vault .btn:not([disabled])", { hasText: "Withdraw" });
     await out.waitFor({ timeout: 30_000 });

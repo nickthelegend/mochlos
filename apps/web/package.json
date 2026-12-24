@@ -21,6 +21,7 @@
     "@mochlos/sdk": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",
+    "lightweight-charts": "^5.4.0",
     "motion": "^12.43.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

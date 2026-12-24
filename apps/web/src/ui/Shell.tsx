@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { accountUrl, ASSETS } from "@mochlos/sdk";
 import { FUNDS, LIVE_FUNDS, NET, useHoldings, useNotesBook } from "../lib/chain";
@@ -6,7 +6,7 @@ import { n7, num, shortAddr } from "../lib/format";
 import { useKeeper } from "../lib/keeper";
 import { useWallet } from "../lib/wallet";
 import { fundTitle } from "./FundPlate";
-import { IconArrow, IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
+import { IconArrow, IconCandles, IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
 import { CopyButton, Shimmer } from "./primitives";
 import { WalletSteps } from "./WalletSteps";
 import { AnimatePresence, Btn, BtnLink, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
@@ -27,6 +27,7 @@ export function TopBar() {
   const w = useWallet();
   const k = useKeeper();
   const tabs: { to: string; label: string; count?: number }[] = [
+    { to: "/trade", label: "Trade" },
     { to: "/funds", label: "Funds", count: LIVE_FUNDS.length },
     { to: "/notes", label: "Notes", count: ASSETS.length },
     { to: "/vault", label: "Vault" },
@@ -82,6 +83,7 @@ export function TopBar() {
 
 export function BottomTabs() {
   const tabs = [
+    { to: "/trade", label: "Trade", icon: IconCandles },
     { to: "/funds", label: "Funds", icon: IconLever },
     { to: "/notes", label: "Notes", icon: IconNote },
     { to: "/vault", label: "Vault", icon: IconVault },
@@ -119,6 +121,7 @@ export function Footer({ big = false }: { big?: boolean }) {
       <div className="footer-in">
         <Brand />
         <div className="footer-links">
+          <Link to="/trade">Trade</Link>
           <Link to="/funds">Funds</Link>
           <Link to="/notes">Notes</Link>
           <Link to="/vault">Vault</Link>
@@ -201,6 +204,19 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** The network took somebody else's step first, so the same step needs one more signature. */
+export function SignAgain() {
+  const { again } = useWallet();
+  const stop = useCallback(() => again?.stop(), [again]);
+  return (
+    <Sheet open={!!again} onClose={stop} title="Others were quicker.">
+      <Btn type="button" className="btn btn-primary btn-lg wagain" onClick={again?.go}>
+        Sign once more
+      </Btn>
+    </Sheet>
   );
 }
 

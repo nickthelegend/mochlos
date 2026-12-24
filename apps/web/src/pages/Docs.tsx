@@ -1,18 +1,22 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { ASSETS, assetInfo, priceSource } from "@mochlos/sdk";
+import { useDesk, withRules } from "../lib/desk";
+import { daysGone, TRADE_MARKETS } from "../lib/trade";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
+  ["trade", "How trading works"],
+  ["pool", "The trading pool"],
   ["funds", "How funds work"],
   ["prices", "Where the prices come from"],
   ["year", "A year next to a loan"],
   ["stress", "The stress replay"],
   ["notes", "How notes work"],
-  ["vault", "The vault"],
+  ["vault", "The notes vault"],
   ["contracts", "Contracts on testnet"],
   ["risks", "Risks"],
-  ["compare", "Next to a perp"],
+  ["compare", "Trade, funds and notes"],
   ["not", "What this is not"],
   ["agent", "Agent and keeper"],
   ["credit", "Prior art and credit"],
@@ -35,13 +39,14 @@ const EXAMPLE: [string, string, string][] = [
   ["End", "100 USDC lost, plus a fee", "Paid 12.50 USDC, 8.30 after the premium"],
 ];
 
-const COMPARE: [string, string, string, string, string][] = [
-  ["Most you can lose", "Fund: its value moves. Note: the premium", "Your margin, fast", "Your collateral", "What you put in"],
-  ["Liquidation", "Notes: never. Funds: an emergency line far before Blend's", "At maintenance margin", "When health < 1", "Not by price: it borrows the coin it holds"],
-  ["Funding", "Fund: Blend's rate, inside the price. Note: none", "Funding payments", "Blend borrow APR", "Blend borrow APR"],
-  ["Rebalancing", "On chain, by anyone, with a bounty", "You", "You, by hand", "You, on mainnet. A vault does it on testnet"],
-  ["In a wallet", "SEP-41 share token", "No", "A Blend position", "A Blend position. Vault shares on testnet"],
-  ["Price", "Our stock feed for stocks and ETFs, Reflector for the rest", "Venue's mark price", "Pool oracle", "Pool oracle"],
+const COMPARE: string[][] = [
+  ["For", "Hours to days, long or short", "Holding a multiple for longer", "One move, by a date"],
+  ["Leverage", "2 to 20×", "3×, 2× or −2×", "1 to 5×, up to a cap"],
+  ["Most you can lose", "The stake", "Most of it: its value moves", "The premium"],
+  ["Liquidation", "Yes: at 20× about 4.4% against you", "Not you. The fund can be, by Blend", "Never"],
+  ["Costs", "0.05% of the size in and out, 0.005% an hour", "Blend's interest and the daily reset, inside the price", "The premium"],
+  ["The other side", "A pool of USDC", "Lenders on Blend", "The notes vault"],
+  ["In a wallet", "A position of yours in the contract", "A token you can pass on", "A note of yours in the contract"],
 ];
 
 /** docs/YEAR.md, "What the daily reset costs": pnpm year on Dec 23 2026, with the rules of the funds on testnet. */
@@ -53,12 +58,15 @@ const YEAR: string[][] = [
 ];
 
 const NOT: [string, string][] = [
-  ["A perp.", "There are no funding payments and no margin calls. Funds carry Blend's borrow rate inside their value; notes cost one premium up front."],
-  ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The pools' lenders, the swap desk's inventory and the writer vault's depositors are the Mochlos team plus anyone who joins."],
-  ["Liquidation-proof in every case.", "Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× SPY): when nobody pulls it back in time, or when one price falls so far that nobody could."],
-  ["A real share.", "SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are test tokens of ours. They have no claim on the real thing: no dividends, no votes, nothing to redeem. Only their prices are real. XLM and USDC are testnet's own."],
+  ["An exchange.", "There is no order book. The other side of a trade is a pool, and its price is the median of three exchanges, signed by our reporters."],
+  ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The trading pool, the lenders, the swap desk's inventory and the notes vault are the Mochlos team's money plus anyone's who joins."],
+  ["Liquidation-proof.", "A trade is liquidated when its stake is nearly used up. Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× SPY): when nobody pulls it back in time, or when one price falls so far that nobody could."],
+  ["A real share.", "A trade follows a price and holds no share. SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are test tokens of ours. They have no claim on the real thing: no dividends, no votes, nothing to redeem. Only their prices are real. XLM and USDC are testnet's own."],
   ["Our price opinion.", "Premiums come from the realised volatility of the feed's own history, with a floor per market, plus the writers' margin set on chain."],
 ];
+
+/** The column a table is about. */
+const HOME = "Trade";
 
 function Table({ head, rows, label }: { head: string[]; rows: string[][]; label: string }) {
   return (
@@ -68,7 +76,7 @@ function Table({ head, rows, label }: { head: string[]; rows: string[][]; label:
           <thead>
             <tr>
               {head.map((h, i) => (
-                <th scope="col" key={h || i} className={h === "Mochlos" ? "hl" : ""}>
+                <th scope="col" key={h || i} className={h === HOME ? "hl" : ""}>
                   {h || <span className="sr-only">Property</span>}
                 </th>
               ))}
@@ -79,7 +87,7 @@ function Table({ head, rows, label }: { head: string[]; rows: string[][]; label:
               <tr key={k}>
                 <th scope="row">{k}</th>
                 {v.map((x, i) => (
-                  <td key={i} className={head[i + 1] === "Mochlos" ? "hl" : ""}>
+                  <td key={i} className={head[i + 1] === HOME ? "hl" : ""}>
                     {x}
                   </td>
                 ))}
@@ -93,6 +101,10 @@ function Table({ head, rows, label }: { head: string[]; rows: string[][]; label:
 }
 
 export default function Docs() {
+  const desk = useDesk().data;
+  const markets = TRADE_MARKETS.map((m) => withRules(m, desk));
+  const top = (id: string) => markets.find((m) => m.id === id)!.max;
+  const gone = (id: string) => daysGone(id, true, top(id));
   const { hash } = useLocation();
   // this page loads on demand, so a link to a section has to wait for it
   useEffect(() => {
@@ -122,7 +134,51 @@ export default function Docs() {
           </nav>
         </aside>
         <article className="docs-body">
-          <p className="lede">Leveraged stocks and ETFs on Stellar testnet, in two forms: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium. Crypto, gold and currencies work the same way.</p>
+          <p className="lede">Trade ETFs and stocks with up to 20×, long or short, on Stellar testnet. Next to it: tokens that hold 3×, −2× or 2×, and capped notes where the most you can lose is the premium.</p>
+
+        <h2 id="trade">How trading works</h2>
+        <p>
+          You put USDC behind a position worth 2 to 20 times as much. The contract holds one maximum per ticker{markets[0].read ? `: ${markets.map((m) => `${m.id} ${m.max}×`).join(", ")}` : ""}. It is lower for single stocks, because they move 3 to 5% on an ordinary day.
+        </p>
+        <ul>
+          <li>
+            <strong>The next price, not this one.</strong> Every ten seconds three reporters sign what Kraken, Gate and Raydium show. An order and a close both take the first such price after the ledger that took them, so nobody can trade on a price they already know. When only two exchanges have a price, you get the one that is worse for you. If it is more than 0.5% worse than the one on your screen, or doesn't come within 30 seconds, the stake goes back in full.
+          </li>
+          <li>
+            <strong>The most you can lose is the stake,</strong> and nobody ever owes more. The most you can win is five times the stake, or half the position if that is less. That sum is locked in the pool before the position opens. $100 can win $500 at 20× and at 10×, but only $100 at 2×.
+          </li>
+          <li>
+            <strong>Liquidation:</strong> when what is left of the stake is 0.5% of the position's size, at 20× about 4.4% against you. Two prices 10 to 60 seconds apart must both be past that line, and the better one counts. What is left goes back to you. A price that jumps, as at the opening of the US market, can take all of it.
+          </li>
+          <li>
+            <strong>How often that happens:</strong> opened at midnight on each of the 365 days to Dec 24 2026, a long would have been liquidated before the next midnight on {gone("SPY")} of them with SPY at {top("SPY")}×, {gone("QQQ")} with QQQ at {top("QQQ")}× and {gone("GLD")} with GLD at {top("GLD")}×. From Gate's hourly highs and lows, <code>pnpm year:trade</code>.
+          </li>
+          <li>
+            <strong>Fees:</strong> 0.05% of the size to open and again to close, and 0.005% of it an hour. $100 at 20× costs $1 in, $1 out and $0.10 an hour.
+          </li>
+          <li>
+            <strong>Exits and limits:</strong> a take profit, a stop loss and a limit price that waits up to 7 days. A take profit pays the price you set, or, if the market jumped past it, at most 1% less than the new one. A stop loss pays the price that reached it, which after a jump can be worse than yours.
+          </li>
+          <li>
+            <strong>Anyone can be the keeper.</strong> Filling an order, an exit or a liquidation is a public call that pays 0.02 USDC. Ours does it at every price. When it is silent, this page does it for your own positions.
+          </li>
+          <li>
+            <strong>Without a price</strong> nothing opens and nothing is liquidated. A close waits and never expires. After ten minutes it also takes exchanges that are up to 1% apart, and if you ask once more after seven days and there still is none, you can have the stake back as it was.
+          </li>
+        </ul>
+
+        <h2 id="pool">The trading pool</h2>
+        <p>
+          The other side of every trade. It keeps the fees and what traders lose, and pays what they win, always from money that was locked before. If a price jumps past a liquidation line, the loss beyond the stake is the pool's too. So a share can fall.
+        </p>
+        <ul>
+          <li>
+            <strong>Deposit and withdraw</strong> on the Vault page. Both are asked for first and settle at the next price, like an order, with the open positions' profit and loss counted in. If you would get less than you accepted, it all comes back. When no price comes in time, a deposit comes back too. For a withdrawal you choose: ask again, or take the lowest value, where every open position counts as if it had won the most it can. Shares stay for an hour after a deposit, and 0.1% stays behind when you leave. Only money that isn't locked can go.
+          </li>
+          <li>
+            <strong>Limits</strong> per market, for one position, for all of them, and for longs against shorts, keep one day from emptying it. At most 75% of the pool can be locked at once.
+          </li>
+        </ul>
 
         <h2 id="funds">How funds work</h2>
         <p>
@@ -153,7 +209,10 @@ export default function Docs() {
             <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's.
           </li>
           <li>
-            <strong>Three reporters</strong> read one place each, every five minutes. The contract keeps the median of those that lie within 1% of another one, and nothing when fewer than two do. Then the funds and notes wait: nobody can buy, redeem or level on a price older than ten minutes. We run all three, so today you trust us for these prices.
+            <strong>Three reporters</strong> read one place each, every five minutes for the funds and notes, and every ten seconds for trades. The contract keeps the median of those that lie within 1% of another one, for trades closer still, and nothing when fewer than two do. Then the funds and notes wait: nobody can buy, redeem or level on a price older than ten minutes. We run all three, so today you trust us for these prices.
+          </li>
+          <li>
+            <strong>New signers.</strong> The trading contract keeps the reporters' keys itself. Other keys have to be announced on chain and count a day later at the earliest. The trade page shows the date next to the price, so you can close before it.
           </li>
           <li>
             <strong>Why not Pyth now?</strong> Pyth's and RedStone's stock prices need a paid key. The funds and notes read any feed with the SEP-40 interface.
@@ -210,14 +269,14 @@ export default function Docs() {
           </li>
         </ul>
 
-        <h2 id="vault">The vault</h2>
+        <h2 id="vault">The notes vault</h2>
         <p>
           Put in USDC and you earn the premiums people pay for notes, a little every second until each note ends. If a note pays out, the money comes from the vault. A note only sells if the vault has free USDC for its whole max payout; that USDC is locked until settlement, and only free USDC can be withdrawn.
         </p>
 
         <h3>A wick, twice</h3>
         <p>The same 3× on NVDA. Fixed numbers for illustration, not live prices.</p>
-        <Table label="Worked example" head={["", "A 3× perp", "Mochlos"]} rows={EXAMPLE} />
+        <Table label="Worked example" head={["", "A 3× perp", "A note"]} rows={EXAMPLE} />
 
         <h2 id="contracts">Contracts on testnet</h2>
         <p>Each address links to stellar.expert.</p>
@@ -226,7 +285,13 @@ export default function Docs() {
         <h2 id="risks">Risks</h2>
         <ul>
           <li>
-            <strong>The stock feed is ours:</strong> we run its three reporters. If they stop, the price gets old and nothing trades on it. If they lied, the funds and notes would believe them.
+            <strong>High leverage:</strong> at 20× a move of 1% is 20% of your stake. A gap can take all of it before anybody can close it.
+          </li>
+          <li>
+            <strong>The stock prices are ours:</strong> we run the three reporters. If they stop, nothing opens. If they lied, trades, funds and notes would believe them.
+          </li>
+          <li>
+            <strong>The trading pool can lose:</strong> winners are paid from it, and so is every loss beyond a stake.
           </li>
           <li>
             <strong>Oracle staleness:</strong> the stock funds do nothing on a price older than 10 minutes, the crypto funds on one older than 15; notes are not sold on an old price either. The page then says "No fresh price: it waits".
@@ -242,8 +307,8 @@ export default function Docs() {
           </li>
         </ul>
 
-        <h2 id="compare">Next to a perp</h2>
-        <Table label="Comparison table" head={["", "Mochlos", "Perp", "Blend loop by hand", "Turbolong"]} rows={COMPARE} />
+        <h2 id="compare">Trade, funds and notes</h2>
+        <Table label="Trade, funds and notes" head={["", "Trade", "3× funds", "Notes"]} rows={COMPARE} />
 
         <h2 id="not">What this is not</h2>
         <ul>

@@ -7,12 +7,26 @@ The short list is in the [README](../README.md#what-is-not-real-yet).
 Every contract is on Stellar testnet, and `pnpm verify` compares each one with this source. Nothing is quoted from a made-up price.
 When a price is missing or old, the contracts refuse to act and the page says that they wait.
 
+## Trade
+
+- **A trade follows a price.** No share is bought or sold, by you or by us. The other side is the pool.
+- **The pool's money is ours**, about 200,000 test USDC, plus anyone's who joins. The first trades are our own tests.
+- **The prices are signed by us.** Three reporters, one per exchange, on one server of ours. With two of their keys somebody could open,
+  close and liquidate at any price ([SECURITY.md](../SECURITY.md#trade-up-to-20x)).
+- **20x is short.** On 1 of the 365 days to Dec 24 2026 a 20x long on SPY opened at midnight UTC would have been liquidated before
+  the next midnight; on GLD, 19. By Gate's hourly highs and lows: `pnpm year:trade`.
+- **A gap can take the whole stake.** The US market opens with jumps, and a price that jumps past your line leaves nothing. It never
+  takes more than the stake.
+- **The liquidation we show ran on made-up prices.** A second copy of the contract with test signers went through it on testnet, because
+  the real price did not move 4.4% while we watched. That copy is not used by the app.
+- **Our keeper fills the orders.** Anyone may, and is paid, but so far nobody else has.
+
 ## Stocks and ETFs
 
 - **The price.** SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth
   Pro. The same holds for QQQx, NVDAx, AAPLx, TSLAx and GLDx. It is the price of a tokenized share that trades around the clock, so it
   can differ from the stock's.
-- **The feed is ours.** Three reporters sign what their exchange shows, and the contract takes a price when two of them are within 1%
+- **The feed of the funds and notes is ours too.** Three reporters sign what their exchange shows, and the contract takes a price when two of them are within 1%
   of each other. All three run on one server of ours, so for these prices you trust us. The feed began on Dec 23 2026 at 18:45 UTC.
   [How it works](STOCK-PRICES.md).
 - **The tokens inside the funds are ours.** SPY, QQQ and NVDA are test tokens with no claim on a real share: no dividends, no votes,
@@ -24,7 +38,7 @@ When a price is missing or old, the contracts refuse to act and the page says th
 
 ## Other people's money
 
-None yet. The lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
+None yet. The trading pool, the lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
 
 The first notes contract sells nothing in the app any more. It still settles its last two notes, on Dec 24 and 30 2026, and whoever has
 money in its vault finds a "Withdraw" for it on the Vault page.

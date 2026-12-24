@@ -28,9 +28,36 @@ A stored price is final. The first one is from Dec 23 2026, 18:45 UTC; nothing b
 **Why 1%:** a listing alone proves nothing. KuCoin's last SPYx trade stood at $590.10 on Dec 23 2026 at 18:22 UTC, when
 Kraken showed $732. Hardly anybody trades it there.
 
+## Every ten seconds, for trades
+
+Trading at 20x needs a price more often than every five minutes. So the same three reporters also sign what their exchange shows at
+every full ten seconds. Nothing of that is sent to Stellar. Whoever opens, closes or liquidates brings the signed prices along, and the
+contract [`trade`](../contracts/trade/src/ticks.rs) checks the signatures itself.
+
+- **The three always sign,** also when their exchange has nothing to show: then without a price. An exchange that takes longer than
+  4 seconds counts as having none. An older price is never used in its place.
+- **Three prices:** the median. **Two:** everybody gets the one that is worse for them. **One, or none close enough to another:** no
+  price at that moment, so nothing opens and nothing is liquidated. How close they must be: 0.25% for all six today.
+- **A signature is good for one contract, one network and one moment.** One made for the five-minute feed is refused here, and the
+  other way round.
+- **The contract keeps the reporters' keys itself.** Other keys have to be announced on chain and count a day later at the earliest.
+- **The latest one:** [https://mochlos-api.201-18-198-162.sslip.io/api/ticks/latest](https://mochlos-api.201-18-198-162.sslip.io/api/ticks/latest).
+
+How far the three lay apart on Dec 24 2026 from 14:30 to 18:00 UTC, the whole of a short US trading day, in our own recording of 1,260 looks, one every ten seconds. Every one of them made a price:
+
+| | Half of the time within | 99 of 100 times within | Largest move in ten seconds |
+|---|---:|---:|---:|
+| SPY | 0.05% | 0.16% | 0.05% |
+| QQQ | 0.05% | 0.12% | 0.06% |
+| GLD | 0.11% | 0.22% | 0.12% |
+| NVDA | 0.05% | 0.12% | 0.23% |
+| AAPL | 0.06% | 0.14% | 0.14% |
+| TSLA | 0.05% | 0.13% | 0.23% |
+
 ## Whom you trust
 **Today: us.** We run all three reporters, their keys sit on one server, and our admin key can replace a reporter. The rules
-below stop a broken or wrong exchange. They don't stop us. The next step would be three independent operators; on mainnet, Pyth Pro.
+below stop a broken or wrong exchange. They don't stop us. For trades, two of the three keys decide at which price somebody opens, closes and is
+liquidated. The next step would be three independent operators; on mainnet, Pyth Pro.
 
 - **One dishonest reporter** can't store a price alone. Next to one honest report it can pull the price by 0.5% at most, and
   while the two others agree it can't push it past them.
@@ -49,7 +76,7 @@ the contract gives is the slot's beginning. In the first nine slots
 - **One exchange down:** the other two are enough. **Two down, or no two within 1%:** no price for that slot.
   [Health](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health) says why.
 - **After a jump of more than 15%** all three must agree, so the feed stands still for as long as one exchange is down.
-- **What Mochlos does then:** when the last price is ten minutes old, the stock funds stop: no buying, no cashing out, no
+- **What Mochlos does then:** trades neither open nor are liquidated, and a close waits. When the last price is ten minutes old, the stock funds stop: no buying, no cashing out, no
   rebalancing, and no emergency braking either. At 15 minutes the notes sell nothing. A note that ends meanwhile waits and is settled at the first
   price after its end. Blend's pool is less strict: it goes on with the last price for 24 hours.
 - **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close

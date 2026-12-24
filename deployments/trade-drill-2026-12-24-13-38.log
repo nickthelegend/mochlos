@@ -1,0 +1,91 @@
+2026-12-24T13:39:22Z drill, made-up price. trade CA4BH7A3FWMWTKAJNS3BVNOIOIRH2K53QEA3AHS4K6ABL2JQRKGPJRLW, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T13:39:26Z   ok  every USDC in one place after the first deposit: 1500.0000 = pool 1500.0000 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2026-12-24T13:39:31Z tick 570: 700
+2026-12-24T13:39:31Z 1. long and short at 20x
+2026-12-24T13:39:36Z order 1: ann long 20x
+2026-12-24T13:39:42Z order 2: ben short 20x
+2026-12-24T13:39:45Z       keeper: fill 1 Open 5.4 s after the tick
+2026-12-24T13:39:54Z       keeper: fill 2 Open 5 s after the tick
+2026-12-24T13:39:55Z   ok  both opened at the tick's price: sizes 200.0000, 5 times the stake locked: 50.0000
+2026-12-24T13:39:55Z   ok  every USDC in one place with both open: 1519.9600 = pool 1500.1600 (100.0000 locked) + stakes 19.8000 + orders 0.0000 + owed 0.0000
+2026-12-24T13:39:55Z 2. take profit and stop loss
+2026-12-24T13:40:00Z order 3: cem long 10x, take profit 706
+2026-12-24T13:40:06Z order 4: cem short 10x, stop loss 706
+2026-12-24T13:40:16Z       keeper: fill 3 Open 6.2 s after the tick
+2026-12-24T13:40:20Z       keeper: fill 4 Open 10.6 s after the tick
+2026-12-24T13:40:31Z tick 630: 700
+2026-12-24T13:40:41Z tick 640: 707
+2026-12-24T13:40:49Z       keeper: trigger 3 Take 9.7 s after the tick
+2026-12-24T13:40:50Z       keeper: trigger 4 Stop 10.5 s after the tick
+2026-12-24T13:40:50Z   ok  take profit paid its own price: 10.7571 USDC back, fees 0.1000
+2026-12-24T13:40:50Z   ok  stop loss closed at the tick: 8.9000 USDC back
+2026-12-24T13:40:50Z 3. half of ann's is closed, and she puts 1 USDC more behind the rest
+2026-12-24T13:41:05Z       keeper: fill 1 Open 5.1 s after the tick
+2026-12-24T13:41:05Z   ok  half is left: paid 5.8999 at 707
+2026-12-24T13:41:16Z 4. one tick alone past ben's line, then two
+2026-12-24T13:41:21Z tick 680: 711
+2026-12-24T13:41:31Z tick 690: 735
+2026-12-24T13:41:41Z tick 700: 711
+2026-12-24T13:41:42Z   ok  liquidating with the spike twice is refused: The two prices of a liquidation have to be 10 to 60 seconds apart
+2026-12-24T13:41:42Z   ok  liquidating with the spike and the tick before it is refused: The price isn't there yet
+2026-12-24T13:41:51Z tick 710: 711
+2026-12-24T13:42:01Z tick 720: 711
+2026-12-24T13:42:11Z tick 730: 711
+2026-12-24T13:42:21Z tick 740: 711
+2026-12-24T13:42:31Z tick 750: 711
+2026-12-24T13:42:41Z tick 760: 711
+2026-12-24T13:42:41Z   ok  the spike liquidated nobody
+2026-12-24T13:42:51Z tick 770: 735
+2026-12-24T13:43:01Z tick 780: 735
+2026-12-24T13:43:04Z       keeper: liquidate 2 0 4.9 s after the tick
+2026-12-24T13:43:05Z   ok  two ticks did: 0.0000 USDC of the stake left at 735
+2026-12-24T13:43:05Z   ok  every USDC in one place after the liquidation: 1615.2831 = pool 1609.3331 (25.0000 locked) + stakes 5.9500 + orders 0.0000 + owed 0.0000
+2026-12-24T13:43:05Z 5. cem long and short at 20x, then the price falls by 8% between two ticks
+2026-12-24T13:43:11Z tick 790: 711
+2026-12-24T13:43:16Z order 5: cem long 20x
+2026-12-24T13:43:21Z order 6: cem short 20x
+2026-12-24T13:43:25Z       keeper: fill 5 Open 5.6 s after the tick
+2026-12-24T13:43:35Z       keeper: fill 6 Open 5.1 s after the tick
+2026-12-24T13:43:35Z   ok  every USDC in one place before the gap: 1635.2431 = pool 1609.4931 (125.0000 locked) + stakes 25.7500 + orders 0.0000 + owed 0.0000
+2026-12-24T13:43:41Z tick 820: 654.12
+2026-12-24T13:43:51Z tick 830: 654.12
+2026-12-24T13:43:56Z       keeper: liquidate 1 0 6.2 s after the tick
+2026-12-24T13:44:00Z       keeper: liquidate 5 0 10.3 s after the tick
+2026-12-24T13:44:15Z       keeper: fill 6 Closed 5.1 s after the tick
+2026-12-24T13:44:15Z   ok  the long lost its stake and nothing more
+2026-12-24T13:44:15Z   ok  so did ann's rest: 5.8999 USDC left of it
+2026-12-24T13:44:15Z   ok  the short was paid in full: 25.7999 USDC for a stake of 10
+2026-12-24T13:44:15Z   ok  every USDC in one place after the gap: 1609.3832 = pool 1609.3832 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2026-12-24T13:44:15Z the gap cost the pool 0.1099 USDC
+2026-12-24T13:44:15Z 6. an order and a close while the exchanges show nothing
+2026-12-24T13:44:21Z order 7: ann long 5x, stays open
+2026-12-24T13:44:26Z order 8: ben short 5x, stays open
+2026-12-24T13:44:40Z       keeper: fill 8 Open 10.2 s after the tick
+2026-12-24T13:44:41Z       keeper: fill 7 Open 11.6 s after the tick
+2026-12-24T13:44:51Z tick 890: no price
+2026-12-24T13:44:56Z order 9: cem long 20x, without a price
+2026-12-24T13:45:32Z       keeper: cancel 9 refused: Its price can still come
+2026-12-24T13:45:50Z       keeper: cancel 9 done
+2026-12-24T13:45:51Z   ok  the keeper gave the order back in full
+2026-12-24T13:45:51Z   ok  the close still waits
+2026-12-24T13:46:01Z tick 960: 700
+2026-12-24T13:46:06Z       keeper: ask again 7 done
+2026-12-24T13:46:20Z       keeper: fill 7 Open 10.4 s after the tick
+2026-12-24T13:46:20Z   ok  it closed when there were prices again
+2026-12-24T13:46:20Z 7. an order while no keeper is awake: its owner takes it back
+2026-12-24T13:46:25Z order 10: cem long 20x, nobody fills it
+2026-12-24T13:46:26Z   ok  taking it back while its tick can still come is refused: Its price can still come
+2026-12-24T13:47:15Z   ok  the stake is back in full
+2026-12-24T13:47:15Z 8. a limit order
+2026-12-24T13:47:20Z order 11: cem long 10x at 695 or better
+2026-12-24T13:47:31Z tick 50: 700
+2026-12-24T13:47:41Z tick 60: 700
+2026-12-24T13:47:41Z   ok  it waits
+2026-12-24T13:47:51Z tick 70: 694
+2026-12-24T13:47:55Z       keeper: fill 11 Waiting 5.2 s after the tick
+2026-12-24T13:48:05Z   ok  it opened at the tick after the one that reached it
+2026-12-24T13:48:06Z       keeper: fill 11 Open 6.7 s after the tick
+2026-12-24T13:48:26Z       keeper: fill 11 Closed 6.8 s after the tick
+2026-12-24T13:48:31Z tick 110: 700
+2026-12-24T13:48:31Z   ok  every USDC in one place at the end, with two positions left open for the withdrawal: 1626.7068 = pool 1608.7518 (45.0000 locked) + stakes 17.9550 + orders 0.0000 + owed 0.0000
+2026-12-24T13:48:41Z everything as it should be

@@ -1,0 +1,90 @@
+2026-12-24T14:10:07Z drill, made-up price. trade CD3C26CCZNSSBVEOXLBR6NJEKBIMLJABC623YSOIK4AOMBPXW5IOUYUT, feed CASGYZVQVHGPGQZRZFSPWKOYXNIUIR4BZ6D26CQT7NODAU4WOYSAB2QF
+2026-12-24T14:10:15Z   ok  every USDC in one place after the first deposit: 1500.0000 = pool 1500.0000 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2026-12-24T14:10:21Z tick 420: 700
+2026-12-24T14:10:21Z 1. long and short at 20x
+2026-12-24T14:10:26Z order 1: ann long 20x
+2026-12-24T14:10:31Z order 2: ben short 20x
+2026-12-24T14:10:35Z       keeper: fill 1 Open 5.6 s after the tick
+2026-12-24T14:10:45Z       keeper: fill 2 Open 5.4 s after the tick
+2026-12-24T14:10:45Z   ok  both opened at the tick's price: sizes 200.0000, 5 times the stake locked: 50.0000
+2026-12-24T14:10:46Z   ok  every USDC in one place with both open: 1519.9600 = pool 1500.1600 (100.0000 locked) + stakes 19.8000 + orders 0.0000 + owed 0.0000
+2026-12-24T14:10:46Z 2. take profit and stop loss
+2026-12-24T14:10:51Z order 3: cem long 10x, take profit 706
+2026-12-24T14:10:55Z order 4: cem short 10x, stop loss 706
+2026-12-24T14:11:09Z       keeper: fill 3 Open 9.9 s after the tick
+2026-12-24T14:11:10Z       keeper: fill 4 Open 10.4 s after the tick
+2026-12-24T14:11:22Z tick 480: 700
+2026-12-24T14:11:31Z tick 490: 707
+2026-12-24T14:11:39Z       keeper: trigger 3 Take 9.7 s after the tick
+2026-12-24T14:11:40Z       keeper: trigger 4 Stop 10.5 s after the tick
+2026-12-24T14:11:40Z   ok  take profit paid its own price: 10.7571 USDC back, fees 0.1000
+2026-12-24T14:11:40Z   ok  stop loss closed at the tick: 8.9000 USDC back
+2026-12-24T14:11:40Z 3. half of ann's is closed, and she puts 1 USDC more behind the rest
+2026-12-24T14:11:55Z       keeper: fill 1 Open 5.1 s after the tick
+2026-12-24T14:11:55Z   ok  half is left: paid 5.8999 at 707
+2026-12-24T14:12:06Z 4. one tick alone past ben's line, then two
+2026-12-24T14:12:11Z tick 530: 711
+2026-12-24T14:12:21Z tick 540: 735
+2026-12-24T14:12:31Z tick 550: 711
+2026-12-24T14:12:32Z   ok  liquidating with the spike twice is refused: The two prices of a liquidation have to be 10 to 60 seconds apart
+2026-12-24T14:12:32Z   ok  liquidating with the spike and the tick before it is refused: The price isn't there yet
+2026-12-24T14:12:41Z tick 560: 711
+2026-12-24T14:12:51Z tick 570: 711
+2026-12-24T14:13:01Z tick 580: 711
+2026-12-24T14:13:11Z tick 590: 711
+2026-12-24T14:13:21Z tick 600: 711
+2026-12-24T14:13:31Z tick 610: 711
+2026-12-24T14:13:31Z   ok  the spike liquidated nobody
+2026-12-24T14:13:41Z tick 620: 735
+2026-12-24T14:13:51Z tick 630: 735
+2026-12-24T14:13:55Z       keeper: liquidate 2 0 5.2 s after the tick
+2026-12-24T14:13:55Z   ok  two ticks did: 0.0000 USDC of the stake left at 735
+2026-12-24T14:13:56Z   ok  every USDC in one place after the liquidation: 1615.2831 = pool 1609.3331 (25.0000 locked) + stakes 5.9500 + orders 0.0000 + owed 0.0000
+2026-12-24T14:13:56Z 5. cem long and short at 20x, then the price falls by 8% between two ticks
+2026-12-24T14:14:01Z tick 640: 711
+2026-12-24T14:14:06Z order 5: cem long 20x
+2026-12-24T14:14:11Z order 6: cem short 20x
+2026-12-24T14:14:15Z       keeper: fill 5 Open 5.6 s after the tick
+2026-12-24T14:14:25Z       keeper: fill 6 Open 5.1 s after the tick
+2026-12-24T14:14:25Z   ok  every USDC in one place before the gap: 1635.2431 = pool 1609.4931 (125.0000 locked) + stakes 25.7500 + orders 0.0000 + owed 0.0000
+2026-12-24T14:14:31Z tick 670: 654.12
+2026-12-24T14:14:41Z tick 680: 654.12
+2026-12-24T14:14:46Z       keeper: liquidate 1 0 6.2 s after the tick
+2026-12-24T14:14:50Z       keeper: liquidate 5 0 10.3 s after the tick
+2026-12-24T14:15:05Z       keeper: fill 6 Closed 5.2 s after the tick
+2026-12-24T14:15:05Z   ok  the long lost its stake and nothing more
+2026-12-24T14:15:05Z   ok  so did ann's rest: 0.0000 USDC left of it
+2026-12-24T14:15:05Z   ok  the short was paid in full: 25.7999 USDC for a stake of 10
+2026-12-24T14:15:05Z   ok  every USDC in one place after the gap: 1609.3832 = pool 1609.3832 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2026-12-24T14:15:05Z the gap cost the pool 0.1099 USDC
+2026-12-24T14:15:05Z 6. an order and a close while the exchanges show nothing
+2026-12-24T14:15:11Z order 7: ann long 5x, stays open
+2026-12-24T14:15:16Z order 8: ben short 5x, stays open
+2026-12-24T14:15:26Z       keeper: fill 7 Open 6.2 s after the tick
+2026-12-24T14:15:30Z       keeper: fill 8 Open 10.2 s after the tick
+2026-12-24T14:15:41Z tick 740: no price
+2026-12-24T14:15:46Z order 9: cem long 20x, without a price
+2026-12-24T14:16:35Z       keeper: cancel 9 done
+2026-12-24T14:16:35Z   ok  the keeper gave the order back in full
+2026-12-24T14:16:36Z   ok  the close still waits
+2026-12-24T14:16:41Z tick 800: 700
+2026-12-24T14:16:44Z       keeper: ask again 7 done
+2026-12-24T14:16:54Z   ok  it closed when there were prices again
+2026-12-24T14:16:54Z 7. an order while no keeper is awake: its owner takes it back
+2026-12-24T14:16:54Z       keeper: fill 7 Open 4.9 s after the tick
+2026-12-24T14:17:00Z order 10: cem long 20x, nobody fills it
+2026-12-24T14:17:01Z   ok  taking it back while its tick can still come is refused: Its price can still come
+2026-12-24T14:17:51Z   ok  the stake is back in full
+2026-12-24T14:17:51Z 8. a limit order
+2026-12-24T14:17:55Z order 11: cem long 10x at 695 or better
+2026-12-24T14:18:01Z tick 880: 700
+2026-12-24T14:18:11Z tick 890: 700
+2026-12-24T14:18:11Z   ok  it waits
+2026-12-24T14:18:21Z tick 900: 694
+2026-12-24T14:18:25Z       keeper: fill 11 Waiting 5.2 s after the tick
+2026-12-24T14:18:34Z       keeper: fill 11 Open 4.9 s after the tick
+2026-12-24T14:18:35Z   ok  it opened at the tick after the one that reached it
+2026-12-24T14:18:54Z       keeper: fill 11 Closed 4.9 s after the tick
+2026-12-24T14:19:01Z tick 940: 700
+2026-12-24T14:19:01Z   ok  every USDC in one place at the end, with two positions left open for the withdrawal: 1626.7068 = pool 1608.7518 (45.0000 locked) + stakes 17.9550 + orders 0.0000 + owed 0.0000
+2026-12-24T14:19:11Z everything as it should be

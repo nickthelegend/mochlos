@@ -11,15 +11,17 @@ import "./styles/fund.css";
 import "./styles/board.css";
 import "./styles/ticket.css";
 import "./styles/pages.css";
+import "./styles/trade.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { KeeperProvider } from "./lib/keeper";
 import { WalletProvider } from "./lib/wallet";
-import { BottomTabs, Footer, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
+import { BottomTabs, Footer, SignAgain, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
 import { Landing } from "./pages/Landing";
 import { MotionRoot, RouteFade } from "./motion/kit";
 
+const Trade = lazy(() => import("./pages/Trade"));
 const Funds = lazy(() => import("./pages/Funds"));
 const FundDetail = lazy(() => import("./pages/FundDetail"));
 const NotesPage = lazy(() => import("./pages/Notes"));
@@ -53,7 +55,7 @@ function Layout() {
       </a>
       <TopBar />
       <main id="main">
-        <RouteFade id={loc.pathname.startsWith("/funds/") ? "/funds/:key" : loc.pathname} onSwap={settleRoute}>
+        <RouteFade id={loc.pathname.replace(/^\/funds\/.+/, "/funds/:key").replace(/^\/trade.*/, "/trade")} onSwap={settleRoute}>
           <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
             {page}
           </Suspense>
@@ -62,6 +64,7 @@ function Layout() {
       <Footer big={landing} />
       {!landing && <BottomTabs />}
       <WalletPanel />
+      <SignAgain />
     </div>
   );
 }
@@ -75,11 +78,12 @@ createRoot(document.getElementById("root")!).render(
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<Landing />} />
+              <Route path="trade/:ticker?" element={<Trade />} />
               <Route path="funds" element={<Funds />} />
               <Route path="funds/:key" element={<FundDetail />} />
               <Route path="notes" element={<NotesPage />} />
               <Route path="notes/:market" element={<NoteMarket />} />
-              <Route path="vault" element={<Vault />} />
+              <Route path="vault/:of?" element={<Vault />} />
               <Route path="keeper" element={<Keeper />} />
               <Route path="docs" element={<Docs />} />
               <Route path="try" element={<Try />} />
