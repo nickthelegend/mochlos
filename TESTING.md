@@ -205,6 +205,10 @@ nothing, when a choice stands alone on a last line, when the page scrolls sidewa
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
+On Dec 24 2026 at 19:58 UTC, on a clean checkout of `351a74f`, 124 of the 128 screens passed. The other four are `/keeper` at 1000, 1100,
+1180 and 1280 px: 48 words on the first screen while five funds were due, because every due fund brings its own button and fee. Nothing on
+them was cut or in the wrong place.
+
 ## When testnet storage is dear
 
 It was, on Dec 22 2026: 1 KB for 30 days cost 131 XLM at 15:53 UTC and about 190 at its peak. At 18:40 UTC (ledger 6388230) testnet
