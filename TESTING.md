@@ -1,6 +1,6 @@
 # Testing
 
-Every count below is from a real run on Dec 23 and 24 2026, on macOS (arm64). Rerun them with the command shown.
+Every count below is from a real run between Dec 23 and 25 2026, on macOS (arm64). Rerun them with the command shown.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
@@ -12,9 +12,9 @@ Every count below is from a real run on Dec 23 and 24 2026, on macOS (arm64). Re
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 243 | 243 passed |
-| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 56 | 55 passed, 1 skipped ([in three runs](#the-testnet-runs)) |
-| **Total** | | **485** | 484 passed, 1 skipped |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 244 | 244 passed |
+| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 59 | 58 passed, 1 skipped ([the runs](#the-testnet-runs)) |
+| **Total** | | **489** | 488 passed, 1 skipped |
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 128 screens ([below](#every-screen-at-eight-widths)).
@@ -149,9 +149,11 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
 
 ### The testnet runs
 
+- **Dec 24 2026, 23:26 UTC, to Dec 25, 00:21 UTC,** on `c61e768`: 58 of 59 passed, 1 was skipped, because no note was due at that moment.
 - **Dec 24 2026, three runs:** 40 of the SDK's 41 tests passed on a clean checkout. The trustline test of the second notes contract had checked everything and then failed
   while it tidied up, because our own keeper had already settled the last notes. The test now accepts that, and passed when it ran again. The keeper's 15 tests ran
-  separately: 14 passed, 1 was skipped, because no note was due at that moment. Since then only texts, styles and lists have changed, so they did not run again.
+  separately: 14 passed, 1 was skipped, because no note was due at that moment. The three tests of the chat's Trade tools weren't merged yet; they first
+  count in the run above.
 - **Dec 23 2026:** 54 of 56 passed, four of them on a second try after Friendbot and Horizon hadn't answered; 1 failed for the same reason, 1 was skipped.
 
 Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
@@ -165,7 +167,7 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 24 2026, with the trade page in the app: 54 checks passed, with 14 transactions on testnet. The links
+`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 24 2026 at 23:50 UTC, on `c61e768`: 54 checks passed, with 14 transactions on testnet. The links
 below are from the run of Dec 23, which passed the same 54.
 
 | The person | What the app did | On testnet |
@@ -205,9 +207,9 @@ nothing, when a choice stands alone on a last line, when the page scrolls sidewa
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
-On Dec 24 2026 at 19:58 UTC, on a clean checkout of `351a74f`, 124 of the 128 screens passed. The other four are `/keeper` at 1000, 1100,
-1180 and 1280 px: 48 words on the first screen while five funds were due, because every due fund brings its own button and fee. Nothing on
-them was cut or in the wrong place.
+On Dec 25 2026 at 00:02 UTC, on a clean checkout of `c61e768`, all 128 screens passed. A few hours earlier, on `351a74f`, it was 124:
+`/keeper` at 1000, 1100, 1180 and 1280 px had 48 words on the first screen while five funds were due, because every due fund brings its
+own button and fee. Nothing on them was cut or in the wrong place.
 
 ## When testnet storage is dear
 
