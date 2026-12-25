@@ -71,6 +71,16 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
   hundredths of a percent 6% of the stake, and 20% once a close has waited ten minutes. An example: 100 USDC long at 20x with nothing
   won or lost pays 98.00 with all three reports. When the one left out was one of two that said 700 and the third said 698, it is
   92.28. After ten minutes, with 693.50 as the third, it is 97.98 and 79.41.
+- **The exchanges are thin, and whoever has a few thousand dollars can push them.** In the night to Dec 25 2026 it took about 1,200
+  USDC to move Raydium's GLD pool by 0.1%, and 2,400 to 2,600 for 0.2%. Selling again brings that back, less about 0.2% in fees.
+  - **One pushed:** as long as the other two agree, our price stays between them. Where only two count, everybody gets the worse one. A
+    trader wins nothing with that, but others pay up to 0.25% more to the pool for opening and closing, 5% of the stake at 20x.
+  - **One pushed so far that no two agree:** there is no price for as long as that lasts. Nothing opens, stops and liquidations don't
+    run, and closes wait, after ten minutes for prices up to 1% apart. So somebody can hold off their own liquidation. For GLD
+    about 3,000 to 3,400 USDC were enough that night, because Gate's price didn't count in nine of ten ticks.
+  - **Two pushed together are the price,** and no rule in the contract can tell. It is easiest for GLD, where Gate's book was nearly
+    empty at night: 0.5% took up to 7,300 USDC, of which about $15 went in fees, and could have won $120 each time at our limits.
+    Here that would be real money spent to win test USDC. With real money in the pool these three exchanges are not enough: Pyth Pro.
 - **Stop loss and take profit.** Whoever brings the tick can choose among those of the last 30 seconds that reached the level, so a stop
   can fill at any of them. Our keeper takes the first. A take profit pays its own price, and at most 1% less than the tick when it was
   set on the wrong side.

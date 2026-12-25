@@ -54,6 +54,12 @@ How far the three lay apart on Dec 24 2026 from 14:30 to 18:00 UTC, the whole of
 | AAPL | 0.06% | 0.14% | 0.14% |
 | TSLA | 0.05% | 0.13% | 0.23% |
 
+**What only two prices cost.** From 18:00 UTC that day to 06:00 the next morning GLD had only two prices in 92 of 100 looks: Gate's
+best offers lay more than 1% apart, or its price too far from the others. The two left were 0.02% apart half of the time and within
+0.12% in 99 of 100. Opening and closing at such prices costs that distance on top of the fees: at 20x 0.4% and 2.3% of the stake. Two of
+the 4,320 looks had no price for GLD, because Kraken didn't answer; the next look had one again. The other five had three prices in more
+than 99.8% of the looks. What somebody can do who pushes one or two of the exchanges: [SECURITY.md](../SECURITY.md#trade-up-to-20x).
+
 ## Whom you trust
 **Today: us.** We run all three reporters, their keys sit on one server, and our admin key can replace a reporter. The rules
 below stop a broken or wrong exchange. They don't stop us. For trades, two of the three keys decide at which price somebody opens, closes and is
