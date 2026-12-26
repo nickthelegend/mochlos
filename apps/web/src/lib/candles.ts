@@ -1,4 +1,4 @@
-/** Real candles for the trade chart: Gate's public ones, read by the visitor's own browser, with the last one kept live. */
+/** Real candles for the trade chart: Gate's public ones, read by the visitor's own browser, with the newest kept up to date. */
 import { useEffect, useState } from "react";
 import { assetInfo } from "@mochlos/sdk";
 import { gatePair } from "./history";
@@ -29,7 +29,8 @@ export interface Candles {
   /** Which market and step `rows` belong to. */
   key: string;
   rows: Candle[];
-  last?: Candle;
+  /** The newest few, oldest first, as Gate had them at `at`: a finished candle gets its last word here too. */
+  tail: Candle[];
   /** When the newest answer came in. */
   at?: number;
   error?: string;
@@ -37,21 +38,24 @@ export interface Candles {
 
 export function useCandles(id: string, step: Step): Candles {
   const key = `${id}:${step}`;
-  const [c, set] = useState<Candles>({ key, rows: [] });
+  const [c, set] = useState<Candles>({ key, rows: [], tail: [] });
   useEffect(() => {
     const pair = gatePair(assetInfo(id))!;
     let gone = false;
-    let have = false;
+    let newest = 0;
     const go = async () => {
-      if (document.hidden && have) return;
+      if (document.hidden && newest) return;
       try {
-        const rows = await read(pair, step, have ? 3 : 500);
-        if (gone || !rows.length) return;
-        if (have) set((o) => ({ ...o, last: rows.at(-1), at: Date.now(), error: undefined }));
-        else set({ key, rows, last: rows.at(-1), at: Date.now() });
-        have = true;
+        const tail = await read(pair, step, newest ? 3 : 500);
+        if (gone || !tail.length) return;
+        // after a long time in the background the newest few don't reach back to what is drawn: read them all again
+        const whole = !newest ? tail : tail[0].time > newest ? await read(pair, step, 500) : undefined;
+        if (gone) return;
+        if (whole?.length) set({ key, rows: whole, tail: [], at: Date.now() });
+        else set((o) => ({ ...o, tail, at: Date.now(), error: undefined }));
+        newest = tail.at(-1)!.time;
       } catch (e) {
-        if (!gone) set((o) => ({ ...(o.key === key ? o : { key, rows: [] }), error: e instanceof Error ? e.message : String(e) }));
+        if (!gone) set((o) => ({ ...(o.key === key ? o : { key, rows: [], tail: [] }), error: e instanceof Error ? e.message : String(e) }));
       }
     };
     void go();
@@ -61,7 +65,7 @@ export function useCandles(id: string, step: Step): Candles {
       window.clearInterval(t);
     };
   }, [id, step, key]);
-  return c.key === key ? c : { key, rows: [] };
+  return c.key === key ? c : { key, rows: [], tail: [] };
 }
 
 /** Change over the last 24 hours, as Gate has it. */

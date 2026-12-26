@@ -1,9 +1,10 @@
 /**
  * The price, as big as the page allows. Candles are blue and steel; red is only for the trader's own money: the floor at
- * which the position would be closed comes nearer as the lever is pulled.
+ * which the position would be closed comes nearer as the lever is pulled. The candles are the exchange's alone; the price
+ * orders fill at is a line of its own, because it is the middle of three exchanges.
  */
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { CandlestickSeries, createChart, CrosshairMode, LineStyle, MismatchDirection, type AutoscaleInfo, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { CandlestickSeries, createChart, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import type { Candles, Step } from "../lib/candles";
 import { priceStr } from "../lib/format";
 import { awayStr } from "../lib/trade";
@@ -47,6 +48,11 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi>(undefined);
   const series = useRef<ISeriesApi<"Candlestick">>(undefined);
+  /** Start of the newest candle that is drawn. */
+  const newest = useRef(0);
+  const now = useRef(price);
+  now.current = price;
+  const mark = useRef<IPriceLine>(undefined);
   const want = useRef(levels);
   want.current = levels;
   const lines = useRef(new Map<string, HTMLDivElement>());
@@ -84,14 +90,18 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       wickUpColor: UP,
       wickDownColor: DOWN,
       borderVisible: false,
-      priceLineColor: "#121a36",
-      priceLineStyle: LineStyle.Dotted,
-      priceLineWidth: 1,
+      priceLineVisible: false,
+      lastValueVisible: false,
       // the levels that are near enough to share the picture with the candles make room for themselves, nearest first
       autoscaleInfoProvider: (own: () => AutoscaleInfo | null) => {
         const a = own();
         if (!a?.priceRange) return a;
-        const { minValue: lo, maxValue: hi } = a.priceRange;
+        let { minValue: lo, maxValue: hi } = a.priceRange;
+        // the price of now is in the picture as long as the newest candle is
+        if (now.current && c.timeScale().scrollPosition() > -1) {
+          lo = Math.min(lo, now.current);
+          hi = Math.max(hi, now.current);
+        }
         const tall = hi - lo || hi * 1e-4;
         const most = 1 / CANDLES - 1;
         const need = { down: 0, up: 0 };
@@ -164,8 +174,7 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       if (el.offsetTop !== o) el.style.top = `${o}px`;
       const h = el.clientHeight - c.timeScale().height();
       // the prices of the scale, behind the chart's own tags
-      const last = s.dataByIndex(1e9, MismatchDirection.NearestLeft) as { close: number } | null;
-      const tag = last ? s.priceToCoordinate(last.close) : null;
+      const tag = now.current ? s.priceToCoordinate(now.current) : null;
       const names = scale.current!;
       names.style.width = side;
       names.style.top = `${o}px`;
@@ -235,7 +244,7 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     return () => {
       cancelAnimationFrame(raf);
       c.remove();
-      chart.current = series.current = undefined;
+      chart.current = series.current = mark.current = undefined;
     };
   }, []);
 
@@ -246,19 +255,27 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     room.current = undefined;
     s.setData(candles.rows.map((r) => ({ ...r, time: r.time as UTCTimestamp })));
     const n = candles.rows.length;
+    newest.current = candles.rows.at(-1)?.time ?? 0;
     if (n) c.timeScale().setVisibleLogicalRange({ from: n - shown(box.current!.clientWidth), to: n + 5 });
     c.applyOptions({ timeScale: { timeVisible: step !== "1d" } });
     c.priceScale("right").applyOptions({ autoScale: true });
   }, [candles.rows, step]);
 
   useEffect(() => {
-    const l = candles.last;
-    const rows = candles.rows;
-    if (!l || !rows.length || l.time < rows.at(-1)!.time) return;
-    // the candle of now ends at the price the page shows, not at the exchange's last trade
-    const close = price ?? l.close;
-    series.current?.update({ ...l, close, high: Math.max(l.high, close), low: Math.min(l.low, close), time: l.time as UTCTimestamp });
-  }, [candles.last, candles.rows, price]);
+    if (!newest.current) return;
+    for (const r of candles.tail) {
+      series.current?.update({ ...r, time: r.time as UTCTimestamp }, r.time < newest.current);
+      newest.current = Math.max(newest.current, r.time);
+    }
+  }, [candles.tail, candles.rows]);
+
+  useEffect(() => {
+    const s = series.current;
+    if (!s || !price) return;
+    if (mark.current) mark.current.applyOptions({ price });
+    else mark.current = s.createPriceLine({ price, color: "#121a36", lineStyle: LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true, axisLabelColor: "#121a36", axisLabelTextColor: "#ffffff" });
+    s.applyOptions({});
+  }, [price]);
 
   // a moved level changes how much of the scale it needs
   const at = levels.map((l) => l.price.toFixed(2)).join();
