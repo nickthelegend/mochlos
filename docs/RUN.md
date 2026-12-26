@@ -7,7 +7,7 @@ pnpm test              # unit tests of the SDK, the keeper, the reporters and th
 pnpm year              # a year of real prices, a fund against a loan (YEAR.md)
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
-pnpm test:try          # presses the four buttons of /try in a fresh Chrome, with real testnet transactions
+pnpm test:try          # a trade from the front page, then the four buttons of /try, in a fresh Chrome, with real testnet transactions
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks the feeds for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261

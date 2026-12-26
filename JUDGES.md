@@ -49,7 +49,7 @@ More, if you want it:
 - `pnpm test:testnet` sends real transactions from fresh accounts: buys and redeems every fund, sells and settles notes, levels a fund
   for its pay, and compares the stress replay with the contract. It also borrows at Blend's limit until Blend liquidates the loan. About
   40 minutes, mostly waiting for notes to expire and prices to move.
-- `pnpm test:try` presses the buttons of /try in a fresh Chrome.
+- `pnpm test:try` trades from the front page in a fresh Chrome (a test wallet, SPY long at 20 times, closed), then presses the buttons of /try.
 - `pnpm test:wallet` drives the running app in Chrome with a wallet of our own. The app is tested with our own wallet that speaks
   Freighter's protocol, not with the Freighter extension.
 - `pnpm year` replays the last year: each fund next to a plain loan ([docs/YEAR.md](docs/YEAR.md)).

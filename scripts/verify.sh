@@ -5,6 +5,7 @@
 # deployed contracts against this source, by hash.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+unset npm_config_reporter # `pnpm -s verify` would hide the test counts that step 3 reads
 command -v cargo >/dev/null || { echo "The contract tests need Rust: https://rustup.rs. Then open a new terminal and run this again." >&2; exit 1; }
 sums() { if command -v shasum >/dev/null; then shasum -a 256 -c "$1"; else sha256sum -c "$1"; fi; }
 echo "== 1/5 Blend wasm matches the hashes Blend publishes"

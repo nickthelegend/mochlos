@@ -70,7 +70,7 @@ jobs:
         working-directory: mochlos
         run: timed "pnpm verify, the second time" pnpm verify > /dev/null
   buttons:
-    name: Clone, start, press the four buttons of /try
+    name: Clone, start, trade from the front page, press the four buttons of /try
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -85,7 +85,7 @@ jobs:
           pnpm start > ../start.log 2>&1 &
           for i in $(seq 1 300); do curl -sf localhost:5260/api/agent/health && exit 0; sleep 1; done
           cat ../start.log; exit 1
-      - name: Make a wallet, buy, make the day worse, level
+      - name: Trade SPY and close, then make a wallet, buy, make the day worse, level
         working-directory: mochlos
         run: |
           pnpm test:try | tee ../try.log

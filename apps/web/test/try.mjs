@@ -33,11 +33,21 @@ try {
   const first = await one.newPage();
   first.on("pageerror", (e) => errors.push(e.message));
   await first.goto(BASE, { waitUntil: "domcontentloaded" });
-  await first.locator("main button", { hasText: /^Buy 3× SPY/ }).first().click({ timeout: 20_000 });
-  const receipt = first.locator('.try-result a[href*="/tx/"]');
-  await receipt.waitFor({ timeout: 150_000 });
-  txs.push({ label: "landing: Buy 3× SPY for 25 USDC, one press", hash: await hash(receipt) });
-  lap(`0. one press on the landing: ${(await first.locator(".try-result").innerText()).replace(/\s+/g, " ")}  ${txs[0].hash}`);
+  // the landing's first button, a test wallet, 10 USDC long at 20 times, and out again
+  await first.locator("main button", { hasText: /^Trade SPY at 20×/ }).first().click({ timeout: 20_000 });
+  await first.getByText("Or use a test wallet").click({ timeout: 30_000 });
+  const act = first.locator(".tt-act button:not([disabled])", { hasText: /^Long SPY/ });
+  await act.waitFor({ timeout: 90_000 });
+  await first.locator("#tt-stake").fill("10");
+  await act.click({ timeout: 30_000 });
+  await first.locator(".tline.is-entry").waitFor({ timeout: 90_000 });
+  lap("0. from the landing: a test wallet, 10 USDC on SPY, long at 20 times");
+  await first.locator(".pp-close button:not([disabled])", { hasText: "Close all" }).click({ timeout: 60_000 });
+  const end = first.locator(".pos-end");
+  const receipt = end.locator('a[href*="/tx/"]');
+  await receipt.waitFor({ timeout: 90_000 });
+  txs.push({ label: "from the landing: SPY long at 20 times, 10 USDC, closed", hash: await hash(receipt) });
+  lap(`0. closed: ${(await end.innerText()).replace(/\s+/g, " ")}  ${txs[0].hash}`);
   if (SHOTS) await first.screenshot({ path: `${SHOTS}/try-0-landing.png` });
   await one.close();
 

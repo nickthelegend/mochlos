@@ -48,6 +48,19 @@ no cache, no pnpm, no Rust and no keys. Dec 22 2026, commit [`5e32743`](https://
 The first run, on [`1529ae1`](https://github.com/nickthelegend/mochlos/commit/1529ae1), passed too. It showed what was missing: the README didn't say how to get pnpm and Rust, pnpm
 asked about build scripts nobody needs, and `pnpm verify` was silent for a minute and a half while it compiled. All three are fixed.
 
+**With Trade on the front page.** On Dec 26 2026, 21:55 to 22:20 UTC, a new clone of [`9555c70`](https://github.com/nickthelegend/mochlos/commit/9555c70) on our Mac, with an empty home
+folder and none of our keys. `pnpm start` answered within 70 seconds and seven pages opened with live prices and no error. `pnpm test:wallet`: 54 of 54 checks, 14 transactions.
+`pnpm test:widths` marked one of 128 screens in the first run, which we didn't keep, and none in the second.
+
+One thing was broken, and it was the test: `pnpm test:try` still looked for a button of the old front page. Now it does what a visitor does
+first, and passes: from the front page to SPY, a test wallet, 10 USDC long at 20 times, closed with $9.75 back
+([`5aab6e9c`](https://stellar.expert/explorer/testnet/tx/5aab6e9c9c9646444e1ccea03025f62ee00e19a41430ebac4ae042342c39c2e6)), then the four buttons of /try
+([a fund bought](https://stellar.expert/explorer/testnet/tx/5c65ab4a724ad2e69789ccf0e9829356a5d949fca6ae7b48302932137780df31),
+[one levelled](https://stellar.expert/explorer/testnet/tx/21c8bfcd72075c236e14e707d1678db5025b12be438968fed3d88bcd5b1b8e28)).
+
+`pnpm verify` went through on the same clone at 22:53 UTC: all 32 deployed contracts are the published files or this source. In quiet mode, `pnpm -s verify`, it used
+to stop without a word at step 3. That is fixed, too.
+
 ## What the contract tests run against
 
 - **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet, emitter, pool
