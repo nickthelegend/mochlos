@@ -22,7 +22,7 @@ most of it.
   payout is locked before you sign. 27 markets: SPY, QQQ, NVDA, AAPL, TSLA and GLD first.
 - **A stress slider.** It replays the day SPY fell 4.9%, with bigger moves, through the contract's own rebalance math, next to an
   ordinary 3x loan.
-- **A year next to a loan.** A test on the last year of real prices, made before the funds existed, held for 30 days from every midnight:
+- **A year next to a loan.** A test on the last year of real prices, from before the funds existed, held for 30 days from every midnight:
   no fund was liquidated. An ordinary 3x loan on NVDA was, in 45 of 336 holds; on SPY and QQQ none was, and it mostly ended a little
   higher. The holds overlap, and somebody has to level the fund. The fund is a simpler way to hold 3x, not a way to earn more.
 - **A keeper in the browser.** Levelling a fund is a public call that pays the caller. One button makes a testnet wallet and does it.

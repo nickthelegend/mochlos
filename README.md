@@ -1,7 +1,7 @@
 # Mochlos
 
 **Up to 20x on ETFs and stocks, on Stellar.** Long or short on SPY, QQQ and GLD with up to 20x, on NVDA, AAPL and TSLA with up to
-10x, day and night. The most you can lose is your stake, and at 20x a move of 4.4% against you takes it.
+10x, day and night. The most you can lose is your stake, and at 20x a move of 4.4% against you takes about nine tenths of it.
 
 **Open it: [mochlos-stellar.vercel.app/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY)**, no wallet needed. Testnet, test
 money. *Mochlos* (μοχλός) is Greek for "lever", and the lever is how you set your leverage.

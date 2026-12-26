@@ -40,7 +40,7 @@ When a price is missing or old, the contracts refuse to act and the page says th
 
 None yet. The trading pool, the lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
 
-The first notes contract sells nothing in the app any more. It still settles its last two notes, on Dec 24 and 30 2026, and whoever has
+The first notes contract sells nothing in the app any more. Its last note ends on Dec 30 2026, and whoever has
 money in its vault finds a "Withdraw" for it on the Vault page.
 
 ## Swap desks
