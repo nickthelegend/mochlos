@@ -239,7 +239,7 @@ function Desk({ listed }: { listed: Market }) {
     </div>
       {phone && !alone && table}
       <p className="trade-src">
-        {priceSource(a)} <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a>
+        {priceSource(a)} Candles: Gate only. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a>
       </p>
 
       <Sheet open={list} onClose={() => setList(false)} title="Markets">
