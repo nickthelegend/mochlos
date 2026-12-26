@@ -302,6 +302,10 @@ a.bcoin {
   font-weight: 600;
 }
 @media (min-width: 900px) {
+  /* the raised weight's tag stands at the right end of this line, or under its left end for a short */
+  .fundp .price-src {
+    max-width: 80%;
+  }
   .fundp-side {
     position: sticky;
     top: 84px;
@@ -504,7 +508,7 @@ a.bcoin {
    the scale and needs that space. */
 @media (min-width: 1200px) {
   .fundp .bstage {
-    margin-top: -100px;
+    margin-top: -86px;
   }
 }
 @media (min-width: 900px) and (max-width: 1199px) {

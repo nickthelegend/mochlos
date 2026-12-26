@@ -530,3 +530,9 @@
     display: none;
   }
 }
+/* just above the width where the tabs move to the bottom, an address in the corner needs their room */
+@media (min-width: 900px) and (max-width: 1010px) {
+  .topbar .tab {
+    padding: 0 8px;
+  }
+}

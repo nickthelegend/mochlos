@@ -35,7 +35,13 @@ export default function FundDetail() {
   const room = useRoom(info).data;
   const phone = useMedia("(max-width: 899px)");
   const [sheet, setSheet] = useState(false);
-  const [order, setOrder] = useState<Order>({ side: "mint", amt: "100" });
+  const [order, setFields] = useState<Order>({ side: "mint", amt: "100" });
+  // the lever keeps the last amount when the box is empty, as it is right after a purchase
+  const [weighed, setWeighed] = useState(order);
+  const setOrder = (o: Order) => {
+    setFields(o);
+    if (Number(o.amt) > 0) setWeighed(o);
+  };
 
   if (!info)
     return <Lost title="No such fund." to="/funds" action="All funds" />;
@@ -72,8 +78,7 @@ export default function FundDetail() {
   const shares = holdings.data?.shares[info.key];
   const siblings = [STOCK_FUNDS, COIN_FUNDS, FIRST_FUNDS].find((l) => l.some((f) => f.key === info.key))!;
   // the same money sits in the buy box and on the lever
-  const typed = Number(order.amt) || 0;
-  const dollars = order.side === "mint" ? typed : typed * (s ? n7(s.nav_per_share) : 1);
+  const dollars = Number(weighed.amt) * (weighed.side === "mint" ? 1 : s ? n7(s.nav_per_share) : 1);
   const ticket = v ? (
     <>
       <FundTicket key={info.key} view={v} holdings={holdings.data} borrowApr={reserve?.borrowApr} onDone={fund.reload} order={order} setOrder={setOrder} />
@@ -99,7 +104,7 @@ export default function FundDetail() {
     <div className="fundp">
       <div className="wrap">
         <div className="fundp-top">
-          <Bench info={info} view={v} siblings={siblings} amount={dollars || 100} crank={crank} error={fund.error?.message ?? v?.error} onDone={fund.reload}>
+          <Bench info={info} view={v} siblings={siblings} amount={dollars} crank={crank} error={fund.error?.message ?? v?.error} onDone={fund.reload}>
             <PriceBoard id={info.assetId} height={phone ? 210 : 290} others={lines} />
             <p className="price-src">{priceSource(asset)}</p>
           </Bench>
