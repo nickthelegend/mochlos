@@ -327,7 +327,7 @@ export default function Docs() {
         <h2 id="credit">Prior art and credit</h2>
         <ul>
           <li>
-            <strong>moor.fund</strong> (Solana): leveraged stock and coin tokens with a rebalance band; the layout of our funds pages follows it.
+            <strong>moor.fund</strong> (Solana devnet): leveraged stock and coin tokens with a rebalance band; the layout of our funds pages follows it.
           </li>
           <li>
             <strong>Roster Finance</strong> (Stocklana 1st place): no-liquidation stock leverage with prepaid payouts; our notes follow its model.
