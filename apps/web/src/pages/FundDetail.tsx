@@ -124,11 +124,11 @@ export default function FundDetail() {
       <div className="wrap ffacts">
         <section aria-labelledby="fund-inside">
           <h2 id="fund-inside">Inside</h2>
-          <Inside info={info} snap={s} />
+          <Inside info={info} snap={s} unpriced={v?.unpriced} />
         </section>
         <section aria-labelledby="fund-acts">
           <h2 id="fund-acts">When it acts</h2>
-          <Ruler info={info} snap={s} lo={lo} hi={hi} rip={rip} liq={liq} />
+          <Ruler info={info} snap={s} unpriced={v?.unpriced} lo={lo} hi={hi} rip={rip} liq={liq} />
           <p className="never-line">You never get a margin call. The fund itself can be liquidated.</p>
           <DailyReset info={info} />
         </section>
@@ -169,7 +169,7 @@ export default function FundDetail() {
                 rows: [
                   { label: "Price adapter (no admin)", id: c?.oracle, loading: !c },
                   { label: "Oldest price it accepts", value: c ? `${Number(c.max_age) / 60} min` : "", loading: !c },
-                  { label: "Last price", value: s ? new Date(Number(s.price_time) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "", loading: !s },
+                  { label: "Last price", value: s ? new Date(Number(s.price_time) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "none right now", loading: !s && !v?.unpriced },
                 ],
               },
             ]}

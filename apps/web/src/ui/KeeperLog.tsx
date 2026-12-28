@@ -182,14 +182,14 @@ export function CrankBar({ view, onDone }: { view: FundView; onDone?: () => void
         <AssetLogo id={info.assetId} size={44} />
         <strong>{fundName(info)}</strong>
       </Link>
-      <span className="crank-lev">{snap ? <Num value={Math.abs(n7(snap.leverage))} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : view.error ? <span className="err-text">Can't read</span> : <Shimmer w={80} h={28} />}</span>
+      <span className="crank-lev">{snap ? <Num value={Math.abs(n7(snap.leverage))} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : view.unpriced ? "–" : view.error ? <span className="err-text">Can't read</span> : <Shimmer w={80} h={28} />}</span>
       {action || busy ? (
         <Btn type="button" className="btn btn-ghost btn-md" disabled={busy || price.busy || price.tooDear} onClick={() => void run()}>
           {busy ? doing : action === "ripcord" ? "Pull it back" : action === "unwind" ? "Close it down" : "Level it"}
           {!busy && pay > 0 && <span className="num bnum-pay">{plus(pay)}</span>}
         </Btn>
       ) : (
-        <span className={`crank-idle tone-${st.tone}`}>{snap ? st.tone === "teal" ? <><IconCheck size={18} /> Level</> : st.text : ""}</span>
+        <span className={`crank-idle tone-${st.tone}`}>{snap || view.unpriced ? st.tone === "teal" ? <><IconCheck size={18} /> Level</> : st.text : ""}</span>
       )}
       {action && !busy && <span className="crank-fee num">{price.tooDear ? <PastRun step="level" /> : `Fee ${feeText(price)}`}</span>}
       {msg && (

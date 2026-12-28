@@ -274,7 +274,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
     amount: a,
     balance: side === "mint" ? usdcBal : shareBal,
     unit: side === "mint" ? "USDC" : "shares",
-    disabled: !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "No fresh price: it waits" : side === "mint" && wind ? "Winding down" : most <= 0 ? (side === "mint" ? "Sold out for now" : "Can't redeem now") : over ? "Too big for now" : undefined,
+    disabled: view.unpriced ? "No fresh price: it waits" : !snap ? (view.error ? "Can't read the fund" : "Reading the fund…") : stale ? "No fresh price: it waits" : side === "mint" && wind ? "Winding down" : most <= 0 ? (side === "mint" ? "Sold out for now" : "Can't redeem now") : over ? "Too big for now" : undefined,
     busy: tx.phase === "busy",
     run,
     price,
@@ -294,7 +294,7 @@ export function FundTicket({ view, holdings, borrowApr, onDone, order, setOrder 
       <NeedUsdc h={holdings} />
       <Rows
         rows={[
-          ["1 share", Number.isFinite(nav) ? usd(nav, 4) : "…"],
+          ["1 share", Number.isFinite(nav) ? usd(nav, 4) : view.error ? "–" : "…"],
           ["At least", a > 0 && Number.isFinite(receive) ? num(receive * 0.98, side === "mint" ? 4 : 2) : "–"],
           ["Borrowing", borrowApr !== undefined ? `${pct(borrowApr)} a year` : "…"],
           ...(side === "mint" && worst !== undefined ? ([["Worst 24 h", `${info.assetId} ${signedPct(worst, 1)}\nyou about ${signedPct(worst * info.target, 0)}`]] as [string, string][]) : []),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FundView } from "../../src/lib/chain";
-import { onLever, whenDue } from "../../src/lib/bench";
+import { gold, spy } from "./readings";
+import { isDue, onLever, reading, whenDue } from "../../src/lib/bench";
 
 const NOW = Date.UTC(2026, 11, 23, 22, 57) / 1000;
 /** A fund as the page reads it: only what the lever looks at. */
@@ -45,5 +46,33 @@ describe("the lever", () => {
   it("says that a small drift is left alone", () => {
     expect(whenDue(fund("3x BTC", 3, 3.012, {}), NOW * 1000)).toBe("Close enough to 3×");
     expect(whenDue(fund("-2x BTC", -2, -1.995, { next: NOW + 300 }), NOW * 1000)).toBe("Close enough to −2×");
+  });
+});
+
+describe("a fund without a price", () => {
+  it("shows no value and is not offered for levelling", () => {
+    const v = reading(gold.info, gold.snap, gold.cfg, gold.crank);
+    // the contract's own answer: a share worth less than nothing, and a crank it would refuse
+    expect(gold.snap.nav_per_share).toBeLessThan(0n);
+    expect(gold.crank.due).toBe("band");
+    expect(v.snap).toBeUndefined();
+    expect(v.unpriced).toBe(true);
+    expect(v.state).toBe("stale");
+    expect(v.error).toBe("The feed has no price for Gold right now. The fund waits for one.");
+    expect(isDue(v)).toBe(false);
+    expect(onLever([v])).toBeUndefined();
+  });
+
+  it("keeps the reading on an old price, and nothing is due there either", () => {
+    const old = reading(spy.info, { ...spy.snap, fresh: false }, spy.cfg, { ...spy.crank, due: "band", bounty: 5n, fresh: false });
+    expect(old.snap).toBeDefined();
+    expect(old.unpriced).toBeUndefined();
+    expect(old.state).toBe("stale");
+    expect(isDue(old)).toBe(false);
+  });
+
+  it("changes nothing while the price is fresh", () => {
+    const v = reading(spy.info, spy.snap, spy.cfg, spy.crank);
+    expect(v).toEqual({ info: spy.info, snap: spy.snap, cfg: spy.cfg, crank: spy.crank, state: "in-band" });
   });
 });

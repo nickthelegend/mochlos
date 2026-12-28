@@ -130,6 +130,9 @@ export interface CrankView {
 
 export type BandState = "in-band" | "relever" | "delever" | "ripcord" | "empty" | "stale";
 
+/** Without a price in the feed the contract answers with a price of 0, and every value that hangs on it (nav, share, leverage) is then nonsense. */
+export const priced = (s: Pick<FundSnapshot, "collateral_price" | "debt_price">) => s.collateral_price > 0n && s.debt_price > 0n;
+
 /** What a keeper should do with this snapshot. */
 export function bandState(s: FundSnapshot, c: Pick<FundConfig, "band_lo" | "band_hi" | "ripcord">): BandState {
   if (s.supply === 0n) return "empty";

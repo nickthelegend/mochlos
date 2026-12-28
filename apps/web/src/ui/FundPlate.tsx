@@ -20,6 +20,6 @@ export function AssetLogo({ id, size = 40 }: { id: string; size?: number }) {
 }
 
 export function leverLabel(v: FundView) {
-  const now = v.snap ? `${Math.abs(n7(v.snap.leverage)).toFixed(2)} times now` : "reading";
+  const now = v.snap ? `${Math.abs(n7(v.snap.leverage)).toFixed(2)} times now` : v.unpriced ? "no price now" : "reading";
   return `${fundName(v.info)}: ${now}, target ${Math.abs(v.info.target)} times`;
 }

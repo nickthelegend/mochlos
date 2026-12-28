@@ -129,7 +129,7 @@ export function Bench({ info, view, siblings, amount, crank, error, onDone, chil
             ) : live !== undefined ? (
               <Num value={live} digits={2} prefix={info.long ? "" : "−"} suffix="×" />
             ) : error ? (
-              <span className="bnum-err">Can't read it</span>
+              <span className="bnum-err">{view?.unpriced ? "No price" : "Can't read it"}</span>
             ) : (
               <Shimmer w="2.4em" h={phone ? 74 : 110} />
             )}

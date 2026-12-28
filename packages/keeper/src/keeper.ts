@@ -11,7 +11,7 @@
  */
 import { appendFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { amount, FeeError, fromUnits, jobWorth, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type Job, type JobAction, type Signer } from "@mochlos/sdk";
+import { amount, FeeError, fromUnits, jobWorth, priced, runJob, scan, TESTNET, trustUsdc, txUrl, xlm, type Job, type JobAction, type Signer } from "@mochlos/sdk";
 import { REPO } from "./env.js";
 
 export interface KeeperAction {
@@ -47,10 +47,10 @@ export async function inspect() {
     action: j.action === "rebalance" || j.action === "ripcord" ? "level" : j.action,
     why: j.why,
     bounty_usdc: j.bounty,
-    leverage: j.snap && fromUnits(j.snap.leverage),
+    leverage: j.snap && priced(j.snap) ? fromUnits(j.snap.leverage) : undefined,
     band: j.fund?.band,
     emergency_line: j.fund?.ripcord,
-    nav: j.snap && fromUnits(j.snap.nav),
+    nav: j.snap && priced(j.snap) ? fromUnits(j.snap.nav) : undefined,
     expiry: j.note && Number(j.note.expiry),
     error: j.error,
   }));

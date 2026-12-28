@@ -151,7 +151,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
             <i aria-hidden="true" />
             Fund
           </span>
-          <strong>{r ? <Num value={nav(r.fund.at(-1)!)} prefix="$" digits={0} /> : <Shimmer w={120} h={44} />}</strong>
+          <strong>{r ? <Num value={nav(r.fund.at(-1)!)} prefix="$" digits={0} /> : tape.error ? "–" : <Shimmer w={120} h={44} />}</strong>
           <em className={fundDead ? "down" : ""}>{r ? (fundDead ? "Liquidated" : "Open") : ""}</em>
         </div>
         <div className="is-loan">
@@ -159,7 +159,7 @@ export function StressCard({ info, big = false }: { info: FundInfo; big?: boolea
             <i aria-hidden="true" />
             Loan
           </span>
-          <strong>{r ? <Num value={nav(r.loan.at(-1)!)} prefix="$" digits={0} /> : <Shimmer w={120} h={44} />}</strong>
+          <strong>{r ? <Num value={nav(r.loan.at(-1)!)} prefix="$" digits={0} /> : tape.error ? "–" : <Shimmer w={120} h={44} />}</strong>
           <em className={loanDead ? "down" : ""}>{r ? (loanDead ? `Liquidated at ${clock(r.times[r.loan_liquidated!])}` : "Open") : ""}</em>
         </div>
         <p>

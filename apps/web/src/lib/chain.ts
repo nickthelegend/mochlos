@@ -5,7 +5,6 @@
  */
 import {
   assetToken,
-  bandState,
   borrowApr,
   borrowed,
   ContractHandle,
@@ -41,6 +40,7 @@ import {
   type VaultState,
 } from "@mochlos/sdk";
 import { Horizon } from "@stellar/stellar-sdk";
+import { reading } from "./bench";
 import { useLive } from "./store";
 
 export const NET = TESTNET;
@@ -62,6 +62,8 @@ export interface FundView {
   /** What a crank would do and pay right now. */
   crank?: CrankView;
   state?: BandState | "wind-down";
+  /** The feed has no price at all right now, so there is no reading. */
+  unpriced?: boolean;
   error?: string;
 }
 
@@ -69,8 +71,7 @@ export async function readFund(info: FundInfo): Promise<FundView> {
   try {
     const f = await Fund.connect(NET, info);
     const [snap, cfg, crank] = await Promise.all([f.snapshot(), f.config(), f.crank()]);
-    const state = snap.wind_down ? "wind-down" : bandState(snap, cfg);
-    return { info, snap, cfg, crank, state };
+    return reading(info, snap, cfg, crank);
   } catch (e) {
     return { info, error: (e as Error).message };
   }

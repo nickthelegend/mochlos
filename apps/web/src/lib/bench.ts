@@ -1,5 +1,17 @@
 /** Which fund the lever shows, and what its number means while nobody can level it. */
+import { assetInfo, bandState, priced, type CrankView, type FundConfig, type FundInfo, type FundSnapshot } from "@mochlos/sdk";
 import type { FundView } from "./chain";
+
+/**
+ * What the page shows of a fund. Without a price there is no reading. On an old price the contract still says what would be due and
+ * refuses the call, so nothing is due.
+ */
+export function reading(info: FundInfo, snap: FundSnapshot, cfg: FundConfig, view: CrankView): FundView {
+  const state = snap.wind_down ? "wind-down" : bandState(snap, cfg);
+  const crank: CrankView = view.fresh ? view : { ...view, due: "none", bounty: 0n };
+  if (priced(snap)) return { info, snap, cfg, crank, state };
+  return { info, cfg, crank, state, unpriced: true, error: `The feed has no price for ${assetInfo(info.assetId).label} right now. The fund waits for one.` };
+}
 
 /** Somebody can level it right now. */
 export const isDue = (v: FundView) => !!v.crank && v.crank.due !== "none";

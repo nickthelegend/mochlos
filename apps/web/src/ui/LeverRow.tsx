@@ -36,7 +36,7 @@ function Small({ view, i, width }: { view: FundView; i: number; width: number })
       <span className="lrow-name">
         <AssetLogo id={info.assetId} size={40} />
         <strong>{fundName(info)}</strong>
-        <span>{snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" /> : error ? <span className="err-text">Can't read</span> : <Shimmer w={74} h={18} />}</span>
+        <span>{snap ? <Num value={n7(snap.nav_per_share)} digits={4} prefix="$" /> : view.unpriced ? "No price now" : error ? <span className="err-text">Can't read</span> : <Shimmer w={74} h={18} />}</span>
       </span>
     </TapLink>
   );

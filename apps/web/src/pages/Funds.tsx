@@ -123,7 +123,7 @@ function FundRow({ v, i }: { v: FundView; i: number }) {
   const week = useHistory(assetInfo(info.assetId), "1W").data;
   const change = week && spot !== undefined ? spot / week[0].v - 1 : undefined;
   const at = (x: number) => `${Math.min(100, (x / FULL) * 100)}%`;
-  const say = l === undefined ? "reading" : `${l.toFixed(2)} times now`;
+  const say = l === undefined ? (v.unpriced ? "no price now" : "reading") : `${l.toFixed(2)} times now`;
   return (
     <TapLink i={i} press={0.995} className="frow" role="row" to={fundPath(info.key)} title={fundPlain(info)} aria-label={`${fundName(info)}: ${say}. Open the fund`}>
       <span role="cell" className="fr-name">
@@ -138,7 +138,7 @@ function FundRow({ v, i }: { v: FundView; i: number }) {
         </span>
       </span>
       <span role="cell" className="fr-lev">
-        <b>{l !== undefined ? <Num value={l} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : error ? <span className="err-text">Can't read</span> : <Shimmer w={92} h={30} />}</b>
+        <b>{l !== undefined ? <Num value={l} digits={2} prefix={info.long ? "" : "−"} suffix="×" /> : v.unpriced ? "–" : error ? <span className="err-text">Can't read</span> : <Shimmer w={92} h={30} />}</b>
         <span className="fr-gauge" aria-hidden="true">
           {cfg && (
             <>
@@ -148,7 +148,7 @@ function FundRow({ v, i }: { v: FundView; i: number }) {
           )}
           {l !== undefined && <img src="/art/rig/knob.webp" alt="" width={34} height={34} style={{ left: at(l) }} />}
         </span>
-        {st.tone !== "teal" && snap && <span className={`fr-state tone-${st.tone}`}>{st.text}</span>}
+        {st.tone !== "teal" && (snap || v.unpriced) && <span className={`fr-state tone-${st.tone}`}>{v.unpriced ? "No price now" : st.text}</span>}
       </span>
       <span role="cell" className="num fr-share" data-label="Share">
         {snap ? usd(n7(snap.nav_per_share), 4) : error ? "–" : <Shimmer w={80} h={22} />}

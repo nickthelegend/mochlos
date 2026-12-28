@@ -11,6 +11,7 @@ import {
   notesContractOf,
   notesContracts,
   price,
+  priced,
   PriceFeed,
   priceSource,
   mostNow,
@@ -124,6 +125,16 @@ async function fundView(key: string) {
   if (!info) throw new Error(`unknown fund ${key}`);
   const f = await Fund.connect(TESTNET, info);
   const [s, c] = await Promise.all([f.snapshot(), f.config()]);
+  if (!priced(s))
+    return {
+      fund: info.key,
+      name: info.name,
+      contract: info.id,
+      target: info.target,
+      shares: n(s.supply),
+      state: `The feed has no price for ${info.asset} right now. The fund takes no buy and no redeem and levels nothing until it has one, so its value can't be told.`,
+      price_fresh: false,
+    };
   return {
     fund: info.key,
     name: info.name,
@@ -249,7 +260,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       for (const info of funds(TESTNET)) {
         const f = await Fund.connect(TESTNET, info);
         const [b, s] = await Promise.all([f.balance(address), f.snapshot()]);
-        out[info.key] = { shares: n(b), usd: n(b) * n(s.nav_per_share) };
+        out[info.key] = { shares: n(b), usd: b === 0n ? 0 : priced(s) ? n(b) * n(s.nav_per_share) : "no price right now" };
       }
       out.notes = (
         await Promise.all(

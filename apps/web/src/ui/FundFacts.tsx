@@ -7,7 +7,8 @@ import { moveTo } from "../lib/math";
 import { AssetLogo } from "./FundPlate";
 import { Shimmer } from "./primitives";
 
-export function Inside({ info, snap }: { info: FundInfo; snap?: FundSnapshot }) {
+export function Inside({ info, snap, unpriced }: { info: FundInfo; snap?: FundSnapshot; unpriced?: boolean }) {
+  if (unpriced) return <p className="muted">Shown again with the next price.</p>;
   if (!snap) return <Shimmer w="100%" h={96} />;
   const coll = n7(snap.collateral_value);
   const debt = n7(snap.debt_value);
@@ -50,7 +51,8 @@ export function DailyReset({ info }: { info: FundInfo }) {
   );
 }
 
-export function Ruler({ info, snap, lo, hi, rip, liq }: { info: FundInfo; snap?: FundSnapshot; lo: number; hi: number; rip: number; liq?: number }) {
+export function Ruler({ info, snap, unpriced, lo, hi, rip, liq }: { info: FundInfo; snap?: FundSnapshot; unpriced?: boolean; lo: number; hi: number; rip: number; liq?: number }) {
+  if (unpriced) return <p className="muted">Shown again with the next price.</p>;
   if (!snap) return <Shimmer w="100%" h={96} />;
   const at = (to: number) => moveTo(info, snap, to);
   const marks = [
