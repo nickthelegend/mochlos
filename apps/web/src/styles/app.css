@@ -627,14 +627,10 @@ main h1:focus {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
-  font: 700 15px var(--f-stamp);
-  letter-spacing: 0.14em;
+  font: 700 20px var(--f-stamp);
+  letter-spacing: 0.1em;
   color: var(--ink);
-}
-.brand img {
-  border-radius: 8px;
 }
 .tabs {
   display: flex;
@@ -1596,8 +1592,8 @@ input[type="range"]::-moz-range-thumb {
     height: 28px;
     padding: 0 10px;
   }
-  .brand span {
-    font-size: 14px;
+  .brand {
+    font-size: 17px;
   }
   .card {
     padding: var(--s4);
@@ -1693,11 +1689,10 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 480px) {
   .brand {
     flex-shrink: 0;
-    gap: 8px;
   }
   .topbar-in {
     gap: var(--s2);
-    padding-left: 12px;
+    padding-left: 16px;
   }
   .net-chip {
     padding: 0 4px;

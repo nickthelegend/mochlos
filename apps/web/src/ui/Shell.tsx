@@ -14,11 +14,11 @@ import { AnimatePresence, Btn, BtnLink, Indicator, motion, SPRING, TapButton, us
 /** The sheet comes up from the bottom on phones and in from the right on wider screens (matches the CSS breakpoint). */
 const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
+/** The name is the logo. The lever mark is for places too small for a word: the browser tab, an app icon. */
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Mochlos home">
-      <img src="/art/mark-128.webp" alt="" width={28} height={28} />
-      <span>MOCHLOS</span>
+      MOCHLOS
     </Link>
   );
 }
@@ -101,7 +101,7 @@ export function BottomTabs() {
   );
 }
 
-/** Logo and links. Only the landing gets the big wordmark. */
+/** The name and links. Only the landing gets the big wordmark. */
 export function Footer({ big = false }: { big?: boolean }) {
   const out = [
     ["Blend", "https://www.blend.capital"],
