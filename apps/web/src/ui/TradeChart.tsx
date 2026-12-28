@@ -1,6 +1,6 @@
 /**
- * The price, as big as the page allows. Candles are blue and steel; red is only for the trader's own money: the floor at
- * which the position would be closed comes nearer as the lever is pulled. The candles are the exchange's alone; the price
+ * The price, as big as the page allows. Candles are green and red, as on every exchange. The trader's own floor, where the
+ * position would be closed, is a dashed line over a red field, and comes nearer as the lever is pulled. The candles are the exchange's alone; the price
  * orders fill at is a line of its own, because it is the middle of three exchanges.
  */
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
@@ -10,8 +10,8 @@ import { priceStr } from "../lib/format";
 import { awayStr } from "../lib/trade";
 
 const INK = "#565d78";
-const UP = "#2e3cf6";
-const DOWN = "#8089a3";
+const UP = "#12936a";
+const DOWN = "#d6404f";
 
 /** A price that matters to the trader, drawn over the candles. */
 export interface Level {

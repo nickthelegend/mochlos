@@ -1,5 +1,6 @@
 import { TradeState, unitsOf, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
+import { joined } from "../../src/lib/candles";
 import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
 import { awayStr, daysGone, plan, toPrice, toUsdc, usMarketOpen, worse, wrongPrices } from "../../src/lib/trade";
 
@@ -9,6 +10,18 @@ const said = (low: number, high = low): TickPrice => {
   const [l, h] = [toPrice(low), toPrice(high)];
   return { low: l, high: h, price: (l + h) / 2n, toOpen: (long) => (long ? h : l), toClose: (long) => (long ? l : h) };
 };
+
+describe("the candles", () => {
+  const c = (time: number, open: number, high: number, low: number, close: number) => ({ time, open, high, low, close });
+  it("open where the last one closed, keep every close and lose no traded price", () => {
+    // SPYx, two hours of a weekend: the first trade of the second hour was $3 above the last of the first
+    const [a, b] = joined([c(0, 739.2, 739.4, 739.1, 739.3), c(3600, 742.3, 742.3, 739, 739.1)]);
+    expect(a).toEqual(c(0, 739.2, 739.4, 739.1, 739.3));
+    expect(b).toEqual(c(3600, 739.3, 742.3, 739, 739.1));
+    // a gap down widens the candle to where it came from
+    expect(joined([a, c(7200, 735, 736, 734, 735.5)])[1]).toEqual(c(7200, 739.3, 739.3, 734, 735.5));
+  });
+});
 
 describe("an order before it is signed", () => {
   it("$100 at 20x is $2,000, costs $1 each way and is gone 4.4% down", () => {

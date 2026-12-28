@@ -17,12 +17,24 @@ export const STEPS: Step[] = ["1m", "5m", "15m", "1h", "1d"];
 const API = "https://api.gateio.ws/api/v4/spot";
 const LIVE = 4_000;
 
+/**
+ * Each candle opens where the one before it closed. On a thin market the first trade of an hour often stands dollars away from the
+ * last one, and drawn as traded the bodies hang in the air. Every close is the exchange's own, and no traded price is left out: such a first trade is in the wick.
+ */
+export const joined = (rows: Candle[]): Candle[] =>
+  rows.map((c, i) => {
+    const open = i ? rows[i - 1].close : c.open;
+    return { ...c, open, high: Math.max(c.high, c.open, open), low: Math.min(c.low, c.open, open) };
+  });
+
+/** The newest `limit` candles, joined. One more is read, because the first needs the close before it. */
 async function read(pair: string, step: Step, limit: number): Promise<Candle[]> {
-  const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step}&limit=${limit}`);
+  const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step}&limit=${limit + 1}`);
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
-  return ((await r.json()) as string[][])
+  const rows = ((await r.json()) as string[][])
     .map((x) => ({ time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]) }))
     .filter((c) => c.close > 0);
+  return joined(rows).slice(rows.length > limit ? 1 : 0);
 }
 
 export interface Candles {
