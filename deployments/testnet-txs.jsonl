@@ -1491,3 +1491,5 @@
 {"label":"storage: poolFactory, 4 entries to 2027-06-23","hash":"1cc448e8498e4ab5a508b50b25ca59290ce3d619aad843a340f674c1488f9f12","at":"2026-12-25T07:54:15.637Z"}
 {"label":"storage: backstop, 8 entries to 2027-06-23","hash":"e01b956fbb2e0234ec9292dd86db1fc78de62a9bc12a4a0986ea00089370879e","at":"2026-12-25T07:54:20.635Z"}
 {"label":"storage: contract code, 11 entries to 2027-06-23","hash":"d81a1792b56cdc6ed01c4752955da10a64b2a47ca209db3af539a6fe3792e15f","at":"2026-12-25T07:54:26.323Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c15062d54680b7ae47986534c83a4ea3e9290aa3f6c4698a0922046f48e44fd9","at":"2026-12-28T09:55:26.856Z"}
+{"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"9939c6c7042bf654b5b1ac180390bb90e484fe6dd22da3b98942f14bce956ce9","at":"2026-12-28T09:55:36.847Z"}

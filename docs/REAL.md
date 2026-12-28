@@ -54,7 +54,7 @@ desk and a $25 buy failed; it was refilled from throwaway accounts
 ## BTC, ETH and gold inside the funds
 
 Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets.
-Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there.
+Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there. At times it has none, as on Dec 28 2026 from about midnight UTC. The gold funds and notes then refuse to trade until it is back, the app says so, and `pnpm verify` checks the refusal.
 
 ## Blend
 
