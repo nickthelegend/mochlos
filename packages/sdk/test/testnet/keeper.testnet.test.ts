@@ -13,7 +13,7 @@ describe("keeper on testnet", () => {
     for (const info of funds(TESTNET)) {
       const j = jobs.find((x) => x.target === info.key)!;
       expect(j.error).toBeUndefined();
-      expect(j.action === "none").toBe(j.crank!.due === "none");
+      expect(j.action === "none").toBe(j.crank!.due === "none" || !j.crank!.fresh); // on an old price the contract would refuse
       if (j.action === "none") expect(j.bounty).toBe(0);
     }
   });

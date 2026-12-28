@@ -3,17 +3,23 @@
  * fund, checks leverage and NAV against its price, and redeems. No mocks.
  */
 import { describe, expect, it } from "vitest";
-import { Fund, funds, fromUnits, TESTNET, tokenBalance, toUnits } from "../../src/index.js";
+import { Fund, funds, fromUnits, priced, TESTNET, tokenBalance, toUnits } from "../../src/index.js";
 import { freshTrader, horizonTx, record } from "./helpers.js";
 
 describe("leverage funds on testnet", () => {
   for (const info of funds(TESTNET)) {
-    it(`${info.key}: mint at NAV, hold target leverage, redeem`, async () => {
+    it(`${info.key}: mint at NAV, hold target leverage, redeem`, async (ctx) => {
       const t = await freshTrader();
       const fund = await Fund.connect(TESTNET, info, t.signer);
       const usdc = TESTNET.d.token_USDC;
       const cfg = await fund.config();
       const before = await fund.snapshot();
+      if (!priced(before)) {
+        // Reflector's testnet feed goes without a gold price for hours at times: the fund has to refuse until it is back
+        expect(before.fresh).toBe(false);
+        await expect(fund.mint(t.address, toUnits(20))).rejects.toMatchObject({ code: 1 });
+        return ctx.skip(`no price for ${info.assetId} right now: it refused the buy`);
+      }
       expect(before.fresh).toBe(true);
 
       const usdc0 = await tokenBalance(TESTNET, usdc, t.address);

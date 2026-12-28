@@ -41,7 +41,12 @@ for (const id of new Set(ours.map((f) => poolOf(TESTNET, f)))) {
     const missing = supplyFor(r, WANT);
     console.log(`Blend pool ${id}: ${usd(supplied(r))} supplied, ${usd(borrowed(r))} lent at ${(Number(borrowApr(r)) / 1e5).toFixed(1)}% a year, ${usd(lendable(r))} left to lend${missing ? `, ${usd(missing)} missing` : ""}`);
     for (const f of ours.filter((x) => x.long && poolOf(TESTNET, x) === id)) {
-      const { buy, limit } = await tradeRoom(TESTNET, f);
+      const room = await tradeRoom(TESTNET, f).catch((e: Error) => e);
+      if (room instanceof Error) {
+        console.log(`  ${`${f.target}x ${f.assetId}`.padEnd(8)} ${room.message}`);
+        continue;
+      }
+      const { buy, limit } = room;
       console.log(`  ${`${f.target}x ${f.assetId}`.padEnd(8)} largest buy ${usd(buy)}, set by ${limit === "pool" ? "what Blend can lend" : "the swap desk's stock"}`);
     }
     return missing;

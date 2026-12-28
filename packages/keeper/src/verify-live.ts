@@ -1,6 +1,6 @@
 // Read-only checks against the live testnet deployment. No keys needed.
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, Notes, notesContracts, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, Trade, tradeRoom } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, MochlosError, Notes, notesContracts, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, toUnits, Trade, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -17,22 +17,34 @@ for (const home of [{ version: 2, assetId: "SPY" }, { version: 2, assetId: "XLM"
   ok(cfg.oracle === adapterOf(TESTNET, home), `its oracle is our adapter without an admin ${cfg.oracle}`);
 }
 
+/** Reflector's testnet feed goes without a gold price for hours at times. Our contracts have to refuse then, so that is what is checked. */
+const quiet = new Set<string>();
 for (const id of ["SPY", "QQQ", "NVDA", "XLM", "BTC", "ETH", "GOLD"] as const) {
   const adapter = await ContractHandle.connect(TESTNET, adapterOf(TESTNET, { version: 2, assetId: id }), {});
   const token = d[`token_${id}`];
   const [mine, theirs] = await Promise.all([
-    adapter.read<{ price: bigint }>("lastprice", { asset: { tag: "Stellar", values: [token] } }),
+    adapter.read<{ price: bigint } | undefined>("lastprice", { asset: { tag: "Stellar", values: [token] } }),
     (await PriceFeed.of(TESTNET, id)).last(),
   ]);
-  ok(theirs !== null && BigInt(mine.price) === theirs.price, `adapter ${id} price = ${isShare(id) ? "the stock feed" : "Reflector"}'s ($${theirs ? price(theirs.price).toPrecision(6) : "?"})`);
+  if (!theirs && !isShare(id)) {
+    quiet.add(id);
+    ok(!mine, `Reflector has no price for ${id} right now, and our adapter makes none up`);
+    continue;
+  }
+  ok(!!theirs && !!mine && BigInt(mine.price) === theirs.price, `adapter ${id} price = ${isShare(id) ? "the stock feed" : "Reflector"}'s ($${theirs ? price(theirs.price).toPrecision(6) : "?"})`);
 }
 
 for (const info of funds(TESTNET)) {
   const s = await (await Fund.connect(TESTNET, info)).snapshot();
+  if (quiet.has(info.assetId)) {
+    const no = await (await Fund.connect(TESTNET, info)).h.cost("mint", { to: TESTNET.readAccount, usdc_in: toUnits(20), min_shares: 0n }).catch((e: MochlosError) => e);
+    ok(!s.fresh && no instanceof MochlosError && no.code === 1, `${info.key} ${info.id}: waits for a price, and refuses a buy until then (${no instanceof Error ? no.message : "it took one"})`);
+    continue;
+  }
   ok(s.nav >= 0n, `${info.key} ${info.id}: NAV $${fromUnits(s.nav).toFixed(2)}, leverage ${fromUnits(s.leverage).toFixed(3)}x, price fresh=${s.fresh}`);
 }
 // the app offers $25, $100 and $500 with one tap
-for (const f of funds(TESTNET).filter((x) => x.version === 2)) {
+for (const f of funds(TESTNET).filter((x) => x.version === 2 && !quiet.has(x.assetId))) {
   const { buy, limit } = await tradeRoom(TESTNET, f);
   const most = Math.floor(fromUnits(buy));
   // one send of the restock script adds about $350 of room

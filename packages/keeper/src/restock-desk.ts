@@ -33,7 +33,11 @@ async function show() {
   const [xlm, usdc] = await Promise.all([reads.read<bigint>("reserve", { token: XLM }), reads.read<bigint>("reserve", { token: USDC })]);
   console.log(`the desk for coins holds ${fromUnits(xlm).toFixed(0)} XLM and ${fromUnits(usdc).toFixed(0)} USDC`);
   for (const f of funds(TESTNET).filter((f) => f.version !== 1)) {
-    const room = await tradeRoom(TESTNET, f);
+    const room = await tradeRoom(TESTNET, f).catch((e: Error) => e);
+    if (room instanceof Error) {
+      console.log(`${`${f.target}x ${f.assetId}`.padEnd(9)} ${room.message}`);
+      continue;
+    }
     const most = Math.floor(fromUnits(room.buy));
     console.log(`${`${f.target}x ${f.assetId}`.padEnd(9)} largest buy $${most}, largest redeem $${Math.floor(fromUnits(room.sell))}${most < RESTOCK_BELOW ? `, under the $${RESTOCK_BELOW} we keep it at` : ""}`);
   }
