@@ -20,8 +20,8 @@ The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that
 `pnpm test:widths`, 128 screens ([below](#every-screen-at-eight-widths)).
 
 `pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
-are written down for [GitHub Actions](.github/workflows/ci.yml), but our account is out of Actions minutes since Dec 23 2026, so the
-last runs were made on our own computer, from a clean clone.
+run on [GitHub Actions](.github/workflows/ci.yml), which passed on Dec 29 2026 at [`86363cb`](https://github.com/nickthelegend/mochlos/commit/86363cb). While the repository was private
+it didn't run, so the numbers from Dec 23 to 28 are from our own computer, from a clean clone.
 
 ## The deployed contracts are this source
 
@@ -32,8 +32,9 @@ adapter and the first notes contract are built from the commit they were deploye
 
 ## A fresh clone, on another machine
 
-Before the stock funds. [GitHub Actions](.github/workflows/fresh-clone.yml) does what the README says on a clean Linux machine: it clones `main`, and has
-no cache, no pnpm, no Rust and no keys. Dec 22 2026, commit [`5e32743`](https://github.com/nickthelegend/mochlos/commit/5e32743), nothing failed:
+[GitHub Actions](.github/workflows/fresh-clone.yml) does what the README says on a clean Linux machine: it clones `main`, and has
+no cache, no pnpm, no Rust and no keys. Dec 22 2026, commit [`5e32743`](https://github.com/nickthelegend/mochlos/commit/5e32743), nothing failed. It passed again
+on Dec 29, with the stock funds, at [`86363cb`](https://github.com/nickthelegend/mochlos/commit/86363cb). The times are from Dec 22:
 
 | Step | Time |
 |---|---:|
