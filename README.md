@@ -4,7 +4,7 @@
 10x, day and night. The most you can lose is your stake, and at 20x a move of 4.4% against you takes about nine tenths of it.
 
 **Open it: [mochlos-stellar.vercel.app/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY)**, no wallet needed. Testnet, test
-money. *Mochlos* (μοχλός) is Greek for "lever", and the lever is how you set your leverage.
+money. **[Watch the film](https://mochlos-stellar-film.vercel.app)** (5 min). *Mochlos* (μοχλός) is Greek for "lever", and the lever is how you set your leverage.
 
 **The contract:** [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS). **Its first trade**, 10 USDC long SPY at 20x:
 [`7160a89a`](https://stellar.expert/explorer/testnet/tx/7160a89a6f0a2943afbf282c7ea025b6eb2d992e1a50eebec935dc148453aea5) asks, [`5a847e88`](https://stellar.expert/explorer/testnet/tx/5a847e8896014b920e52980751941df88f18fe18b2d5f64e0d7e3caf3188feb5) opens it at the next price, [`f3b351cf`](https://stellar.expert/explorer/testnet/tx/f3b351cf94534b623be12dd177521b065d32392286f42b7f32d64c4e8d2249ea) closes it and pays 9.81 USDC back.
