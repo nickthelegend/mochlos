@@ -275,8 +275,8 @@ export function WalletPanel() {
           <p className="winfo-usdc">
             <b className="num">{h.data ? num(n7(h.data.usdc), 2) : <Shimmer w={180} h={60} />}</b> USDC
           </p>
-          <Btn type="button" className="btn btn-ghost btn-lg" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-            {w.connecting ? "Working…" : "Swap 300 XLM for USDC"}
+          <Btn type="button" className="btn btn-ghost btn-lg" onClick={() => w.getUsdc("1000")} disabled={w.connecting}>
+            {w.connecting ? "Working…" : "Swap 1,000 XLM for USDC"}
           </Btn>
           <dl className="winfo-rows">
             <div>

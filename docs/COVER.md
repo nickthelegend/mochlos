@@ -1,32 +1,40 @@
 # Thirty days with Cover
 
-**AAPL lost more in its worst covered month.** The short can end during a rally. If the price falls back, the shares take the fall and the short has already lost money. In five other markets the largest loss was smaller with Cover. A live short also gives up gains and costs $37 over 30 days even at a flat price.
+**At 2×, where the page starts, Cover held in all 2,190 windows of thirty days we tried** (six markets, 365 start days each). Each of them ended $37 down on $1,000: its fees, and nothing else. Alone, the worst month lost between $92 (SPY) and $411 (NVDA).
 
-Run `pnpm cover:year` offline with dependencies installed. It prints the results and rewrites the [page data](../apps/web/src/lib/cover-year.json). Each comparison uses $1,000 of shares and, for Cover, another $200 posted for the matching $1,000 short at the page's default 5×. Losses are dollars against the original $1,000 exposure. The two worst months can start on different days.
+**At more leverage it can end early, and then it can be worse than nothing.** A sharp rise liquidates the short; if the price falls back, the shares take the fall and the short's stake is gone. At 5× a month of AAPL lost $153.70 with Cover and $102.22 without.
 
-| Market | Worst alone | Worst covered | Alone lost >5% / >10% | Covered lost >5% / >10% | Short liquidated | Combined losses after liquidation | Average combined result after liquidation |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| SPY | $92.31 | $37.00 | 25 / 0 | 0 / 0 | 0 | — | — |
-| QQQ | $153.17 | $46.80 | 53 / 11 | 0 / 0 | 15 | 14 | −$23.83 |
-| GLD | $163.48 | $141.22 | 121 / 30 | 22 / 10 | 24 | 22 | −$81.62 |
-| NVDA | $410.51 | $198.68 | 108 / 56 | 28 / 11 | 44 | 37 | −$57.50 |
-| AAPL | $102.22 | $153.70 | 65 / 1 | 5 / 2 | 15 | 11 | −$43.87 |
-| TSLA | $272.69 | $181.03 | 128 / 55 | 20 / 8 | 41 | 33 | −$50.73 |
+**It isn't free.** $37 a month is 3.7%, and it takes the gains too: in the months the shares rose, you would have kept none of it.
 
-Each row has 365 overlapping windows. Of 2,190 shorts, 139 were liquidated. In 117 of those windows the combined result was negative. No short hit its win cap.
+Run `pnpm cover:year`: it works without a network, prints these tables and writes the [page's numbers](../apps/web/src/lib/cover-year.json). Each comparison is $1,000 of shares, alone or with a $1,000 short.
 
-## When holding alone made money
+## At 2× ($500 posted)
 
-Means over the positive holds in each row, including shorts that ended early. The short column includes foregone upside and costs.
+| Market | Worst alone | Alone lost >5% / >10% | Worst covered at 2× | Covered lost >5% | Months the shares rose | Shares, on average then | Short then | Together then |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| SPY | $92.31 | 25 / 0 | $37.00 | 0 | 193 | +$32.10 | −$69.10 | −$37.00 |
+| QQQ | $153.17 | 53 / 11 | $37.00 | 0 | 174 | +$57.85 | −$94.85 | −$37.00 |
+| GLD | $163.48 | 121 / 30 | $37.00 | 0 | 140 | +$66.06 | −$103.06 | −$37.00 |
+| NVDA | $410.51 | 108 / 56 | $37.00 | 0 | 186 | +$68.69 | −$105.69 | −$37.00 |
+| AAPL | $102.22 | 65 / 1 | $37.00 | 0 | 219 | +$63.59 | −$100.59 | −$37.00 |
+| TSLA | $272.69 | 128 / 55 | $37.00 | 0 | 154 | +$78.46 | −$115.46 | −$37.00 |
 
-| Market | Positive holds | Shares | Short | Together |
-|---|---:|---:|---:|---:|
-| SPY | 193 | +$32.10 | −$69.10 | −$37.00 |
-| QQQ | 174 | +$57.85 | −$93.72 | −$35.86 |
-| GLD | 140 | +$66.06 | −$110.71 | −$44.65 |
-| NVDA | 186 | +$68.69 | −$110.54 | −$41.85 |
-| AAPL | 219 | +$63.59 | −$101.06 | −$37.47 |
-| TSLA | 154 | +$78.46 | −$119.12 | −$40.66 |
+365 overlapping windows a row. No short was liquidated, and none hit its win cap.
+
+## The worst covered month at every leverage
+
+In brackets: how many of the 365 shorts ended early.
+
+| Market | Alone | 2× | 3× | 4× | 5× | 6× | 8× | 10× | 15× | 20× |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| SPY | $92.31 | $37.00 (0) | $37.00 (0) | $37.00 (0) | $37.00 (0) | $37.00 (4) | $72.65 (25) | $49.11 (43) | $65.16 (103) | $71.71 (189) |
+| QQQ | $153.17 | $37.00 (0) | $37.00 (0) | $37.00 (0) | $46.80 (15) | $55.40 (23) | $47.67 (52) | $98.18 (81) | $93.46 (159) | $99.81 (200) |
+| GLD | $163.48 | $37.00 (0) | $247.07 (7) | $193.54 (18) | $141.22 (24) | $162.20 (48) | $191.99 (88) | $205.06 (150) | $219.37 (202) | $207.16 (232) |
+| NVDA | $410.51 | $37.00 (0) | $51.59 (3) | $248.68 (18) | $198.68 (44) | $205.52 (63) | $194.75 (115) | $300.61 (168) | – | – |
+| AAPL | $102.22 | $37.00 (0) | $37.00 (0) | $47.82 (4) | $153.70 (15) | $117.21 (37) | $136.37 (108) | $149.02 (162) | – | – |
+| TSLA | $272.69 | $37.00 (0) | $83.77 (1) | $80.02 (9) | $181.03 (41) | $342.25 (76) | $313.67 (148) | $289.90 (190) | – | – |
+
+The picture on the page follows the lever: it shows the leverage you chose, or the next higher one in this table.
 
 ## What was measured
 

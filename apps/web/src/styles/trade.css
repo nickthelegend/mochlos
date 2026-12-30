@@ -1710,6 +1710,10 @@ button.trade-name {
   line-height: 1.4;
 }
 .tt-past figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 10px;
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -1720,21 +1724,31 @@ button.trade-name {
   gap: 6px;
 }
 .tt-past i {
+  display: block;
   height: 8px;
-  background: var(--ink-2);
   border-radius: 2px;
 }
-.tt-past div + div i {
+.tt-past i i {
+  background: var(--ink-2);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tt-past div + div i i {
   background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tt-past i i {
+    transition: none;
+  }
 }
 .tt-past b {
   text-align: right;
 }
-.tt-past span {
-  display: block;
-  margin-top: 4px;
+.tt-past :is(span, p) {
+  margin: 0;
   color: var(--ink-2);
   font-size: 13px;
+  font-weight: 400;
 }
 
 .trade-price:is(.is-paused, .is-scaled) {

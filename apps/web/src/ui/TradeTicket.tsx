@@ -28,7 +28,7 @@ export interface Draft {
   shares: string;
   coverLev: number;
 }
-export const EMPTY: Draft = { long: true, stake: "100", lev: 20, limit: "", take: "", stop: "", cover: false, shares: "1000", coverLev: 5 };
+export const EMPTY: Draft = { long: true, stake: "100", lev: 20, limit: "", take: "", stop: "", cover: false, shares: "1000", coverLev: 2 };
 /** The order a draft stands for: covering is a short as large as the shares. */
 export const orderOf = (d: Draft, max: number): Draft => {
   const lev = Math.max(MIN_LEV, Math.min(d.cover ? d.coverLev : d.lev, max));

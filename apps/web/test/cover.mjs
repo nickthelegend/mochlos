@@ -49,7 +49,7 @@ try {
   await p.waitForURL("**/trade/SPY", { timeout: 20_000 });
   const rows = await table(p);
   const past = await p.locator(".tt-past").innerText();
-  ok(past.includes("Past prices, not a promise") && past.includes("92.31") && past.includes("37.00"), "SPY worst months from the replay");
+  ok(past.includes("Past, not a promise") && past.includes("92.31") && past.includes("37.00"), "SPY worst months from the replay");
   await picture(p, "1440-0");
   for (const [move, shares, cover, both] of rows) ok(Math.abs(dollars(shares) + dollars(cover) - dollars(both)) < 0.011, `${move}: shares ${shares}, cover ${cover}, both ${both}`);
   ok(rows.map((r) => r[0]).join() === "−10%,−5%,+10%" && dollars(rows[0][1]) === -100 && dollars(rows[1][1]) === -50, "a fall of 10% and 5% of $1,000");
@@ -60,12 +60,12 @@ try {
   await picture(p, "1440-1");
   await press.click();
   const panel = p.locator(".pp");
-  await panel.locator(".pos-who", { hasText: "Short 5×" }).waitFor({ timeout: 90_000 });
+  await panel.locator(".pos-who", { hasText: "Short 2×" }).waitFor({ timeout: 90_000 });
   const opened = await hashOf(panel.locator('a[href*="/tx/"]').first());
   ok((await ledger(opened)) === true, `one press opened it: ${opened}`);
-  ok(/Stake\s*\$200\.00/.test(await panel.innerText()), "for the $200 the page had said");
+  ok(/Stake\s*\$500\.00/.test(await panel.innerText()), "for the $500 the page had said");
   const back = dollars(await panel.locator(".tt-rows div", { hasText: "Back if closed now" }).locator("dd").innerText());
-  ok(back > 190 && back < 210, `it would bring $${back} now`);
+  ok(back > 490 && back < 510, `it would bring $${back} now`);
   await picture(p, "1440-2");
   await panel.locator(".pp-close .btn", { hasText: "Close all" }).click();
   const end = p.locator(".pos-end");

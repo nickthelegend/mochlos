@@ -174,8 +174,8 @@ function NeedUsdc({ h }: { h?: Holdings }) {
   return (
     <p className="need-usdc">
       No test USDC.{" "}
-      <button type="button" className="link-btn" onClick={() => w.getUsdc("300")} disabled={w.connecting}>
-        {w.connecting ? "Swapping…" : "Swap 300 XLM"}
+      <button type="button" className="link-btn" onClick={() => w.getUsdc("1000")} disabled={w.connecting}>
+        {w.connecting ? "Swapping…" : "Swap 1,000 XLM"}
       </button>
     </p>
   );

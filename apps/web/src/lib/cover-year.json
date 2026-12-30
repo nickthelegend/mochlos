@@ -2,7 +2,7 @@
   "from": "2025-12-01",
   "to": "2026-12-30",
   "days": 365,
-  "leverage": 5,
+  "leverage": 2,
   "shares": 1000,
   "data": {
     "SPY": {
@@ -24,7 +24,45 @@
       "good": 193,
       "meanGain": 32.1,
       "meanShort": -69.1,
-      "meanBoth": -37
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 37,
+          "ended": 0
+        },
+        "4": {
+          "loss": 37,
+          "ended": 0
+        },
+        "5": {
+          "loss": 37,
+          "ended": 0
+        },
+        "6": {
+          "loss": 37,
+          "ended": 4
+        },
+        "8": {
+          "loss": 72.65,
+          "ended": 25
+        },
+        "10": {
+          "loss": 49.11,
+          "ended": 43
+        },
+        "15": {
+          "loss": 65.16,
+          "ended": 103
+        },
+        "20": {
+          "loss": 71.71,
+          "ended": 189
+        }
+      }
     },
     "QQQ": {
       "held": {
@@ -34,23 +72,56 @@
         "over10": 11
       },
       "both": {
-        "loss": 46.8,
-        "start": "2026-04-08",
+        "loss": 37,
+        "start": "2026-10-15",
         "over5": 0,
         "over10": 0
       },
-      "liquidated": 15,
+      "liquidated": 0,
       "capped": 0,
-      "afterLine": {
-        "meanShort": -196.32,
-        "meanBoth": -23.83,
-        "losses": 14,
-        "worstBoth": -46.8
-      },
+      "afterLine": null,
       "good": 174,
       "meanGain": 57.85,
-      "meanShort": -93.72,
-      "meanBoth": -35.86
+      "meanShort": -94.85,
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 37,
+          "ended": 0
+        },
+        "4": {
+          "loss": 37,
+          "ended": 0
+        },
+        "5": {
+          "loss": 46.8,
+          "ended": 15
+        },
+        "6": {
+          "loss": 55.4,
+          "ended": 23
+        },
+        "8": {
+          "loss": 47.67,
+          "ended": 52
+        },
+        "10": {
+          "loss": 98.18,
+          "ended": 81
+        },
+        "15": {
+          "loss": 93.46,
+          "ended": 159
+        },
+        "20": {
+          "loss": 99.81,
+          "ended": 200
+        }
+      }
     },
     "GLD": {
       "held": {
@@ -60,23 +131,56 @@
         "over10": 30
       },
       "both": {
-        "loss": 141.22,
-        "start": "2026-01-19",
-        "over5": 22,
-        "over10": 10
+        "loss": 37,
+        "start": "2026-06-22",
+        "over5": 0,
+        "over10": 0
       },
-      "liquidated": 24,
+      "liquidated": 0,
       "capped": 0,
-      "afterLine": {
-        "meanShort": -198.06,
-        "meanBoth": -81.62,
-        "losses": 22,
-        "worstBoth": -141.22
-      },
+      "afterLine": null,
       "good": 140,
       "meanGain": 66.06,
-      "meanShort": -110.71,
-      "meanBoth": -44.65
+      "meanShort": -103.06,
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 247.07,
+          "ended": 7
+        },
+        "4": {
+          "loss": 193.54,
+          "ended": 18
+        },
+        "5": {
+          "loss": 141.22,
+          "ended": 24
+        },
+        "6": {
+          "loss": 162.2,
+          "ended": 48
+        },
+        "8": {
+          "loss": 191.99,
+          "ended": 88
+        },
+        "10": {
+          "loss": 205.06,
+          "ended": 150
+        },
+        "15": {
+          "loss": 219.37,
+          "ended": 202
+        },
+        "20": {
+          "loss": 207.16,
+          "ended": 232
+        }
+      }
     },
     "NVDA": {
       "held": {
@@ -86,23 +190,48 @@
         "over10": 56
       },
       "both": {
-        "loss": 198.68,
-        "start": "2026-11-23",
-        "over5": 28,
-        "over10": 11
+        "loss": 37,
+        "start": "2026-05-28",
+        "over5": 0,
+        "over10": 0
       },
-      "liquidated": 44,
+      "liquidated": 0,
       "capped": 0,
-      "afterLine": {
-        "meanShort": -198.91,
-        "meanBoth": -57.5,
-        "losses": 37,
-        "worstBoth": -198.68
-      },
+      "afterLine": null,
       "good": 186,
       "meanGain": 68.69,
-      "meanShort": -110.54,
-      "meanBoth": -41.85
+      "meanShort": -105.69,
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 51.59,
+          "ended": 3
+        },
+        "4": {
+          "loss": 248.68,
+          "ended": 18
+        },
+        "5": {
+          "loss": 198.68,
+          "ended": 44
+        },
+        "6": {
+          "loss": 205.52,
+          "ended": 63
+        },
+        "8": {
+          "loss": 194.75,
+          "ended": 115
+        },
+        "10": {
+          "loss": 300.61,
+          "ended": 168
+        }
+      }
     },
     "AAPL": {
       "held": {
@@ -112,23 +241,48 @@
         "over10": 1
       },
       "both": {
-        "loss": 153.7,
-        "start": "2026-07-02",
-        "over5": 5,
-        "over10": 2
+        "loss": 37,
+        "start": "2026-07-17",
+        "over5": 0,
+        "over10": 0
       },
-      "liquidated": 15,
+      "liquidated": 0,
       "capped": 0,
-      "afterLine": {
-        "meanShort": -198.4,
-        "meanBoth": -43.87,
-        "losses": 11,
-        "worstBoth": -153.7
-      },
+      "afterLine": null,
       "good": 219,
       "meanGain": 63.59,
-      "meanShort": -101.06,
-      "meanBoth": -37.47
+      "meanShort": -100.59,
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 37,
+          "ended": 0
+        },
+        "4": {
+          "loss": 47.82,
+          "ended": 4
+        },
+        "5": {
+          "loss": 153.7,
+          "ended": 15
+        },
+        "6": {
+          "loss": 117.21,
+          "ended": 37
+        },
+        "8": {
+          "loss": 136.37,
+          "ended": 108
+        },
+        "10": {
+          "loss": 149.02,
+          "ended": 162
+        }
+      }
     },
     "TSLA": {
       "held": {
@@ -138,23 +292,48 @@
         "over10": 55
       },
       "both": {
-        "loss": 181.03,
-        "start": "2026-11-09",
-        "over5": 20,
-        "over10": 8
+        "loss": 37,
+        "start": "2026-01-29",
+        "over5": 0,
+        "over10": 0
       },
-      "liquidated": 41,
+      "liquidated": 0,
       "capped": 0,
-      "afterLine": {
-        "meanShort": -198.08,
-        "meanBoth": -50.73,
-        "losses": 33,
-        "worstBoth": -181.03
-      },
+      "afterLine": null,
       "good": 154,
       "meanGain": 78.46,
-      "meanShort": -119.12,
-      "meanBoth": -40.66
+      "meanShort": -115.46,
+      "meanBoth": -37,
+      "levels": {
+        "2": {
+          "loss": 37,
+          "ended": 0
+        },
+        "3": {
+          "loss": 83.77,
+          "ended": 1
+        },
+        "4": {
+          "loss": 80.02,
+          "ended": 9
+        },
+        "5": {
+          "loss": 181.03,
+          "ended": 41
+        },
+        "6": {
+          "loss": 342.25,
+          "ended": 76
+        },
+        "8": {
+          "loss": 313.67,
+          "ended": 148
+        },
+        "10": {
+          "loss": 289.9,
+          "ended": 190
+        }
+      }
     }
   }
 }

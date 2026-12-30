@@ -71,7 +71,7 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
         </span>
       </p>
       <Act market={market} quote={quote} draft={draft} said={false} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
-      <PastLoss ticker={market.id} />
+      <PastLoss ticker={market.id} lev={draft.lev} />
       <p className="tt-risk">
         <button type="button" onClick={explain} aria-label={`What ${draft.lev} times means`}>
           ?
@@ -81,23 +81,33 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
   );
 }
 
-function PastLoss({ ticker }: { ticker: string }) {
+/** The same year at the leverage chosen above, or at the next one we measured (docs/COVER.md). */
+function PastLoss({ ticker, lev }: { ticker: string; lev: number }) {
   const sample = year.data[ticker as keyof typeof year.data];
   if (!sample) return null;
-  const { held, both } = sample;
+  const [level, both] = Object.entries(sample.levels).find(([l]) => Number(l) >= lev) ?? Object.entries(sample.levels).at(-1)!;
+  const { held } = sample;
   const bar = (label: string, loss: number) => (
     <div>
       {label}
-      <i aria-hidden="true" style={{ width: `${100 * loss / Math.max(held.loss, both.loss)}%` }} />
+      <i aria-hidden="true">
+        <i style={{ transform: `scaleX(${loss / Math.max(held.loss, both.loss)})` }} />
+      </i>
       <b className="num">{signedUsd(-loss)}</b>
     </div>
   );
   return (
     <figure className="tt-past">
-      <figcaption>Worst 30 days · {usd(year.shares, 0)} · {year.leverage}×</figcaption>
+      <figcaption>
+        Worst 30 days, {usd(year.shares, 0)} at {level}×<span>Past, not a promise</span>
+      </figcaption>
       {bar("Alone", held.loss)}
       {bar("Covered", both.loss)}
-      <span>Past prices, not a promise</span>
+      {both.ended > 0 && (
+        <p>
+          Ended early {both.ended} of {year.days} times.
+        </p>
+      )}
     </figure>
   );
 }
