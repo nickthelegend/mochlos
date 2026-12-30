@@ -1392,9 +1392,6 @@ button.trade-name {
   .trade-side.is-sheet:has(.is-cover) {
     height: clamp(470px, calc(100svh - 270px), 580px);
   }
-  .is-sheet .is-cover .tt-stake {
-    justify-content: space-between;
-  }
   .is-sheet .tt-moves :is(th, td) {
     height: 28px;
   }

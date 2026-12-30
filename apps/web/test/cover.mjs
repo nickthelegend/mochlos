@@ -88,6 +88,20 @@ try {
   const ten = await table(q);
   ok(dollars(ten[2][2]) === -100 && dollars(ten[2][3]) === 0, `at 10× a rise of 10% takes the stake and no more: ${ten[2].join(" ")}`);
 
+  // the arm swings up beside the amount: nothing it says may stand behind it, at the least leverage either
+  for (const id of ["SPY", "AAPL"]) {
+    await q.goto(`${BASE}/cover/${id}`, { waitUntil: "domcontentloaded" });
+    await table(q);
+    for (const key of [undefined, "Home"]) {
+      if (key) await q.locator(".lev-knob").press(key);
+      await q.waitForTimeout(1200);
+      const said = await q.locator('label[for="tt-shares"]').boundingBox();
+      const end = await q.locator('.lev-beam img[src*="cap-l"]').boundingBox();
+      ok(said.x >= end.x + end.width || said.y + said.height <= end.y, `on a phone "${id} I hold" stands clear of the lever${key ? " at 2×" : ""}`);
+    }
+    await picture(q, `390-${id}`);
+  }
+
   const times = [
     ["weekend", "2027-01-02T15:00:00Z", /^Nasdaq is closed\. Open here\. \?$/],
     ["night", "2027-01-06T07:00:00Z", /^Nasdaq: extended hours\. Open here\. \?$/],
