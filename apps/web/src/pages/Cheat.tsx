@@ -1,5 +1,5 @@
 /**
- * Try to cheat: six things the Trade contract must refuse, tried for real. Each press sends one testnet transaction from an account
+ * Try to cheat: seven things the Trade contract must refuse, tried for real. Each press sends one testnet transaction from an account
  * made in this tab for it. What stands on the lever afterwards is what the ledger answered, whatever that is.
  */
 import { useState } from "react";
@@ -16,6 +16,7 @@ const WAYS: Record<Way, string> = {
   old: "Use an old price",
   one: "Bring one reporter",
   forged: "Forge a price",
+  split: "Say the price split",
   healthy: "Liquidate a healthy trade",
   theirs: "Close somebody's trade",
   leverage: "Take 50×",

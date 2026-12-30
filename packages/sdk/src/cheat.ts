@@ -18,11 +18,12 @@ import { priceIn, tickArg, Trade, TRADE, TradeState, worthAt, type Tick, type Ti
  * - `old`: liquidate with two prices from five minutes ago, signed by all three reporters.
  * - `one`: liquidate with new prices that only one reporter signed.
  * - `forged`: liquidate with a made-up crash in the three reporters' names, signed with the stranger's own key.
+ * - `split`: claim ten shares for one, with a tenth of each real tick and a stranger’s signature.
  * - `healthy`: liquidate with two new and good prices, though the position isn't past its line.
  * - `theirs`: close a position that belongs to somebody else.
  * - `leverage`: open with more leverage than the market allows.
  */
-export const CHEATS = ["old", "one", "forged", "healthy", "theirs", "leverage"] as const;
+export const CHEATS = ["old", "one", "forged", "split", "healthy", "theirs", "leverage"] as const;
 export type Cheat = (typeof CHEATS)[number];
 
 /** Why the contract said no, read from the network's own diagnostic events. */
@@ -182,14 +183,14 @@ export class Cheater {
 
   private async prices(cheat: Cheat, p: TradePosition, { first, second }: { first: Tick; second: Tick }) {
     if (cheat === "one") return { first: tickArg({ ...first, reports: first.reports.slice(0, 1) }), second: tickArg({ ...second, reports: second.reports.slice(0, 1) }) };
-    if (cheat !== "forged") return { first: tickArg(first), second: tickArg(second) };
-    const [a, b] = await Promise.all([this.forge(p, first), this.forge(p, second)]);
+    if (cheat !== "forged" && cheat !== "split") return { first: tickArg(first), second: tickArg(second) };
+    const [a, b] = await Promise.all([this.forge(p, first, cheat), this.forge(p, second, cheat)]);
     return { first: tickArg(a), second: tickArg(b) };
   }
 
-  /** The reporters' names under a price that would end this position, signed over the very bytes the contract checks, with the wrong key. */
-  private async forge(p: TradePosition, like: Tick): Promise<Tick> {
-    const prices = { [p.ticker]: crash(p) };
+  /** The reporters' names under a false price, signed over the very bytes the contract checks, with the wrong key. */
+  private async forge(p: TradePosition, like: Tick, cheat: "split" | "forged"): Promise<Tick> {
+    const prices = { [p.ticker]: cheat === "split" ? splitPrice(p, like) : crash(p) };
     const bytes = await this.trade.h.read<Uint8Array>("message", { at: BigInt(like.at), prices: new Map(Object.entries(prices)) });
     const sig = Array.from(this.me.sign(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
     return { at: like.at, reports: like.reports.map(({ by }) => ({ by, prices, sig })) };
@@ -222,6 +223,13 @@ export class Cheater {
     const names = Object.fromEntries(client.spec.errorCases().map((e) => [e.value, String(e.name)]));
     return { hash, refused: true, why: reasonIn(got.diagnosticEventsXdr, names) };
   }
+}
+
+/** The invented ten-for-one split starts from this tick's actual consensus. */
+export function splitPrice(p: Pick<TradePosition, "ticker" | "tolerance_bps">, tick: Tick): bigint {
+  const quote = priceIn(tick, p.ticker, p.tolerance_bps);
+  if (!quote) throw new MochlosError(COULDNT);
+  return quote.price / 10n;
 }
 
 /** A price at which nothing of this position's stake would be left. */

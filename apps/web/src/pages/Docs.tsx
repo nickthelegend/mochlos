@@ -37,6 +37,7 @@ const CHEATED: [string, string, string][] = [
   ["An old price", "A liquidation on signed prices from five minutes ago", "NotFresh, 15"],
   ["One reporter", "A liquidation on prices that only one of the three signed", "NoPrice, 19"],
   ["A forged price", "A made-up crash in the reporters' names, signed by a stranger", "The signature check fails"],
+  ["A false split", "A stranger signs one tenth of the price", "The signature check fails"],
   ["A healthy trade", "A liquidation on today's real prices", "NotReached, 20"],
   ["Somebody else's trade", "Close it without the owner's signature", "The owner check fails"],
   ["50×", "SPY at 50×, where 20× is the most", "BadLeverage, 4"],

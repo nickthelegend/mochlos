@@ -1,4 +1,4 @@
-/** What /cheat shows, on the live contract: six attempts from a stranger's account, each refused in its ledger for its own reason. */
+/** What /cheat shows, on the live contract: seven attempts from a stranger's account, each refused in its ledger for its own reason. */
 import { beforeAll, expect, it } from "vitest";
 import { Cheater, TESTNET, Ticks, type Cheat } from "../../src/index.js";
 import { horizonTx, record } from "./helpers.js";
@@ -12,6 +12,7 @@ const EXPECTED: [Cheat, string, string, number?][] = [
   ["old", "prices from five minutes ago", "NotFresh", 15],
   ["one", "prices only one reporter signed", "NoPrice", 19],
   ["forged", "a made-up crash in the reporters' names", "Crypto, InvalidInput"],
+  ["split", "a false ten-for-one split", "Crypto, InvalidInput"],
   ["healthy", "liquidating a healthy position", "NotReached", 20],
   ["theirs", "closing somebody else's position", "Auth, InvalidAction"],
   ["leverage", "SPY at 50x", "BadLeverage", 4],

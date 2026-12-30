@@ -1,5 +1,5 @@
 /**
- * /cheat as a visitor finds it: the one button pressed six times on a desktop, then on a phone, then with our price server
+ * /cheat as a visitor finds it: the one button pressed seven times on a desktop, then on a phone, then with our price server
  * out of reach, where the page has to say so and may not say "Refused". Every hash it shows is looked up on Horizon, which
  * must know it as a failed transaction of the account made in that tab.
  *
@@ -12,7 +12,7 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const EXPECTED = ["NotFresh #15", "NoPrice #19", "Crypto, InvalidInput", "NotReached #20", "Auth, InvalidAction", "BadLeverage #4"];
+const EXPECTED = ["NotFresh #15", "NoPrice #19", "Crypto, InvalidInput", "Crypto, InvalidInput", "NotReached #20", "Auth, InvalidAction", "BadLeverage #4"];
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
 const errors = [];
@@ -34,6 +34,8 @@ const onHorizon = async (hash) => {
 
 async function walk(p, name, times) {
   await p.goto(`${BASE}/cheat`, { waitUntil: "load" });
+  await p.getByRole("radio", { name: "Say the price split" }).waitFor();
+  if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The attempts overflow.");
   await p.locator(".lev-tag.is-blue").waitFor({ timeout: 60_000 });
   await p.waitForTimeout(800);
   await picture(p, `${name}-0`);
@@ -59,8 +61,8 @@ async function walk(p, name, times) {
 
 let failed;
 try {
-  await walk(await visitor(1440, 900), "1440", 6);
-  await walk(await visitor(390, 844), "390", 2);
+  await walk(await visitor(1440, 900), "1440", EXPECTED.length);
+  await walk(await visitor(390, 844), "390", 4);
 
   const p = await visitor(1440, 900);
   await p.route("**/api/ticks/**", (r) => r.abort());

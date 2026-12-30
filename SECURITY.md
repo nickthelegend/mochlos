@@ -20,7 +20,7 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
 
 ## Try to cheat
 
-[/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` send six attempts to the live Trade contract, from an account made for it
+[/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` in this checkout send seven attempts to the live Trade contract, from an account made for it
 and with no key of ours. An app asks first and never sends a call that would fail. Here it is sent anyway, so that the refusal
 stands in a ledger. These are from Dec 30 2026:
 
@@ -29,6 +29,7 @@ stands in a ledger. These are from Dec 30 2026:
 | Liquidate on signed prices from five minutes ago | `NotFresh` (15) | [`9e79d2a3`](https://stellar.expert/explorer/testnet/tx/9e79d2a30abbee84ec4d2ef92604f6c6755c1c522a578a7525a6d54795c36959) | `the_two_ticks_lie_close_together_and_are_new` |
 | Liquidate on prices only one reporter signed | `NoPrice` (19) | [`5bce79d0`](https://stellar.expert/explorer/testnet/tx/5bce79d077553a98edb668dbbb38cce7fda7bec86cb78dd5bbc1831801bc84f6) | `no_two_that_agree_is_no_price` |
 | Liquidate on a made-up crash in the reporters' names | the signature check fails | [`728ba764`](https://stellar.expert/explorer/testnet/tx/728ba7644caf611686a73f018b868ac946d64b3ba7268fefda2a96af60f9a6a9) | `refuses_words_that_no_reporter_signed` |
+| Claim a ten-for-one split with a stranger’s signature | `Crypto, InvalidInput` | [`935631e1`](https://stellar.expert/explorer/testnet/tx/935631e13f44ad0d51ea77d5091d7a48ecce612853b6b9621540f8a7a0283876) | `refuses_words_that_no_reporter_signed` |
 | Liquidate a healthy position on today's prices | `NotReached` (20) | [`4ca1a406`](https://stellar.expert/explorer/testnet/tx/4ca1a406ff0cb54f450336c4d53a390ee2af83afadf125b77d9ee05f80494c9c) | `liquidation_takes_two_ticks_and_gives_back_what_is_left` |
 | Close somebody else's position | the owner's signature is missing | [`8d0af164`](https://stellar.expert/explorer/testnet/tx/8d0af164078fa4557ef23e7a5f62be8cad8659f1893feeb5dafaba9eb085d93e) | `only_the_owner_touches_a_position_and_only_the_admin_the_limits` |
 | SPY at 50x | `BadLeverage` (4) | [`078af5a7`](https://stellar.expert/explorer/testnet/tx/078af5a76e3202d5b3761416b96394e3f719c8220b2adb855af978ddf846c967) | `refuses_orders_that_cant_be` |

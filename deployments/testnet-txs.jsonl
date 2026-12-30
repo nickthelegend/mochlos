@@ -1500,3 +1500,4 @@
 {"label":"liquidating a healthy position, refused on purpose: NotReached","hash":"4ca1a406ff0cb54f450336c4d53a390ee2af83afadf125b77d9ee05f80494c9c","at":"2026-12-30T07:33:08.072Z"}
 {"label":"closing somebody else's position, refused on purpose: Auth, InvalidAction","hash":"8d0af164078fa4557ef23e7a5f62be8cad8659f1893feeb5dafaba9eb085d93e","at":"2026-12-30T07:33:13.033Z"}
 {"label":"SPY at 50x, refused on purpose: BadLeverage","hash":"078af5a76e3202d5b3761416b96394e3f719c8220b2adb855af978ddf846c967","at":"2026-12-30T07:33:17.990Z"}
+{"label":"a false ten-for-one split, refused on purpose: Crypto, InvalidInput","hash":"935631e13f44ad0d51ea77d5091d7a48ecce612853b6b9621540f8a7a0283876","at":"2026-12-30T16:20:03.507Z"}

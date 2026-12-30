@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Cheater, CHEATS, crash, reasonIn, roomLeft, TradeState, worthAt, type Tick, type TradePosition } from "../../src/index.js";
+import { Cheater, CHEATS, splitPrice, crash, reasonIn, roomLeft, TradeState, worthAt, type Tick, type TradePosition } from "../../src/index.js";
 
 const U = 10_000_000n, D = 10n ** 14n;
 /** A long of 100 USDC on SPY at 20 times, opened at $700 by the contract's arithmetic. */
@@ -32,7 +32,7 @@ describe("what a refused attempt says", () => {
   });
   it("fits on a line", () => {
     for (const code of Object.keys(NAMES)) expect(reasonIn(failed({ contract: Number(code) }), NAMES)!.says.split(" ").length).toBeLessThanOrEqual(8);
-    expect(new Set(CHEATS).size).toBe(6);
+    expect(new Set(CHEATS).size).toBe(7);
   });
 });
 
@@ -44,6 +44,10 @@ describe("whom an attempt goes for", () => {
     expect(worthAt(long, 672n * D, 1_160).past).toBe(false);
     // no price, no attempt
     expect(roomLeft(long, { at: 1_100, reports: tick(700n * D).reports.slice(0, 1) })).toBe(0);
+  });
+  it("claims a tenth of this tick, even when the entry differs", () => {
+    expect(splitPrice(long, tick(720n * D))).toBe(72n * D);
+    expect(() => splitPrice(long, { at: 1100, reports: [] })).toThrow("No signed prices");
   });
   it("the forged price would really end it, long or short, down to twice", () => {
     const low = (p: TradePosition): TradePosition => ({ ...p, leverage: 200, size: 200n * U, units: (200n * U * 10n ** 21n) / p.entry, stake: 100n * U, max_win: 100n * U });
