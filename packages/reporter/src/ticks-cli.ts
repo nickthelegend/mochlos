@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import deployment from "../../../deployments/testnet.json" with { type: "json" };
+import { outsideRoute } from "./outside-route.js";
 import { Feed } from "./feed.js";
 import { SplitGuard } from "./splits.js";
 import { reporterKeys } from "./keys.js";
@@ -28,7 +29,11 @@ const pools = new Pools(polite.at(0), say);
 pools.start();
 // the health answer says which way Raydium's price came, so that a line that is down doesn't go unnoticed
 const book = new TickBook(500, () => ({ raydium: pools.state }));
-const server = createServer((req, res) => void book.answer(req, res));
+const outside = outsideRoute();
+const server = createServer((req, res) => {
+  if (req.url?.includes("/ticks/outside/")) return void outside(req, res);
+  book.answer(req, res);
+});
 // Traefik keeps a quiet connection for 90 s. Hanging up before it does gives a visitor a 502.
 server.keepAliveTimeout = server.headersTimeout = 120_000;
 server.listen(Number(process.env.PORT ?? 5263));
