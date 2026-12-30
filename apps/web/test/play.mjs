@@ -1,0 +1,126 @@
+/**
+ * The guided run as a new visitor finds it, from the link on the first screen to the end: test money, a long on SPY, the price moving
+ * under it, the money back and an attempt to cheat. Then a second visitor on a phone, who leaves in the middle and comes back. Real
+ * testnet transactions; every hash the page shows is looked up on Horizon.
+ *
+ *   pnpm start          in one terminal
+ *   pnpm test:play      in another; needs Google Chrome. BASE, SHOTS (a folder)
+ */
+import { mkdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+
+const BASE = process.env.BASE ?? "http://localhost:5260";
+const SHOTS = process.env.SHOTS;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
+const errors = [];
+const visitor = async (width, height) => {
+  const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
+  p.on("pageerror", (e) => errors.push(e.message));
+  return p;
+};
+const picture = async (p, name) => SHOTS && (await p.waitForTimeout(700), await p.screenshot({ path: `${SHOTS}/play-${name}.png` }));
+const press = (p, text) => p.locator(".play-act .btn:not([disabled])", { hasText: text }).click({ timeout: 90_000 });
+const title = (p, text) => p.locator("h1", { hasText: text }).waitFor({ timeout: 90_000 });
+const ledger = async (hash) => {
+  for (let i = 0; i < 10; i++) {
+    const r = await fetch(`https://horizon-testnet.stellar.org/transactions/${hash}`);
+    if (r.ok) return (await r.json()).successful;
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  throw new Error(`Horizon doesn't know ${hash}`);
+};
+/** Every receipt under the button now, and that the ledger agrees with what it is called. */
+const receipts = async (p, good, count) => {
+  const links = p.locator('.play-under a[href*="/tx/"]');
+  for (let i = 0; i < 40 && (await links.count()) < count; i++) await p.waitForTimeout(500);
+  if ((await links.count()) < count) throw new Error(`expected ${count} receipts, saw ${await links.count()}`);
+  for (const a of await links.all()) {
+    const hash = (await a.getAttribute("href")).match(/[0-9a-f]{64}/)[0];
+    if ((await ledger(hash)) !== good) throw new Error(`${hash} should ${good ? "" : "not "}have gone through`);
+    console.log(`        ${(await a.innerText()).trim()}: ${hash}`);
+  }
+};
+let t;
+const lap = (what) => {
+  console.log(`${((Date.now() - t) / 1000).toFixed(0).padStart(4)} s  ${what}`);
+};
+
+let failed;
+try {
+  const p = await visitor(1440, 900);
+  await p.goto(BASE, { waitUntil: "domcontentloaded" });
+  await p.locator(".poster-act a", { hasText: "2 minutes" }).click({ timeout: 30_000 });
+  await title(p, "Get test money.");
+  await picture(p, "1440-0");
+  t = Date.now();
+  await press(p, "Get it");
+  await press(p, "Next").then(() => lap("test money"));
+  await title(p, "Pull the lever.");
+  await p.locator(".play-act .btn:not([disabled])", { hasText: "Long SPY at 20×" }).waitFor({ timeout: 60_000 });
+  await picture(p, "1440-1");
+  await press(p, "Long SPY at 20×");
+  await title(p, "Watch it move.");
+  lap("open");
+  await p.locator(".play-now strong.up, .play-now strong.down").waitFor({ timeout: 30_000 });
+  await receipts(p, true, 1);
+  await picture(p, "1440-2");
+  await press(p, "Close it");
+  await title(p, "came back.");
+  lap(await p.locator("h1").innerText());
+  await receipts(p, true, 2);
+  await picture(p, "1440-3");
+  await press(p, "Next");
+  await title(p, "Now cheat.");
+  await picture(p, "1440-4");
+  await press(p, "Forge a price");
+  await p.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
+  lap(`refused: ${await p.locator(".cheat-why .num").innerText()}`);
+  await receipts(p, false, 1);
+  await picture(p, "1440-5");
+  console.log(`      the page says: ${await p.locator(".play-under .num").innerText()}`);
+  if (Date.now() - t > 150_000) console.log("      NOTE: slower than two and a half minutes");
+
+  const q = await visitor(390, 844);
+  await q.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
+  await title(q, "Get test money.");
+  await picture(q, "390-0");
+  t = Date.now();
+  await press(q, "Get it");
+  await press(q, "Next");
+  await q.locator(".play-act .btn:not([disabled])", { hasText: "Long SPY at 20×" }).waitFor({ timeout: 60_000 });
+  await picture(q, "390-1");
+  // the lever does what it says: ten notches down
+  const knob = q.locator(".lev-knob");
+  await knob.focus();
+  for (let i = 0; i < 10; i++) await knob.press("ArrowDown");
+  await press(q, "Long SPY at 10×");
+  await title(q, "Watch it move.");
+  await picture(q, "390-2");
+  await q.locator(".play-stop").click();
+  await q.waitForURL("**/trade/SPY", { timeout: 20_000 });
+  await q.locator(".trade-dock", { hasText: "Long 10×" }).waitFor({ timeout: 30_000 });
+  lap("phone: stopped in the middle, and the position is on the trading page");
+  await q.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
+  await title(q, "Watch it move.");
+  await press(q, "Close it");
+  await title(q, "came back.");
+  lap(`phone: came back later, ${await q.locator("h1").innerText()}`);
+  await receipts(q, true, 2);
+  await picture(q, "390-3");
+  await press(q, "Next");
+  await press(q, "Forge a price");
+  await q.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
+  await picture(q, "390-5");
+  if (errors.length) throw new Error(`page errors: ${errors.join("; ")}`);
+} catch (e) {
+  failed = e;
+  for (const c of browser.contexts()) for (const p of c.pages()) await picture(p, "failed").catch(() => undefined);
+}
+await browser.close();
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log("the whole run works, from the first screen to the refusal");

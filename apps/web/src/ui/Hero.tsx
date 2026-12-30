@@ -3,7 +3,7 @@
  * down and it carries less or more; the button takes that leverage along.
  */
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSize } from "../lib/motion";
 import { awayStr, MIN_LEV, plan, tradePath, type Market } from "../lib/trade";
 import { IconArrow } from "./icons";
@@ -124,7 +124,9 @@ export function Hero({ markets }: { markets: Market[] }) {
             Trade {first.id} at {lev}×
             <IconArrow size={20} />
           </Btn>
-          <span className="poster-how">Test money</span>
+          <Link to="/play" className="text-link">
+            Try it: 2 minutes, test money
+          </Link>
         </div>
       </div>
       {!phone && !beside && tape}

@@ -13,6 +13,7 @@ import "./styles/ticket.css";
 import "./styles/pages.css";
 import "./styles/trade.css";
 import "./styles/cheat.css";
+import "./styles/play.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation, useOutlet } from "react-router-dom";
@@ -30,6 +31,7 @@ const NoteMarket = lazy(() => import("./pages/NoteMarket"));
 const Vault = lazy(() => import("./pages/Vault"));
 const Keeper = lazy(() => import("./pages/Keeper"));
 const Try = lazy(() => import("./pages/Try"));
+const Play = lazy(() => import("./pages/Play"));
 const Cheat = lazy(() => import("./pages/Cheat"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -89,6 +91,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="keeper" element={<Keeper />} />
               <Route path="docs" element={<Docs />} />
               <Route path="try" element={<Try />} />
+              <Route path="play" element={<Play />} />
               <Route path="cheat" element={<Cheat />} />
               <Route path="*" element={<NotFound />} />
             </Route>

@@ -113,7 +113,7 @@ export function Footer({ big = false }: { big?: boolean }) {
       {big && (
         <div className="footer-claim">
           <p>Pick a lever.</p>
-          <BtnLink to="/try" className="btn btn-primary btn-lg">
+          <BtnLink to="/play" className="btn btn-primary btn-lg">
             Try it, no wallet <IconArrow size={20} />
           </BtnLink>
         </div>
