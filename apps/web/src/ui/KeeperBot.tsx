@@ -148,7 +148,7 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
   return (
     <p className="runs-last">
       Levelled <TxLink hash={last.tx}>{ago(last.at, now)}</TxLink>
-      {last.account === NET.d.keeper && " by ours"}
+      {last.account === NET.d.keeper && " by our keeper"}
     </p>
   );
 }
@@ -156,10 +156,10 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
 /** The one we run on a server (deploy/keeper). It leaves a fund to visitors for an hour. */
 export const OurKeeper = () => (
   <p className="runs-last">
-    Nobody for an hour?{" "}
+    After an hour,{" "}
     <a href={accountUrl(NET, NET.d.keeper)} target="_blank" rel="noreferrer" className="text-link">
-      Our own keeper
+      our keeper
     </a>{" "}
-    levels it.
+    does it.
   </p>
 );
