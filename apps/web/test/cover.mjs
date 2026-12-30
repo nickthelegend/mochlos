@@ -89,8 +89,8 @@ try {
   await q.locator(".lev-knob").focus();
   for (let i = 0; i < 8; i++) await q.locator(".lev-knob").press("ArrowUp");
   await q.waitForTimeout(800);
-  const past = await q.locator(".tt-past").innerText();
-  ok(past.includes("at 10×") && past.includes("300.61") && past.includes("Ended early 168 of 365 times."), "the past follows the lever: at 10× it is worse");
+  const then = await q.locator(".tt-past").innerText();
+  ok(then.includes("at 10×") && then.includes("300.61") && then.includes("Ended early 168 of 365 times."), "the past follows the lever: at 10× it is worse");
   const ten = await table(q);
   ok(dollars(ten[2][2]) === -100 && dollars(ten[2][3]) === 0, `at 10× a rise of 10% takes the stake and no more: ${ten[2].join(" ")}`);
 
