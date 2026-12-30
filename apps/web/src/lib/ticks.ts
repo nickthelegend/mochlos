@@ -90,7 +90,11 @@ export async function readHistory(id?: string): Promise<TickHistory | undefined>
     const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
     if (!r.ok) return;
     const h: TickHistory = await r.json();
-    if (h?.prices && Number.isInteger(h.tolerance)) return h;
+    if (!h?.prices || !Number.isInteger(h.tolerance)) return;
+    for (const points of Object.values(h.prices)) {
+      if (!Array.isArray(points) || !points.every(p => Array.isArray(p) && Number.isSafeInteger(p[0]) && Number.isFinite(p[1]) && p[1] > 0)) return;
+    }
+    return h;
   } catch {
     // Live ticks still build candles from the moment the page opened.
   }

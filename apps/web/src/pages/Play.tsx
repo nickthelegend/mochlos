@@ -187,8 +187,8 @@ function Round({ choice, began }: { choice?: string; began: { current: number | 
       title: "Pull the lever.",
       act:
         acts.busy === "open" ? button(w.toppingUp ? TOPPING_UP : "Sending…")
-        : pending && id === undefined ? button("Checking your order…")
-        : waits ? button("Waiting for the next price…")
+        : pending && id === undefined ? button(`Checking your ${ticker} order…`)
+        : waits ? button(`Waiting for ${ticker}…`)
         : !quote.price ? button("No price right now")
         : !choice ? button("Checking markets…")
         : button(`Long ${ticker} at ${L}×`, ready && !cost.busy && !cost.tooDear ? () => void long() : undefined),

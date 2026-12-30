@@ -1,7 +1,7 @@
 /** Short candles use the signed continuous price. Longer ones are Gate's own trades. */
 import { useEffect, useMemo, useState } from "react";
-import { assetInfo, HISTORY_SECONDS, type Median } from "@mochlos/sdk";
-import { now, readHistory, type Quote } from "./ticks";
+import { assetInfo, HISTORY_SECONDS, priceIn, type Median } from "@mochlos/sdk";
+import { now, readHistory, recent, type Quote } from "./ticks";
 import type { Market } from "./trade";
 import { gatePair } from "./history";
 
@@ -84,7 +84,9 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
   const short = sourceOf(step) === "Ours";
   const key = `${id}:${step}:${short ? toleranceBps : JSON.stringify(changes)}`;
   const [c, set] = useState<Candles>({ key, rows: [], tail: [] });
-  const [live, setLive] = useState<{ key: string; points: Median[] }>({ key, points: [] });
+  // Share observations across the two short intervals, including on an older server.
+  const series = `${id}:${toleranceBps}`;
+  const [live, setLive] = useState<{ series: string; points: Median[] }>({ series, points: [] });
   useEffect(() => {
     if (!short) return;
     let gone = false;
@@ -92,25 +94,35 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
       const h = await readHistory(id);
       if (gone || h?.tolerance !== toleranceBps || !Array.isArray(h.prices[id])) return;
       setLive(o => {
-        const points = new Map([...h.prices[id], ...(o.key === key ? o.points : [])]);
-        return { key, points: [...points].filter(([at]) => at > now() - HISTORY_SECONDS) };
+        const points = new Map([...h.prices[id], ...(o.series === series ? o.points : [])]);
+        const cutoff = now() - HISTORY_SECONDS;
+        return { series, points: [...points].filter(([at]) => at > cutoff) };
       });
     };
+    const visible = () => { if (!document.hidden) void readBack(); };
     void readBack();
     window.addEventListener("online", readBack);
+    document.addEventListener("visibilitychange", visible);
     return () => {
       gone = true;
       window.removeEventListener("online", readBack);
+      document.removeEventListener("visibilitychange", visible);
     };
-  }, [key, short, id, toleranceBps]);
+  }, [series, short, id, toleranceBps]);
   useEffect(() => {
-    const { at, price } = quote;
-    if (!short || !at || !price) return;
+    const at = quote.at;
+    if (!short || !at) return;
+    const local: Median[] = [];
+    for (const t of recent()) {
+      const said = priceIn(t, id, toleranceBps);
+      if (said) local.push([t.at, Number(said.price) / 1e14]);
+    }
     setLive(o => {
-      const points = o.key === key ? o.points.filter(([t]) => t > at - HISTORY_SECONDS && t !== at) : [];
-      return { key, points: [...points, [at, price]] };
+      const points = new Map(o.series === series ? o.points : []);
+      for (const [time, value] of local) points.set(time, value);
+      return { series, points: [...points].filter(([time]) => time > at - HISTORY_SECONDS) };
     });
-  }, [key, short, quote.at, quote.price]);
+  }, [series, short, id, toleranceBps, quote.at]);
   useEffect(() => {
     if (short) return;
     const pair = gatePair(assetInfo(id))!;
@@ -140,8 +152,9 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
   }, [id, step, key, short]);
   const rows = useMemo(() => {
     if (!short) return [];
-    return tickCandles(live.key === key ? live.points : [], step === "1m" ? 60 : 300, quote.at ?? Math.floor(now()));
-  }, [key, short, step, live, quote.at]);
+    const points = live.series === series ? live.points : [];
+    return tickCandles(points, step === "1m" ? 60 : 300, quote.at ?? Math.floor(now()));
+  }, [series, short, step, live, quote.at]);
   if (short) return { key, rows, tail: [], error: quote.error };
   return c.key === key ? c : { key, rows: [], tail: [] };
 }
