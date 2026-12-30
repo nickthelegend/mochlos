@@ -48,4 +48,4 @@ Exit 0 requires every comparison. Alerts take precedence.
 does carry XAU. We multiply dollars per ounce by 0.09158379 ounces per GLD share from
 [SPDR’s December 29 archive](https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en).
 This estimate drifts as the fund pays expenses. Reflector can re-stamp unchanged gold prices.
-The command requires an observable change within ten minutes. All 20 readings were identical during the check.
+The command requires an observable change within ten minutes. All 21 readings returned during the check were identical.

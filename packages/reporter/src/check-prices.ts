@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   comparePrices, exchangeHours, exchangeOf, exceedsLimit, FEED_AGE, feedSample, PRICE_LIMIT, price,
-  PriceFeed, TESTNET, Ticks, tickSample, tradeSettings, verifiedTick, type PriceSample,
+  PriceFeed, TESTNET, Ticks, TRADE, tickSample, tradeSettings, verifiedTick, type PriceSample,
 } from "@mochlos/sdk";
 import { goldEstimate, quote } from "./outside.js";
 import { history } from "./price-history.js";
@@ -61,8 +61,8 @@ async function check() {
     const i = TICKERS.indexOf("GLD");
     const ours = valid ? tickSample(tick, "GLD", settings.tolerance.GLD) : undefined;
     console.log(`Reflector testnet XAU: ${show({ usd: price(xau.price), at: Number(xau.timestamp) })}/oz.`);
-    console.log(reference ? `Estimated GLD value since the last XAU change: ${show(reference)}.` : "No change seen in the returned XAU history.");
-    console.log(`GLD vs gold: feed ${gap(comparePrices(chain[i], reference, now, FEED_AGE, FEED_AGE))}, tick ${gap(comparePrices(ours, reference, now, 30, FEED_AGE))}.`);
+    console.log(reference ? `Estimated GLD value since the last XAU change: ${show(reference)}.` : `No change seen across ${gold.length} XAU records.`);
+    console.log(`GLD vs gold: feed ${gap(comparePrices(chain[i], reference, now, FEED_AGE, FEED_AGE))}, tick ${gap(comparePrices(ours, reference, now, TRADE.fresh, FEED_AGE))}.`);
   } else {
     console.log("Reflector testnet returned no XAU price. GLD vs gold: no comparison.");
     incomplete = true;
