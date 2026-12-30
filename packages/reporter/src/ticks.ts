@@ -104,6 +104,7 @@ export const tickJson = (t: Tick): TickJson => ({ at: t.at, shares: t.shares, re
 /** The ticks of the last ten minutes, and everybody who listens. */
 export class TickBook {
   private readonly made = new Map<number, Made>();
+  private newest?: Made;
   // Full reports still expire after ten minutes. Six hours of 10s medians give 72 five-minute bars.
   private readonly prices = new Map<Ticker, Median[]>(TICKERS.map(t => [t, []]));
   private readonly listeners = new Set<ServerResponse>();
@@ -112,24 +113,31 @@ export class TickBook {
 
   add(m: Made) {
     const { tick } = m;
-    // A late response must never make the live stream or the chart run backwards.
-    if (this.latest && tick.at <= this.latest.tick.at) return;
+    // A late report still belongs to its order, even after the stream moved on.
+    const end = Math.max(this.newest?.tick.at ?? 0, tick.at);
+    if (tick.at < end - KEPT || this.made.has(tick.at)) return;
+    this.made.set(tick.at, m);
+    for (const at of this.made.keys()) if (at < end - KEPT) this.made.delete(at);
     for (const [id, points] of this.prices) {
       const quote = priceIn(tick, id, HISTORY_BPS);
-      if (quote) points.push([tick.at, Number(quote.price) / 1e14]);
-      while (points.length && (points.length > HISTORY_SECONDS / TICK || points[0][0] <= tick.at - HISTORY_SECONDS)) points.shift();
+      if (quote) {
+        points.push([tick.at, Number(quote.price) / 1e14]);
+        if (tick.at < end) points.sort(([a], [b]) => a - b);
+      }
+      while (points.length && (points.length > HISTORY_SECONDS / TICK || points[0][0] <= end - HISTORY_SECONDS)) points.shift();
     }
-    this.made.set(m.tick.at, m);
-    for (const at of this.made.keys()) if (at < m.tick.at - KEPT) this.made.delete(at);
+    if (tick.at < end) return;
+    this.newest = m;
     const text = `event: tick\nid: ${m.tick.at}\ndata: ${JSON.stringify(tickJson(m.tick))}\n\n`;
     for (const l of this.listeners) l.write(text);
   }
   get latest(): Made | undefined {
-    return [...this.made.values()].at(-1);
+    return this.newest;
   }
   /** Time of the newest tick in which at least two exchanges had this ticker. */
   last(t: Ticker): number | undefined {
-    return [...this.made.values()].filter((m) => m.tick.reports.filter((r) => r.prices[t] !== undefined).length > 1).at(-1)?.tick.at;
+    const good = [...this.made.values()].filter(m => m.tick.reports.filter(r => r.prices[t] !== undefined).length > 1);
+    return good.length ? Math.max(...good.map(m => m.tick.at)) : undefined;
   }
   health(now = Date.now() / 1000) {
     const ages = Object.fromEntries(TICKERS.map((t) => [t, this.last(t)])) as Partial<Record<Ticker, number>>;

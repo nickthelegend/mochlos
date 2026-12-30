@@ -160,3 +160,15 @@ it("serves the same median as priceIn at the deployed tolerance and never export
   expect(history).toEqual({ tolerance: 25, prices: { SPY: [[100, 732.5]] } });
   expect((await fetch(url + "/history", { method: "POST" })).status).toBe(404);
 });
+
+it("keeps a late signed tick for its order without moving the stream backwards", async () => {
+  const book = new TickBook();
+  const url = await served(book);
+  book.add(made(110));
+  book.add(made(100));
+  book.add(made(110));
+  expect(book.latest?.tick.at).toBe(110);
+  expect(book.last("SPY")).toBe(110);
+  expect(book.history("SPY").prices.SPY).toEqual([[100, 732], [110, 732]]);
+  expect((await fetch(url + "/100")).status).toBe(200);
+});
