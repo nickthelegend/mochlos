@@ -14,7 +14,8 @@
     "test:widths": "node test/widths.mjs",
     "test:try": "node test/try.mjs",
     "test:cheat": "node test/cheat.mjs",
-    "test:play": "node test/play.mjs"
+    "test:play": "node test/play.mjs",
+    "test:cover": "node test/cover.mjs"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
