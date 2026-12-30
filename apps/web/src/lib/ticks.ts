@@ -19,12 +19,26 @@ export const FRESH = 30;
 // ---------------------------------------------------------------- one stream for the whole page
 
 let newest: Tick | undefined;
+let started = 0;
+export function currentTick(t: Tick | undefined, time: number, since: number) {
+  // null means the wait is over. A disconnected stream need not emit another event.
+  if (t) return time - t.at < FRESH ? t : null;
+  return since && time - since >= 5 ? null : undefined;
+}
+const snapshot = () => currentTick(newest, now(), started);
 /** The last ones, for whoever has to bring a price to the contract. */
 let kept: Tick[] = [];
 /** How far this computer's clock is behind the reporters'. Only a clock that is clearly wrong is corrected. */
 let skew = 0;
 const heard = new Set<() => void>();
 let end: (() => void) | undefined;
+let previous: ReturnType<typeof snapshot>;
+function check() {
+  const value = snapshot();
+  if (previous === value) return;
+  previous = value;
+  heard.forEach(f => f());
+}
 
 function take(t?: Tick) {
   if (!t) return;
@@ -32,12 +46,17 @@ function take(t?: Tick) {
   if (newest && t.at <= newest.at) return;
   newest = t;
   const off = t.at - Date.now() / 1000;
-  skew = off > 2 || off < -45 ? off : 0;
-  heard.forEach((f) => f());
+  // A replayed or delayed tick is never evidence that this clock is fast.
+  skew = off > 2 ? off : 0;
+  check();
 }
 function listen(f: () => void) {
   heard.add(f);
   if (TRADE_ID && !end) {
+    started = now();
+    previous = snapshot();
+    const expiry = window.setInterval(check, 500);
+    document.addEventListener("visibilitychange", check);
     const ask = () => void TICKS.latest().then(take, () => undefined);
     ask();
     // the stream comes back by itself; meanwhile the newest one is asked for
@@ -46,6 +65,8 @@ function listen(f: () => void) {
     end = () => {
       stop();
       window.clearInterval(slow);
+      window.clearInterval(expiry);
+      document.removeEventListener("visibilitychange", check);
     };
   }
   return () => {
@@ -60,20 +81,27 @@ export const now = () => Date.now() / 1000 + skew;
 export const recent = () => kept;
 /** One that went by before this page was open. */
 export const fetchTick = (at: number) => (kept.some((k) => k.at === at) ? Promise.resolve() : TICKS.at(at).then(take, () => undefined));
-export const useTick = () => useSyncExternalStore(listen, () => newest);
+export const useTick = () => useSyncExternalStore(listen, snapshot) ?? undefined;
 
 // ---------------------------------------------------------------- the price of one market
 
 interface GateNow {
   mid: number;
   change: number;
+  last: number;
 }
 async function gate(pair: string): Promise<GateNow> {
   const r = await fetch(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${pair}`);
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
   const [x] = (await r.json()) as { last: string; highest_bid: string; lowest_ask: string; change_percentage: string }[];
   const [bid, ask, last] = [Number(x.highest_bid), Number(x.lowest_ask), Number(x.last)];
-  return { mid: bid > 0 && ask > 0 ? (bid + ask) / 2 : last, change: Number(x.change_percentage) / 100 };
+  return { last, mid: bid > 0 && ask > 0 ? (bid + ask) / 2 : last, change: Number(x.change_percentage) / 100 };
+}
+
+/** Gate reports a rolling change in the last trade, not the midpoint of the current book. */
+export function dayBase(g: GateNow) {
+  const before = g.last / (1 + g.change);
+  return before > 0 && Number.isFinite(before) ? before : undefined;
 }
 
 export interface Quote {
@@ -96,14 +124,14 @@ export const openAt = (q: Quote, long: boolean) => (q.said ? Number(q.said.toOpe
 export function usePrice(m: Pick<Market, "id" | "toleranceBps">): Quote {
   const pair = gatePair(assetInfo(m.id))!;
   const g = useLive(`gate-now:${pair}`, () => gate(pair), TRADE_ID ? 60_000 : 4_000);
-  const tick = useTick();
-  const before = g.data ? g.data.mid / (1 + g.data.change) : undefined;
+  const tick = useSyncExternalStore(listen, snapshot);
+  const before = g.data && dayBase(g.data);
   if (!TRADE_ID) return { price: g.data?.mid, day: g.data?.change, error: g.error?.message };
   const scale = tick?.shares?.[m.id];
   const changes = scale?.changes;
   if (scale?.pausedSince !== undefined) return { pausedSince: scale.pausedSince, changes };
-  const said = tick && now() - tick.at <= FRESH ? priceIn(tick, m.id, m.toleranceBps) : undefined;
-  if (!said) return { changes };
+  const said = tick ? priceIn(tick, m.id, m.toleranceBps) : undefined;
+  if (!said) return { changes, error: tick === undefined ? undefined : "No price now" };
   const price = Number(said.price) / 1e14;
   const sharePrice = scale && scale.factor > 0 && scale.factor !== 1 ? price / scale.factor : undefined;
   const yesterday = changes?.findLast(([at]) => at <= tick!.at - 86400)?.[1] ?? 1;

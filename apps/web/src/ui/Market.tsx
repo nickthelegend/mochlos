@@ -16,7 +16,7 @@ export function Market({ markets }: { markets: Traded[] }) {
   const [at, setAt] = useState(markets[0].id);
   const picked = markets.find((m) => m.id === at)!;
   const a = assetInfo(at);
-  const { price } = usePrice(picked);
+  const { price, error } = usePrice(picked);
   const [ref, w] = useWidth<HTMLDivElement>(1200);
   return (
     <div className="mkt" ref={ref}>
@@ -24,7 +24,7 @@ export function Market({ markets }: { markets: Traded[] }) {
         <PriceBoard
           key={at}
           id={at}
-          live={{ price }}
+          live={{ price, error }}
           height={w < 700 ? 220 : 340}
           name={
             <h3>
@@ -77,7 +77,7 @@ function TapeRow({ m }: { m: Traded }) {
       <AssetLogo id={m.id} size={36} />
       <b>{assetInfo(m.id).label}</b>
       <Spark points={week} up={(change ?? 0) >= 0} />
-      <span className="num">{price !== undefined ? priceStr(price) : error ? "–" : <Shimmer w={76} h={18} />}</span>
+      <span className="num">{price !== undefined ? priceStr(price) : error ? "No price" : <Shimmer w={76} h={18} />}</span>
     </TapLink>
   );
 }
@@ -93,7 +93,7 @@ function Row({ m, on, pick }: { m: Traded; on: boolean; pick: () => void }) {
       </span>
       <Spark points={week} up={(change ?? 0) >= 0} />
       <span className="mkt-price">
-        <b className="num">{price !== undefined ? priceStr(price) : error ? "–" : <Shimmer w={84} h={20} />}</b>
+        <b className="num">{price !== undefined ? priceStr(price) : error ? "No price" : <Shimmer w={84} h={20} />}</b>
         {change !== undefined && <span className={`num ${trend(change)}`}>{signedPct(change)}</span>}
       </span>
     </TapButton>

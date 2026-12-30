@@ -10,6 +10,22 @@ const week = Object.fromEntries(["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"].ma
 const base = process.env.BASE ?? "http://localhost:5260";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
+  // Cut an already open stream AND the polling fallback. Neither a chart nor Gate can enable a trade.
+  const trade = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const stream = trade.waitForResponse(r => r.url().endsWith("/ticks/stream") && r.ok(), { timeout: 40_000 });
+  await trade.goto(`${base}/trade/SPY`, { waitUntil: "domcontentloaded" });
+  await stream;
+  await trade.locator(".trade-price strong", { hasText: "$" }).waitFor();
+  await trade.context().setOffline(true);
+  await trade.locator(".trade-price", { hasText: "No price now" }).waitFor({ timeout: 33_000 });
+  assert.ok(!(await trade.title()).includes("$"));
+  await trade.context().setOffline(false);
+  await trade.locator(".trade-price strong", { hasText: "$" }).waitFor({ timeout: 40_000 });
+  await trade.route("**/ticks/**", route => route.abort());
+  await trade.reload({ waitUntil: "domcontentloaded" });
+  await trade.locator(".trade-price", { hasText: "No price now" }).waitFor({ timeout: 10_000 });
+  await trade.close();
+
   for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     const errors = [];

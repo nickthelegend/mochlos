@@ -20,7 +20,7 @@ export interface OtherLine {
 }
 
 /** `bare`: the chart alone, where the page already says the price. `live`: the price orders fill at, in place of the feed's. */
-export function PriceBoard({ id, height, name, others = [], bare, live, start = "1W" }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; bare?: boolean; live?: { price?: number }; start?: Range }) {
+export function PriceBoard({ id, height, name, others = [], bare, live, start = "1W" }: { id: string; height: number; name?: ReactNode; others?: OtherLine[]; bare?: boolean; live?: { price?: number; error?: string }; start?: Range }) {
   const asset = assetInfo(id);
   const listed = !!gatePair(asset);
   const [range, setRange] = useState<Range>(start);
@@ -44,7 +44,7 @@ export function PriceBoard({ id, height, name, others = [], bare, live, start = 
       <div className="board-head">
         {name}
         <p className="board-now">
-          <strong className="num">{big !== undefined ? fmt(big) : live || past.loading || oracle.loading ? <Shimmer w={220} h={60} /> : "–"}</strong>
+          <strong className="num">{big !== undefined ? fmt(big) : live?.error ? <span role="status" style={{ fontSize: 20 }}>No price now</span> : live || past.loading || oracle.loading ? <Shimmer w={220} h={60} /> : "–"}</strong>
           {change !== undefined && (
             <span className={`num ${trend(change)}`}>
               {signedPct(change)} <i>{other || !listed || past.error ? "" : range}</i>

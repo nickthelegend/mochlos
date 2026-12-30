@@ -89,7 +89,7 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
       <dl className="tt-rows">
         <div className="is-line">
           <dt>Liquidated at</dt>
-          <dd className="num">{p.liq > 0 ? <span className="is-liq">{usd(p.liq)}</span> : <Shimmer w={70} h={16} />}</dd>
+          <dd className="num">{p.liq > 0 ? <span className="is-liq">{usd(p.liq)}</span> : quote.error ? "–" : <Shimmer w={70} h={16} />}</dd>
         </div>
         <div className="is-win">
           <dt>Most you can win</dt>

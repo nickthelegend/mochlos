@@ -47,7 +47,7 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
                     <td className="num is-both">{signedUsd(r.both)}</td>
                   </>
                 ) : (
-                  <td colSpan={3}>{shares > 0 && <Shimmer w="100%" h={14} />}</td>
+                  <td colSpan={3}>{quote.error ? "–" : shares > 0 && <Shimmer w="100%" h={14} />}</td>
                 )}
               </tr>
             );

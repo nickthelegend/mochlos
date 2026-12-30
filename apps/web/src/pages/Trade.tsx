@@ -179,8 +179,8 @@ function Desk({ listed }: { listed: Market }) {
           </p>
         ) : (
           <p className={`trade-price${quote.sharePrice ? " is-scaled" : ""}`}>
-            <strong className="num">{price ? priceStr(price) : quote.error ? "–" : <Shimmer w={150} h={36} />}</strong>
-            {quote.sharePrice ? <span>Continuous above · {priceStr(quote.sharePrice)} per share</span> : quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)}</span>}
+            <strong className="num">{price ? priceStr(price) : quote.error ? <span role="status">No price now</span> : <Shimmer w={150} h={36} />}</strong>
+            {quote.sharePrice ? <span>Continuous above · {priceStr(quote.sharePrice)} per share</span> : quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)} · 24h</span>}
           </p>
         )}
         {(alone || !!newKeys || rest !== "open") && (
