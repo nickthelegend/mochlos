@@ -116,6 +116,6 @@ await Promise.all(
     }
   }),
 );
-await browser.close();
+await Promise.race([browser.close(), new Promise((go) => setTimeout(go, 10_000))]); // Chrome sometimes never says it is gone
 console.log(bad ? `\n${bad} of ${widths.length * routes.length} screens need a look` : `\nall ${widths.length * routes.length} screens are fine`);
 process.exit(bad ? 1 : 0);

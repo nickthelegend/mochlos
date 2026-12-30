@@ -137,9 +137,10 @@ try {
   let i = 0;
   for (const c of browser.contexts()) for (const p of c.pages()) await picture(p, `failed-${i++}`).catch(() => undefined);
 }
-await browser.close();
+await Promise.race([browser.close(), new Promise((go) => setTimeout(go, 10_000))]); // Chrome sometimes never says it is gone
 if (failed) {
   console.error(failed);
   process.exit(1);
 }
 console.log("covering works, and the exchange's hours are said");
+process.exit(0);
