@@ -26,6 +26,7 @@
     "year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year",
     "year:trade": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year:trade",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
+    "cheat": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cheat",
     "snapshot:events": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run snapshot:events",
     "verify": "bash scripts/verify.sh"
   },
