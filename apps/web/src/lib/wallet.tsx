@@ -54,7 +54,7 @@ interface WalletCtx {
 const Ctx = createContext<WalletCtx | null>(null);
 const LAST_KEY = "mochlos:wallet";
 const kit = () => import("./kit");
-const SWAP = "300";
+const SWAP = "1000"; // of friendbot's 10,000: Cover at 2x asks for $500
 const swapLabel = (xlm: string) => `Swap ${xlm} XLM to USDC on the testnet DEX`;
 
 export function WalletProvider({ children }: { children: ReactNode }) {

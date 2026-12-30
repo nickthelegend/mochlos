@@ -169,14 +169,14 @@ const parts = {
     v.wallet.answer = "approve";
     await v.pick();
     await v.page.locator(".winfo-addr").waitFor();
-    await v.page.locator(".winfo .btn", { hasText: "Swap 300 XLM" }).waitFor({ timeout: 30_000 });
+    await v.page.locator(".winfo .btn", { hasText: "Swap 1,000 XLM" }).waitFor({ timeout: 30_000 });
     check(await onLedger(first.publicKey()), `connected; the account ${isNew ? "was not on the ledger and the app had it funded" : "was funded before"}`);
-    await v.page.locator(".winfo .btn", { hasText: "Swap 300 XLM" }).click();
+    await v.page.locator(".winfo .btn", { hasText: "Swap 1,000 XLM" }).click();
     const link = v.page.locator('[role=dialog] a[href*="/tx/"]').first();
     await link.waitFor({ timeout: 45_000 });
     const hash = (await link.getAttribute("href")).match(/[0-9a-f]{64}/)[0];
     const tx = await ledger(hash);
-    check(tx.successful && tx.source_account === first.publicKey(), "swapped 300 XLM for USDC", hash);
+    check(tx.successful && tx.source_account === first.publicKey(), "swapped 1,000 XLM for USDC", hash);
     await v.close();
   },
 
