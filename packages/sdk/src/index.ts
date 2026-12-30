@@ -24,3 +24,5 @@ export * from "./keeper.js";
 export * from "./events.js";
 export * from "./usdc.js";
 export { TESTNET_DEPLOYMENT } from "./deployment.js";
+export * from "./hours.js";
+export * from "./price-check.js";

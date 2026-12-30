@@ -6,8 +6,8 @@
  * a report out. A price that isn't there is never replaced by an older one.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Address, hash, nativeToScVal, xdr, type Keypair } from "@stellar/stellar-sdk";
-import { TESTNET, type Tick, type TickJson } from "@mochlos/sdk";
+import type { Keypair } from "@stellar/stellar-sdk";
+import { tickMessage, type Tick, type TickJson } from "@mochlos/sdk";
 import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Shown, type Exchange, type Ticker } from "./sources.js";
 import { SplitGuard } from "./splits.js";
 import type { Prices } from "./feed.js";
@@ -22,15 +22,7 @@ const PATIENCE = 4_000;
 export const WIDEST = 100;
 const KEPT = 600;
 
-/** The same as `message(at, prices)` of the trade contract. */
-export function tickMessage(contract: string, at: number, prices: Prices): Buffer {
-  const map = Object.entries(prices)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([t, p]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(t), val: nativeToScVal(p, { type: "i128" }) }));
-  return Buffer.from(
-    xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("mochlos_tick"), xdr.ScVal.scvBytes(hash(Buffer.from(TESTNET.passphrase))), new Address(contract).toScVal(), nativeToScVal(at, { type: "u64" }), xdr.ScVal.scvMap(map)]).toXDR(),
-  );
-}
+export { tickMessage };
 
 export type Signed = { by: Exchange; prices: Prices; sig: string };
 export const signTick = (contract: string, key: Keypair, by: Exchange, at: number, prices: Prices): Signed => ({ by, prices, sig: Buffer.from(key.sign(tickMessage(contract, at, prices))).toString("hex") });
