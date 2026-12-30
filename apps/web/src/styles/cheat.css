@@ -1,4 +1,4 @@
-/* Try to cheat: six ways on the left, somebody's trade on the right, and what the ledger said on its beam */
+/* Try to cheat: seven ways on the left, somebody's trade on the right, and what the ledger said on its beam */
 .cheat {
   display: grid;
   grid-template-columns: 396px minmax(0, 1fr);

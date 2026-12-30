@@ -74,7 +74,7 @@ export default function Cheat() {
       </div>
       <CheatStage way={at} busy={!!me.busy} answer={answer} trade={answer?.target ?? found.data ?? undefined} nobody={(me.nobody || found.error instanceof NobodyThere) && at !== "leverage"} />
       <p className="cheat-not">
-        <strong>It can't stop us.</strong> We sign all three prices ourselves.{" "}
+        <strong>We sign all three prices.</strong>{" "}
         <Link to="/docs#cheat" className="text-link">
           Read why <IconArrow size={18} />
         </Link>

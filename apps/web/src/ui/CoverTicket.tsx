@@ -60,14 +60,14 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
           <dd className="num">{usd(stake)}</dd>
         </div>
         <div className="is-win">
-          <dt>Most it can lose</dt>
+          <dt>Maximum loss</dt>
           <dd className="num">{usd(stake)}</dd>
         </div>
       </dl>
       <p className="tt-both">
-        <span>If {a.label} rises, that gain goes too.</span>
+        <span>Cover gives up gains.</span>
         <span>
-          Liquidated at <b className="num">{p.liq > 0 ? usd(p.liq) : "…"}</b>, the short ends.
+          Cover ends at <b className="num">{p.liq > 0 ? usd(p.liq) : "…"}</b> (liquidation).
         </span>
       </p>
       <Act market={market} quote={quote} draft={draft} said={false} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
@@ -94,9 +94,9 @@ function PastLoss({ ticker }: { ticker: string }) {
   );
   return (
     <figure className="tt-past">
-      <figcaption>Worst 30 days · {ticker} · {usd(year.shares, 0)} · {year.leverage}×</figcaption>
-      {bar("Held alone", held.loss)}
-      {bar("With Cover", both.loss)}
+      <figcaption>Worst 30 days · {usd(year.shares, 0)} · {year.leverage}×</figcaption>
+      {bar("Alone", held.loss)}
+      {bar("Covered", both.loss)}
       <span>Past prices, not a promise</span>
     </figure>
   );
