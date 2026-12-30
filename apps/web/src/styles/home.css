@@ -453,6 +453,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .keep-act .kbot-total strong {
-    font-size: 68px;
+    font-size: min(68px, 14vw);
   }
 }
