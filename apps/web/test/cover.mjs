@@ -76,7 +76,7 @@ try {
   const q = await visitor(390, 844);
   await q.goto(`${BASE}/cover/NVDA`, { waitUntil: "domcontentloaded" });
   await table(q);
-  ok((await q.locator(".tt-past").innerText()).includes("198.68"), "NVDA covered worst month");
+  ok((await q.locator(".tt-past").innerText()).includes("−$37.00"), "NVDA covered worst month, at 2×");
   ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
   await picture(q, "390-0");
   await q.locator(".tt-act .link-btn", { hasText: "test wallet" }).click();
@@ -87,8 +87,10 @@ try {
   await picture(q, "390-1");
   // the lever: at 10× less is put up, and the short is gone before a rise of 10%
   await q.locator(".lev-knob").focus();
-  for (let i = 0; i < 5; i++) await q.locator(".lev-knob").press("ArrowUp");
+  for (let i = 0; i < 8; i++) await q.locator(".lev-knob").press("ArrowUp");
   await q.waitForTimeout(800);
+  const past = await q.locator(".tt-past").innerText();
+  ok(past.includes("at 10×") && past.includes("300.61") && past.includes("Ended early 168 of 365 times."), "the past follows the lever: at 10× it is worse");
   const ten = await table(q);
   ok(dollars(ten[2][2]) === -100 && dollars(ten[2][3]) === 0, `at 10× a rise of 10% takes the stake and no more: ${ten[2].join(" ")}`);
 

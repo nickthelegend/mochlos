@@ -48,9 +48,13 @@ function look() {
     if (q.top < innerHeight && !e.closest("nav,footer,header.top,.tabbar,.price-src,.ticket-foot")) words += own.flatMap((n) => n.textContent.split(/\s+/)).filter((x) => /[a-z]{2,}/i.test(x) && !/^[A-Z0-9]{4,}[….]|^[0-9a-f]{8,}/.test(x)).length;
     if (!e.closest(".buybar,.tabbar,header,nav,svg") && !scrolls(e)) {
       const range = document.createRange();
+      // a panel that scrolls hides what is above and below it
+      const holds = [];
+      for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(x).overflowY)) holds.push(x.getBoundingClientRect());
+      const shown = (t) => holds.every((z) => (t.top + t.bottom) / 2 > z.top && (t.top + t.bottom) / 2 < z.bottom);
       for (const n of own) {
         range.selectNodeContents(n);
-        for (const t of range.getClientRects()) texts.push({ e, t, h: Math.min(t.height, parseFloat(s.fontSize)) });
+        for (const t of range.getClientRects()) if (shown(t)) texts.push({ e, t, h: Math.min(t.height, parseFloat(s.fontSize)) });
       }
     }
     if ((q.right > W + 1 || q.left < -1) && !scrolls(e)) found.add(`${name(e)} is off the page`);

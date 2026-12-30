@@ -12,19 +12,19 @@ These counts combine the December 23–25, 2026 runs on macOS (arm64) with the D
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 285 | 285 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 289 | 289 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **537** | 536 passed, 1 skipped |
+| **Total** | | **467** | 466 passed, 1 skipped |
 
-December 30, 2026 on `splits` — 134 SDK, 61 keeper, 47 reporter and 43 web tests passed. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
+December 30, 2026 — 134 SDK, 61 keeper, 51 reporter and 43 web tests passed. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
 
-New browser checks for review are `pnpm test:splits` (display states), `pnpm test:cover` (past losses) and `pnpm test:cheat` (seven attempts). Run against a fresh local build. The browser results below predate these changes.
+`pnpm test:splits` shows the pause and the price after a split, `pnpm test:cover` buys and closes a Cover, and `pnpm test:cheat` tries seven lies on a computer and a phone. All ran on December 30, 2026 against a fresh local build.
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 160 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
 the refused attack: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
 forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd44879cd99e22c2ddc40d7a943a6e608a11afd7d8203fa937816155). Then on a phone, stopped halfway and taken up again.
-`pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $200 at 5x, [opened](https://stellar.expert/explorer/testnet/tx/2909ee066b2d6766f304f637cfefce489b054c73bfe6109ee1048e8e7621d738) and [closed](https://stellar.expert/explorer/testnet/tx/9a26a388d42308df9613e21b0f79578dd798b877feafb4052345776407da421d)
+`pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back
 with 199.02 back. The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
 
 `pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
