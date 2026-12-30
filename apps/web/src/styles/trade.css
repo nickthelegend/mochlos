@@ -291,6 +291,10 @@ button.trade-name {
   top: 16px;
   background: var(--surface-3);
 }
+/* Keep the selected source inside the corner reserved for the candle controls. */
+.trade-chart > .seg button {
+  padding-inline: 9px;
+}
 .tchart {
   --pt: 16px;
   --pr: 14px;

@@ -1,6 +1,8 @@
-/** Real candles for the trade chart: Gate's public ones, read by the visitor's own browser, with the newest kept up to date. */
-import { useEffect, useState } from "react";
-import { assetInfo } from "@mochlos/sdk";
+/** Short candles use the signed continuous price. Longer ones are Gate's own trades. */
+import { useEffect, useMemo, useState } from "react";
+import { assetInfo, HISTORY_SECONDS, type Median } from "@mochlos/sdk";
+import { now, readHistory, type Quote } from "./ticks";
+import type { Market } from "./trade";
 import { gatePair } from "./history";
 
 export interface Candle {
@@ -58,10 +60,59 @@ export interface Candles {
   error?: string;
 }
 
-export function useCandles(id: string, step: Step, changes: [number, number][] = []): Candles {
-  const key = `${id}:${step}:${JSON.stringify(changes)}`;
+/** Later copies of the same tick win. Empty buckets stay empty, even across a restart. */
+export function tickCandles(points: Median[], seconds: 60 | 300, end: number): Candle[] {
+  const seen = new Map(points.filter(([at, v]) => at > end - HISTORY_SECONDS && at <= end && Number.isFinite(v) && v > 0));
+  const rows: Candle[] = [];
+  for (const [at, v] of [...seen].sort(([a], [b]) => a - b)) {
+    const time = Math.floor(at / seconds) * seconds;
+    const last = rows.at(-1);
+    if (!last || last.time !== time) rows.push({ time, open: v, high: v, low: v, close: v });
+    else {
+      last.high = Math.max(last.high, v);
+      last.low = Math.min(last.low, v);
+      last.close = v;
+    }
+  }
+  return rows;
+}
+
+export const sourceOf = (step: Step) => step === "1m" || step === "5m" ? "Ours" : "Gate";
+
+export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quote): Candles {
+  const changes = quote.changes ?? [];
+  const short = sourceOf(step) === "Ours";
+  const key = `${id}:${step}:${short ? toleranceBps : JSON.stringify(changes)}`;
   const [c, set] = useState<Candles>({ key, rows: [], tail: [] });
+  const [live, setLive] = useState<{ key: string; points: Median[] }>({ key, points: [] });
   useEffect(() => {
+    if (!short) return;
+    let gone = false;
+    const readBack = async () => {
+      const h = await readHistory(id);
+      if (gone || h?.tolerance !== toleranceBps || !Array.isArray(h.prices[id])) return;
+      setLive(o => {
+        const points = new Map([...h.prices[id], ...(o.key === key ? o.points : [])]);
+        return { key, points: [...points].filter(([at]) => at > now() - HISTORY_SECONDS) };
+      });
+    };
+    void readBack();
+    window.addEventListener("online", readBack);
+    return () => {
+      gone = true;
+      window.removeEventListener("online", readBack);
+    };
+  }, [key, short, id, toleranceBps]);
+  useEffect(() => {
+    const { at, price } = quote;
+    if (!short || !at || !price) return;
+    setLive(o => {
+      const points = o.key === key ? o.points.filter(([t]) => t > at - HISTORY_SECONDS && t !== at) : [];
+      return { key, points: [...points, [at, price]] };
+    });
+  }, [key, short, quote.at, quote.price]);
+  useEffect(() => {
+    if (short) return;
     const pair = gatePair(assetInfo(id))!;
     let gone = false;
     let newest = 0;
@@ -86,7 +137,12 @@ export function useCandles(id: string, step: Step, changes: [number, number][] =
       gone = true;
       window.clearInterval(t);
     };
-  }, [id, step, key]);
+  }, [id, step, key, short]);
+  const rows = useMemo(() => {
+    if (!short) return [];
+    return tickCandles(live.key === key ? live.points : [], step === "1m" ? 60 : 300, quote.at ?? Math.floor(now()));
+  }, [key, short, step, live, quote.at]);
+  if (short) return { key, rows, tail: [], error: quote.error };
   return c.key === key ? c : { key, rows: [], tail: [] };
 }
 

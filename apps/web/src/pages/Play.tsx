@@ -14,7 +14,7 @@ import { n7, num, px, priceStr, signedUsd, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { useLive } from "../lib/store";
 import { useStranger } from "../lib/stranger";
-import { openAt, usePrice } from "../lib/ticks";
+import { openAt, usePrice, type Quote } from "../lib/ticks";
 import { awayStr, marketOf, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
@@ -160,7 +160,7 @@ export default function Play() {
           act: acts.busy ? button(w.toppingUp ? TOPPING_UP : "Sending…") : mine?.closing_bps ? button("Closing at the next price…") : button("Close it", open ? () => void close() : undefined),
           under: mine?.closing_bps && closed ? <TxLink hash={closed}>Your order to close</TxLink> : receipt?.open && <TxLink hash={receipt.open}>It opened here</TxLink>,
           bad: acts.error && acts.error.key !== "open" ? acts.error.text : undefined,
-          stage: <WatchStage market={market} price={quote.price} entry={mine?.entry} standing={standing} />,
+          stage: <WatchStage market={market} quote={quote} entry={mine?.entry} standing={standing} />,
         },
     {
       title: "Now cheat.",
@@ -283,8 +283,9 @@ function PullStage({ market, lev, set, size }: { market: Market; lev: number; se
 }
 
 /** What it is worth now, big, over the price it hangs on. */
-function WatchStage({ market, price, entry, standing: s }: { market: Market; price?: number; entry?: bigint; standing: ReturnType<typeof useStanding> }) {
-  const candles = useCandles(market.id, "1m");
+function WatchStage({ market, quote, entry, standing: s }: { market: Market; quote: Quote; entry?: bigint; standing: ReturnType<typeof useStanding> }) {
+  const { price } = quote;
+  const candles = useCandles(market, "1m", quote);
   const result = s?.result;
   const levels = useMemo<Level[]>(() => {
     const out: Level[] = [];
@@ -296,7 +297,7 @@ function WatchStage({ market, price, entry, standing: s }: { market: Market; pri
     <div className="play-watch">
       <p className="play-now">
         <strong className={`num ${result === undefined ? "" : result >= 0 ? "up" : "down"}`}>{result === undefined ? "–" : signedUsd(result)}</strong>
-        <span className="num">SPY {price ? priceStr(price) : "–"}</span>
+        <span className="num">SPY {price ? priceStr(price) : quote.error ?? "–"}<small>1m · Ours</small></span>
       </p>
       <section className="trade-chart" aria-label="SPY price">
         <TradeChart candles={candles} price={price} step="1m" levels={levels} label={`SPY candles, now ${price ? priceStr(price) : "reading"}`} />

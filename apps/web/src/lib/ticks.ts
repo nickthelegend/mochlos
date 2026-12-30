@@ -3,7 +3,7 @@
  * signed, every ten seconds, the same reports an order fills at. Until then it is Gate's own middle of bid and ask.
  */
 import { useSyncExternalStore } from "react";
-import { assetInfo, priceIn, Ticks, type Tick, type TickPrice } from "@mochlos/sdk";
+import { assetInfo, priceIn, Ticks, type Tick, type TickHistory, type TickPrice } from "@mochlos/sdk";
 import { NET } from "./chain";
 import { gatePair } from "./history";
 import { useLive } from "./store";
@@ -82,6 +82,19 @@ export const recent = () => kept;
 /** One that went by before this page was open. */
 export const fetchTick = (at: number) => (kept.some((k) => k.at === at) ? Promise.resolve() : TICKS.at(at).then(take, () => undefined));
 export const useTick = () => useSyncExternalStore(listen, snapshot) ?? undefined;
+
+/** Chart data is optional on older servers. It is never accepted as a live quote. */
+export async function readHistory(id?: string): Promise<TickHistory | undefined> {
+  try {
+    const url = `${TICKS.url}/history${id ? `?market=${encodeURIComponent(id)}` : ""}`;
+    const r = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return;
+    const h: TickHistory = await r.json();
+    if (h?.prices && Number.isInteger(h.tolerance)) return h;
+  } catch {
+    // Live ticks still build candles from the moment the page opened.
+  }
+}
 
 // ---------------------------------------------------------------- the price of one market
 

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { assetInfo, priceSource, TradeState, TradeWhy, type TradePosition } from "@mochlos/sdk";
-import { STEPS, useCandles, type Step } from "../lib/candles";
+import { STEPS, sourceOf, useCandles, type Step } from "../lib/candles";
 import { useHoldings } from "../lib/chain";
 import { useActs, useDesk, useHelper, useMine, useNewKeys, useOwed, usePast, useReceipts, withRules } from "../lib/desk";
 import { n7, priceStr, px, signedPct, signedUsd, trend, utc } from "../lib/format";
@@ -54,7 +54,7 @@ function Desk({ listed }: { listed: Market }) {
   const market = withRules(listed, desk);
   const quote = usePrice(market);
   const { price } = quote;
-  const candles = useCandles(market.id, step, quote.changes);
+  const candles = useCandles(market, step, quote);
   const clock = useNow(30_000);
 
   const live = useMine(w.address).data;
@@ -214,7 +214,7 @@ function Desk({ listed }: { listed: Market }) {
       <div className="trade-main">
       <section className="trade-chart" aria-label={`${a.label} price`}>
         <TradeChart candles={candles} price={price} step={step} levels={levels} label={`${a.label} candles, now ${price ? priceStr(price) : "reading"}`} />
-        <Segmented label="Candle" value={step} onChange={setStep} options={STEPS.map((x) => ({ value: x, label: x === "1d" ? "1D" : x }))} />
+        <Segmented label="Candle" value={step} onChange={setStep} options={STEPS.map((x) => ({ value: x, label: `${x === "1d" ? "1D" : x}${step === x ? " · " + sourceOf(x) : ""}` }))} />
       </section>
 
       {!phone && (
@@ -266,7 +266,7 @@ function Desk({ listed }: { listed: Market }) {
     </div>
       {phone && !alone && table}
       <p className="trade-src">
-        {priceSource(a)} <Link to="/prices">Check prices</Link> · Candles: Gate only. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a>
+        {priceSource(a)} <Link to="/prices">Check prices</Link> · Candles · {sourceOf(step)}. <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Chart by TradingView</a>
       </p>
 
       <Sheet open={list} onClose={() => setList(false)} title="Markets">

@@ -1,7 +1,6 @@
 /**
  * The price, as big as the page allows. Candles are green and red, as on every exchange. The trader's own floor, where the
- * position would be closed, is a dashed line over a red field, and comes nearer as the lever is pulled. The candles are the exchange's alone; the price
- * orders fill at is a line of its own, because it is the middle of three exchanges.
+ * position would be closed, is a dashed line over a red field, and comes nearer as the lever is pulled. The dotted line tracks the current quote, even on longer Gate candles.
  */
 import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { CandlestickSeries, createChart, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
@@ -50,6 +49,7 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
   const series = useRef<ISeriesApi<"Candlestick">>(undefined);
   /** Start of the newest candle that is drawn. */
   const newest = useRef(0);
+  const drawn = useRef<string | undefined>(undefined);
   const now = useRef(price);
   now.current = price;
   const mark = useRef<IPriceLine>(undefined);
@@ -252,14 +252,18 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     const s = series.current;
     const c = chart.current;
     if (!s || !c) return;
-    room.current = undefined;
+    const reset = drawn.current !== candles.key || !newest.current;
+    drawn.current = candles.key;
     s.setData(candles.rows.map((r) => ({ ...r, time: r.time as UTCTimestamp })));
     const n = candles.rows.length;
     newest.current = candles.rows.at(-1)?.time ?? 0;
+    // Updating our newest candle must not undo the visitor's zoom or pan.
+    if (!reset) return;
+    room.current = undefined;
     if (n) c.timeScale().setVisibleLogicalRange({ from: n - shown(box.current!.clientWidth), to: n + 5 });
     c.applyOptions({ timeScale: { timeVisible: step !== "1d" } });
     c.priceScale("right").applyOptions({ autoScale: true });
-  }, [candles.rows, step]);
+  }, [candles.key, candles.rows, step]);
 
   useEffect(() => {
     if (!newest.current) return;
@@ -326,7 +330,7 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
           </span>
         </div>
       ))}
-      {!candles.rows.length && <p className="tchart-wait">{candles.error ? `No prices. ${candles.error}.` : "Reading prices…"}</p>}
+      {!candles.rows.length && <p className="tchart-wait">{candles.error ?? "Reading prices…"}</p>}
     </div>
   );
 }

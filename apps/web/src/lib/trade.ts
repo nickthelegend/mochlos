@@ -2,7 +2,7 @@
  * Trading with leverage: the markets, what an order comes to before it is signed, and the hours of the US stock market.
  * The arithmetic is the contract's own, from the SDK.
  */
-import { PAST_TRADES, quoteTrade, unitsOf, worthAt, type TickPrice, type TradeQuote } from "@mochlos/sdk";
+import { HISTORY_BPS, PAST_TRADES, quoteTrade, unitsOf, worthAt, type TickPrice, type TradeQuote } from "@mochlos/sdk";
 
 export interface Market {
   id: string;
@@ -20,7 +20,7 @@ export const TRADE_MARKETS: Market[] = [
   { id: "NVDA", max: 10 },
   { id: "AAPL", max: 10 },
   { id: "TSLA", max: 10 },
-].map((m) => ({ ...m, spreadBps: 0, toleranceBps: 30 }));
+].map((m) => ({ ...m, spreadBps: 0, toleranceBps: HISTORY_BPS }));
 export const MIN_LEV = 2;
 export const marketOf = (id?: string) => TRADE_MARKETS.find((m) => m.id === id?.toUpperCase());
 export const tradePath = (id: string) => `/trade/${id}`;
