@@ -14,7 +14,7 @@ These counts combine the December 23–25, 2026 runs on macOS (arm64) with the D
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
 | SDK, keeper, server, reporters and page, offline | `pnpm test` | 289 | 289 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **467** | 466 passed, 1 skipped |
+| **Total** | | **541** | 540 passed, 1 skipped |
 
 December 30, 2026 — 134 SDK, 61 keeper, 51 reporter and 43 web tests passed. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
 
