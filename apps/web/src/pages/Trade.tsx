@@ -54,7 +54,7 @@ function Desk({ listed }: { listed: Market }) {
   const market = withRules(listed, desk);
   const quote = usePrice(market);
   const { price } = quote;
-  const candles = useCandles(market.id, step);
+  const candles = useCandles(market.id, step, quote.changes);
   const clock = useNow(30_000);
 
   const live = useMine(w.address).data;
@@ -172,10 +172,17 @@ function Desk({ listed }: { listed: Market }) {
             </span>
           )}
         </h1>
-        <p className="trade-price">
-          <strong className="num">{price ? priceStr(price) : quote.error ? "–" : <Shimmer w={150} h={36} />}</strong>
-          {quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)}</span>}
-        </p>
+        {quote.pausedSince !== undefined ? (
+          <p className="trade-price is-paused" role="status">
+            Paused: share count changed
+            <time dateTime={new Date(quote.pausedSince * 1000).toISOString()}>{utc(quote.pausedSince * 1000)}</time>
+          </p>
+        ) : (
+          <p className={`trade-price${quote.sharePrice ? " is-scaled" : ""}`}>
+            <strong className="num">{price ? priceStr(price) : quote.error ? "–" : <Shimmer w={150} h={36} />}</strong>
+            {quote.sharePrice ? <span>Continuous above · {priceStr(quote.sharePrice)} per share</span> : quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)}</span>}
+          </p>
+        )}
         {(alone || !!newKeys || rest !== "open") && (
           <p className="trade-closed">
             {alone && <span>Testnet</span>}

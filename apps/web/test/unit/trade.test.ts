@@ -1,6 +1,6 @@
 import { TradeState, unitsOf, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
-import { joined } from "../../src/lib/candles";
+import { continuous, joined } from "../../src/lib/candles";
 import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
 import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, nextBell, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
@@ -13,6 +13,10 @@ const said = (low: number, high = low): TickPrice => {
 
 describe("the candles", () => {
   const c = (time: number, open: number, high: number, low: number, close: number) => ({ time, open, high, low, close });
+  it("joins continuous prices without a split wick or a mixed-unit candle", () => {
+    const rows = [c(0, 100, 100, 100, 100), c(60, 100, 100, 10, 10), c(120, 10, 10, 10, 10)];
+    expect(joined(continuous(rows, "1m", [[90, 10]]))).toEqual([rows[0], c(120, 100, 100, 100, 100)]);
+  });
   it("open where the last one closed, keep every close and lose no traded price", () => {
     // SPYx, two hours of a weekend: the first trade of the second hour was $3 above the last of the first
     const [a, b] = joined([c(0, 739.2, 739.4, 739.1, 739.3), c(3600, 742.3, 742.3, 739, 739.1)]);

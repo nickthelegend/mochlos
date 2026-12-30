@@ -271,7 +271,12 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
 
   useEffect(() => {
     const s = series.current;
-    if (!s || !price) return;
+    if (!s) return;
+    if (!price) {
+      if (mark.current) s.removePriceLine(mark.current);
+      mark.current = undefined;
+      return;
+    }
     if (mark.current) mark.current.applyOptions({ price });
     else mark.current = s.createPriceLine({ price, color: "#121a36", lineStyle: LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true, axisLabelColor: "#121a36", axisLabelTextColor: "#ffffff" });
     s.applyOptions({});

@@ -218,6 +218,9 @@ export default function Docs() {
         <p>{priceSource(assetInfo("SPY"))} QQQ, NVDA, AAPL, TSLA and GLD work the same way.</p>
         <ul>
           <li>
+            <strong>Share counts can change.</strong> Our reporters adjust prices for splits and reinvested dividends. Orders use the continuous price. A mismatch pauses that market.
+          </li>
+          <li>
             <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's. Nasdaq and NYSE Arca trade on weekday nights too since December 6 2026; on weekends and holidays the tokens are alone, and the trade page says so.
           </li>
           <li>

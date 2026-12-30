@@ -1715,7 +1715,7 @@ button.trade-name {
 }
 .tt-past div {
   display: grid;
-  grid-template-columns: 6em minmax(0, 1fr) 6em;
+  grid-template-columns: 4.5em minmax(0, 1fr) 6em;
   align-items: center;
   gap: 6px;
 }
@@ -1735,4 +1735,25 @@ button.trade-name {
   margin-top: 4px;
   color: var(--ink-2);
   font-size: 13px;
+}
+
+.trade-price:is(.is-paused, .is-scaled) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+}
+.trade-price.is-paused {
+  color: var(--down-ink);
+}
+.trade-price.is-paused time,
+.trade-price.is-scaled span {
+  color: var(--ink-2);
+  font: 500 13px / 1.2 var(--f-ui);
+}
+@media (max-width: 899px) {
+  .trade-price:is(.is-paused, .is-scaled) {
+    text-align: right;
+    text-wrap: balance;
+  }
 }

@@ -27,14 +27,24 @@ export const joined = (rows: Candle[]): Candle[] =>
     return { ...c, open, high: Math.max(c.high, c.open, open), low: Math.min(c.low, c.open, open) };
   });
 
+/** Convert before joining, or a split draws a huge false wick. A candle spanning a change mixes units. */
+export function continuous(rows: Candle[], step: Step, changes: [number, number][]): Candle[] {
+  const seconds = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86400 }[step];
+  return rows.flatMap(({ time, open, high, low, close }) => {
+    if (changes.some(([at]) => time < at && at < time + seconds)) return [];
+    const factor = changes.findLast(([at]) => at <= time)?.[1] ?? 1;
+    return [{ time, open: open * factor, high: high * factor, low: low * factor, close: close * factor }];
+  });
+}
+
 /** The newest `limit` candles, joined. One more is read, because the first needs the close before it. */
-async function read(pair: string, step: Step, limit: number): Promise<Candle[]> {
+async function read(pair: string, step: Step, limit: number, changes: [number, number][]): Promise<Candle[]> {
   const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step}&limit=${limit + 1}`);
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
   const rows = ((await r.json()) as string[][])
     .map((x) => ({ time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]) }))
     .filter((c) => c.close > 0);
-  return joined(rows).slice(rows.length > limit ? 1 : 0);
+  return joined(continuous(rows, step, changes)).slice(-limit);
 }
 
 export interface Candles {
@@ -48,8 +58,8 @@ export interface Candles {
   error?: string;
 }
 
-export function useCandles(id: string, step: Step): Candles {
-  const key = `${id}:${step}`;
+export function useCandles(id: string, step: Step, changes: [number, number][] = []): Candles {
+  const key = `${id}:${step}:${JSON.stringify(changes)}`;
   const [c, set] = useState<Candles>({ key, rows: [], tail: [] });
   useEffect(() => {
     const pair = gatePair(assetInfo(id))!;
@@ -58,10 +68,10 @@ export function useCandles(id: string, step: Step): Candles {
     const go = async () => {
       if (document.hidden && newest) return;
       try {
-        const tail = await read(pair, step, newest ? 3 : 500);
+        const tail = await read(pair, step, newest ? 3 : 500, changes);
         if (gone || !tail.length) return;
         // after a long time in the background the newest few don't reach back to what is drawn: read them all again
-        const whole = !newest ? tail : tail[0].time > newest ? await read(pair, step, 500) : undefined;
+        const whole = !newest ? tail : tail[0].time > newest ? await read(pair, step, 500, changes) : undefined;
         if (gone) return;
         if (whole?.length) set({ key, rows: whole, tail: [], at: Date.now() });
         else set((o) => ({ ...o, tail, at: Date.now(), error: undefined }));

@@ -77,6 +77,9 @@ async function gate(pair: string): Promise<GateNow> {
 }
 
 export interface Quote {
+  sharePrice?: number;
+  pausedSince?: number;
+  changes?: [number, number][];
   /** USD. Undefined: no good price now. */
   price?: number;
   /** As the contract gets it: with only two exchanges, one price to open at and another to close at. */
@@ -96,8 +99,13 @@ export function usePrice(m: Pick<Market, "id" | "toleranceBps">): Quote {
   const tick = useTick();
   const before = g.data ? g.data.mid / (1 + g.data.change) : undefined;
   if (!TRADE_ID) return { price: g.data?.mid, day: g.data?.change, error: g.error?.message };
+  const scale = tick?.shares?.[m.id];
+  const changes = scale?.changes;
+  if (scale?.pausedSince !== undefined) return { pausedSince: scale.pausedSince, changes };
   const said = tick && now() - tick.at <= FRESH ? priceIn(tick, m.id, m.toleranceBps) : undefined;
-  if (!said) return {};
+  if (!said) return { changes };
   const price = Number(said.price) / 1e14;
-  return { price, said, at: tick!.at, day: before && price / before - 1 };
+  const sharePrice = scale && scale.factor > 0 && scale.factor !== 1 ? price / scale.factor : undefined;
+  const yesterday = changes?.findLast(([at]) => at <= tick!.at - 86400)?.[1] ?? 1;
+  return { price, said, sharePrice, changes, at: tick!.at, day: before && price / (before * yesterday) - 1 };
 }
