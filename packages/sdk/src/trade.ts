@@ -388,6 +388,15 @@ export const tickFrom = (j: TickJson): Tick => ({
 
 const near = (a: bigint, b: bigint, bps: number) => (a > b ? a - b : b - a) * BPS <= least(a, b) * BigInt(bps);
 
+/** Display history uses the settings in scripts/trade-markets.sh. Never submitted with an order. */
+export const HISTORY_BPS = 25;
+export const HISTORY_SECONDS = 6 * 3600;
+export type Median = [at: number, usd: number];
+export interface TickHistory {
+  tolerance: number;
+  prices: Record<string, Median[]>;
+}
+
 export interface TickPrice {
   /** The same where three exchanges agree. Where only two do, a trade gets the one that is worse for whoever asked. */
   low: bigint;

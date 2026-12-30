@@ -7,7 +7,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Keypair } from "@stellar/stellar-sdk";
-import { tickMessage, type Tick, type TickJson } from "@mochlos/sdk";
+import { HISTORY_BPS, HISTORY_SECONDS, priceIn, tickMessage, type Median, type Tick, type TickHistory, type TickJson } from "@mochlos/sdk";
 import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Shown, type Exchange, type Ticker } from "./sources.js";
 import { SplitGuard } from "./splits.js";
 import type { Prices } from "./feed.js";
@@ -104,11 +104,21 @@ export const tickJson = (t: Tick): TickJson => ({ at: t.at, shares: t.shares, re
 /** The ticks of the last ten minutes, and everybody who listens. */
 export class TickBook {
   private readonly made = new Map<number, Made>();
+  // Full reports still expire after ten minutes. Six hours of 10s medians give 72 five-minute bars.
+  private readonly prices = new Map<Ticker, Median[]>(TICKERS.map(t => [t, []]));
   private readonly listeners = new Set<ServerResponse>();
   /** `more`: what else the health answer says. */
   constructor(private readonly most = 500, private readonly more: () => object = () => ({})) {}
 
   add(m: Made) {
+    const { tick } = m;
+    // A late response must never make the live stream or the chart run backwards.
+    if (this.latest && tick.at <= this.latest.tick.at) return;
+    for (const [id, points] of this.prices) {
+      const quote = priceIn(tick, id, HISTORY_BPS);
+      if (quote) points.push([tick.at, Number(quote.price) / 1e14]);
+      while (points.length && (points.length > HISTORY_SECONDS / TICK || points[0][0] <= tick.at - HISTORY_SECONDS)) points.shift();
+    }
     this.made.set(m.tick.at, m);
     for (const at of this.made.keys()) if (at < m.tick.at - KEPT) this.made.delete(at);
     const text = `event: tick\nid: ${m.tick.at}\ndata: ${JSON.stringify(tickJson(m.tick))}\n\n`;
@@ -131,11 +141,21 @@ export class TickBook {
     };
   }
 
-  /** GET …/ticks/latest, /ticks/<at>, /ticks/stream and /ticks/health. Open to every page: it is all signed. */
+  /** One chart, or the last three minutes across markets for /play. Display data, never proof for a fill. */
+  history(market: string | null): TickHistory {
+    const start = (this.latest?.tick.at ?? 0) - 180;
+    const prices = Object.fromEntries([...this.prices].flatMap(([id, points]) =>
+      market === null ? [[id, points.filter(([at]) => at >= start)]] : market === id ? [[id, points]] : []));
+    return { tolerance: HISTORY_BPS, prices };
+  }
+
+  /** Public read-only tick routes. */
   answer(req: IncomingMessage, res: ServerResponse) {
     const say = (code: number, body: object, cache = "no-store") => res.writeHead(code, { "content-type": "application/json", "cache-control": cache, "access-control-allow-origin": "*" }).end(JSON.stringify(body));
-    const what = /\/ticks\/(latest|stream|health|\d{1,12})$/.exec(new URL(req.url ?? "/", "http://localhost").pathname)?.[1];
+    const url = new URL(req.url ?? "/", "http://localhost");
+    const what = /\/ticks\/(latest|stream|health|history|\d{1,12})$/.exec(url.pathname)?.[1];
     if (req.method !== "GET" || !what) return say(404, { error: "not found" });
+    if (what === "history") return say(200, this.history(url.searchParams.get("market")));
     if (what === "health") {
       const { code, body } = this.health();
       return say(code, body);

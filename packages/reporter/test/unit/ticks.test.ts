@@ -2,11 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { createServer } from "node:http";
 import { Keypair } from "@stellar/stellar-sdk";
-import { priceIn, tickFrom, type TickJson } from "@mochlos/sdk";
+import { HISTORY_SECONDS, priceIn, tickFrom, type TickJson } from "@mochlos/sdk";
 import { afterEach, expect, it } from "vitest";
 import { message } from "../../src/feed.js";
 import type { Ask } from "../../src/sources.js";
-import { makeTick, once, Polite, signTick, TickBook, tickJson, tickMessage } from "../../src/ticks.js";
+import { TICK, makeTick, once, Polite, signTick, TickBook, tickJson, tickMessage } from "../../src/ticks.js";
 
 const TRADE = "CCK4ZISNVQWY66RZDG7PBHBWIHHNXGV7O4JGFLPK4AOVNL2PNJRHSRH7";
 const PRICES = { SPY: 73_200_000_000_000_000n, QQQ: 67_429_000_000_000_000n };
@@ -128,4 +128,35 @@ it("tells listeners every tick, and health which ticker has none", async () => {
   const h = await fetch(`${url}/health`);
   expect(h.status).toBe(503);
   expect(((await h.json()) as { why: string }).why).toBe("no tick with two exchanges for NVDA, AAPL, TSLA, GLD in the last minute");
+});
+
+it("bounds display medians by time and count, drops gaps and starts empty after restart", async () => {
+  const book = new TickBook();
+  const url = await served(book);
+  const sample = made(100);
+  // Exercise retention independently of signing (the timestamp is not verified by TickBook).
+  const add = (at: number) => book.add({ ...sample, tick: { ...sample.tick, at } });
+  for (let at = 100; at <= 100 + HISTORY_SECONDS; at += TICK) add(at);
+  const history = await (await fetch(url + "/history?market=SPY")).json();
+  expect(Object.keys(history.prices)).toEqual(["SPY"]);
+  expect(history.prices.SPY).toHaveLength(HISTORY_SECONDS / TICK);
+  expect(history.prices.SPY[0]).toEqual([110, 732]);
+  expect(book.history(null).prices.SPY).toHaveLength(19);
+  expect(book.history(null).prices.GLD).toEqual([]);
+  book.add(made(200 + 2 * HISTORY_SECONDS, {}));
+  expect(book.history("SPY").prices.SPY).toEqual([]);
+  expect(new TickBook().history("SPY").prices.SPY).toEqual([]);
+});
+
+it("serves the same median as priceIn at the deployed tolerance and never exports signatures in history", async () => {
+  const book = new TickBook();
+  const url = await served(book);
+  const sample = made(100);
+  sample.tick.reports[1] = signTick(TRADE, keys.GATE, "GATE", 100, { SPY: PRICES.SPY + 100_000_000_000_000n });
+  sample.tick.reports[2] = signTick(TRADE, keys.RAYDIUM, "RAYDIUM", 100, {});
+  book.add(sample);
+  book.add(made(110, {}));
+  const history = await (await fetch(url + "/history?market=SPY")).json();
+  expect(history).toEqual({ tolerance: 25, prices: { SPY: [[100, 732.5]] } });
+  expect((await fetch(url + "/history", { method: "POST" })).status).toBe(404);
 });
