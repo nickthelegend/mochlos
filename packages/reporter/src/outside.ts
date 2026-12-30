@@ -21,7 +21,7 @@ let waitUntil = 0;
 async function chart(t: Ticker, range: "1d" | "7d"): Promise<Chart> {
   if (Date.now() < waitUntil) throw new Error("Yahoo Finance asked us to wait.");
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${t}?range=${range}&interval=1m`, {
-    headers: { "user-agent": "Mozilla/5.0 (compatible; Mochlos/1.0; +https://github.com/nickthelegend/mochlos)" },
+    headers: { "user-agent": "Mozilla/5.0 (compatible; price-check/1.0)" },
     signal: AbortSignal.timeout(8_000),
   });
   if (r.status === 429 || r.status === 403) {
