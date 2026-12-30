@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ASSETS, assetInfo, priceSource } from "@mochlos/sdk";
 import { useDesk, withRules } from "../lib/desk";
 import { daysGone, TRADE_MARKETS } from "../lib/trade";
@@ -15,6 +15,7 @@ const SECTIONS: [string, string][] = [
   ["notes", "How notes work"],
   ["vault", "The notes vault"],
   ["contracts", "Contracts on testnet"],
+  ["cheat", "Try to cheat"],
   ["risks", "Risks"],
   ["compare", "Trade, funds and notes"],
   ["not", "What this is not"],
@@ -29,6 +30,16 @@ const BENCH: [string, string, number][] = [
   ["vault", "Vault", 51.7],
   ["agent", "Keeper", 68.4],
   ["contracts", "Contracts", 87.8],
+];
+
+/** What /cheat sends, and the contract's error: packages/sdk/test/testnet/cheat.testnet.test.ts holds it to these. */
+const CHEATED: [string, string, string][] = [
+  ["An old price", "A liquidation on signed prices from five minutes ago", "NotFresh, 15"],
+  ["One reporter", "A liquidation on prices that only one of the three signed", "NoPrice, 19"],
+  ["A forged price", "A made-up crash in the reporters' names, signed by a stranger", "The signature check fails"],
+  ["A healthy trade", "A liquidation on today's real prices", "NotReached, 20"],
+  ["Somebody else's trade", "Close it without the owner's signature", "The owner check fails"],
+  ["50×", "SPY at 50×, where 20× is the most", "BadLeverage, 4"],
 ];
 
 /** Fixed, illustrative numbers. */
@@ -281,6 +292,15 @@ export default function Docs() {
         <h2 id="contracts">Contracts on testnet</h2>
         <p>Each address links to stellar.expert.</p>
         <SpecSheet groups={deploymentGroups()} />
+
+        <h2 id="cheat">Try to cheat</h2>
+        <p>
+          On <Link to="/cheat">/cheat</Link> a press sends one real transaction from an account made in your tab, and the Trade contract refuses it. An app normally asks first and never sends what would fail; this page sends it anyway, so that the refusal stands in a ledger. <code>pnpm cheat</code> does the same from a terminal.
+        </p>
+        <Table label="What the contract refuses" head={["", "What is sent", "What it answers"]} rows={CHEATED} />
+        <p>
+          <strong>What it doesn't stop:</strong> us. We run all three reporters and hold their keys, so two of them could sign a wrong price and the contract would believe it. It doesn't stop a real price from jumping past your line either. It goes for whichever open trade is furthest from its line; #125, a 2× long on SPY, is ours and was opened for this.
+        </p>
 
         <h2 id="risks">Risks</h2>
         <ul>

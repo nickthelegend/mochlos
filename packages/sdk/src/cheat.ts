@@ -152,7 +152,8 @@ export class Cheater {
       const order = { trader: this.address, ticker: "SPY", long: true, stake: 100_000_000n, leverage: 5_000, limit: 0n, rest: false, take: 0n, stop: 0n };
       return { cheat, call: "open", ...(await this.send("open", order, await this.reads("next_id", {}), onSent)) };
     }
-    const now = await this.ticks.latest();
+    // the prices come from a server of their own: when it is away, that is what is wrong, not testnet
+    const now = await this.ticks.latest().catch(() => undefined);
     if (!now) throw new MochlosError(COULDNT);
     const pair = cheat === "old" ? await this.pair(now.at - OLD, now.at - OLDEST) : cheat === "one" ? await this.pair(now.at, now.at - 60, 20) : await this.pair(now.at, now.at - 60);
     const p = await somebodys(this.trade, now, pair.first.at, this.address);
@@ -171,7 +172,7 @@ export class Cheater {
     for (let at = from; at >= to; at -= TRADE.tick) {
       if (second && second.at - at < apart) continue;
       if (second && second.at - at > 60) break;
-      const t = await this.ticks.at(at);
+      const t = await this.ticks.at(at).catch(() => undefined);
       if (t?.reports.length !== 3) continue;
       if (second) return { first: t, second };
       second = t;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHEATS, crash, reasonIn, roomLeft, TradeState, worthAt, type Tick, type TradePosition } from "../../src/index.js";
+import { Cheater, CHEATS, crash, reasonIn, roomLeft, TradeState, worthAt, type Tick, type TradePosition } from "../../src/index.js";
 
 const U = 10_000_000n, D = 10n ** 14n;
 /** A long of 100 USDC on SPY at 20 times, opened at $700 by the contract's arithmetic. */
@@ -48,5 +48,12 @@ describe("whom an attempt goes for", () => {
   it("the forged price would really end it, long or short, down to twice", () => {
     const low = (p: TradePosition): TradePosition => ({ ...p, leverage: 200, size: 200n * U, units: (200n * U * 10n ** 21n) / p.entry, stake: 100n * U, max_win: 100n * U });
     for (const p of [long, { ...long, long: false }, low(long), { ...low(long), long: false }]) expect(worthAt(p, crash(p), 1_100).past, `${p.long} ${p.leverage}`).toBe(true);
+  });
+});
+
+describe("without prices", () => {
+  it("says so, whether the server has none or doesn't answer, and claims no refusal", async () => {
+    const make = (latest: () => Promise<Tick | undefined>) => new (Cheater as unknown as new (...a: unknown[]) => Cheater)({}, {}, { publicKey: () => "G" }, { latest, at: latest });
+    for (const latest of [async () => undefined, async () => Promise.reject(new TypeError("Failed to fetch"))]) await expect(make(latest).attempt("old")).rejects.toThrow("No signed prices right now");
   });
 });

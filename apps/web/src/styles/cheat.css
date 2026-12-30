@@ -1,0 +1,214 @@
+/* Try to cheat: six ways on the left, somebody's trade on the right, and what the ledger said on its beam */
+.cheat {
+  display: grid;
+  grid-template-columns: 396px minmax(0, 1fr);
+  gap: 20px 56px;
+  align-items: center;
+  align-content: center;
+  min-height: calc(100svh - 74px);
+  padding-top: 24px;
+  padding-bottom: 28px;
+}
+.cheat-say {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+}
+.cheat h1 {
+  font-size: 76px;
+  line-height: 0.92;
+}
+.cheat-ways {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cheat-ways li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 14px;
+}
+.cheat-ways li.on {
+  background: var(--accent-12);
+}
+.cheat-ways button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: 500 18px / 1.15 var(--f-ui);
+  color: var(--ink-2);
+  text-align: left;
+}
+.cheat-ways .on button {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cheat-ways i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-2);
+  color: #fff;
+}
+.cheat-ways .on i {
+  background: url("/art/rig/knob.webp") center / 100% no-repeat;
+  box-shadow: 0 4px 8px -3px rgba(18, 26, 54, 0.4);
+}
+.cheat-ways .done i {
+  background: var(--accent);
+  box-shadow: none;
+}
+.cheat-ways .broke i {
+  background: var(--down);
+  box-shadow: none;
+}
+.cheat-ways .tx-link {
+  flex: none;
+  padding-right: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cheat-ways .broke .tx-link {
+  color: var(--down-ink);
+}
+.cheat-say > .btn {
+  min-height: 66px;
+  min-width: 232px;
+  padding: 0 34px;
+  font-size: 20px;
+}
+.cheat-say .error-line {
+  margin: 0;
+  font-size: 16px;
+}
+.cheat-stage {
+  position: relative;
+  min-width: 0;
+}
+/* the word stands on the arm, as the claim does on the front page */
+.cheat-word {
+  position: absolute;
+  font-family: var(--f-head);
+  font-weight: 600;
+  line-height: 0.78;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  color: var(--ink);
+}
+.cheat-stage.is-said .cheat-word {
+  color: var(--accent);
+}
+.cheat-stage.is-broke .cheat-word {
+  color: var(--down);
+}
+.cheat-why {
+  position: absolute;
+  left: 0;
+}
+.cheat-why b {
+  display: block;
+  font: 600 28px / 1.08 var(--f-head);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.cheat-why .num {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--ink-2);
+}
+.cheat-not {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+  font-size: 17px;
+  color: var(--ink-2);
+}
+.cheat-not strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cheat-not .text-link {
+  margin-left: auto;
+}
+@media (max-width: 1179px) {
+  .cheat {
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 20px 32px;
+  }
+  .cheat h1 {
+    font-size: 64px;
+  }
+  .cheat-why b {
+    font-size: 24px;
+  }
+}
+@media (max-width: 899px) {
+  .cheat {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 12px;
+    min-height: 0;
+    padding-top: 14px;
+  }
+  .cheat-say {
+    display: contents;
+  }
+  .cheat h1 {
+    order: 0;
+    font-size: 46px;
+  }
+  .cheat-stage {
+    order: 1;
+  }
+  .cheat-say > .btn {
+    order: 2;
+    width: 100%;
+    min-height: 58px;
+  }
+  .cheat-say .error-line {
+    order: 3;
+  }
+  .cheat-ways {
+    order: 4;
+  }
+  .cheat-not {
+    order: 5;
+  }
+  .cheat-ways button {
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 0 0 8px;
+    font-size: 17px;
+  }
+  .cheat-why b {
+    font-size: 20px;
+  }
+  .cheat-why .num {
+    margin-top: 4px;
+    font-size: 16px;
+  }
+  .cheat-not .text-link {
+    margin-left: 0;
+  }
+}

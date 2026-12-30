@@ -129,6 +129,7 @@ export function Footer({ big = false }: { big?: boolean }) {
           <Link to="/docs">Docs</Link>
           <Link to="/docs#contracts">On chain</Link>
           <Link to="/docs#risks">Risks</Link>
+          <Link to="/cheat">Try to cheat</Link>
         </div>
         <div className="footer-links is-out">
           {out.map(([t, href]) => (
