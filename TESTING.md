@@ -246,8 +246,8 @@ nothing, when a choice stands alone on a last line, when the page scrolls sidewa
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
-On Dec 30 2026 at 22:05 UTC, on GitHub Actions at `d948aa0`, 160 of 168 screens passed. The other eight are `/cover` at 1000 px and
-wider: 46 to 48 words on the first screen, one to three too many. Nothing on them was cut or in the wrong place.
+GitHub Actions opens all 168 screens after every change to the page. On Dec 30 2026 at 22:05 UTC (`d948aa0`) it found eight, `/cover` at 1000 px and
+wider, one to three words too long: the line for extended hours. That line is shorter since, and all eight pass.
 
 Before `/prices` there were 20 screens. All 160 passed on Dec 30 2026, at 09:21 UTC on a build of `98ecefa` and at 19:34 UTC on `b876e75`.
 

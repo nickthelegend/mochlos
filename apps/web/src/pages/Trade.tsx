@@ -123,7 +123,7 @@ function Desk({ listed }: { listed: Market }) {
 
   const place = exchangeOf(market.id);
   const rest = exchangeHours(clock);
-  const shut = rest === "closed" ? `${place} is closed.` : `${place}: extended hours.`;
+  const shut = rest === "closed" ? `${place} is closed.` : "Extended hours.";
   const days = daysGone(market.id, draft.long, lev);
   const owes = <Owed usdc={owed.data} acts={acts} done={owed.reload} />;
   const receipt = (x?: TradePosition) => x && receipts?.get(String(x.id));

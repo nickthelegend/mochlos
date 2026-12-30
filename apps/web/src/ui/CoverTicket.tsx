@@ -67,7 +67,7 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
       <p className="tt-both">
         <span>Cover gives up gains.</span>
         <span>
-          Cover ends at <b className="num">{p.liq > 0 ? usd(p.liq) : "…"}</b> (liquidation).
+          Liquidated at <b className="num">{p.liq > 0 ? usd(p.liq) : "…"}</b>.
         </span>
       </p>
       <Act market={market} quote={quote} draft={draft} said={false} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />

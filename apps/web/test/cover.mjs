@@ -110,7 +110,7 @@ try {
 
   const times = [
     ["weekend", "2027-01-02T15:00:00Z", /^Nasdaq is closed\. Open here\. \?$/],
-    ["night", "2027-01-06T07:00:00Z", /^Nasdaq: extended hours\. Open here\. \?$/],
+    ["night", "2027-01-06T07:00:00Z", /^Extended hours\. Open here\. \?$/],
     ["day", "2027-01-06T16:00:00Z", undefined],
   ];
   for (const [name, at, says] of times) {
