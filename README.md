@@ -32,7 +32,7 @@ pnpm start                 # prints a link; then go to /trade/SPY
 1. **Press "Or use a test wallet".** A testnet key in your browser, with test money.
 2. **Pull the lever and press Long SPY.** The stake, the size, the liquidation price and the fees are on screen before you sign.
 3. **It opens at the next price,** about 20 seconds later. Watch the result, drag a stop loss on the chart, close a part or all of it.
-4. **Try to cheat:** [/cheat](https://mochlos-stellar.vercel.app/cheat) in this checkout sends an old price, a false split and five more to the live contract, which refuses each in
+4. **Try to cheat:** [/cheat](https://mochlos-stellar.vercel.app/cheat) sends an old price, a false split and five more to the live contract, which refuses each in
    a real transaction. `pnpm cheat` does it from a terminal.
 5. **More:** [/try](https://mochlos-stellar.vercel.app/try) buys the 3x SPY token, replays a bad day and levels a fund for its pay.
 
@@ -42,7 +42,8 @@ pnpm start                 # prints a link; then go to /trade/SPY
   the ledger that took it, so nobody can trade on a price they already know. A liquidation needs two prices past the line. The most you
   can win is locked in the pool before the position opens, so the money
   for a win is there before it is needed.
-- **Share changes.** [Replay three stock splits and a crash](docs/SPLITS.md) with `pnpm splits`. The reporters in this checkout adjust for splits and reinvested dividends before signing.
+- **Share changes.** [Replay three stock splits and a crash](docs/SPLITS.md) with `pnpm splits`. Our reporters adjust for splits and
+  reinvested dividends before they sign. The guard runs there, not in the contract. No split has happened since it went live.
 - **Cover.** You hold $1,000 of SPY: [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches it in one tap, and shows first what a fall of 5% or 10%
   leaves of both, costs included. It takes a rise away too, and it ends if the short is liquidated.
   Tried on [2,190 past windows of thirty days](docs/COVER.md) (`pnpm cover:year`): at 2× each one ended $37 down on $1,000, its fees and no more. At 5× it can end early, and a month of AAPL was worse with it than without.

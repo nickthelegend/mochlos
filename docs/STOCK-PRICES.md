@@ -3,7 +3,7 @@
 **SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.**
 The same goes for QQQ, NVDA, AAPL, TSLA and GLD.
 
-An xStock is a token backed by a real share or ETF. It trades around the clock on open exchanges. Each venue is converted to dollars per displayed share. The reporters in this checkout then apply the [opening share factor](SPLITS.md) before signing. It is not the price of the stock exchange in New York.
+An xStock is a token backed by a real share or ETF. It trades around the clock on open exchanges. Each venue is converted to dollars per displayed share. Our reporters then apply the [opening share factor](SPLITS.md) before signing. It is not the price of the stock exchange in New York.
 
 ## Who signs it
 Every five minutes three reporters each read one exchange and sign what it shows. One transaction brings the three signed

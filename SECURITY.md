@@ -26,7 +26,7 @@ or prove that the reporters told the truth.
 
 ## Try to cheat
 
-[/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` in this checkout send seven attempts to the live Trade contract, from an account made for it
+[/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` send seven attempts to the live Trade contract, from an account made for it
 and with no key of ours. An app asks first and never sends a call that would fail. Here it is sent anyway, so that the refusal
 stands in a ledger. These are from Dec 30 2026:
 
