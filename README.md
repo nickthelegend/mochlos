@@ -20,7 +20,8 @@ hashes Blend publishes.**
 
 ## Try it in 60 seconds
 
-Open [/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), or run it yourself with Node 22 or newer. No keys, no wallet extension.
+**[/play](https://mochlos-stellar.vercel.app/play) is the short way:** four buttons for money, a 20x long, closing it, and an attack that is refused. No
+wallet of yours; every step is a real testnet transaction with its link. Or open [/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), or run it yourself with Node 22 or newer. No keys.
 
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
