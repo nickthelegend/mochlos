@@ -48,6 +48,8 @@ try {
   await p.locator("a", { hasText: "Cover shares you hold" }).click({ timeout: 30_000 });
   await p.waitForURL("**/trade/SPY", { timeout: 20_000 });
   const rows = await table(p);
+  const past = await p.locator(".tt-past").innerText();
+  ok(past.includes("Past prices, not a promise") && past.includes("92.31") && past.includes("37.00"), "SPY worst months from the replay");
   await picture(p, "1440-0");
   for (const [move, shares, cover, both] of rows) ok(Math.abs(dollars(shares) + dollars(cover) - dollars(both)) < 0.011, `${move}: shares ${shares}, cover ${cover}, both ${both}`);
   ok(rows.map((r) => r[0]).join() === "−10%,−5%,+10%" && dollars(rows[0][1]) === -100 && dollars(rows[1][1]) === -50, "a fall of 10% and 5% of $1,000");
@@ -74,6 +76,8 @@ try {
   const q = await visitor(390, 844);
   await q.goto(`${BASE}/cover/NVDA`, { waitUntil: "domcontentloaded" });
   await table(q);
+  ok((await q.locator(".tt-past").innerText()).includes("198.68"), "NVDA covered worst month");
+  ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
   await picture(q, "390-0");
   await q.locator(".tt-act .link-btn", { hasText: "test wallet" }).click();
   const small = q.locator(".tt-act .btn:not([disabled])", { hasText: "Cover $1,000 of NVDA" });

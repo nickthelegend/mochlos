@@ -1700,3 +1700,39 @@ button.trade-name {
     margin-top: 7px;
   }
 }
+
+.tt-past {
+  flex: none;
+  margin: 12px 0 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.tt-past figcaption {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.tt-past div {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr) 6em;
+  align-items: center;
+  gap: 6px;
+}
+.tt-past i {
+  height: 8px;
+  background: var(--ink-2);
+  border-radius: 2px;
+}
+.tt-past div + div i {
+  background: var(--accent);
+}
+.tt-past b {
+  text-align: right;
+}
+.tt-past span {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+}

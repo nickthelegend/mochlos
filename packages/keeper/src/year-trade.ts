@@ -10,13 +10,13 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { entryAt, maxWin, sizeOf, tradeFee, unitsOf, worthAt } from "@mochlos/sdk";
+import { adverse, HOUR, position, price, type Hour } from "./hourly.js";
 import { REPO } from "./env.js";
 import { SOURCE } from "./gate.js";
 
 const { values: said } = parseArgs({ options: { to: { type: "string", default: "2026-12-24" } } });
 const DAY = 86_400;
-const HOUR = 3_600;
+
 const to = Date.parse(`${said.to}T00:00:00Z`) / 1000;
 if (!Number.isInteger(to) || to * 1000 > Date.now()) {
   console.error("--to needs a past day, like 2026-12-24");
@@ -26,12 +26,6 @@ const from = to - 365 * DAY;
 const TICKERS: [string, number][] = [["SPY", 20], ["QQQ", 20], ["GLD", 20], ["NVDA", 10], ["AAPL", 10], ["TSLA", 10]];
 const STAKE = 100n * 10_000_000n;
 
-interface Hour {
-  open: bigint;
-  high: bigint;
-  low: bigint;
-}
-const price = (v: string) => BigInt(Math.round(Number(v) * 1e6)) * 100_000_000n;
 async function hours(ticker: string): Promise<Map<number, Hour>> {
   const found = new Map<number, Hour>();
   for (let start = from; start < to; start += 900 * HOUR) {
@@ -45,12 +39,10 @@ async function hours(ticker: string): Promise<Map<number, Hour>> {
 }
 
 function liquidated(day: number, of: Map<number, Hour>, long: boolean, leverage: number): boolean {
-  const size = sizeOf(STAKE, leverage * 100);
-  const entry = entryAt(of.get(day)!.open, long, 0);
-  const held = { long, stake: STAKE - tradeFee(size), size, units: unitsOf(size, entry, long), entry, max_win: maxWin(STAKE, size), opened: BigInt(day) };
+  const held = position(STAKE, long, leverage, of.get(day)!.open, day);
   for (let h = 0; h < 24; h++) {
     const x = of.get(day + h * HOUR);
-    if (x && worthAt(held, long ? x.low : x.high, day + (h + 1) * HOUR).past) return true;
+    if (x && adverse(held, x, day + (h + 1) * HOUR).past) return true;
   }
   return false;
 }

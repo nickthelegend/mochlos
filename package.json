@@ -27,6 +27,7 @@
     "restock:pool": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run restock:pool",
     "agent": "pnpm --filter @mochlos/keeper run agent",
     "year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year",
+    "cover:year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cover:year",
     "year:trade": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year:trade",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
     "cheat": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cheat",

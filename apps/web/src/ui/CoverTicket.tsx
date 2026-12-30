@@ -1,4 +1,5 @@
 /** Shares held somewhere else and one short against them: what is left of a fall, and of a rise, before anything is pressed. */
+import year from "../lib/cover-year.json";
 import { assetInfo } from "@mochlos/sdk";
 import type { Acts, Desk } from "../lib/desk";
 import { signedPct, signedUsd, usd } from "../lib/format";
@@ -70,11 +71,33 @@ export function CoverTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
         </span>
       </p>
       <Act market={market} quote={quote} draft={draft} said={false} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
+      <PastLoss ticker={market.id} />
       <p className="tt-risk">
         <button type="button" onClick={explain} aria-label={`What ${draft.lev} times means`}>
           ?
         </button>
       </p>
     </div>
+  );
+}
+
+function PastLoss({ ticker }: { ticker: string }) {
+  const sample = year.data[ticker as keyof typeof year.data];
+  if (!sample) return null;
+  const { held, both } = sample;
+  const bar = (label: string, loss: number) => (
+    <div>
+      {label}
+      <i aria-hidden="true" style={{ width: `${100 * loss / Math.max(held.loss, both.loss)}%` }} />
+      <b className="num">{signedUsd(-loss)}</b>
+    </div>
+  );
+  return (
+    <figure className="tt-past">
+      <figcaption>Worst 30 days · {ticker} · {usd(year.shares, 0)} · {year.leverage}×</figcaption>
+      {bar("Held alone", held.loss)}
+      {bar("With Cover", both.loss)}
+      <span>Past prices, not a promise</span>
+    </figure>
   );
 }
