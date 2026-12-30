@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "check:prices": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/reporter run check:prices",
     "splits": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/reporter run splits",
     "start": "node scripts/start.mjs",
     "dev": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run dev",
