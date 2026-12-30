@@ -31,7 +31,9 @@ pnpm start                 # prints a link; then go to /trade/SPY
 1. **Press "Or use a test wallet".** A testnet key in your browser, with test money.
 2. **Pull the lever and press Long SPY.** The stake, the size, the liquidation price and the fees are on screen before you sign.
 3. **It opens at the next price,** about 20 seconds later. Watch the result, drag a stop loss on the chart, close a part or all of it.
-4. **More:** [/try](https://mochlos-stellar.vercel.app/try) buys the 3x SPY token, replays a bad day and levels a fund for its pay.
+4. **Try to cheat:** [/cheat](https://mochlos-stellar.vercel.app/cheat) sends an old price, a forged one and four more to the live contract, which refuses each in
+   a real transaction. `pnpm cheat` does it from a terminal.
+5. **More:** [/try](https://mochlos-stellar.vercel.app/try) buys the 3x SPY token, replays a bad day and levels a fund for its pay.
 
 ## What it does
 
@@ -68,6 +70,7 @@ through too, and mostly ended a little higher.
 | An order fills at the first price after it | [`7160a89a`](https://stellar.expert/explorer/testnet/tx/7160a89a6f0a2943afbf282c7ea025b6eb2d992e1a50eebec935dc148453aea5) asked, [`5a847e88`](https://stellar.expert/explorer/testnet/tx/5a847e8896014b920e52980751941df88f18fe18b2d5f64e0d7e3caf3188feb5) filled it | [`fill`](contracts/trade/src/lib.rs#L262) |
 | Closing pays at the next price | [`22681847`](https://stellar.expert/explorer/testnet/tx/22681847f3363ac5f43a12bf034e9a8b367ba88a0293bd9f4d85895500a65ce6) asked, [`f3b351cf`](https://stellar.expert/explorer/testnet/tx/f3b351cf94534b623be12dd177521b065d32392286f42b7f32d64c4e8d2249ea) paid | [`close`](contracts/trade/src/lib.rs#L173) |
 | A liquidation needs two prices past the line, 10 to 60 seconds apart | [`2be391b8`](https://stellar.expert/explorer/testnet/tx/2be391b8aa5fc3315a736396852fc25cab40485b27bc7400a030f7ea07f36e2b) (drill, made-up price, on a second copy) | [`liquidate`](contracts/trade/src/lib.rs#L414) |
+| An old, a lone and a forged price are refused | [`9e79d2a3`](https://stellar.expert/explorer/testnet/tx/9e79d2a30abbee84ec4d2ef92604f6c6755c1c522a578a7525a6d54795c36959) `NotFresh`, [`5bce79d0`](https://stellar.expert/explorer/testnet/tx/5bce79d077553a98edb668dbbb38cce7fda7bec86cb78dd5bbc1831801bc84f6) `NoPrice`, [`728ba764`](https://stellar.expert/explorer/testnet/tx/728ba7644caf611686a73f018b868ac946d64b3ba7268fefda2a96af60f9a6a9) no reporter's signature. [All six attempts](SECURITY.md#try-to-cheat) | [`liquidate`](contracts/trade/src/lib.rs#L414) |
 | A buy of 3x SPY is one transaction: flash loan, swap, collateral | [`a065e18a`](https://stellar.expert/explorer/testnet/tx/a065e18a04a3794e4dd9a38f68f42879ada84f30b661bbe1963a6cb4b1d879d1): 3x SPY with 20 USDC; [`3957c4b4`](https://stellar.expert/explorer/testnet/tx/3957c4b4ca731f6775ab9550e87a814818bf1fa723defae96cc6ea744150b007) redeemed it | [`mint`](contracts/fund/src/lib.rs#L270) |
 | The stock price needs two of three signed reports within 1% of each other | [`CCQB…OVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT), first price [`a5e660cd`](https://stellar.expert/explorer/testnet/tx/a5e660cd4b6bcf51798d461c5d49819cc0e6dc19f19ddf34daa9f88ec7fc4dc9) | [`agree`](contracts/stock-feed/src/rule.rs#L21) |
 | Anyone can level a fund and is paid what it said | [`5df4645f`](https://stellar.expert/explorer/testnet/tx/5df4645f0862124d99baafaa0f121e55a3042e56878cc829d910cbf49f38d8b8): 3x XLM from 3.02x to 3.00x for 0.0093 USDC; [`edcea91e`](https://stellar.expert/explorer/testnet/tx/edcea91e9972fe4900b9a897861b1f55b3582fa3ba9bab0b0e29666c08f887fc) from a fresh account | [`rebalance`](contracts/fund/src/lib.rs#L343) |

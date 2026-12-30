@@ -1493,3 +1493,10 @@
 {"label":"storage: contract code, 11 entries to 2027-06-23","hash":"d81a1792b56cdc6ed01c4752955da10a64b2a47ca209db3af539a6fe3792e15f","at":"2026-12-25T07:54:26.323Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"c15062d54680b7ae47986534c83a4ea3e9290aa3f6c4698a0922046f48e44fd9","at":"2026-12-28T09:55:26.856Z"}
 {"label":"new trader buys USDC on the testnet DEX (300 XLM)","hash":"9939c6c7042bf654b5b1ac180390bb90e484fe6dd22da3b98942f14bce956ce9","at":"2026-12-28T09:55:36.847Z"}
+{"label":"#125: 20 USDC long SPY at 2x, opened for /cheat to go for","hash":"1926c24fd49eb2b4424e8120cdf2d5469869ba5b9c416da78a288a58705b6dae","at":"2026-12-30T07:28:57.000Z"}
+{"label":"prices from five minutes ago, refused on purpose: NotFresh","hash":"9e79d2a30abbee84ec4d2ef92604f6c6755c1c522a578a7525a6d54795c36959","at":"2026-12-30T07:32:53.923Z"}
+{"label":"prices only one reporter signed, refused on purpose: NoPrice","hash":"5bce79d077553a98edb668dbbb38cce7fda7bec86cb78dd5bbc1831801bc84f6","at":"2026-12-30T07:32:58.735Z"}
+{"label":"a made-up crash in the reporters' names, refused on purpose: Crypto, InvalidInput","hash":"728ba7644caf611686a73f018b868ac946d64b3ba7268fefda2a96af60f9a6a9","at":"2026-12-30T07:33:03.136Z"}
+{"label":"liquidating a healthy position, refused on purpose: NotReached","hash":"4ca1a406ff0cb54f450336c4d53a390ee2af83afadf125b77d9ee05f80494c9c","at":"2026-12-30T07:33:08.072Z"}
+{"label":"closing somebody else's position, refused on purpose: Auth, InvalidAction","hash":"8d0af164078fa4557ef23e7a5f62be8cad8659f1893feeb5dafaba9eb085d93e","at":"2026-12-30T07:33:13.033Z"}
+{"label":"SPY at 50x, refused on purpose: BadLeverage","hash":"078af5a76e3202d5b3761416b96394e3f719c8220b2adb855af978ddf846c967","at":"2026-12-30T07:33:17.990Z"}
