@@ -12,16 +12,18 @@ These counts combine the December 23–25, 2026 runs on macOS (arm64) with the D
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 289 | 289 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 298 | 298 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **541** | 540 passed, 1 skipped |
+| **Total** | | **550** | 549 passed, 1 skipped |
 
-December 30, 2026 — 134 SDK, 61 keeper, 51 reporter and 43 web tests passed. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
+December 30, 2026 UTC — the price check run passed 134 SDK, 60 reporter and 43 web tests with
+`pnpm --filter @mochlos/sdk --filter @mochlos/reporter --filter @mochlos/web run test`.
+The 61 keeper results carry forward from the prior run. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
 
 `pnpm test:splits` shows the pause and the price after a split, `pnpm test:cover` buys and closes a Cover, and `pnpm test:cheat` tries seven lies on a computer and a phone. All ran on December 30, 2026 against a fresh local build.
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 160 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
+`pnpm test:widths`, 160 screens in the previous run ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
 the refused attack: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
 forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd44879cd99e22c2ddc40d7a943a6e608a11afd7d8203fa937816155). Then on a phone, stopped halfway and taken up again.
 `pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back
@@ -128,6 +130,17 @@ beside it that result broke into three lines; a closed position took up to 15 se
 Every window size is measured, too: the candles are at least 230 px high on a phone of 390x844 while ordering and 150 px at 375x667,
 "Close all" is always in sight, and nothing written on the lever touches its parts at 2x, 6x, 10x, 15x and 20x.
 
+## Price comparisons
+
+`pnpm check:prices` verified all three live signatures and read six testnet prices and six Yahoo quotes.
+The regular session was closed, so it reported no comparison and exited 2.
+[`pnpm check:prices --history`](docs/PRICES.md) matched 1,634 prices across 2,013 rounds.
+Nine new reporter tests cover signature changes, missing and stale prices, exchange hours, the alert limit,
+exact minute matching, unchanged gold and the cached route.
+
+With `pnpm start` running, `pnpm test:prices` checks both price views, blocked outside quotes, a modified tick
+and horizontal overflow at 390 and 1440 px. This browser test and the new width cases await a browser run.
+
 ## Offline tests of the SDK, the server and the page
 
 The slider in the app runs the contract's math in TypeScript. The unit tests replay recorded answers of the deployed
@@ -227,7 +240,7 @@ separate authorization, because Rabet can sign neither. Hana's source is not pub
 
 ## Every screen at eight widths
 
-`pnpm start`, then `pnpm test:widths`: 20 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
+`pnpm start`, then `pnpm test:widths`: 21 screens including `/prices` at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
 screen fails when text is cut, leaves the page or its box, or is printed over other text, when a fee or a reward reads as
 nothing, when a choice stands alone on a last line, when the page scrolls sideways or throws an error, or when the first
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand

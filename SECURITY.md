@@ -6,7 +6,12 @@ contracts do about each:
 ## The stock prices are ours
 
 **SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.** The same
-for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
+for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md) and [how to check the three reporters](docs/PRICES.md).
+
+Run `pnpm check:prices` to verify the three signatures against Trade’s keys on testnet and compare the tick and
+stock feed with Yahoo Finance. The [page](https://mochlos-stellar.vercel.app/prices) gets outside prices through
+our server. The command asks Yahoo directly. A gap can expose a wrong price, but the check cannot stop a trade
+or prove that the reporters told the truth.
 
 - **Whoever controls our server controls these prices.** All three reporters' keys are on it, and our admin key can replace a reporter.
   The feed's rules stop a broken or wrong exchange, not us. A real deployment needs independent operators, or Pyth Pro.
