@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ASSETS, assetInfo, priceSource } from "@mochlos/sdk";
 import { useDesk, withRules } from "../lib/desk";
 import { daysGone, TRADE_MARKETS } from "../lib/trade";
+import { Table } from "../ui/Table";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
@@ -76,41 +77,6 @@ const NOT: [string, string][] = [
   ["A real share.", "A trade follows a price and holds no share. SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are test tokens of ours. They have no claim on the real thing: no dividends, no votes, nothing to redeem. Only their prices are real. XLM and USDC are testnet's own."],
   ["Our price opinion.", "Premiums come from the realised volatility of the feed's own history, with a floor per market, plus the writers' margin set on chain."],
 ];
-
-/** The column a table is about. */
-const HOME = "Trade";
-
-function Table({ head, rows, label }: { head: string[]; rows: string[][]; label: string }) {
-  return (
-    <div className="card compare">
-      <div className="compare-scroll" tabIndex={0} role="region" aria-label={`${label}, scrolls sideways on small screens`}>
-        <table>
-          <thead>
-            <tr>
-              {head.map((h, i) => (
-                <th scope="col" key={h || i} className={h === HOME ? "hl" : ""}>
-                  {h || <span className="sr-only">Property</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([k, ...v]) => (
-              <tr key={k}>
-                <th scope="row">{k}</th>
-                {v.map((x, i) => (
-                  <td key={i} className={head[i + 1] === HOME ? "hl" : ""}>
-                    {x}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 export default function Docs() {
   const desk = useDesk().data;

@@ -19,6 +19,7 @@
     "test:widths": "pnpm --filter @mochlos/web run test:widths",
     "test:try": "pnpm --filter @mochlos/web run test:try",
     "test:play": "pnpm --filter @mochlos/web run test:play",
+    "test:prices": "pnpm --filter @mochlos/web run test:prices",
     "test:splits": "pnpm --filter @mochlos/web run test:splits",
     "test:cover": "pnpm --filter @mochlos/web run test:cover",
     "test:cheat": "pnpm --filter @mochlos/web run test:cheat",

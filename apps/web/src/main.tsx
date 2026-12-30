@@ -33,6 +33,7 @@ const Keeper = lazy(() => import("./pages/Keeper"));
 const Try = lazy(() => import("./pages/Try"));
 const Play = lazy(() => import("./pages/Play"));
 const Cheat = lazy(() => import("./pages/Cheat"));
+const Prices = lazy(() => import("./pages/Prices"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -93,6 +94,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="notes/:market" element={<NoteMarket />} />
               <Route path="vault/:of?" element={<Vault />} />
               <Route path="keeper" element={<Keeper />} />
+              <Route path="prices" element={<Prices />} />
               <Route path="docs" element={<Docs />} />
               <Route path="try" element={<Try />} />
               <Route path="play" element={<Play />} />

@@ -127,6 +127,7 @@ export function Footer({ big = false }: { big?: boolean }) {
           <Link to="/vault">Vault</Link>
           <Link to="/keeper">Keeper</Link>
           <Link to="/docs">Docs</Link>
+          <Link to="/prices">Check prices</Link>
           <Link to="/docs#contracts">On chain</Link>
           <Link to="/docs#risks">Risks</Link>
           <Link to="/cheat">Try to cheat</Link>

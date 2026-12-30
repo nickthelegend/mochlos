@@ -1,0 +1,48 @@
+/** pnpm start, then pnpm test:prices. Real feed and tick, with outside requests blocked.
+ * The last case alters one signed price in the browser to check the failure display.
+ */
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+
+const base = process.env.BASE ?? "http://localhost:5260";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    const errors = [];
+    page.on("pageerror", e => errors.push(e.message));
+    await page.route("**/ticks/outside/*", route => route.abort());
+    await page.goto(`${base}/trade/SPY`, { waitUntil: "domcontentloaded" });
+    await page.locator('.trade-src a[href="/prices"]').click();
+    const rows = page.locator(".price-check tbody tr");
+    await rows.first().waitFor();
+    assert.deepEqual(await rows.locator("th").allTextContents(), ["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"]);
+    assert.equal(await page.locator('footer a[href="/prices"]').count(), 1);
+    assert.equal(await page.locator('nav a[href="/prices"]').count(), 0);
+    assert.equal(await page.locator('.price-check a[href$="/docs/PRICES.md"]').count(), 1);
+    assert.equal(await page.getByRole("link", { name: "pnpm check:prices" }).count(), 1);
+    for (const label of ["Trade tick", "Stock feed"]) {
+      await page.getByRole("tab", { name: label }).click();
+      await rows.locator("td:first-of-type").filter({ hasText: "$" }).first().waitFor({ timeout: 40_000 });
+      assert.deepEqual(await rows.locator("td:last-child").allTextContents(), Array(6).fill("No comparison"));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth ||
+        [...document.querySelectorAll(".price-check .compare-scroll, .price-check td")].some(e => e.scrollWidth > e.clientWidth + 1)), false);
+    }
+    await page.route("**/ticks/stream", route => route.abort());
+    await page.route("**/ticks/latest", async route => {
+      const response = await route.fetch();
+      const tick = await response.json();
+      const report = tick.reports.find(r => r.prices.SPY);
+      report.prices.SPY = String(BigInt(report.prices.SPY) + 1n);
+      await route.fulfill({ response, json: tick });
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByText("Tick signatures failed verification.").waitFor({ timeout: 40_000 });
+    assert.deepEqual(await rows.locator("td:first-of-type").allTextContents(), Array(6).fill("–"));
+    assert.deepEqual(errors, []);
+    console.log(`${width}px: six markets, both sources, blocked quotes and a changed tick checked.`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

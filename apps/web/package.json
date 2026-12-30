@@ -15,6 +15,7 @@
     "test:try": "node test/try.mjs",
     "test:cheat": "node test/cheat.mjs",
     "test:play": "node test/play.mjs",
+    "test:prices": "node test/prices.mjs",
     "test:splits": "node test/splits.mjs",
     "test:cover": "node test/cover.mjs"
   },

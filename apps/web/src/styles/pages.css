@@ -2258,3 +2258,48 @@
     padding: 0 13px;
   }
 }
+
+/* Signed tick or five-minute feed next to the underlying share. */
+.price-check {
+  max-width: 920px;
+}
+.price-check h1 {
+  font-size: var(--fs-h1);
+}
+.price-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  flex-wrap: wrap;
+  color: var(--ink-2);
+}
+.price-check .compare table {
+  min-width: 0;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.price-check .compare :is(th, td) {
+  text-align: right;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.price-check .compare th:first-child {
+  text-align: left;
+  width: 19%;
+}
+.price-check .compare th:last-child {
+  width: 33%;
+}
+@media (max-width: 700px) {
+  .price-check .compare :is(th, td) {
+    font-size: 13px;
+    padding: var(--s4) var(--s1);
+  }
+  .price-check .compare th:first-child {
+    padding-left: var(--s3);
+  }
+  .price-check .compare tr > :last-child {
+    padding-right: var(--s3);
+  }
+}
