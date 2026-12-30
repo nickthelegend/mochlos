@@ -18,7 +18,9 @@ Every count below is from a real run between Dec 23 and 25 2026, on macOS (arm64
 | **Total** | | **507** | 506 passed, 1 skipped |
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 128 screens ([below](#every-screen-at-eight-widths)).
+`pnpm test:widths`, 144 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
+the refused attack: 71 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/8def08d6ade9c3402d874985fcd69b34230d1576a53cfa15b99d7f6532a55c9e), [closed](https://stellar.expert/explorer/testnet/tx/8879158e73abbc6a53cb5a041090dc67ea6b5ac977be51f1dcff323aa863ffc1) with 9.80 back, and a
+forged price [refused](https://stellar.expert/explorer/testnet/tx/6e9ab488ba24c84d2800067bb526c4721263d3e98d17fc56fd0950dd49319210). Then on a phone, stopped halfway and taken up again.
 
 `pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
 run on [GitHub Actions](.github/workflows/ci.yml), which passed on Dec 29 2026 at [`86363cb`](https://github.com/nickthelegend/mochlos/commit/86363cb). While the repository was private

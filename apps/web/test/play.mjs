@@ -112,6 +112,8 @@ try {
   await press(q, "Next");
   await press(q, "Forge a price");
   await q.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
+  await q.waitForTimeout(1200);
+  if (!(await q.locator(".cheat-word").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 72; }))) throw new Error("on a phone the refusal is off the screen");
   await picture(q, "390-5");
   if (errors.length) throw new Error(`page errors: ${errors.join("; ")}`);
 } catch (e) {

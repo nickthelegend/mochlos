@@ -57,7 +57,7 @@ export default function Play() {
 
   const mine = live?.find((p) => p.id === id);
   const over = mine ? undefined : past?.find((p) => p.id === id);
-  const back = over?.state === TradeState.Back;
+  const back = over?.state === TradeState.Back, paidBack = !!over && !back;
   const open = mine?.state === TradeState.Open;
   const receipt = useReceipts(w.address, [mine, over].map((p) => p && `${p.id}${p.state}${p.closing_bps}`).join())?.get(String(id));
   const standing = useStanding(mine ?? NOBODY, market);
@@ -77,6 +77,11 @@ export default function Play() {
   useEffect(() => {
     if (at === 1 && (open || (over && !back))) setAt(2);
   }, [at, open, over, back]);
+
+  // on a phone the picture stands above the button: whoever scrolled down to press it sees what it did
+  useEffect(() => {
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [at, paidBack, !!answer]);
 
   const L = Math.max(MIN_LEV, Math.min(lev, market.max));
   const p = plan(market, STAKE, L, true, openAt(quote, true));

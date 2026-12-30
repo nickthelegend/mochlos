@@ -96,6 +96,9 @@
   .play .try-say h1 {
     font-size: 50px;
   }
+  .play .try-art {
+    max-height: 280px;
+  }
   .play-under {
     justify-content: center;
     order: 0;
