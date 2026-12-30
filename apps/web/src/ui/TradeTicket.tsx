@@ -6,8 +6,8 @@ import { useCost } from "../lib/cost";
 import { mostStake, type Acts, type Desk } from "../lib/desk";
 import { num, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
-import { openAt, TRADE_ID, type Quote } from "../lib/ticks";
-import { awayStr, MIN_LEV, plan, SLIP, toPrice, toUsdc, worse, wrongPrices, type Market, type Plan } from "../lib/trade";
+import { TRADE_ID, type Quote } from "../lib/ticks";
+import { awayStr, coverStake, MIN_LEV, SLIP, toPrice, toUsdc, worse, wrongPrices, type Market, type Plan } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { TapButton } from "../motion/kit";
 import { IconChevron } from "./icons";
@@ -23,32 +23,57 @@ export interface Draft {
   limit: string;
   take: string;
   stop: string;
+  /** Shares held somewhere else, in dollars, and the lever of the short against them. */
+  cover: boolean;
+  shares: string;
+  coverLev: number;
 }
-export const EMPTY: Draft = { long: true, stake: "100", lev: 20, limit: "", take: "", stop: "" };
+export const EMPTY: Draft = { long: true, stake: "100", lev: 20, limit: "", take: "", stop: "", cover: false, shares: "1000", coverLev: 5 };
+/** The order a draft stands for: covering is a short as large as the shares. */
+export const orderOf = (d: Draft, max: number): Draft => {
+  const lev = Math.max(MIN_LEV, Math.min(d.cover ? d.coverLev : d.lev, max));
+  return d.cover ? { ...d, long: false, lev, stake: String(coverStake(Number(d.shares) || 0, lev)), limit: "", take: "", stop: "" } : { ...d, lev };
+};
 
-export function TradeTicket({ market, quote, draft, set, desk, usdc, acts, explain, sent, phone = false }: { phone?: boolean; market: Market; quote: Quote; draft: Draft; set: (d: Partial<Draft>) => void; desk?: Desk; usdc?: number; acts: Acts; explain: () => void; sent: (id: bigint) => void }) {
+export function Direction({ draft, set }: { draft: Draft; set: (d: Partial<Draft>) => void }) {
+  return (
+    <Segmented
+      label="Direction"
+      value={draft.cover ? "cover" : draft.long ? "long" : "short"}
+      onChange={(v) => set({ cover: v === "cover", ...(v !== "cover" && { long: v === "long", limit: "", take: "", stop: "" }) })}
+      options={[
+        { value: "long", label: "Long" },
+        { value: "short", label: "Short" },
+        { value: "cover", label: "Cover" },
+      ]}
+    />
+  );
+}
+
+export function AmountBox({ id, value, set }: { id: string; value: string; set: (v: string) => void }) {
+  return (
+    <span className="tt-amt">
+      <i aria-hidden="true">$</i>
+      <input id={id} className="num" inputMode="decimal" autoComplete="off" value={value} size={Math.max(1, value.length)} onChange={(e) => /^\d{0,6}(\.\d{0,2})?$/.test(e.target.value) && set(e.target.value)} />
+    </span>
+  );
+}
+
+/** `draft` is what `orderOf` made of the inputs, `p` its plan at the price of now. */
+export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, explain, sent, phone = false }: { phone?: boolean; market: Market; quote: Quote; draft: Draft; p: Plan; set: (d: Partial<Draft>) => void; desk?: Desk; usdc?: number; acts: Acts; explain: () => void; sent: (id: bigint) => void }) {
   const a = assetInfo(market.id);
   const stake = Number(draft.stake) || 0;
-  const lev = Math.max(MIN_LEV, Math.min(draft.lev, market.max));
+  const { lev } = draft;
   const limit = Number(draft.limit) || 0;
   const { price } = quote;
   const [more, setMore] = useState(!!(draft.limit || draft.take || draft.stop));
-  const p = plan(market, stake, lev, draft.long, limit || openAt(quote, draft.long));
   const extra = quote.said && worse(market, stake, lev, draft.long, quote.said);
   /** What fits right now: into the pool on this side, and out of this wallet. */
   const fits = desk && Math.floor(Math.min(mostStake(desk, market.id, draft.long, lev), usdc !== undefined && usdc >= 1 ? usdc : Infinity));
   const wrong = wrongPrices({ long: draft.long, limit, take: Number(draft.take) || 0, stop: Number(draft.stop) || 0, price, liq: p.liq });
   return (
     <div className="tt">
-      <Segmented
-        label="Direction"
-        value={draft.long ? "long" : "short"}
-        onChange={(v) => set({ long: v === "long", limit: "", take: "", stop: "" })}
-        options={[
-          { value: "long", label: "Long" },
-          { value: "short", label: "Short" },
-        ]}
-      />
+      <Direction draft={draft} set={set} />
       <div className="tt-stake">
         <span className="tt-stake-l">
           <label htmlFor="tt-stake">Stake</label>
@@ -58,18 +83,7 @@ export function TradeTicket({ market, quote, draft, set, desk, usdc, acts, expla
             </TapButton>
           )}
         </span>
-        <span className="tt-amt">
-          <i aria-hidden="true">$</i>
-          <input
-            id="tt-stake"
-            className="num"
-            inputMode="decimal"
-            autoComplete="off"
-            value={draft.stake}
-            size={Math.max(1, draft.stake.length)}
-            onChange={(e) => /^\d{0,6}(\.\d{0,2})?$/.test(e.target.value) && set({ stake: e.target.value })}
-          />
-        </span>
+        <AmountBox id="tt-stake" value={draft.stake} set={(v) => set({ stake: v })} />
       </div>
       <LeverStage lev={lev} max={market.max} stake={stake} size={p.size} label={a.label} set={(v) => set({ lev: v })} over={phone ? STAKE_ROW : 0} />
       <dl className="tt-rows">
@@ -120,7 +134,7 @@ export function TradeTicket({ market, quote, draft, set, desk, usdc, acts, expla
           </p>
         )}
       </details>
-      <Act market={market} quote={quote} draft={draft} lev={lev} p={p} wrong={wrong} said={more} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
+      <Act market={market} quote={quote} draft={draft} wrong={wrong} said={more} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
       {/* on the phone the red strip right above says it */}
       <p className="tt-risk">
         {!phone && (
@@ -139,14 +153,15 @@ export function TradeTicket({ market, quote, draft, set, desk, usdc, acts, expla
 const cent = (v: number) => (v < 0.005 ? "$0.01" : usd(v));
 
 /** The button, and the one line under it: why it is off, what went wrong, or what the network asks for it. */
-function Act({ market, quote, draft, lev, p, wrong, said, desk, usdc, acts, set, sent }: { market: Market; quote: Quote; draft: Draft; lev: number; p: Plan; wrong?: string; /** The reason stands under the prices already. */ said: boolean; desk?: Desk; usdc?: number; acts: Acts; set: (d: Partial<Draft>) => void; sent: (id: bigint) => void }) {
+export function Act({ market, quote, draft, wrong, said, desk, usdc, acts, set, sent }: { market: Market; quote: Quote; draft: Draft; wrong?: string; /** The reason stands under the prices already. */ said: boolean; desk?: Desk; usdc?: number; acts: Acts; set: (d: Partial<Draft>) => void; sent: (id: bigint) => void }) {
   const w = useWallet();
   const a = assetInfo(market.id);
+  const { lev } = draft;
   const stake = Number(draft.stake) || 0;
   const limit = Number(draft.limit) || 0;
   const most = desk ? mostStake(desk, market.id, draft.long, lev) : Infinity;
   const full = stake > most;
-  const name = `${draft.long ? "Long" : "Short"} ${a.label} ${lev}×`;
+  const name = draft.cover ? `Cover ${money(Number(draft.shares) || 0)} of ${a.label}` : `${draft.long ? "Long" : "Short"} ${a.label} ${lev}×`;
   const order: TradeOrder = {
     ticker: market.id,
     long: draft.long,
@@ -183,7 +198,7 @@ function Act({ market, quote, draft, lev, p, wrong, said, desk, usdc, acts, set,
     </div>
   );
   const use = (v: number) => (
-    <TapButton type="button" className="link-btn" onClick={() => set({ stake: String(v) })}>
+    <TapButton type="button" className="link-btn" onClick={() => set(draft.cover ? { shares: String(Math.floor(v * lev)) } : { stake: String(v) })}>
       Use it
     </TapButton>
   );
@@ -211,7 +226,7 @@ function Act({ market, quote, draft, lev, p, wrong, said, desk, usdc, acts, set,
   if (wrong) return off(said ? undefined : wrong);
   if (full) {
     if (most >= 1) return off(<>The pool takes ${num(most, 0)} at {lev}× now {use(most)}</>);
-    const other = !!desk && mostStake(desk, market.id, !draft.long, lev) >= 1;
+    const other = !draft.cover && !!desk && mostStake(desk, market.id, !draft.long, lev) >= 1;
     if (!other) return off(`${a.label} is full right now.`);
     return off(
       <>

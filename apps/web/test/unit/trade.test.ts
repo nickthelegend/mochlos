@@ -2,7 +2,7 @@ import { TradeState, unitsOf, type Tick, type TickPrice, type TradePosition } fr
 import { describe, expect, it } from "vitest";
 import { joined } from "../../src/lib/candles";
 import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
-import { awayStr, daysGone, plan, toPrice, toUsdc, usMarketOpen, worse, wrongPrices } from "../../src/lib/trade";
+import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, nextBell, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
 const SPY = { spreadBps: 0 };
 /** What a tick says: one price, or two where only two exchanges have one. */
@@ -167,14 +167,66 @@ describe("the past year", () => {
   });
 });
 
-describe("the US market's hours", () => {
-  it("knows nights, weekends, holidays and the short day before Christmas", () => {
-    expect(usMarketOpen(Date.UTC(2026, 11, 23, 15, 0))).toBe(true);
-    expect(usMarketOpen(Date.UTC(2026, 11, 23, 14, 29))).toBe(false);
-    expect(usMarketOpen(Date.UTC(2026, 11, 24, 17, 59))).toBe(true);
-    expect(usMarketOpen(Date.UTC(2026, 11, 24, 18, 0))).toBe(false);
-    expect(usMarketOpen(Date.UTC(2026, 11, 25, 16, 0))).toBe(false);
-    expect(usMarketOpen(Date.UTC(2026, 11, 26, 16, 0))).toBe(false);
-    expect(usMarketOpen(Date.UTC(2026, 6, 6, 13, 30))).toBe(true);
+describe("the exchange's hours", () => {
+  /** New York, in winter 5 hours behind UTC. */
+  const at = (day: string, time: string) => exchangeHours(Date.parse(`${day}T${time}:00-05:00`));
+  it("knows the regular day, the hours around it and the short days", () => {
+    expect([at("2026-12-23", "09:29"), at("2026-12-23", "09:30"), at("2026-12-23", "15:59"), at("2026-12-23", "16:00")]).toEqual(["thin", "open", "open", "thin"]);
+    expect([at("2026-12-24", "12:59"), at("2026-12-24", "13:00"), at("2026-12-24", "17:00")]).toEqual(["open", "thin", "closed"]);
+    expect(exchangeHours(Date.UTC(2027, 6, 6, 13, 30))).toBe("open"); // summer time
+  });
+  it("never calls an exchange closed that trades at night", () => {
+    expect([at("2026-12-22", "20:30"), at("2026-12-22", "21:00"), at("2026-12-23", "03:00")]).toEqual(["closed", "thin", "thin"]);
+    expect([at("2027-01-03", "20:59"), at("2027-01-03", "21:00")]).toEqual(["closed", "thin"]); // Sunday
+  });
+  it("is closed on weekends, on holidays and the night before them", () => {
+    expect([at("2027-01-08", "21:00"), at("2027-01-09", "12:00"), at("2027-01-10", "12:00")]).toEqual(["closed", "closed", "closed"]);
+    expect([at("2026-12-31", "15:00"), at("2026-12-31", "21:00"), at("2027-01-01", "11:00"), at("2027-01-01", "22:00")]).toEqual(["open", "closed", "closed", "closed"]);
+    expect([at("2027-01-17", "22:00"), at("2027-01-18", "11:00"), at("2027-01-18", "21:00")]).toEqual(["closed", "closed", "thin"]); // a Monday
+  });
+  it("says when the bell rings next", () => {
+    expect(nextBell(Date.parse("2026-12-31T17:00:00-05:00"))).toBe(Date.parse("2027-01-04T09:30:00-05:00"));
+    expect(nextBell(Date.parse("2027-01-04T09:31:00-05:00"))).toBe(Date.parse("2027-01-04T10:00:00-05:00"));
+  });
+  it("names the exchange each one is listed on", () => {
+    expect(["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"].map(exchangeOf)).toEqual(["NYSE Arca", "Nasdaq", "NYSE Arca", "Nasdaq", "Nasdaq", "Nasdaq"]);
+  });
+});
+
+describe("shares with a short against them", () => {
+  // $1,000 at 0.05% in and out, and 24 hours at 0.005%
+  const COSTS = 0.5 + 0.5 + 1.2;
+
+  it("puts up the shares' worth over the leverage, never a cent too little", () => {
+    expect([coverStake(1000, 5), coverStake(1000, 3), coverStake(1000, 7), coverStake(250, 20)]).toEqual([200, 333.34, 142.86, 12.5]);
+  });
+  it("leaves only the costs, whichever way the price goes", () => {
+    for (const move of [-0.1, -0.05, 0, 0.05, 0.1]) {
+      const c = covered(SPY, 1000, 5, said(690), move);
+      expect(c.shares).toBeCloseTo(1000 * move, 6);
+      expect(c.both).toBeCloseTo(-COSTS, 4);
+      expect(c.ended).toBe(false);
+    }
+  });
+  it("takes a rise away as well", () => {
+    expect(covered(SPY, 1000, 5, said(690), 0.1).cover).toBeCloseTo(-100 - COSTS, 4);
+  });
+  it("ends when it is liquidated: the stake is lost, and never more", () => {
+    const line = plan(SPY, 200, 5, false, 690);
+    expect(covered(SPY, 1000, 5, said(690), line.away - 0.005).ended).toBe(false);
+    const gone = covered(SPY, 1000, 5, said(690), line.away + 0.001);
+    expect(gone.ended).toBe(true);
+    expect(gone.cover).toBe(-200);
+    expect(covered(SPY, 1000, 20, said(690), 0.1)).toMatchObject({ cover: -50, ended: true });
+    expect(covered(SPY, 1000, 20, said(690), 0.1).both).toBeCloseTo(50, 6);
+  });
+  it("counts a market's own spread, and two prices where only two exchanges agree", () => {
+    expect(covered({ spreadBps: 5 }, 1000, 5, said(400), -0.05).both).toBeCloseTo(-COSTS - 0.5, 1);
+    expect(covered(SPY, 1000, 5, said(400, 400.4), 0).both).toBeCloseTo(-COSTS - 1, 1);
+  });
+  it("is what the contract would pay, to the last unit, for the same order", () => {
+    // the ticket shows `plan` and `worse` for a short of the same stake: at no move both have to agree with the table
+    const pair = said(400, 400.4), p = plan(SPY, 200, 5, false, 400), w = worse(SPY, 200, 5, false, pair);
+    expect(covered(SPY, 1000, 5, pair, 0).cover).toBeCloseTo(-(2 * p.fee + w.pair + p.hour * 24), 5);
   });
 });

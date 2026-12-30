@@ -217,7 +217,7 @@ export default function Docs() {
         <p>{priceSource(assetInfo("SPY"))} QQQ, NVDA, AAPL, TSLA and GLD work the same way.</p>
         <ul>
           <li>
-            <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's.
+            <strong>Tokenized shares trade around the clock,</strong> so there is a price at night and on weekends too. It is what those tokens trade at, and it can differ from the stock exchange's. Nasdaq and NYSE Arca trade on weekday nights too since December 6 2026; on weekends and holidays the tokens are alone, and the trade page says so.
           </li>
           <li>
             <strong>Three reporters</strong> read one place each, every five minutes for the funds and notes, and every ten seconds for trades. The contract keeps the median of those that lie within 1% of another one, for trades closer still, and nothing when fewer than two do. Then the funds and notes wait: nobody can buy, redeem or level on a price older than ten minutes. We run all three, so today you trust us for these prices.

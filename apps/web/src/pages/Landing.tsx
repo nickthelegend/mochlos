@@ -25,9 +25,14 @@ export function Landing() {
       <section className="six" aria-labelledby="six-title">
         <div className="wrap six-top">
           <h2 id="six-title">Long or short, day and night.</h2>
-          <Link to="/cheat" className="text-link">
-            Try to cheat <IconArrow size={18} />
-          </Link>
+          <div className="six-links">
+            <Link to="/cover" className="text-link">
+              Cover shares you hold <IconArrow size={18} />
+            </Link>
+            <Link to="/cheat" className="text-link">
+              Try to cheat <IconArrow size={18} />
+            </Link>
+          </div>
         </div>
         <div className="wrap">
           <Market markets={markets} />

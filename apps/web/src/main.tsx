@@ -16,7 +16,7 @@ import "./styles/cheat.css";
 import "./styles/play.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, useLocation, useOutlet } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useOutlet, useParams } from "react-router-dom";
 import { KeeperProvider } from "./lib/keeper";
 import { WalletProvider } from "./lib/wallet";
 import { BottomTabs, Footer, SignAgain, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
@@ -35,6 +35,9 @@ const Play = lazy(() => import("./pages/Play"));
 const Cheat = lazy(() => import("./pages/Cheat"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+
+/** Covering is an order like the others: the trade page, with the short worked out. */
+const ToCover = () => <Navigate to={`/trade/${useParams().ticker ?? "SPY"}`} state={{ cover: true }} replace />;
 
 /** After the old page has faded out: scroll to the hash target, or focus the new page's heading. */
 function settleRoute() {
@@ -59,7 +62,7 @@ function Layout() {
       </a>
       <TopBar />
       <main id="main">
-        <RouteFade id={loc.pathname.replace(/^\/funds\/.+/, "/funds/:key").replace(/^\/trade.*/, "/trade")} onSwap={settleRoute}>
+        <RouteFade id={loc.pathname.replace(/^\/funds\/.+/, "/funds/:key").replace(/^\/(trade|cover).*/, "/trade")} onSwap={settleRoute}>
           <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
             {page}
           </Suspense>
@@ -83,6 +86,7 @@ createRoot(document.getElementById("root")!).render(
             <Route element={<Layout />}>
               <Route index element={<Landing />} />
               <Route path="trade/:ticker?" element={<Trade />} />
+              <Route path="cover/:ticker?" element={<ToCover />} />
               <Route path="funds" element={<Funds />} />
               <Route path="funds/:key" element={<FundDetail />} />
               <Route path="notes" element={<NotesPage />} />

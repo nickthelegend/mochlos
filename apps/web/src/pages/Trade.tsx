@@ -8,7 +8,7 @@ import { useActs, useDesk, useHelper, useMine, useNewKeys, useOwed, usePast, use
 import { n7, priceStr, px, signedPct, signedUsd, trend, utc } from "../lib/format";
 import { useMedia, useNow } from "../lib/motion";
 import { now, openAt, usePrice } from "../lib/ticks";
-import { daysGone, awayStr, marketOf, MIN_LEV, plan, SLIP, tradePath, TRADE_MARKETS, usMarketOpen, type Market } from "../lib/trade";
+import { daysGone, awayStr, exchangeHours, exchangeOf, marketOf, nextBell, plan, SLIP, tradePath, TRADE_MARKETS, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { Indicator, TapButton, TapLink } from "../motion/kit";
 import { AssetLogo } from "../ui/FundPlate";
@@ -20,7 +20,8 @@ import { Btn, Segmented, Shimmer } from "../ui/primitives";
 import { money } from "../ui/Readings";
 import { Sheet } from "../ui/Shell";
 import { TradeChart, type Level } from "../ui/TradeChart";
-import { EMPTY, TradeTicket, type Draft } from "../ui/TradeTicket";
+import { CoverTicket } from "../ui/CoverTicket";
+import { EMPTY, orderOf, TradeTicket, type Draft } from "../ui/TradeTicket";
 
 export default function Trade() {
   const { ticker } = useParams();
@@ -38,11 +39,12 @@ function Desk({ listed }: { listed: Market }) {
   const phone = useMedia("(max-width: 899px)");
   const w = useWallet();
   const [step, setStep] = useState<Step>("1h");
-  const [draft, setDraft] = useState<Draft>({ ...EMPTY, long: from.long ?? true, lev: from.lev ?? 20 });
+  const [drawn, setDraft] = useState<Draft>({ ...EMPTY, long: from.long ?? true, lev: from.lev ?? 20, cover: from.cover ?? false });
   /** What the phone's sheet shows; the desktop always shows the order or the picked position. */
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(from.cover ?? false);
   const [list, setList] = useState(false);
   const [what, setWhat] = useState(false);
+  const [hours, setHours] = useState(false);
   const [picked, setPicked] = useState<bigint | undefined>(from.position ? BigInt(from.position) : undefined);
   const [exits, setExits] = useState<Exits>({ take: "", stop: "" });
   const [seen, setSeen] = useState<bigint>();
@@ -97,7 +99,8 @@ function Desk({ listed }: { listed: Market }) {
   };
   const standing = useStanding(one ?? NOBODY, market);
 
-  const lev = Math.max(MIN_LEV, Math.min(draft.lev, market.max));
+  const draft = orderOf(drawn, market.max);
+  const { lev } = draft;
   const p = plan(market, Number(draft.stake) || 0, lev, draft.long, Number(draft.limit) || openAt(quote, draft.long));
   const levels = useMemo<Level[]>(() => {
     const at = (v: string | bigint) => (typeof v === "bigint" ? px(v) : Number(v));
@@ -111,25 +114,30 @@ function Desk({ listed }: { listed: Market }) {
     if (Number(own.take)) out.push({ key: "take", price: Number(own.take), long: own.long, label: "Take profit", move: own.move("take") });
     if (Number(own.stop)) out.push({ key: "stop", price: Number(own.stop), long: own.long, label: "Stop loss", move: own.move("stop") });
     return out;
-  }, [one, standing?.liq, standing?.away, standing?.result, exits, draft, p.liq, p.away]);
+  }, [one, standing?.liq, standing?.away, standing?.result, exits, drawn, p.liq, p.away]);
 
   useEffect(() => {
     document.title = price ? `${priceStr(price)} ${a.label} · Mochlos` : `Trade ${a.label} · Mochlos`;
     return () => void (document.title = "Mochlos");
   }, [price, a.label]);
 
+  const place = exchangeOf(market.id);
+  const rest = exchangeHours(clock);
+  const shut = rest === "closed" ? `${place} is closed.` : `${place}: extended hours.`;
   const days = daysGone(market.id, draft.long, lev);
   const owes = <Owed usdc={owed.data} acts={acts} done={owed.reload} />;
   const receipt = (x?: TradePosition) => x && receipts?.get(String(x.id));
   const last = past[0];
   const ended = last && Number(last.ended) > came.current && last.id !== seen && last.why !== TradeWhy.Cancelled ? last : undefined;
+  const Ticket = draft.cover ? CoverTicket : TradeTicket;
   const panel = one ? (
     <PositionPanel p={one} market={market} price={price} acts={acts} exits={exits} setExits={setExits} usdc={purse} receipt={receipt(one)} phone={phone} shut={() => pick()} />
   ) : (
-    <TradeTicket
+    <Ticket
       market={market}
       quote={quote}
       draft={draft}
+      p={p}
       set={set}
       desk={desk}
       usdc={purse}
@@ -138,7 +146,8 @@ function Desk({ listed }: { listed: Market }) {
       sent={(id) => {
         setPicked(id);
         setOpen(false);
-      }} phone={phone} />
+      }}
+      phone={phone} />
   );
   /** On the phone the order takes the whole screen, without the site's bar, so that the chart stays big. */
   const alone = phone && open && !over;
@@ -167,10 +176,21 @@ function Desk({ listed }: { listed: Market }) {
           <strong className="num">{price ? priceStr(price) : quote.error ? "–" : <Shimmer w={150} h={36} />}</strong>
           {quote.day !== undefined && <span className={`num ${trend(quote.day)}`}>{signedPct(quote.day)}</span>}
         </p>
-        {(alone || !!newKeys || !usMarketOpen(clock)) && (
+        {(alone || !!newKeys || rest !== "open") && (
           <p className="trade-closed">
             {alone && <span>Testnet</span>}
-            {newKeys ? <Link to="/docs#prices">New signers {utc(newKeys * 1000).slice(0, 5)}</Link> : !usMarketOpen(clock) && <span>US market closed</span>}
+            {newKeys ? (
+              <Link to="/docs#prices">New signers {utc(newKeys * 1000).slice(0, 5)}</Link>
+            ) : (
+              rest !== "open" && (
+                <TapButton type="button" onClick={() => setHours(true)}>
+                  <span>{shut}</span>
+                  <span>
+                    {price && !desk?.pool.stopped && <b>Open here.</b>} <i aria-hidden="true">?</i>
+                  </span>
+                </TapButton>
+              )
+            )}
           </p>
         )}
         <nav className="trade-pick" aria-label="Markets">
@@ -214,19 +234,19 @@ function Desk({ listed }: { listed: Market }) {
             {owes}
             <Ended p={ended} receipt={receipt(ended)} shut={() => setSeen(ended?.id)} />
             {strip && <Strip p={strip} market={rules(strip.ticker)} pick={() => pick(strip)} acts={acts} />}
-            {[true, false].map((long) => (
+            {(["Long", "Short", "Cover"] as const).map((way) => (
               <Btn
-                key={String(long)}
+                key={way}
                 size="lg"
                 full
-                variant={long ? "primary" : "ghost"}
+                variant={way === "Long" ? "primary" : "ghost"}
                 onClick={() => {
                   setPicked(undefined);
-                  set({ long });
+                  set(way === "Cover" ? { cover: true } : { long: way === "Long", cover: false });
                   setOpen(true);
                 }}
               >
-                {long ? "Long" : "Short"}
+                {way}
               </Btn>
             ))}
           </div>
@@ -261,6 +281,23 @@ function Desk({ listed }: { listed: Market }) {
           ))}
         </div>
       </Sheet>
+      <Sheet open={hours} onClose={() => setHours(false)} title={shut.replace(".", "")}>
+        <div className="trade-what">
+          <p>
+            This is the price of {a.ticker}x, a token that tracks {a.label}. It trades day and night.
+          </p>
+          <p>Kraken, Gate and Raydium each have one. We sign the middle, so today you trust us for it.</p>
+          <p>Fewer people trade now. The price can stray from {place}.</p>
+          <p>
+            {place} opens for the day <b className="num">{BELL.format(nextBell(clock))}</b>, your time. The price can jump then, and liquidate you.
+          </p>
+          <p>
+            <Link to="/docs#prices" className="text-link">
+              Where prices come from
+            </Link>
+          </p>
+        </div>
+      </Sheet>
       <Sheet open={what} onClose={() => setWhat(false)} title={`What ${lev}× means`}>
         <div className="trade-what">
           <p>
@@ -275,6 +312,7 @@ function Desk({ listed }: { listed: Market }) {
               On {days} of the last 365 days, a {lev}× {a.label} {draft.long ? "long" : "short"} from midnight would have been liquidated within a day.
             </p>
           )}
+          {draft.cover && <p>Matched with your shares: both fees and a day's holding are in the table.</p>}
           <p>The most this one can win is {money(p.maxWin)}.</p>
           {quote.said && quote.said.low !== quote.said.high && <p>Only two exchanges have a price for {a.label} now, so it opens and closes at the worse one.</p>}
           <p>It opens at the next price. If that is over {SLIP * 100}% worse than now, your stake comes back.</p>
@@ -284,5 +322,6 @@ function Desk({ listed }: { listed: Market }) {
   );
 }
 
+const BELL = new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 /** Stands in where no position is picked. */
 const NOBODY = { state: TradeState.Closed, ticker: "" } as TradePosition;

@@ -17,6 +17,12 @@
   justify-content: space-between;
   gap: var(--s5);
 }
+.six-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 28px;
+}
 .six .page-note {
   margin-top: 8px;
   text-align: center;
@@ -444,6 +450,11 @@
   }
   .six-top .text-link {
     flex: none;
+  }
+  .six-top:has(.six-links) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
   }
   /* "$1,010" twice, side by side */
   .worse .stress-score strong {
