@@ -10,7 +10,7 @@ what=${1-} from=keeper
 case $what in
   chat) at=/opt/hk/mochlos name=mochlos-chat-1 first='test -s .env' ;;
   keeper) at=/opt/hk/mochlos/keeper name=mochlos-keeper first='install -d -m 700 -o 1000 -g 1000 key' ;;
-  ticks) at=/opt/hk/mochlos/ticks name=mochlos-ticks from=reporter first='test -s ../stock-reporter/keys/reporter.json' ;;
+  ticks) at=/opt/hk/mochlos/ticks name=mochlos-ticks from=reporter first='test -s ../stock-reporter/keys/reporter.json && install -d -m 700 -o 1000 -g 1000 state' ;;
   trade-keeper) at=/opt/hk/mochlos/trade-keeper name=mochlos-trade-keeper first='install -d -m 700 -o 1000 -g 1000 keys' ;;
   *) echo "Which one: chat, keeper, ticks or trade-keeper?"; exit 1 ;;
 esac

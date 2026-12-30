@@ -8,7 +8,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Address, hash, nativeToScVal, xdr, type Keypair } from "@stellar/stellar-sdk";
 import { TESTNET, type Tick, type TickJson } from "@mochlos/sdk";
-import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Exchange, type Ticker } from "./sources.js";
+import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Shown, type Exchange, type Ticker } from "./sources.js";
+import { SplitGuard } from "./splits.js";
 import type { Prices } from "./feed.js";
 
 export const TICK = 10;
@@ -84,24 +85,29 @@ export interface Made {
 }
 
 /** Asks the three exchanges now and signs what they show, as the tick `at`. */
-export async function makeTick(contract: string, keys: Record<Exchange, Keypair>, at: number, via: Ask = plain, patience = PATIENCE): Promise<Made> {
+export async function makeTick(contract: string, keys: Record<Exchange, Keypair>, at: number, via: Ask = plain, patience = PATIENCE, guard = new SplitGuard()): Promise<Made> {
   const shared = once(via);
   const left: Made["left"] = {};
-  const reports = await Promise.all(
+  const venues = await Promise.all(
     EXCHANGES.map(async (e) => {
       let timer: NodeJS.Timeout | undefined;
       const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error(`${e} took longer than ${patience / 1000} s`)), patience)));
       const shown = await Promise.race([look(e, shared, at, WIDEST), late])
-        .catch((err: Error) => ((left[e] = err.message), { prices: {} as Prices, left: {} }))
+        .catch((err: Error) => ((left[e] = err.message), { at, prices: {}, left: {} } as Shown))
         .finally(() => clearTimeout(timer));
-      if (Object.keys(shown.left).length) left[e] = shown.left;
-      return signTick(contract, keys[e], e, at, shown.prices);
+      return shown;
     }),
   );
-  return { tick: { at, reports: reports as Tick["reports"] }, left };
+  const shares = guard.apply(at, venues);
+  const reports = EXCHANGES.map((e, i) => {
+    const s = venues[i];
+    if (Object.keys(s.left).length) left[e] = s.left;
+    return signTick(contract, keys[e], e, at, s.prices);
+  });
+  return { tick: { at, shares, reports: reports as Tick["reports"] }, left };
 }
 
-export const tickJson = (t: Tick): TickJson => ({ at: t.at, reports: t.reports.map((r) => ({ by: r.by, sig: r.sig, prices: Object.fromEntries(Object.entries(r.prices).map(([k, p]) => [k, String(p)])) })) });
+export const tickJson = (t: Tick): TickJson => ({ at: t.at, shares: t.shares, reports: t.reports.map((r) => ({ by: r.by, sig: r.sig, prices: Object.fromEntries(Object.entries(r.prices).map(([k, p]) => [k, String(p)])) })) });
 
 /** The ticks of the last ten minutes, and everybody who listens. */
 export class TickBook {
@@ -129,7 +135,7 @@ export class TickBook {
     const why = old.length ? `no tick with two exchanges for ${old.join(", ")} in the last minute` : undefined;
     return {
       code: why ? 503 : 200,
-      body: { ok: !why, why, commit: process.env.COMMIT, latest: this.latest?.tick.at, lastGood: ages, left: this.latest?.left, listening: this.listeners.size, ...this.more() },
+      body: { ok: !why, why, commit: process.env.COMMIT, latest: this.latest?.tick.at, lastGood: ages, shares: this.latest?.tick.shares, left: this.latest?.left, listening: this.listeners.size, ...this.more() },
     };
   }
 

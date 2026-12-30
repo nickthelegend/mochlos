@@ -10,8 +10,9 @@ services:
     init: true
     restart: unless-stopped
     environment:
+      SPLIT_STATE: /state/splits.json
       COMMIT: ${COMMIT}
-    volumes: [/opt/hk/mochlos/stock-reporter/keys:/keys:ro]
+    volumes: [../state:/state, /opt/hk/mochlos/stock-reporter/keys:/keys:ro]
     read_only: true
     tmpfs: [/tmp:size=4m]
     cap_drop: [ALL]

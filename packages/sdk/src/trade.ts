@@ -365,7 +365,10 @@ export interface TickReport {
   /** 64 bytes, hex. */
   sig: string;
 }
+/** Unsigned display information. The signatures cover the continuous prices themselves. */
+export type ShareStatus = Record<string, { factor: number; pausedSince?: number; reason?: string; effective?: number; changes?: [number, number][] }>;
 export interface Tick {
+  shares?: ShareStatus;
   /** Unix seconds, a multiple of 10. */
   at: number;
   reports: TickReport[];
@@ -373,11 +376,13 @@ export interface Tick {
 
 /** The JSON of our server: prices are texts. */
 export interface TickJson {
+  shares?: ShareStatus;
   at: number;
   reports: { by: string; prices: Record<string, string>; sig: string }[];
 }
 export const tickFrom = (j: TickJson): Tick => ({
   at: j.at,
+  shares: j.shares,
   reports: j.reports.map((r) => ({ by: r.by, sig: r.sig, prices: Object.fromEntries(Object.entries(r.prices).map(([t, p]) => [t, BigInt(p)])) })),
 });
 
@@ -448,7 +453,9 @@ const LEDGERS = 10;
  */
 export function tradeJob(p: TradePosition, ticks: Tick[], now: number): TradeJob | undefined {
   // two reports are for when the third stays away for good; ours are always three
-  const good = ticks.filter((t) => t.reports.length === 3).sort((a, b) => b.at - a.at);
+  // A pause discards earlier candidates, including a liquidation pair straddling the gap.
+  const barrier = ticks.reduce((at, t) => t.shares?.[p.ticker]?.pausedSince !== undefined ? Math.max(at, t.at) : at, -1);
+  const good = ticks.filter((t) => t.at > barrier && t.reports.length === 3).sort((a, b) => b.at - a.at);
   const price = (t: Tick, bps = p.tolerance_bps) => priceIn(t, p.ticker, bps);
   const fresh = good.filter((t) => t.at + TRADE.fresh >= now);
   const first = firstTick(Number(p.asked)), missed = now > first + TRADE.window, until = Number(p.until);

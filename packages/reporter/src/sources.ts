@@ -18,7 +18,12 @@ export type Exchange = (typeof EXCHANGES)[number];
 /** Dollars with 14 decimals, like everything in the contracts. */
 export const ONE = 10n ** 14n;
 
+export interface Scale { current: bigint; next: bigint; effective: number }
+export const active = (s: Scale, at: number) => at >= s.effective ? s.next : s.current;
+
 export interface Shown {
+  /** Read with the pools, from the same Solana snapshot. */
+  scales?: Partial<Record<Ticker, Scale>>;
   /** Unix seconds: when the exchange showed this, by its own clock. */
   at: number;
   prices: Partial<Record<Ticker, bigint>>;
@@ -171,20 +176,23 @@ export function poolPrice(pool: Buffer, mint: string): bigint {
 }
 
 /** How many shares one raw token stands for, from the token itself (Token-2022's scaled amount, extension 25). */
-export function sharesPerToken(mint: Buffer, now: number): bigint {
+export function scaleOf(mint: Buffer): Scale {
   for (let at = 166; at + 4 <= mint.length; ) {
     const type = mint.readUInt16LE(at), size = mint.readUInt16LE(at + 2);
-    if (type === 0) break;
+    if (!type || at + 4 + size > mint.length) break;
     if (type === 25) {
-      const next = Number(mint.readBigInt64LE(at + 4 + 40)) <= now;
-      const m = mint.readDoubleLE(at + 4 + (next ? 48 : 32));
-      if (!(m > 0.001 && m < 1000)) break;
-      return BigInt(Math.round(m * 1e14));
+      if (size !== 56) break;
+      const current = mint.readDoubleLE(at + 36), next = mint.readDoubleLE(at + 52);
+      const effective = Number(mint.readBigInt64LE(at + 44));
+      if (![current, next].every(m => m > 0.001 && m < 1000) || !Number.isSafeInteger(effective)) break;
+      return { current: BigInt(Math.round(current * 1e14)), next: BigInt(Math.round(next * 1e14)), effective };
     }
     at += 4 + size;
   }
   throw new Error("the token doesn't say how many shares it stands for");
 }
+
+export const sharesPerToken = (mint: Buffer, now: number) => active(scaleOf(mint), now);
 
 async function raydium(ask: Ask): Promise<Shown> {
   const usdc = await dollars("USDC", ask);
@@ -203,7 +211,12 @@ async function raydium(ask: Ask): Promise<Shown> {
     return Buffer.from(a.data[0], "base64");
   };
   const at = Number(read(CLOCK, "Sysvar1111111111111111111111111111111111111").readBigInt64LE(32));
-  return { at, ...(await each((t) => times(over(poolPrice(read(POOLS[t].pool, RAYDIUM), POOLS[t].mint), sharesPerToken(read(POOLS[t].mint, TOKEN_2022), at)), usdc))) };
+  const scales: Shown["scales"] = {};
+  const shown = await each((t) => {
+    const scale = scales[t] = scaleOf(read(POOLS[t].mint, TOKEN_2022));
+    return times(over(poolPrice(read(POOLS[t].pool, RAYDIUM), POOLS[t].mint), active(scale, at)), usdc);
+  });
+  return { at, scales, ...shown };
 }
 
 const SOURCES: Record<Exchange, (ask: Ask, widest?: number) => Promise<Shown>> = { KRAKEN: kraken, GATE: gate, RAYDIUM: raydium };

@@ -95,7 +95,7 @@ describe("on testnet", { timeout: 200_000 }, () => {
     const r = await attempt(feed, keys, s, {}, 5);
     expect(r.tx).toBeUndefined();
     expect(r.stored).toEqual({});
-    for (const t of TICKERS) expect(r.without[t]).toMatch(/^only KRAKEN \d+\.\d\d had a price$/);
+    for (const t of TICKERS) expect(r.without[t]).toBe("Paused: share count changed");
     expect(await feed.last("SPY")).toBeFalsy();
   });
 });

@@ -16,7 +16,7 @@ if grep -lE "PRIVATE KEY|/Users/|/Volumes/|(^|[^A-Z0-9])S[A-Z2-7]{55}([^A-Z0-9]|
 echo "commit ${commit:0:7}, $(du -h "$out/reporter.mjs" | cut -f1)"
 at=/opt/hk/mochlos/stock-reporter
 # one build at a time on that server, behind everybody else, and never on a full disk
-COPYFILE_DISABLE=1 tar -C "$out" -cf - . | "$@" "set -e; mkdir -p $at/app; cd $at; install -d -m 700 -o 1000 -g 1000 keys; tar -xf - -C app; cd app
+COPYFILE_DISABLE=1 tar -C "$out" -cf - . | "$@" "set -e; mkdir -p $at/app; cd $at; install -d -m 700 -o 1000 -g 1000 keys state; tar -xf - -C app; cd app
 [ \$(df --output=avail -BM / | tail -1 | tr -dc 0-9) -gt 8704 ] || { echo 'Less than 8.5 GB of disk is free there.'; exit 1; }
 flock /opt/hk/.build.lock nice -n 19 docker compose up -d --build --pull missing 2>&1 | tail -4
 for i in \$(seq 40); do [ \"\$(docker inspect -f '{{.State.Health.Status}}' mochlos-stock-reporter)\" = healthy ] && break; sleep 3; done

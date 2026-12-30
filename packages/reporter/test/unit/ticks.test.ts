@@ -34,12 +34,13 @@ const half: Ask = (async (url: string) => {
 it("has all three sign, also those whose exchange has nothing", async () => {
   const at = Math.floor(Date.now() / 1000);
   const { tick, left } = await makeTick(TRADE, keys, at, half, 100);
-  expect(tick.reports.map((r) => [r.by, Object.keys(r.prices)])).toEqual([["KRAKEN", ["SPY"]], ["GATE", []], ["RAYDIUM", []]]);
+  expect(tick.reports.map((r) => [r.by, Object.keys(r.prices)])).toEqual([["KRAKEN", []], ["GATE", []], ["RAYDIUM", []]]);
   for (const r of tick.reports) expect(keys[r.by as keyof typeof keys].verify(tickMessage(TRADE, at, r.prices), Buffer.from(r.sig, "hex"))).toBe(true);
   expect(left.GATE).toMatch(/HTTP 500/);
   expect(left.RAYDIUM).toMatch(/longer than/);
   expect((left.KRAKEN as Record<string, string>).QQQ).toMatch(/1% apart/);
-  // one price is none
+  expect(tick.shares?.SPY?.pausedSince).toBe(at);
+  // A cold start without the mint cannot use even the good Kraken quote.
   expect(priceIn(tick, "SPY", 30)).toBeUndefined();
 });
 

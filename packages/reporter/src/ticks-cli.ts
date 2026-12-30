@@ -1,10 +1,13 @@
 // pnpm --filter @mochlos/reporter ticks              a signed tick every ten seconds, on http://localhost:5263/ticks/latest
 // TRADE: the trade contract the ticks are for, else deployments/testnet.json. STOCK_KEYS: the reporters' key file.
+import { existsSync } from "node:fs";
 import { createServer } from "node:http";
 import deployment from "../../../deployments/testnet.json" with { type: "json" };
+import { Feed } from "./feed.js";
+import { SplitGuard } from "./splits.js";
 import { reporterKeys } from "./keys.js";
 import { Pools } from "./pools.js";
-import { EXCHANGES } from "./sources.js";
+import { EXCHANGES, TICKERS } from "./sources.js";
 import { makeTick, Polite, TICK, TickBook } from "./ticks.js";
 
 const contract = process.env.TRADE || (deployment as Record<string, string>).trade;
@@ -14,6 +17,10 @@ if (!contract) {
 }
 const say = (text: string) => console.log(`${new Date().toISOString().slice(0, 19)}Z ${text}`);
 const { reporters } = await reporterKeys();
+const feed = new Feed(process.env.STOCK_FEED || deployment.stockFeed);
+const file = process.env.SPLIT_STATE;
+const initial = file && existsSync(file) ? {} : Object.fromEntries(await Promise.all(TICKERS.map(async t => [t, (await feed.last(t))?.price])));
+const guard = new SplitGuard(file, initial);
 // Solana's public server refuses our server's address now and then at six questions a minute (seen on Dec 24 2026). So it
 // tells us over one line what changes, and is asked only while that line is down, every 30 s.
 const polite = new Polite({ solana: 3 });
@@ -30,7 +37,7 @@ say(`ticks for ${contract}`);
 /** What was missing in the last tick, so that a trouble is told once when it starts and once when it ends. */
 let missing = "";
 async function tick(at: number) {
-  const m = await makeTick(contract, reporters, at, pools.before(polite.at(at)));
+  const m = await makeTick(contract, reporters, at, pools.before(polite.at(at)), undefined, guard);
   book.add(m);
   // a turn that Solana isn't asked in says nothing new
   if (typeof m.left.RAYDIUM === "string" && m.left.RAYDIUM.includes("is asked every")) return;

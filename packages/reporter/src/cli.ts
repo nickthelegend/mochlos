@@ -10,8 +10,9 @@ import deployment from "../../../deployments/testnet.json" with { type: "json" }
 import { Feed, SLOT, slotOf, type Prices } from "./feed.js";
 import { reporterKeys } from "./keys.js";
 import { attempt, lookAround, missing, type Round } from "./reporter.js";
+import { OPEN, SplitGuard } from "./splits.js";
 import { serve } from "./serve.js";
-import { EXCHANGES, TICKERS, type Ticker } from "./sources.js";
+import { active, EXCHANGES, TICKERS, type Ticker } from "./sources.js";
 
 /** Seconds into the slot. The later ones only happen while a ticker has no price. */
 const TRIES = [8, 35, 75, 135, 215];
@@ -29,6 +30,11 @@ if (said.look) {
   const looked = await lookAround();
   for (const t of TICKERS) console.log(t.padEnd(5), EXCHANGES.map((e) => (typeof looked[e] === "string" ? "-" : usd(looked[e].prices[t])).padStart(9)).join(""), missing(t, slotOf(now()), looked, undefined) ?? "");
   for (const e of EXCHANGES) console.log(e, typeof looked[e] === "string" ? looked[e] : new Date(looked[e].at * 1000).toISOString());
+  const ray = looked.RAYDIUM;
+  if (typeof ray !== "string") for (const t of TICKERS) {
+    const scale = ray.scales?.[t];
+    if (scale) console.log(t, "current", String(scale.current), "next", String(scale.next), "effective", scale.effective, "factor", Number(active(scale, ray.at)) / Number(OPEN[t]));
+  }
   process.exit(0);
 }
 const keys = await reporterKeys();
@@ -72,6 +78,7 @@ function health() {
     slot: latest && new Date(latest.slot * 1000).toISOString(),
     prices: Object.fromEntries(TICKERS.map((t) => [t, last[t] === undefined ? null : { usd: usd(last[t]), slot: new Date((at[t] ?? 0) * 1000).toISOString() }])),
     exchanges: latest && Object.fromEntries(EXCHANGES.map((e) => [e, typeof latest!.looked[e] === "string" ? latest!.looked[e] : { at: new Date(latest!.looked[e].at * 1000).toISOString(), left: latest!.looked[e].left }])),
+    shares: latest?.shares,
     without: latest?.without,
     tx: latest?.tx,
     xlm: Math.floor(xlm),
@@ -85,6 +92,7 @@ for (const t of TICKERS) {
   const p = await feed.last(t);
   if (p) [last[t], at[t]] = [p.price, Number(p.timestamp)];
 }
+const guard = new SplitGuard(process.env.SPLIT_STATE, last);
 say(`feed ${id}, paid by ${keys.payer.publicKey()}`);
 
 async function tryOnce(slot: number): Promise<boolean> {
@@ -97,7 +105,7 @@ async function tryOnce(slot: number): Promise<boolean> {
   }
   const left = MOST.day - spent.xlm;
   if (left <= 0) throw new Error(`today's ${MOST.day} XLM are spent`);
-  const r = (latest = await attempt(feed, keys, slot, last, Math.min(MOST.round, left)));
+  const r = (latest = await attempt(feed, keys, slot, last, Math.min(MOST.round, left), guard));
   spent.xlm += r.xlm;
   for (const t of TICKERS) if (r.stored[t] !== undefined) at[t] = slot;
   const missed = Object.entries(r.without);

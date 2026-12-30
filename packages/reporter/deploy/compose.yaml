@@ -11,8 +11,9 @@ services:
     # a transaction on its way is waited for
     stop_grace_period: 2m
     environment:
+      SPLIT_STATE: /state/splits.json
       COMMIT: ${COMMIT}
-    volumes: [../keys:/keys]
+    volumes: [../state:/state, ../keys:/keys]
     read_only: true
     tmpfs: [/tmp:size=16m]
     cap_drop: [ALL]

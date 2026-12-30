@@ -283,6 +283,14 @@ describe("what there is to do for a position", () => {
     expect(sent).toEqual([["ask_withdraw", { lp: "G", shares: U, least: 5n }]]);
   });
 
+  it("drops pre-pause liquidation candidates and fills even while they are fresh", () => {
+    const pause = { ...tick(110, undefined, undefined, undefined), shares: { SPY: { pausedSince: T0 + 110, factor: 1 } } };
+    expect(job(pos(), 121, same(90, 660), same(100, 660), pause)).toBeUndefined();
+    expect(job(pos(), 121, same(100, 660), pause, same(120, 660))).toBeUndefined();
+    expect(job(pos(), 131, pause, same(120, 660), same(130, 660))).toEqual(["liquidate", 120, 130]);
+    expect(job({ ...pos(), state: TradeState.Waiting, asked: BigInt(T0 + 90) }, 111, same(100, 700), pause)).toBeUndefined();
+  });
+
   it("liquidates only with two ticks past the line, 10 to 60 s apart, both after it opened", () => {
     expect(job(pos(), 112, same(110, 660))).toBeUndefined();
     expect(job(pos(), 112, same(100, 675), same(110, 660))).toBeUndefined();

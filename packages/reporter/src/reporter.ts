@@ -5,6 +5,7 @@
  */
 import type { Keypair } from "@stellar/stellar-sdk";
 import { Feed, sign, slotOf, type Prices, type Report } from "./feed.js";
+import { PAUSED, SplitGuard } from "./splits.js";
 import { agree, jumps } from "./rule.js";
 import { EXCHANGES, look, TICKERS, type Exchange, type Shown, type Ticker } from "./sources.js";
 
@@ -38,6 +39,7 @@ export interface Round {
   slot: number;
   /** What each exchange showed, or why it had nothing. */
   looked: Looked;
+  shares: ReturnType<SplitGuard["apply"]>;
   stored: Prices;
   /** Tickers without a price after this attempt, and why. */
   without: Partial<Record<Ticker, string>>;
@@ -46,11 +48,12 @@ export interface Round {
 }
 
 /** One attempt. `last` holds the last stored prices and is brought up to date. */
-export async function attempt(feed: Feed, keys: Keys, slot: number, last: Prices, mostXlm: number): Promise<Round> {
+export async function attempt(feed: Feed, keys: Keys, slot: number, last: Prices, mostXlm: number, guard = new SplitGuard(undefined, last)): Promise<Round> {
   const [before, looked] = await Promise.all([feed.stored(slot), lookAround()]);
+  const shares = guard.apply(Math.floor(Date.now() / 1000), inSlot(slot, looked).map(([, s]) => s));
   const open = TICKERS.filter((t) => before[t] === undefined);
-  const why = Object.fromEntries(open.map((t) => [t, missing(t, slot, looked, last[t])]));
-  const round: Round = { slot, looked, stored: before, without: Object.fromEntries(Object.entries(why).filter(([, w]) => w)), xlm: 0 };
+  const why = Object.fromEntries(open.map((t) => [t, shares[t]?.pausedSince !== undefined ? PAUSED : missing(t, slot, looked, last[t])]));
+  const round: Round = { slot, looked, shares, stored: before, without: Object.fromEntries(Object.entries(why).filter(([, w]) => w)), xlm: 0 };
   if (open.some((t) => why[t] === null)) {
     const reports: Report[] = inSlot(slot, looked).map(([e, s]) => sign(feed.id, keys.reporters[e], e, s.at, s.prices));
     const sent = await feed.submit(keys.payer, reports, mostXlm);

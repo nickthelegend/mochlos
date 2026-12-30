@@ -51,6 +51,7 @@ export interface Done {
 
 /** Something to do that waits for a free account. The lowest `turn` goes first, in the same turn the largest. */
 interface Todo {
+  ticker?: string;
   id: bigint | string;
   turn: number;
   size: bigint;
@@ -110,6 +111,9 @@ export class TradeKeeper {
 
   /** A new tick is there: look at everything once. */
   async tick(t: Tick) {
+    // Drop queued work before the first asynchronous ledger read. tradeJob will
+    // rebuild it without any pre-pause prices for the affected markets.
+    this.todo = this.todo.filter(job => !job.ticker || t.shares?.[job.ticker]?.pausedSince === undefined);
     this.ticks.set(t.at, t);
     for (const at of this.ticks.keys()) if (at < t.at - 120) this.ticks.delete(at);
     await this.look();
@@ -154,7 +158,7 @@ export class TradeKeeper {
         }
         this.live.add(p.id);
         const job = tradeJob(p, [...this.ticks.values()], Date.now() / 1000 - LEDGER_BEHIND);
-        if (job) todo.push({ id: p.id, turn: turnOf(p, job), size: p.size, work: (t) => this.work(t, p, job) });
+        if (job) todo.push({ id: p.id, ticker: p.ticker, turn: turnOf(p, job), size: p.size, work: (t) => this.work(t, p, job) });
       }
       // what is urgent doesn't wait for the look at the pool
       if (mine === this.looks) this.plan(todo);
