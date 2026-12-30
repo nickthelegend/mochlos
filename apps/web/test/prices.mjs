@@ -12,13 +12,28 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   // Cut an already open stream AND the polling fallback. Neither a chart nor Gate can enable a trade.
   const trade = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await trade.addInitScript(() => {
+    const streams = new Set();
+    window.EventSource = class extends EventSource {
+      constructor(...args) { super(...args); streams.add(this); }
+    };
+    window.cutStreams = () => { for (const stream of streams) stream.close(); };
+  });
+  // Simulate an older server without history. The live tick must still draw both short intervals.
+  await trade.route("**/ticks/history**", route => route.abort());
   const stream = trade.waitForResponse(r => r.url().endsWith("/ticks/stream") && r.ok(), { timeout: 40_000 });
   await trade.goto(`${base}/trade/SPY`, { waitUntil: "domcontentloaded" });
   await stream;
   await trade.locator(".trade-price strong", { hasText: "$" }).waitFor();
+  for (const step of ["1m", "5m"]) {
+    await trade.getByRole("tab", { name: step, exact: true }).click();
+    await trade.getByRole("tab", { name: `${step} · Ours` }).waitFor();
+    await trade.locator(".tchart-wait").waitFor({ state: "hidden" });
+  }
   await trade.context().setOffline(true);
+  await trade.evaluate(() => window.cutStreams());
   await trade.locator(".trade-price", { hasText: "No price now" }).waitFor({ timeout: 33_000 });
-  assert.ok(!(await trade.title()).includes("$"));
+  await trade.waitForFunction(() => !document.title.includes("$"));
   await trade.context().setOffline(false);
   await trade.locator(".trade-price strong", { hasText: "$" }).waitFor({ timeout: 40_000 });
   await trade.route("**/ticks/**", route => route.abort());
@@ -32,6 +47,20 @@ try {
     page.on("pageerror", e => errors.push(e.message));
     await page.route("**/ticks/outside/*", route => route.abort());
     await page.goto(`${base}/trade/SPY`, { waitUntil: "domcontentloaded" });
+    if (width === 1440) {
+      await page.locator(".trade-price strong", { hasText: "$" }).waitFor();
+      await page.locator(".tt-risk button").click();
+      const help = page.locator(".trade-what");
+      await help.getByText(/liquidated once/).waitFor();
+      assert.doesNotMatch(await help.innerText(), /\b1 times\b/);
+      await page.keyboard.press("Escape");
+      await page.locator(".tt-more summary").click();
+      await page.locator("#tt-limit").fill("9999");
+      await page.locator(".tt-why[role=status]", { hasText: /immediately near \$/ }).waitFor();
+      const [entry, line] = await page.evaluate(() => [".tt-why[role=status]", ".tt-rows .is-liq"]
+        .map(s => Number(document.querySelector(s).textContent.replace(/,/g, "").match(/\$([\d]+\.\d{2})/)[1])));
+      assert.ok(Math.abs(line - entry * 0.956) < 0.02, "The 20× line follows the displayed entry");
+    }
     await page.locator('.trade-src a[href="/prices"]').click();
     const rows = page.locator(".price-check tbody tr");
     await rows.first().waitFor();

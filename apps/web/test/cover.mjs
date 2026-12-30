@@ -17,7 +17,15 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, timeo
 const errors = [];
 const visitor = async (width, height, at) => {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
-  if (at) await p.clock.setSystemTime(new Date(at));
+  // Move the exchange calendar for the hours note, leaving the age of real signed ticks intact.
+  if (at) await p.addInitScript(instant => {
+    const offset = Date.parse(instant) - Date.now();
+    const format = Intl.DateTimeFormat.prototype.formatToParts;
+    Intl.DateTimeFormat.prototype.formatToParts = function (value) {
+      const ny = this.resolvedOptions().timeZone === "America/New_York";
+      return format.call(this, ny && typeof value === "number" ? value + offset : value);
+    };
+  }, at);
   p.on("pageerror", (e) => errors.push(e.message));
   return p;
 };

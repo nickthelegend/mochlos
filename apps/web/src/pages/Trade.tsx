@@ -316,7 +316,7 @@ function Desk({ listed }: { listed: Market }) {
           <p>A jump can take the whole stake.</p>
           {days !== undefined && (
             <p>
-              We replayed 365 midnights through Dec 24, 2026. This {draft.long ? "long" : "short"} faced liquidation on {days === 1 ? "one day" : `${days} days`}.
+              We replayed 365 midnights through Dec 24, 2026. This {draft.long ? "long" : "short"} was liquidated {days === 1 ? "once" : `${days} times`}.
             </p>
           )}
           {draft.cover && <p>Matched with your shares: both fees and a day's holding are in the table.</p>}
