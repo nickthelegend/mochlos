@@ -1,7 +1,6 @@
 # Testing
 
-Every count below is from a real run between Dec 23 and 25 2026, on macOS (arm64), and since Dec 30 with the tests of
-[/cheat](SECURITY.md#try-to-cheat). Rerun them with the command shown.
+These counts combine the December 23–25, 2026 runs on macOS (arm64) with the December 30 offline suite and [/cheat](SECURITY.md#try-to-cheat) testnet runs. The Rust and older testnet results are carried forward.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
@@ -13,9 +12,13 @@ Every count below is from a real run between Dec 23 and 25 2026, on macOS (arm64
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 266 | 266 passed |
-| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 65 | 64 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **517** | 516 passed, 1 skipped |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 285 | 285 passed |
+| **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
+| **Total** | | **537** | 536 passed, 1 skipped |
+
+December 30, 2026 on `splits` — 134 SDK, 61 keeper, 47 reporter and 43 web tests passed. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
+
+New browser checks for review are `pnpm test:splits` (display states), `pnpm test:cover` (past losses) and `pnpm test:cheat` (seven attempts). Run against a fresh local build. The browser results below predate these changes.
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 160 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
@@ -169,6 +172,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
 
 ### The testnet runs
 
+- **Dec 30 2026, 16:20 UTC**, the new split case in `cheat.testnet.test.ts` passed separately. [Stellar testnet refused the false split](https://stellar.expert/explorer/testnet/tx/935631e13f44ad0d51ea77d5091d7a48ecce612853b6b9621540f8a7a0283876) with `Crypto, InvalidInput`. The position stayed open with the same owner and stake.
 - **Dec 30 2026, 07:32 UTC,** only the six new tests of `cheat.testnet.test.ts`: 6 passed, each attempt refused in its ledger for the reason it should be, and
   Horizon names every one of them as failed. The other 59 were not run again that day.
 - **Dec 24 2026, 23:26 UTC, to Dec 25, 00:21 UTC,** on `c61e768`: 58 of 59 passed, 1 was skipped, because no note was due at that moment.
