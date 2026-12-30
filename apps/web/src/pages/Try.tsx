@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Fund, toUnits, type FundInfo } from "@mochlos/sdk";
-import { fundByKey, NET, useFunds, useHoldings, useRoom } from "../lib/chain";
+import { fundByKey, LIVE_FUNDS, NET, useFunds, useHoldings, useRoom } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
 import { n7, num, usd } from "../lib/format";
 import { useKeeper } from "../lib/keeper";
@@ -145,7 +145,7 @@ export default function Try() {
       stage: (
         <>
           <KeeperBench focus={focus} />
-          <KeeperRuns />
+          <KeeperRuns fund={(focus?.info ?? LIVE_FUNDS[0]).key} />
         </>
       ),
     },
