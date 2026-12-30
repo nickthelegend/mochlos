@@ -42,6 +42,8 @@ export interface Plan {
   hour: number;
   maxWin: number;
   quote: TradeQuote;
+  /** A limit that would already fill at this tick, including any spread. */
+  marketable?: boolean;
 }
 const SOME = 1000;
 /** Without a price everything but `liq` is still right: only the distance matters. */
@@ -61,6 +63,16 @@ export function plan(m: Pick<Market, "spreadBps">, stake: number, lev: number, l
     quote,
   };
 }
+/** The contract compares the limit against the actual entry, including the worse side and spread.
+ * A resting limit is already an entry price. Don't charge spread a second time on it. */
+export function orderPlan(m: Pick<Market, "spreadBps">, stake: number, lev: number, long: boolean, price: number | undefined, limit: number): Plan {
+  const current = plan(m, stake, lev, long, price);
+  if (!limit) return current;
+  const entry = current.quote.entry, bound = toPrice(limit);
+  if (price && (long ? entry <= bound : entry >= bound)) return { ...current, marketable: true };
+  return plan({ spreadBps: 0 }, stake, lev, long, limit);
+}
+
 /** What a new position pays on top of both fees, in dollars. */
 export interface Worse {
   /** Only two exchanges have a price: it opens at the worse one and closes at the other. */
@@ -91,8 +103,8 @@ export function liquidationWords(p: Plan, long: boolean) {
 }
 
 /** What stands in the three price boxes under the order. Undefined when it can be sent. */
-export function wrongPrices(o: { long: boolean; limit: number; take: number; stop: number; price?: number; liq: number }): string | undefined {
-  const from = o.limit || o.price;
+export function wrongPrices(o: { long: boolean; take: number; stop: number; price?: number; liq: number }): string | undefined {
+  const from = o.price;
   if (!from) return undefined;
   const above = o.long ? "above" : "below";
   const below = o.long ? "below" : "above";

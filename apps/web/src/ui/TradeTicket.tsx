@@ -4,7 +4,7 @@ import { assetInfo, Trade, xlm, type TradeOrder } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useCost } from "../lib/cost";
 import { mostStake, type Acts, type Desk } from "../lib/desk";
-import { num, usd } from "../lib/format";
+import { num, px, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { TRADE_ID, type Quote } from "../lib/ticks";
 import { liquidationWords, coverStake, MIN_LEV, SLIP, toPrice, toUsdc, worse, wrongPrices, type Market, type Plan } from "../lib/trade";
@@ -65,12 +65,12 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
   const stake = Number(draft.stake) || 0;
   const { lev } = draft;
   const limit = Number(draft.limit) || 0;
-  const { price } = quote;
+  const price = limit || quote.price ? px(p.quote.entry) : undefined;
   const [more, setMore] = useState(!!(draft.limit || draft.take || draft.stop));
   const extra = quote.said && worse(market, stake, lev, draft.long, quote.said);
   /** What fits right now: into the pool on this side, and out of this wallet. */
   const fits = desk && Math.floor(Math.min(mostStake(desk, market.id, draft.long, lev), usdc !== undefined && usdc >= 1 ? usdc : Infinity));
-  const wrong = wrongPrices({ long: draft.long, limit, take: Number(draft.take) || 0, stop: Number(draft.stop) || 0, price, liq: p.liq });
+  const wrong = wrongPrices({ long: draft.long, take: Number(draft.take) || 0, stop: Number(draft.stop) || 0, price, liq: p.liq });
   return (
     <div className="tt">
       <Direction draft={draft} set={set} />
@@ -134,6 +134,7 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
           </p>
         )}
       </details>
+      {p.marketable && price && <p className="tt-why" role="status">May fill immediately near {usd(price)}.</p>}
       <Act market={market} quote={quote} draft={draft} wrong={wrong} said={more} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
       {/* on the phone the red strip right above says it */}
       <p className="tt-risk">
@@ -241,7 +242,7 @@ export function Act({ market, quote, draft, wrong, said, desk, usdc, acts, set, 
   if (cost.error) return off(cost.error);
   if (cost.busy || !cost.cost) return off("Checking the network fee…");
   return on(
-    limit ? `${name} at ${usd(limit)}` : name,
+    limit ? `${name} · limit ${usd(limit)}` : name,
     () =>
       void acts
         .run("open", (t, me) => t.open(me, order))

@@ -26,7 +26,7 @@ export function PositionPanel({ p, market, price, acts, exits, setExits, usdc, r
   const [fold, setFold] = useState(false);
   const was = exitsOf(p);
   const changed = exits.take !== was.take || exits.stop !== was.stop;
-  const bad = changed && s ? wrongPrices({ long: p.long, limit: 0, take: Number(exits.take), stop: Number(exits.stop), price, liq: s.liq }) : undefined;
+  const bad = changed && s ? wrongPrices({ long: p.long, take: Number(exits.take), stop: Number(exits.stop), price, liq: s.liq }) : undefined;
   const id = String(p.id);
   const open = p.state === TradeState.Open && !p.closing_bps;
   const add = Number(more) || 0;

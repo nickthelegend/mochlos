@@ -2,7 +2,7 @@ import { TradeState, unitsOf, worthAt, type Tick, type TickPrice, type TradePosi
 import { describe, expect, it } from "vitest";
 import { continuous, joined } from "../../src/lib/candles";
 import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
-import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, liquidationWords, nextBell, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
+import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, liquidationWords, nextBell, orderPlan, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
 const SPY = { spreadBps: 0 };
 /** What a tick says: one price, or two where only two exchanges have one. */
@@ -75,8 +75,8 @@ describe("an order before it is signed", () => {
 });
 
 describe("prices in the boxes", () => {
-  const long = { long: true, limit: 0, take: 0, stop: 0, price: 700, liq: 669 };
-  const short = { long: false, limit: 0, take: 0, stop: 0, price: 700, liq: 731 };
+  const long = { long: true, take: 0, stop: 0, price: 700, liq: 669 };
+  const short = { long: false, take: 0, stop: 0, price: 700, liq: 731 };
   it("empty boxes are fine", () => expect(wrongPrices(long)).toBeUndefined());
   it("each on its side", () => {
     expect(wrongPrices({ ...long, take: 720, stop: 680 })).toBeUndefined();
@@ -90,7 +90,27 @@ describe("prices in the boxes", () => {
     expect(wrongPrices({ ...long, stop: 660 })).toMatch(/liquidated/);
     expect(wrongPrices({ ...short, stop: 740 })).toMatch(/liquidated/);
   });
-  it("counts from the limit when there is one", () => expect(wrongPrices({ ...long, limit: 650, take: 690, liq: 621 })).toBeUndefined());
+  it("uses today’s entry for a crossing long, short or exact match, including exits", () => {
+    for (const [buy, limit] of [[true, 9999], [false, 1], [true, 669], [false, 669]] as const) {
+      const p = orderPlan(SPY, 100, 20, buy, 669, limit);
+      expect(p.marketable).toBe(true);
+      expect(p.liq).toBeCloseTo(669 * (buy ? 0.956 : 1.044), 4);
+      expect(wrongPrices({ long: buy, price: Number(p.quote.entry) / 1e14, take: buy ? 680 : 660, stop: 0, liq: p.liq })).toBeUndefined();
+    }
+  });
+  it("respects the opening side, spread and resting limit without predicting a fill offline", () => {
+    const pair = said(669, 670);
+    const spread = { spreadBps: 5 };
+    for (const buy of [true, false]) {
+      const price = Number(pair.toOpen(buy)) / 1e14;
+      const p = orderPlan(spread, 100, 10, buy, price, price);
+      expect(p.marketable).toBeFalsy();
+      expect(p.quote.entry).toBe(toPrice(price));
+      expect(orderPlan(spread, 100, 10, buy, price, 669.5).marketable).toBeFalsy();
+      expect(orderPlan(spread, 100, 10, buy, undefined, price).marketable).toBeFalsy();
+    }
+    expect(orderPlan(SPY, 100, 20, true, 700, 650).liq).toBeCloseTo(621.4);
+  });
 });
 
 const now = () => BigInt(Math.floor(Date.now() / 1000));

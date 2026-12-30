@@ -8,7 +8,7 @@ import { useActs, useDesk, useHelper, useMine, useNewKeys, useOwed, usePast, use
 import { n7, priceStr, px, signedPct, signedUsd, trend, utc } from "../lib/format";
 import { useMedia, useNow } from "../lib/motion";
 import { now, openAt, usePrice } from "../lib/ticks";
-import { daysGone, awayStr, exchangeHours, exchangeOf, marketOf, nextBell, plan, SLIP, tradePath, TRADE_MARKETS, type Market } from "../lib/trade";
+import { daysGone, awayStr, exchangeHours, exchangeOf, marketOf, nextBell, orderPlan, SLIP, tradePath, TRADE_MARKETS, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { Indicator, TapButton, TapLink } from "../motion/kit";
 import { AssetLogo } from "../ui/FundPlate";
@@ -101,7 +101,7 @@ function Desk({ listed }: { listed: Market }) {
 
   const draft = orderOf(drawn, market.max);
   const { lev } = draft;
-  const p = plan(market, Number(draft.stake) || 0, lev, draft.long, Number(draft.limit) || openAt(quote, draft.long));
+  const p = orderPlan(market, Number(draft.stake) || 0, lev, draft.long, openAt(quote, draft.long), Number(draft.limit));
   const levels = useMemo<Level[]>(() => {
     const at = (v: string | bigint) => (typeof v === "bigint" ? px(v) : Number(v));
     const own = one
@@ -322,7 +322,11 @@ function Desk({ listed }: { listed: Market }) {
           {draft.cover && <p>Matched with your shares: both fees and a day's holding are in the table.</p>}
           <p>The most this one can win is {money(p.maxWin)}.</p>
           {quote.said && quote.said.low !== quote.said.high && <p>Two exchanges agree on {a.label} now. You open and close at worse prices.</p>}
-          <p>It opens at the next price. If that is over {SLIP * 100}% worse than now, your stake comes back.</p>
+          {draft.limit ? (
+            <p>The price must meet your limit. The next tick must still qualify.</p>
+          ) : (
+            <p>It opens at the next price. Over {SLIP * 100}% worse? Your stake comes back.</p>
+          )}
         </div>
       </Sheet>
     </>
