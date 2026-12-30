@@ -316,7 +316,7 @@ function Desk({ listed }: { listed: Market }) {
           <p>A gap when the US market opens can take the whole stake, never more.</p>
           {days !== undefined && (
             <p>
-              On {days} of the last 365 days, a {lev}× {a.label} {draft.long ? "long" : "short"} from midnight would have been liquidated within a day.
+              We replayed 365 midnights, to Dec 24 2026. This {draft.long ? "long" : "short"}, liquidated within a day: {days} times.
             </p>
           )}
           {draft.cover && <p>Matched with your shares: both fees and a day's holding are in the table.</p>}
