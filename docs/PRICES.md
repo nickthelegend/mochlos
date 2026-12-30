@@ -1,7 +1,7 @@
 # Check our prices
 
 Run `pnpm check:prices` from the repo after installing dependencies. No wallet or API key is needed.
-It reads Stellar testnet and Yahoo Finance directly. The [page](https://mochlos-stellar.vercel.app/prices) gets Yahoo quotes through our
+It reads Stellar testnet and Yahoo Finance directly. Our newest signed tick comes from our own server. The [page](https://mochlos-stellar.vercel.app/prices) gets Yahoo quotes through our
 ticks server, which caches each response for a minute. Use the command to bypass that server for the outside quote.
 
 We run all three reporters on one server. They read Kraken, Gate and Raydium for xStocks,

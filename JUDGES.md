@@ -55,6 +55,8 @@ More, if you want it:
   Freighter's protocol, not with the Freighter extension.
 - `pnpm year` replays the last year: each fund next to a plain loan ([docs/YEAR.md](docs/YEAR.md)).
 - `pnpm check:feeds` asks the feeds for all 27 listed markets.
+- `pnpm check:prices` holds our six prices against Yahoo Finance ([docs/PRICES.md](docs/PRICES.md)). While the exchange is closed there is
+  nothing to compare: it says so and exits with 2.
 - `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
 
 ## Where to look in the code

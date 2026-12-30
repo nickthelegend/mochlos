@@ -17,7 +17,7 @@ Up to 20x on ETFs and stocks, on Stellar.
   the first price signed after it. The most you can lose is your stake: at 20x a move of 4.4% against you takes about nine tenths of it,
   and a jump can take all. The most you can win is locked in the pool before the position opens.
 - **Cover.** You hold $1,000 of SPY: one tap opens the short that matches it. It takes a rise away too. On 2,190 past windows of thirty
-  days on six markets, Cover at 2x ended $37 down each time, which is its fees. At 5x it can end early and do worse than nothing
+  days on six markets, Cover at 2x ended $37 down each time, which is its fees. From 3x it can end early and do worse than no Cover
   ([docs/COVER.md](docs/COVER.md)).
 - **Share changes.** Our reporters adjust the price for splits and reinvested dividends before they sign, and pause a market that doesn't
   match. The guard runs there, not in the contract. Three real splits and a crash are replayed in [docs/SPLITS.md](docs/SPLITS.md).

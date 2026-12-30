@@ -16,6 +16,9 @@ pnpm test:cheat        # the same seven pressed on /cheat in a fresh Chrome, and
 pnpm test:play         # /play from the first page to the refused attack, then on a phone, stopped halfway and taken up again
 pnpm test:cover        # /cover: $1,000 of SPY covered with a real short and closed again, and the note when the exchange is closed
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
+pnpm check:prices      # our six prices against Yahoo Finance (PRICES.md); exits with 2 while the exchange is closed
+pnpm test:prices       # /prices in Chrome, with the app running
+pnpm year:trade        # on how many of 365 past days a trade would have been liquidated, at every leverage
 pnpm check:feeds       # asks the feeds for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261
 pnpm restock:desk      # the largest buy and redeem of every fund, and how to refill the desk for coins
