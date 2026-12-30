@@ -13,14 +13,16 @@ Every count below is from a real run between Dec 23 and 25 2026, on macOS (arm64
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 256 | 256 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 266 | 266 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 65 | 64 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **507** | 506 passed, 1 skipped |
+| **Total** | | **517** | 516 passed, 1 skipped |
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 144 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
-the refused attack: 71 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/8def08d6ade9c3402d874985fcd69b34230d1576a53cfa15b99d7f6532a55c9e), [closed](https://stellar.expert/explorer/testnet/tx/8879158e73abbc6a53cb5a041090dc67ea6b5ac977be51f1dcff323aa863ffc1) with 9.80 back, and a
-forged price [refused](https://stellar.expert/explorer/testnet/tx/6e9ab488ba24c84d2800067bb526c4721263d3e98d17fc56fd0950dd49319210). Then on a phone, stopped halfway and taken up again.
+`pnpm test:widths`, 160 screens ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
+the refused attack: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
+forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd44879cd99e22c2ddc40d7a943a6e608a11afd7d8203fa937816155). Then on a phone, stopped halfway and taken up again.
+`pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $200 at 5x, [opened](https://stellar.expert/explorer/testnet/tx/2909ee066b2d6766f304f637cfefce489b054c73bfe6109ee1048e8e7621d738) and [closed](https://stellar.expert/explorer/testnet/tx/9a26a388d42308df9613e21b0f79578dd798b877feafb4052345776407da421d)
+with 199.02 back. The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
 
 `pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
 run on [GitHub Actions](.github/workflows/ci.yml), which passed on Dec 29 2026 at [`86363cb`](https://github.com/nickthelegend/mochlos/commit/86363cb). While the repository was private
@@ -221,11 +223,13 @@ separate authorization, because Rabet can sign neither. Hana's source is not pub
 
 ## Every screen at eight widths
 
-`pnpm start`, then `pnpm test:widths`: 16 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
+`pnpm start`, then `pnpm test:widths`: 20 screens at 375, 390, 768, 1000, 1100, 1180, 1280 and 1440 px on the live contracts. A
 screen fails when text is cut, leaves the page or its box, or is printed over other text, when a fee or a reward reads as
 nothing, when a choice stands alone on a last line, when the page scrolls sideways or throws an error, or when the first
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
+
+On Dec 30 2026 at 09:21 UTC, on a build of `98ecefa`, all 160 screens passed.
 
 On Dec 25 2026 at 00:02 UTC, on a clean checkout of `c61e768`, all 128 screens passed. A few hours earlier, on `351a74f`, it was 124:
 `/keeper` at 1000, 1100, 1180 and 1280 px had 48 words on the first screen while five funds were due, because every due fund brings its
