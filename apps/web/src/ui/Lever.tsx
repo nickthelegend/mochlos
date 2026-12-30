@@ -147,7 +147,8 @@ export function Lever(p: LeverProps) {
         {p.ruler !== false && onChange && (
           <ol className="lev-ruler" style={{ left: -L - px(TIP) - 10 }} aria-hidden="true">
             {stops.map((v) => {
-              const major = v === min || v === max || v % 5 === 0;
+              // a small ruler has no room for 2 and 5
+              const major = v === min || v === max || (v % 5 === 0 && Math.abs(yFor(v) - yFor(min)) > 14);
               return (
                 <li key={v} className={`${major ? "is-major" : ""} ${v <= value ? "on" : ""}`} style={{ top: yFor(v) + p.cord }}>
                   {major && <span className="num">{v}</span>}

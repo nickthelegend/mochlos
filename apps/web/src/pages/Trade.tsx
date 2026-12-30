@@ -184,7 +184,7 @@ function Desk({ listed }: { listed: Market }) {
             ) : (
               rest !== "open" && (
                 <TapButton type="button" onClick={() => setHours(true)}>
-                  <span>{shut}</span>
+                  <span>{shut}</span>{" "}
                   <span>
                     {price && !desk?.pool.stopped && <b>Open here.</b>} <i aria-hidden="true">?</i>
                   </span>

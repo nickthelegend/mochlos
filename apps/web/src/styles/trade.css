@@ -684,6 +684,9 @@ button.trade-name {
   position: relative;
   margin-top: 6px;
 }
+.is-cover .tt-act {
+  margin-top: 14px;
+}
 .tt-act .btn {
   height: 56px;
   font-size: 19px;
