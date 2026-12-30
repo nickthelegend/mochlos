@@ -11,6 +11,7 @@ pnpm test:try          # a trade from the front page, then the four buttons of /
 pnpm cheat             # six attempts to cheat the live Trade contract, each refused in a real transaction; no keys
 pnpm test:cheat        # the same six pressed on /cheat in a fresh Chrome, and what the page says without prices
 pnpm test:play         # /play from the first page to the refused attack, then on a phone, stopped halfway and taken up again
+pnpm test:cover        # /cover: $1,000 of SPY covered with a real short and closed again, and the note when the exchange is closed
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:feeds       # asks the feeds for every listed market
 pnpm keeper --dry-run  # the command-line keeper; without the flag it sends. Ours: --loop 60 --leave 60 --health 5261

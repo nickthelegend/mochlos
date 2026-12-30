@@ -4,7 +4,7 @@
 
 Open [mochlos-stellar.vercel.app/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), press **Or use a test wallet**, pull the
 lever and press **Long SPY**. It opens at the next signed price, about 20 seconds later. Close it whenever you like. Every step ends in a
-receipt link. [/play](https://mochlos-stellar.vercel.app/play) is the same in four buttons, about 70 seconds. [/cheat](https://mochlos-stellar.vercel.app/cheat) lets you attack that same contract and links each refusal. [/try](https://mochlos-stellar.vercel.app/try) does the same for the 3x SPY token, with a stress slider and a fund to level.
+receipt link. [/play](https://mochlos-stellar.vercel.app/play) is the same in four buttons, about 70 seconds. [/cheat](https://mochlos-stellar.vercel.app/cheat) lets you attack that same contract and links each refusal. [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches shares you hold. [/try](https://mochlos-stellar.vercel.app/try) is the same tour for the 3x SPY token, with a stress slider and a fund to level.
 The chat on the Keeper page has a daily limit. Or on your own computer:
 
 ```bash
@@ -50,7 +50,7 @@ More, if you want it:
   for its pay, and compares the stress replay with the contract. It also borrows at Blend's limit until Blend liquidates the loan. About
   40 minutes, mostly waiting for notes to expire and prices to move.
 - `pnpm test:try` trades from the front page in a fresh Chrome (a test wallet, SPY long at 20 times, closed), then presses the buttons of /try.
-- `pnpm cheat` makes the six attempts of /cheat from a terminal, about 35 seconds, no keys. `pnpm test:cheat` presses them in a fresh Chrome. `pnpm test:play` walks /play there.
+- `pnpm cheat` makes the six attempts of /cheat from a terminal, about 35 seconds, no keys. `pnpm test:cheat` presses them in a fresh Chrome. `pnpm test:play` walks /play there, `pnpm test:cover` /cover.
 - `pnpm test:wallet` drives the running app in Chrome with a wallet of our own. The app is tested with our own wallet that speaks
   Freighter's protocol, not with the Freighter extension.
 - `pnpm year` replays the last year: each fund next to a plain loan ([docs/YEAR.md](docs/YEAR.md)).

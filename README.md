@@ -42,6 +42,9 @@ pnpm start                 # prints a link; then go to /trade/SPY
   the ledger that took it, so nobody can trade on a price they already know. A liquidation needs two prices past the line. The most you
   can win is locked in the pool before the position opens, so the money
   for a win is there before it is needed.
+- **Cover.** You hold $1,000 of SPY: [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches it in one tap, and shows first what a fall of 5% or 10%
+  leaves of both, costs included. It takes a rise away too, and it ends if the short is liquidated.
+- **Open while the exchange is closed.** The page says when Nasdaq or NYSE Arca is, by their own calendar, and where the price comes from then.
 - **3x tokens.** 3x SPY, 3x QQQ, 3x NVDA and −2x QQQ, each one token you can hold and pass on, with no loan to manage. You never get a
   margin call; the fund itself can be liquidated. They reset once a day, like the leveraged ETFs you know. Coins and gold too.
 - **Capped notes.** Pay a small premium for "SPY up to +2% by tomorrow, at 3x". The premium is the most you can lose. 27 markets.

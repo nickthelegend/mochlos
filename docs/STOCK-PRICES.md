@@ -86,7 +86,8 @@ the contract gives is the slot's beginning. In the first nine slots
   rebalancing, and no emergency braking either. At 15 minutes the notes sell nothing. A note that ends meanwhile waits and is settled at the first
   price after its end. Blend's pool is less strict: it goes on with the last price for 24 hours.
 - **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close
-  and jump on Monday morning, and this price goes along.
+  and jump on Monday morning, and this price goes along. Since December 6 2026 Nasdaq and NYSE Arca trade from 21:00 to 4:00 as well,
+  Sunday to Thursday. The trade page goes by [their calendar](https://www.nyse.com/trade/hours-calendars) (`exchangeHours`, through 2027).
 - **Splits:** all three show the new price and the contract takes it, but notes don't adjust their strike. On mainnet they must.
 
 ## Check it yourself
