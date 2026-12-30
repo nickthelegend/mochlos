@@ -126,7 +126,7 @@ export default function Docs() {
             <strong>The most you can lose is the stake,</strong> and nobody ever owes more. The most you can win is five times the stake, or half the position if that is less. That sum is locked in the pool before the position opens. $100 can win $500 at 20× and at 10×, but only $100 at 2×.
           </li>
           <li>
-            <strong>Liquidation:</strong> when what is left of the stake is 0.5% of the position's size, at 20× about 4.4% against you. Two prices 10 to 60 seconds apart must both be past that line, and the better one counts. What is left goes back to you. A price that jumps, as at the opening of the US market, can take all of it.
+            <strong>Liquidation:</strong> when what is left of the stake is 0.5% of the position's size, at 20× about 4.4% against you. Two prices 10 to 60 seconds apart must both be past that line, and the better one counts. You get what remains after fees. At 20×, that’s $0–$10 per $100 staked. A price that jumps, as at the opening of the US market, can take all of it.
           </li>
           <li>
             <strong>How often that happens:</strong> opened at midnight on each of the 365 days to Dec 24 2026, a long would have been liquidated before the next midnight on {gone("SPY")} of them with SPY at {top("SPY")}×, {gone("QQQ")} with QQQ at {top("QQQ")}× and {gone("GLD")} with GLD at {top("GLD")}×. From Gate's hourly highs and lows, <code>pnpm year:trade</code>.

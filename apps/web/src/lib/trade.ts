@@ -2,7 +2,7 @@
  * Trading with leverage: the markets, what an order comes to before it is signed, and the hours of the US stock market.
  * The arithmetic is the contract's own, from the SDK.
  */
-import { HISTORY_BPS, PAST_TRADES, quoteTrade, unitsOf, worthAt, type TickPrice, type TradeQuote } from "@mochlos/sdk";
+import { HISTORY_BPS, PAST_TRADES, TRADE, quoteTrade, unitsOf, worthAt, type TickPrice, type TradeQuote } from "@mochlos/sdk";
 
 export interface Market {
   id: string;
@@ -81,6 +81,15 @@ export function worse(m: Pick<Market, "spreadBps">, stake: number, lev: number, 
 /** Rounded so that it never sounds safer than it is: 4.45% is "4.4%", and so is 4.3999%, which is 4.4% with a price rounded to the cent. */
 export const awayStr = (away: number) => `${(Math.floor(away * 1000 + 0.02) / 10).toFixed(1)}%`;
 
+/** Both ticks must leave at most 0.5% of size after fees. Settlement can be zero on a gap.
+ * Round the upper bound up to a cent so it never excludes a possible payment. */
+export function liquidationWords(p: Plan, long: boolean) {
+  const perCent = 100_000n * 10_000n; // stroops per cent × basis points
+  const cents = (p.quote.size * TRADE.lineBps + perCent - 1n) / perCent;
+  const top = (Number(cents) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return `Liquidation ≈${awayStr(p.away)} ${long ? "down" : "up"} · $0–$${top} back`;
+}
+
 /** What stands in the three price boxes under the order. Undefined when it can be sent. */
 export function wrongPrices(o: { long: boolean; limit: number; take: number; stop: number; price?: number; liq: number }): string | undefined {
   const from = o.limit || o.price;
@@ -109,7 +118,7 @@ export interface Covered {
   shares: number;
   cover: number;
   both: number;
-  /** The short is past its line: its whole stake is counted as gone, and from there on nothing covers the shares. */
+  /** Past the line, the short returns its remaining value and no longer covers the shares. */
   ended: boolean;
 }
 /** Shares worth `shares` dollars and the short that matches them, once the price has moved this far (-0.1 = down 10%). */
@@ -117,9 +126,12 @@ export function covered(m: Pick<Market, "spreadBps">, shares: number, lev: numbe
   const put = toUsdc(coverStake(shares, lev));
   const q = quoteTrade({ stake: put, leverage: Math.round(lev * 100), long: false, price: said.toOpen(false), spreadBps: m.spreadBps });
   const held = { long: false, stake: q.stake, size: q.size, units: unitsOf(q.size, q.entry, false), entry: q.entry, max_win: q.maxWin, opened: 0n };
-  const w = worthAt(held, (said.toClose(false) * BigInt(Math.round((1 + move) * 1e6))) / 1_000_000n, COVER_HELD);
-  const own = shares * move, cover = Number((w.past ? 0n : w.left) - put) / 1e7;
-  return { shares: own, cover, both: own + cover, ended: w.past };
+  const after = (price: bigint) => worthAt(held, (price * BigInt(Math.round((1 + move) * 1e6))) / 1_000_000n, COVER_HELD);
+  // At a sustained move, liquidation uses the better price. A voluntary close uses the worse.
+  const better = after(said.toOpen(false));
+  const paid = better.past ? better : after(said.toClose(false));
+  const own = shares * move, cover = Number(paid.left - put) / 1e7;
+  return { shares: own, cover, both: own + cover, ended: better.past };
 }
 
 export { exchangeHours, exchangeOf, nextBell, type Hours } from "@mochlos/sdk";

@@ -308,20 +308,20 @@ function Desk({ listed }: { listed: Market }) {
       <Sheet open={what} onClose={() => setWhat(false)} title={`What ${lev}× means`}>
         <div className="trade-what">
           <p>
-            A 1% move in {a.label} is {lev}% of your stake.
+            When {a.label} moves 1%, your stake moves {lev}%.
           </p>
           <p>
-            {awayStr(p.away)} against you closes the position. What is left of the stake comes back.
+            Liquidation starts around {awayStr(p.away)} against you. Two ticks must cross that line. You get what remains after fees.
           </p>
-          <p>A gap when the US market opens can take the whole stake, never more.</p>
+          <p>A jump can take the whole stake.</p>
           {days !== undefined && (
             <p>
-              We replayed 365 midnights, to Dec 24 2026. This {draft.long ? "long" : "short"}, liquidated within a day: {days} times.
+              We replayed 365 midnights through Dec 24, 2026. This {draft.long ? "long" : "short"} faced liquidation on {days === 1 ? "one day" : `${days} days`}.
             </p>
           )}
           {draft.cover && <p>Matched with your shares: both fees and a day's holding are in the table.</p>}
           <p>The most this one can win is {money(p.maxWin)}.</p>
-          {quote.said && quote.said.low !== quote.said.high && <p>Only two exchanges have a price for {a.label} now, so it opens and closes at the worse one.</p>}
+          {quote.said && quote.said.low !== quote.said.high && <p>Two exchanges agree on {a.label} now. You open and close at worse prices.</p>}
           <p>It opens at the next price. If that is over {SLIP * 100}% worse than now, your stake comes back.</p>
         </div>
       </Sheet>

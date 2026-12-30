@@ -17,7 +17,7 @@
 - **The most you can lose is the stake.** The most you can win is five times the stake, or half the size if that is less. That sum is
   locked in the pool before the position opens. $100 can win $500 at 20x and at 10x, but only $100 at 2x.
 - **Liquidation.** When what is left of the stake is 0.5% of the size, at 20x about 4.4% against you. Two prices 10 to 60 seconds apart
-  must both be past the line, and the better one counts. What is left goes back to you.
+  must both be past the line, and the better one counts. You get what remains after fees. At 20x, that’s $0–$10 per $100 staked.
 - **Fees.** 0.05% of the size to open, the same to close, and 0.005% of it an hour. They go to the pool.
 - **Exits and limits.** Take profit, stop loss, a limit price that waits up to 7 days, closing a part, adding stake.
 - **Anyone can be the keeper.** Filling an order, an exit and a liquidation are public calls that pay 0.02 USDC. Ours looks at every

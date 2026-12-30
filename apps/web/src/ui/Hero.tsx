@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSize } from "../lib/motion";
-import { awayStr, MIN_LEV, plan, tradePath, type Market } from "../lib/trade";
+import { liquidationWords, MIN_LEV, plan, tradePath, type Market } from "../lib/trade";
 import { IconArrow } from "./icons";
 import { Lever } from "./Lever";
 import { Tape } from "./Market";
@@ -116,7 +116,7 @@ export function Hero({ markets }: { markets: Market[] }) {
       <div className={`poster-foot ${beside ? "is-beside" : ""}`}>
         <p className="poster-line">
           <strong>
-            {awayStr(p.away)} down takes your ${STAKE}.
+            {liquidationWords(p, true)}
           </strong>
         </p>
         <div className="poster-act">

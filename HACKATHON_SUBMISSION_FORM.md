@@ -14,8 +14,8 @@ Up to 20x on ETFs and stocks, on Stellar.
 ## What it does
 
 - **Trade.** Long or short on SPY, QQQ and GLD with up to 20x, on NVDA, AAPL and TSLA with up to 10x, day and night. An order fills at
-  the first price signed after it. The most you can lose is your stake: at 20x a move of 4.4% against you takes about nine tenths of it,
-  and a jump can take all. The most you can win is locked in the pool before the position opens.
+  the first price signed after it. At 20x, liquidation starts around 4.4% against you. You get back $0–$10 per $100 staked.
+  A jump can take the whole stake. The most you can win is locked in the pool before the position opens.
 - **Cover.** You hold $1,000 of SPY: one tap opens the short that matches it. It takes a rise away too. On 2,190 past windows of thirty
   days on six markets, Cover at 2x ended $37 down each time, which is its fees. From 3x it can end early and do worse than no Cover
   ([docs/COVER.md](docs/COVER.md)).

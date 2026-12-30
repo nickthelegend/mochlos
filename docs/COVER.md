@@ -2,7 +2,7 @@
 
 **At 2×, where the page starts, Cover held in all 2,190 windows of thirty days we tried** (six markets, 365 start days each). Each of them ended $37 down on $1,000: its fees, and nothing else. Alone, the worst month lost between $92 (SPY) and $411 (NVDA).
 
-**At more leverage it can end early, and then it can be worse than nothing.** A sharp rise liquidates the short; if the price falls back, the shares take the fall and the short's stake is gone. At 5× a month of AAPL lost $153.70 with Cover and $102.22 without.
+**At more leverage it can end early, and then it can be worse than nothing.** A sharp rise liquidates the short; if the price falls back, the shares take the fall without cover. Liquidation returns what remains after fees. At 5× a month of AAPL lost $153.70 with Cover and $102.22 without.
 
 **It isn't free.** $37 a month is 3.7%, and it takes the gains too: in the months the shares rose, you would have kept none of it.
 

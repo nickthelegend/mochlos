@@ -1,8 +1,8 @@
-import { TradeState, unitsOf, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
+import { TradeState, unitsOf, worthAt, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
 import { continuous, joined } from "../../src/lib/candles";
 import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
-import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, nextBell, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
+import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, liquidationWords, nextBell, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
 const SPY = { spreadBps: 0 };
 /** What a tick says: one price, or two where only two exchanges have one. */
@@ -28,16 +28,36 @@ describe("the candles", () => {
 });
 
 describe("an order before it is signed", () => {
-  it("$100 at 20x is $2,000, costs $1 each way and is gone 4.4% down", () => {
+  it("$100 at 20x is $2,000, costs $1 each way and reaches liquidation 4.4% down", () => {
     const p = plan(SPY, 100, 20, true, 737.37);
     expect([p.size, p.fee, p.hour, p.maxWin]).toEqual([2000, 1, 0.1, 500]);
     expect(p.liq).toBeLessThan(737.37);
     expect(awayStr(p.away)).toBe("4.4%");
   });
-  it("a short is gone above", () => {
+  it("a short reaches liquidation above", () => {
     const p = plan(SPY, 100, 20, false, 737.37);
     expect(p.liq).toBeGreaterThan(737.37);
     expect(awayStr(p.away)).toBe("4.4%");
+  });
+  it("quotes the return at the line, the Rust liquidation example and a gap", () => {
+    // contracts/trade/src/test.rs: liquidation_takes_two_ticks_and_gives_back_what_is_left
+    const p = plan(SPY, 100, 20, true, 700);
+    expect(liquidationWords(p, true)).toBe("Liquidation ≈4.4% down · $0–$10 back");
+    const held = { ...position(), opened: 0n };
+    expect(worthAt(held, p.quote.line, 0).left).toBe(toUsdc(10));
+    const paid = worthAt(held, toPrice(669.1), 40);
+    expect(paid.past).toBe(true);
+    expect(paid.left).toBeGreaterThan(toUsdc(9));
+    expect(paid.left).toBeLessThan(toUsdc(10));
+    expect(worthAt(held, toPrice(600), 40).left).toBe(0n);
+  });
+  it("scales the upper return with size on either side", () => {
+    for (const long of [true, false]) for (const lev of [2, 5, 10, 20]) {
+      const p = plan(SPY, 10, lev, long, 700), q = p.quote;
+      const held = { ...q, long, units: unitsOf(q.size, q.entry, long), max_win: q.maxWin, opened: 0n };
+      const paid = Number(worthAt(held, q.line, 0).left) / 1e7;
+      expect(liquidationWords(p, long)).toContain(`${long ? "down" : "up"} · $0–$${paid} back`);
+    }
   });
   it("without a price the distance is still right, and there is no liquidation price", () => {
     const p = plan(SPY, 100, 10, true);
@@ -215,12 +235,14 @@ describe("shares with a short against them", () => {
   it("takes a rise away as well", () => {
     expect(covered(SPY, 1000, 5, said(690), 0.1).cover).toBeCloseTo(-100 - COSTS, 4);
   });
-  it("ends when it is liquidated: the stake is lost, and never more", () => {
+  it("returns the remainder on liquidation and nothing after a large gap", () => {
     const line = plan(SPY, 200, 5, false, 690);
     expect(covered(SPY, 1000, 5, said(690), line.away - 0.005).ended).toBe(false);
     const gone = covered(SPY, 1000, 5, said(690), line.away + 0.001);
     expect(gone.ended).toBe(true);
-    expect(gone.cover).toBe(-200);
+    expect(gone.cover).toBeGreaterThan(-200);
+    // $195 adverse move plus $1 for both sides and $1.20 to hold.
+    expect(gone.cover).toBeCloseTo(-195 - COSTS, 2);
     expect(covered(SPY, 1000, 20, said(690), 0.1)).toMatchObject({ cover: -50, ended: true });
     expect(covered(SPY, 1000, 20, said(690), 0.1).both).toBeCloseTo(50, 6);
   });

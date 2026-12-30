@@ -15,8 +15,7 @@ When a price is missing or old, the contracts refuse to act and the page says th
   close and liquidate at any price ([SECURITY.md](../SECURITY.md#trade-up-to-20x)).
 - **20x is short.** On 1 of the 365 days to Dec 24 2026 a 20x long on SPY opened at midnight UTC would have been liquidated before
   the next midnight; on GLD, 19. By Gate's hourly highs and lows: `pnpm year:trade`.
-- **A gap can take the whole stake.** The US market opens with jumps, and a price that jumps past your line leaves nothing. It never
-  takes more than the stake.
+- **A gap can take the whole stake.** Liquidation returns what remains after fees. A large jump can leave nothing.
 - **The liquidation we show ran on made-up prices.** A second copy of the contract with test signers went through it on testnet, because
   the real price did not move 4.4% while we watched. That copy is not used by the app.
 - **Our keeper fills the orders.** Anyone may, and is paid, but so far nobody else has.

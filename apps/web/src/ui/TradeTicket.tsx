@@ -7,7 +7,7 @@ import { mostStake, type Acts, type Desk } from "../lib/desk";
 import { num, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { TRADE_ID, type Quote } from "../lib/ticks";
-import { awayStr, coverStake, MIN_LEV, SLIP, toPrice, toUsdc, worse, wrongPrices, type Market, type Plan } from "../lib/trade";
+import { liquidationWords, coverStake, MIN_LEV, SLIP, toPrice, toUsdc, worse, wrongPrices, type Market, type Plan } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { TapButton } from "../motion/kit";
 import { IconChevron } from "./icons";
@@ -92,7 +92,7 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
           <dd className="num">{p.liq > 0 ? <span className="is-liq">{usd(p.liq)}</span> : quote.error ? "–" : <Shimmer w={70} h={16} />}</dd>
         </div>
         <div className="is-win">
-          <dt>Most you can win</dt>
+          <dt>Maximum win</dt>
           <dd className="num">{money(p.maxWin)}</dd>
         </div>
         <div>
@@ -102,15 +102,15 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
           </dd>
         </div>
         <div className="is-hour">
-          <dt>Per hour</dt>
+          <dt>Hourly</dt>
           <dd className="num">{usd(p.hour, p.hour && p.hour < 0.01 ? 4 : 2)}</dd>
         </div>
         {/* one row, whatever the cause: the sum has both in it */}
         {!!extra && (extra.pair > 0 || extra.spread > 0) && (
           <div className="is-worse">
-            <dt>{extra.pair ? "Two prices now" : `Opens ${market.spreadBps / 100}% worse`}</dt>
+            <dt>{extra.pair ? "Price gap" : `Opens ${market.spreadBps / 100}% worse`}</dt>
             <dd className="num">
-              {extra.pair > 0 && "about"} {cent(extra.pair + extra.spread)} more
+              ≈{cent(extra.pair + extra.spread)} to open and close
             </dd>
           </div>
         )}
@@ -139,7 +139,7 @@ export function TradeTicket({ market, quote, draft, p, set, desk, usdc, acts, ex
       <p className="tt-risk">
         {!phone && (
           <>
-            {awayStr(p.away)} {draft.long ? "down" : "up"} takes your {money(stake)}.
+            {liquidationWords(p, draft.long)}
           </>
         )}
         <button type="button" onClick={explain} aria-label={`What ${lev} times means`}>

@@ -16,7 +16,7 @@ import { chooseMarket, ETFS, pendingPlay, PLAY_STAKE as STAKE, rememberPlay, res
 import { useLive } from "../lib/store";
 import { useStranger } from "../lib/stranger";
 import { openAt, readHistory, TRADE_ID, usePrice, useTick, type Quote } from "../lib/ticks";
-import { awayStr, marketOf, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
+import { liquidationWords, marketOf, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
 import { CheatStage, someTrade } from "../ui/CheatStage";
@@ -192,7 +192,7 @@ function Round({ choice, began }: { choice?: string; began: { current: number | 
         : !quote.price ? button("No price right now")
         : !choice ? button("Checking markets…")
         : button(`Long ${ticker} at ${L}×`, ready && !cost.busy && !cost.tooDear ? () => void long() : undefined),
-      under: waits && asked ? <TxLink hash={asked}>Your order</TxLink> : <>{awayStr(p.away)} down takes your ${STAKE}.{cost.cost && <span className="num"> Network fee {feeText(cost)}</span>}</>,
+      under: waits && asked ? <TxLink hash={asked}>Your order</TxLink> : <>{liquidationWords(p, true)}{cost.cost && <span className="num"> Network fee {feeText(cost)}</span>}</>,
       bad: back ? `${WHY[over!.why]}. Your stake came back.` : acts.error?.key === "open" ? acts.error.text : (positions.error?.message ?? stop ?? cost.error),
       stage: <PullStage market={market} lev={waits || acts.busy === "open" ? L : lev} set={waits || acts.busy ? undefined : setLev} size={p.size} />,
     },
