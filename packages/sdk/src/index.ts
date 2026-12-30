@@ -16,6 +16,7 @@ export * from "./room.js";
 export * from "./notes.js";
 export * from "./trade.js";
 export * from "./both-notes.js";
+export * from "./cheat.js";
 export * from "./stress.js";
 export * from "./past-days.js";
 export * from "./past-trades.js";

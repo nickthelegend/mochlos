@@ -525,7 +525,8 @@ export interface TradeOrder {
   stop?: bigint;
 }
 
-const wire = (t: Tick) => ({
+/** A tick as an argument of the contract. */
+export const tickArg = (t: Tick) => ({
   at: BigInt(t.at),
   reports: t.reports.map((r) => ({ by: r.by, prices: new Map(Object.entries(r.prices).sort(([a], [b]) => (a < b ? -1 : 1))), sig: Buffer.from(r.sig, "hex") })),
 });
@@ -572,7 +573,7 @@ export class Trade {
   // -------- anybody; `to` gets the small reward
   /** Opens or closes what was asked for, at its tick. */
   fill(id: bigint, tick: Tick, to: string): Promise<Sent<TradeState>> {
-    return this.pays("fill", id, { id, tick: wire(tick), to });
+    return this.pays("fill", id, { id, tick: tickArg(tick), to });
   }
   /** Its tick never came: a close is asked for again, a limit order goes back to waiting for its price. */
   askAgain(id: bigint): Promise<Sent<void>> {
@@ -580,11 +581,11 @@ export class Trade {
   }
   /** Take profit, stop loss or the most it can win was reached. */
   trigger(id: bigint, tick: Tick, to: string): Promise<Sent<TradeWhy>> {
-    return this.pays("trigger", id, { id, tick: wire(tick), to });
+    return this.pays("trigger", id, { id, tick: tickArg(tick), to });
   }
   /** Two ticks 10 to 60 s apart, both past the line. */
   liquidate(id: bigint, first: Tick, second: Tick, to: string): Promise<Sent<bigint>> {
-    return this.pays("liquidate", id, { id, first: wire(first), second: wire(second), to });
+    return this.pays("liquidate", id, { id, first: tickArg(first), second: tickArg(second), to });
   }
   /** An owner who can't receive USDC is owed it instead: the transaction has to be good for both. */
   private async pays<T>(name: string, id: bigint, args: object): Promise<Sent<T>> {
@@ -648,7 +649,7 @@ export class Trade {
    * Only its owner for a withdrawal in which something open has no price.
    */
   settleAsk(lp: string, tick?: Tick): Promise<Sent<bigint>> {
-    return this.h.write("settle_ask", { lp, tick: tick && wire(tick) }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, lp, sim));
+    return this.h.write("settle_ask", { lp, tick: tick && tickArg(tick) }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, lp, sim));
   }
   /** What they asked of the pool and what isn't settled yet. */
   async ask(lp: string): Promise<TradeAsk | undefined> {
