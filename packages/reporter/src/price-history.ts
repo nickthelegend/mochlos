@@ -87,5 +87,8 @@ export async function history() {
   console.log(JSON.stringify(info, null, 2));
   const lines = rounds.map(r => JSON.stringify(r)).join(",\n");
   await writeFile(new URL("../../../docs/prices.json", import.meta.url), JSON.stringify(info, null, 2).slice(0, -2) + ',\n  "rounds": [\n' + lines + '\n  ]\n}\n');
+  // The page shows this part while the exchange is closed: the rounds themselves are too big for it.
+  const week = Object.fromEntries(Object.entries(summary).map(([t, s]) => [t, { compared: s.compared, median: s.median, worst: s.worst && { gap: s.worst.gap, tx: s.worst.tx } }]));
+  await writeFile(new URL("../../../apps/web/src/lib/price-week.json", import.meta.url), JSON.stringify({ from: rounds[0]?.slot, to: rounds.at(-1)?.slot, week }, null, 2) + "\n");
   if (TICKERS.some(t => !summary[t]?.compared)) process.exitCode = 2;
 }

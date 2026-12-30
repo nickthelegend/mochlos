@@ -2286,7 +2286,8 @@
 }
 .price-check .compare th:first-child {
   text-align: left;
-  width: 19%;
+  width: 23%;
+  overflow-wrap: normal;
 }
 .price-check .compare th:last-child {
   width: 33%;
