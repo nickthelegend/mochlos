@@ -1622,7 +1622,13 @@ button.trade-name {
 }
 @media (max-width: 767px) {
   .poster .poster-line strong {
-    font-size: 23px;
+    font-size: clamp(15px, 4.35vw, 22px);
+    white-space: nowrap;
+  }
+}
+@media (min-width: 768px) and (max-width: 1280px) {
+  .poster .poster-line strong {
+    font-size: 22px;
   }
 }
 .poster-foot.is-beside {

@@ -56,7 +56,12 @@ let failed;
 try {
   const p = await visitor(1440, 900);
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
-  await p.locator(".poster-act a", { hasText: "2 minutes" }).click({ timeout: 30_000 });
+  const link = p.locator(".poster-act a", { hasText: "2 minutes" });
+  await link.waitFor();
+  await p.evaluate(() => document.fonts.ready.then(() => true));
+  const box = await link.boundingBox();
+  await link.click({ position: { x: box.width - 4, y: box.height / 2 }, timeout: 30_000 });
+  await p.waitForURL("**/play");
   await title(p, "Get test money.");
   await picture(p, "1440-0");
   t = Date.now();

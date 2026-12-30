@@ -42,6 +42,12 @@ try {
     assert.equal(await page.getByRole("link", { name: "pnpm check:prices" }).count(), 1);
     // The recorded week: open by itself while the exchange is closed, and always one tap away.
     await page.getByRole("tab", { name: "Past week" }).click();
+    const checks = page.getByRole("columnheader", { name: "Checks" });
+    assert.ok(await checks.evaluate(e => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      return range.getClientRects().length === 1 && e.scrollWidth <= e.clientWidth + 1;
+    }), "The comparison count heading fits on one line");
     assert.deepEqual(await rows.locator("td:last-child").allTextContents(), Object.values(week).map(w => `${w.worst.gap.toFixed(3)}%`));
     assert.equal(await rows.locator('td:last-child a[href*="/testnet/tx/"]').count(), 6);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/prices-${width}.png` });

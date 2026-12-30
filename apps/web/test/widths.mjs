@@ -23,6 +23,10 @@ const MEANT = /^((section|div|main)\.(rail|poster|fundp|scene)\b|main\. |label\.
 mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
 const jobs = widths.flatMap((w) => routes.map((r) => [w, r]));
+if (routes.includes("/") && !process.env.WIDTHS) {
+  for (const w of [1366, 1536, 1728, 1920]) jobs.push([w, "/"]);
+}
+const total = jobs.length;
 let bad = 0;
 
 function look() {
@@ -80,6 +84,23 @@ function look() {
       const mid = Math.abs((a.t.top + a.t.bottom) / 2 - (b.t.top + b.t.bottom) / 2);
       if (wide > 3 && mid < Math.min(a.h, b.h) * 0.6) found.add(`${name(a.e)} is printed over ${name(b.e)}`);
     }
+  const play = document.querySelector(".poster-act a[href='/play']");
+  if (play) {
+    const link = play.getBoundingClientRect();
+    for (const y of [link.top + 2, (link.top + link.bottom) / 2, link.bottom - 2]) {
+      for (let x = link.left + 1; x < link.right; x += 2) {
+        if (!play.contains(document.elementFromPoint(x, y))) found.add("Part of the Play link is covered");
+      }
+    }
+    if (W < 768) {
+      const base = document.querySelector('.poster .lev-stand img[src$="/stand.webp"]').getBoundingClientRect();
+      const risk = document.querySelector(".poster-line strong").getBoundingClientRect();
+      if (base.bottom > risk.top) found.add("The metal base covers the liquidation line");
+    } else if (W >= 1280) {
+      const tape = document.querySelector(".poster .tape").getBoundingClientRect();
+      if (tape.width && tape.left < link.right) found.add("The market list overlaps Play");
+    }
+  }
   const over = document.documentElement.scrollWidth - W;
   if (over > 0) found.add(`the page is ${over} px too wide`);
   return { found: [...found], words };
@@ -103,6 +124,7 @@ await Promise.all(
           }
           scrollTo(0, 0);
         });
+        await page.evaluate(() => document.fonts.ready.then(() => true));
         const { found, words } = await page.evaluate(look);
         await page.screenshot({ path: `${SHOTS}/${route === "/" ? "home" : route.slice(1).replace(/\//g, "-")}-${width}.png`, fullPage: true });
         const wrong = [...found.filter((x) => !MEANT.test(x)), ...errors, ...(words > budget(route) ? [`${words} words on the first screen, ${budget(route)} allowed`] : [])];
@@ -117,5 +139,5 @@ await Promise.all(
   }),
 );
 await Promise.race([browser.close(), new Promise((go) => setTimeout(go, 10_000))]); // Chrome sometimes never says it is gone
-console.log(bad ? `\n${bad} of ${widths.length * routes.length} screens need a look` : `\nall ${widths.length * routes.length} screens are fine`);
+console.log(bad ? `\n${bad} of ${total} screens need a look` : `\nall ${total} screens are fine`);
 process.exit(bad ? 1 : 0);

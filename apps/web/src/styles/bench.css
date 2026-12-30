@@ -316,6 +316,7 @@
   font-size: 20px;
 }
 .poster-act {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 32px;
@@ -323,7 +324,7 @@
 @media (max-width: 767px) {
   .poster {
     height: calc(100svh - 72px);
-    min-height: 560px;
+    min-height: 680px;
   }
   .poster h1 {
     padding: 26px var(--side) 0;
@@ -364,6 +365,7 @@
   }
   .poster-act {
     display: grid;
+    gap: 8px;
   }
   .poster-foot {
     right: var(--side);

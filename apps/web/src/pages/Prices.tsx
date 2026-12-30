@@ -65,7 +65,7 @@ export default function Prices() {
       </div>
       {source === "tick" && valid === false && <p role="alert">Tick signatures failed verification.</p>}
       {source === "week"
-        ? <Table compact label="Our prices against Yahoo's, past week" head={["Market", "Compared", "Typical gap", "Largest gap"]} rows={weekRows} />
+        ? <Table compact label="Our prices against Yahoo's, past week" head={["Market", "Checks", "Typical gap", "Largest gap"]} rows={weekRows} />
         : <Table compact label="Prices in USD" head={["Market", "Ours", "Yahoo", "Difference"]} rows={rows} />}
       <div className="price-controls">
         <a className="text-link" href={`${repo}/packages/reporter/src/check-prices.ts`}>pnpm check:prices</a>

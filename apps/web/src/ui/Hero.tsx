@@ -31,7 +31,7 @@ export function Hero({ markets }: { markets: Market[] }) {
   const s = phone ? box.w * 0.00056 : Math.min(0.82, Math.max(0.36, (box.w / 1440) * 0.6));
   const y = Math.round(box.h * (phone ? 0.62 : 0.525));
   // the foot stands on open floor, with room for its shadow
-  const floor = box.h - (phone ? 158 : Math.max(44, box.h * 0.09));
+  const floor = box.h - (phone ? 194 : Math.max(44, box.h * 0.09));
   const span = width - 292 * s;
   const long = span * 0.75;
   // the first line runs from your weight to the asset's; the rest fills the long arm up to the fulcrum
@@ -127,9 +127,9 @@ export function Hero({ markets }: { markets: Market[] }) {
           <Link to="/play" className="text-link">
             Try it: 2 minutes, test money
           </Link>
+          {!phone && !beside && tape}
         </div>
       </div>
-      {!phone && !beside && tape}
     </section>
   );
 }
