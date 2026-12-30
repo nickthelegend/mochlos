@@ -122,8 +122,8 @@ export function useChainEvents() {
 }
 
 /** The newest crank that moved leverage by a visible amount. */
-export function lastCrank(rows: LogRow[] | undefined, target?: string) {
-  return rows?.find((r) => r.levBefore !== undefined && r.levAfter !== undefined && r.kind !== "UNWIND" && (!target || r.target === target));
+export function lastCrank(rows: LogRow[] | undefined, target: string) {
+  return rows?.find((r) => r.levBefore !== undefined && r.levAfter !== undefined && r.kind !== "UNWIND" && r.target === target);
 }
 
 /** The crank on one 3× fund that had the most to put back. */

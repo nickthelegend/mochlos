@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FundView } from "../../src/lib/chain";
+import { lastCrank, type LogRow } from "../../src/lib/events";
 import { gold, spy } from "./readings";
 import { isDue, onLever, reading, whenDue } from "../../src/lib/bench";
 
@@ -75,4 +76,13 @@ describe("a fund without a price", () => {
     const v = reading(spy.info, spy.snap, spy.cfg, spy.crank);
     expect(v).toEqual({ info: spy.info, snap: spy.snap, cfg: spy.cfg, crank: spy.crank, state: "in-band" });
   });
+});
+
+it("links the most recent levelling of the fund on the bench", () => {
+  const a = { kind: "ROUTINE", target: "NVDA3L", levBefore: 2.944, levAfter: 3 } as LogRow;
+  const b = { ...a, target: "ETH3L" };
+  const rows: LogRow[] = [b, { ...a, kind: "UNWIND" }, a];
+  expect(lastCrank(rows, "NVDA3L")).toBe(a);
+  expect(lastCrank(rows, "ETH3L")).toBe(b);
+  expect(lastCrank(rows, "SPY3L")).toBeUndefined();
 });

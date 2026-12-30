@@ -85,7 +85,7 @@ function Keep({ views }: { views: FundView[] }) {
           </div>
           <div className="keep-act">
             <KeeperControl />
-            <KeeperRuns limit={3} />
+            <KeeperRuns fund={info.key} limit={3} />
           </div>
         </div>
       </div>

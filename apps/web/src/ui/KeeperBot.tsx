@@ -129,7 +129,7 @@ function RunRow({ r }: { r: Run }) {
 }
 
 /** Calls this tab has sent; before the first one, the last cranks on chain. */
-export function KeeperRuns({ limit = 6 }: { limit?: number }) {
+export function KeeperRuns({ fund, limit = 6 }: { fund: string; limit?: number }) {
   const k = useKeeper();
   const events = useChainEvents();
   const now = useNow(30_000);
@@ -143,7 +143,7 @@ export function KeeperRuns({ limit = 6 }: { limit?: number }) {
         </AnimatePresence>
       </ul>
     );
-  const last = lastCrank(events.data);
+  const last = lastCrank(events.data, fund);
   if (!last) return null;
   return (
     <p className="runs-last">

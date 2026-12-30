@@ -59,7 +59,7 @@ export default function FundDetail() {
   const marks = s && oracle.data ? markSeries(info, s, oracle.data.history, lastChange) : [];
   const evPts = navSeries(mine.filter((e) => e.navPerShare !== undefined || e.leverage !== undefined), s);
   const merged = [...evPts, ...marks].sort((a, b) => a.t - b.t);
-  const crank = lastCrank(mine);
+  const crank = lastCrank(mine, info.key);
   // what a share was worth and how far the fund had drifted: its own moves, and its recent prices in between
   const own = (label: string, value: "nav" | "lev", fmt: (x: number) => string) => ({
     value,

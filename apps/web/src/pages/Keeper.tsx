@@ -28,7 +28,7 @@ export default function Keeper() {
       </section>
       <div className="wrap">
         <ErrorLine error={funds.error} retry={funds.reload} />
-        <KeeperRuns />
+        <KeeperRuns fund={(focus?.info ?? LIVE_FUNDS[0]).key} />
         <OurKeeper />
         <section className="cranks" aria-label="Every fund">
           {LIVE_FUNDS.map((f) => (
