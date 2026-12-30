@@ -111,7 +111,7 @@ The rest, with numbers: [docs/REAL.md](docs/REAL.md). What can go wrong: [SECURI
 
 DTC-tokenized assets are "expected to become available on the Stellar network in the first half of 2027"
 ([stellar.org](https://stellar.org/case-studies/dtcc)). Russell 1000 stocks, index ETFs and U.S. Treasuries are named there as examples
-under consideration, not as announced. Mochlos would be a leverage layer for such tokens. An order costs about 0.049 XLM here and is
+under consideration, not as announced. Mochlos would be a leverage layer for such tokens. An order costs about 0.05 XLM here and is
 in a ledger after about five seconds. Blend's lending and flash loans, which the 3x tokens use, already live here too.
 
 ## Built during the hackathon

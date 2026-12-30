@@ -16,21 +16,21 @@ These counts combine the December 23–25, 2026 runs on macOS (arm64) with the D
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
 | **Total** | | **550** | 549 passed, 1 skipped |
 
-December 30, 2026 UTC — the price check run passed 134 SDK, 60 reporter and 43 web tests with
-`pnpm --filter @mochlos/sdk --filter @mochlos/reporter --filter @mochlos/web run test`.
-The 61 keeper results carry forward from the prior run. `pnpm typecheck` passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
+December 30, 2026, 22:05 UTC: all 298 offline tests passed on `d948aa0`: 134 of the SDK, 61 of the keeper, 60 of the reporters
+and 43 of the page. The 42 live checks passed too. GitHub Actions ran the contract and offline tests on the same commit, and passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
 
 `pnpm test:splits` shows the pause and the price after a split, `pnpm test:cover` buys and closes a Cover, and `pnpm test:cheat` tries seven lies on a computer and a phone. All ran on December 30, 2026 against a fresh local build.
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
-`pnpm test:widths`, 160 screens in the previous run ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
+`pnpm test:widths`, 21 screens at eight widths ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
 the refused attack: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
 forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd44879cd99e22c2ddc40d7a943a6e608a11afd7d8203fa937816155). Then on a phone, stopped halfway and taken up again.
-`pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back
-with 199.02 back. The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
+`pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back.
+The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
 
-`pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The same steps
-run on [GitHub Actions](.github/workflows/ci.yml), which passed on Dec 29 2026 at [`86363cb`](https://github.com/nickthelegend/mochlos/commit/86363cb). While the repository was private
+`pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The contract and
+offline tests also run on [GitHub Actions](.github/workflows/ci.yml) at every push to `main`, which last passed there on Dec 30 2026 at
+[`b876e75`](https://github.com/nickthelegend/mochlos/commit/b876e75). The live checks run there only [from a fresh clone](#a-fresh-clone-on-another-machine). While the repository was private
 it didn't run, so the numbers from Dec 23 to 28 are from our own computer, from a clean clone.
 
 ## The deployed contracts are this source
@@ -139,7 +139,7 @@ Nine new reporter tests cover signature changes, missing and stale prices, excha
 exact minute matching, unchanged gold and the cached route.
 
 With `pnpm start` running, `pnpm test:prices` checks both price views, blocked outside quotes, a modified tick
-and horizontal overflow at 390 and 1440 px. This browser test and the new width cases await a browser run.
+and horizontal overflow at 390 and 1440 px. It has not been run yet. `/prices` passed `pnpm test:widths` at all eight widths ([below](#every-screen-at-eight-widths)).
 
 ## Offline tests of the SDK, the server and the page
 
@@ -178,7 +178,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   and settles the notes that are due (skipped when none is).
 - **Interest and Blend's auction** (1 test, about 20 minutes, waits for Reflector to move): two throwaway accounts borrow at
   Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
-  Bought 186 ledgers later ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
+  Bought 186 ledgers into the auction ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
   to the fourth decimal. The interest it owed was within 5% of the model.
 - **Agent tools** (16 tests, 3 of them about Trade): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
@@ -206,7 +206,7 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 24 2026 at 23:50 UTC, on `c61e768`: 54 checks passed, with 14 transactions on testnet. The links
+`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 30 2026 at 19:45 UTC, on GitHub Actions at `b876e75`: 54 checks passed, with 14 transactions on testnet. The links
 below are from the run of Dec 23, which passed the same 54.
 
 | The person | What the app did | On testnet |
@@ -246,7 +246,10 @@ nothing, when a choice stands alone on a last line, when the page scrolls sidewa
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
-On Dec 30 2026 at 09:21 UTC, on a build of `98ecefa`, all 160 screens passed.
+On Dec 30 2026 at 22:05 UTC, on GitHub Actions at `d948aa0`, 160 of 168 screens passed. The other eight are `/cover` at 1000 px and
+wider: 46 to 48 words on the first screen, one to three too many. Nothing on them was cut or in the wrong place.
+
+Before `/prices` there were 20 screens. All 160 passed on Dec 30 2026, at 09:21 UTC on a build of `98ecefa` and at 19:34 UTC on `b876e75`.
 
 On Dec 25 2026 at 00:02 UTC, on a clean checkout of `c61e768`, all 128 screens passed. A few hours earlier, on `351a74f`, it was 124:
 `/keeper` at 1000, 1100, 1180 and 1280 px had 48 words on the first screen while five funds were due, because every due fund brings its
