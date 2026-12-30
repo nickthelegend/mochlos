@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
+    "splits": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/reporter run splits",
     "start": "node scripts/start.mjs",
     "dev": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run dev",
     "build": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/web run build",
@@ -17,6 +18,7 @@
     "test:widths": "pnpm --filter @mochlos/web run test:widths",
     "test:try": "pnpm --filter @mochlos/web run test:try",
     "test:play": "pnpm --filter @mochlos/web run test:play",
+    "test:splits": "pnpm --filter @mochlos/web run test:splits",
     "test:cover": "pnpm --filter @mochlos/web run test:cover",
     "test:cheat": "pnpm --filter @mochlos/web run test:cheat",
     "test:contracts": "cd contracts && cargo test",

@@ -13,6 +13,7 @@ for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md).
 - **One wrong exchange** can't store a price alone: a price needs two fresh reports within 1% of each other. Next to one honest report
   it can move the price by 0.5% at most.
 - **Two wrong ones together** can store a wrong price, up to 15% further with every five-minute slot.
+- **Share counts.** [The reporter guard](docs/SPLITS.md) depends on a common Solana mint read. A mismatch can halt signatures. Old signatures remain valid until expiry. At a move of at least 40%, resumption needs 30 agreeing observations. A sustained common error can still pass.
 - **Thin nights.** The tokenized shares trade while New York is closed, with fewer traders. They can drift from the last close and jump
   on Monday morning, and the funds go along.
 - **No price, no action.** Without two reports that agree there is no new price. After ten minutes the stock funds refuse everything,
@@ -272,7 +273,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
 
 ## Not in scope
 
-- Real shares. SPY, QQQ and NVDA are test tokens; splits, dividends and trading halts are not handled. Pyth's and RedStone's stock
+- Real shares. SPY, QQQ and NVDA are test tokens. Reporters adjust prices for share counts. There are no cash distributions or trading-halt protections. Pyth's and RedStone's stock
   prices need a paid key and are not used.
 - There is no mainnet deployment.
 

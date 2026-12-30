@@ -42,6 +42,7 @@ pnpm start                 # prints a link; then go to /trade/SPY
   the ledger that took it, so nobody can trade on a price they already know. A liquidation needs two prices past the line. The most you
   can win is locked in the pool before the position opens, so the money
   for a win is there before it is needed.
+- **Share changes.** [Replay three stock splits and a crash](docs/SPLITS.md) with `pnpm splits`. The reporters in this checkout adjust for splits and reinvested dividends before signing.
 - **Cover.** You hold $1,000 of SPY: [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches it in one tap, and shows first what a fall of 5% or 10%
   leaves of both, costs included. It takes a rise away too, and it ends if the short is liquidated.
   [Replay 2,190 thirty-day holds](docs/COVER.md) with `pnpm cover:year`. AAPL’s worst loss grew with Cover.

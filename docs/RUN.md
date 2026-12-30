@@ -4,12 +4,15 @@
 pnpm start             # the whole app on one port (add --fresh to rebuild)
 pnpm verify            # contract and unit tests, live reads, and the deployed contracts against this source. Needs Rust; no keys
 pnpm test              # unit tests of the SDK, the keeper, the reporters and the page
+pnpm splits            # three splits and a crash, offline (SPLITS.md)
+pnpm cover:year        # 365 completed holds per market, offline (COVER.md)
+pnpm test:splits       # check the pause time and share quote in Chrome
 pnpm year              # a year of real prices, a fund against a loan (YEAR.md)
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
 pnpm test:try          # a trade from the front page, then the four buttons of /try, in a fresh Chrome, with real testnet transactions
 pnpm cheat             # seven attempts to cheat the live Trade contract, each refused in a real transaction; no keys
-pnpm test:cheat        # the same six pressed on /cheat in a fresh Chrome, and what the page says without prices
+pnpm test:cheat        # the same seven pressed on /cheat in a fresh Chrome, and what the page says without prices
 pnpm test:play         # /play from the first page to the refused attack, then on a phone, stopped halfway and taken up again
 pnpm test:cover        # /cover: $1,000 of SPY covered with a real short and closed again, and the note when the exchange is closed
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol

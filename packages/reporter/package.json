@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "splits": "tsx src/splits-cli.ts",
     "start": "tsx src/cli.ts",
     "ticks": "tsx src/ticks-cli.ts",
     "check": "tsx src/check.ts",

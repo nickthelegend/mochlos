@@ -3,8 +3,7 @@
 **SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.**
 The same goes for QQQ, NVDA, AAPL, TSLA and GLD.
 
-An xStock is a token backed by a real share or ETF. It trades around the clock on open exchanges. The price here is what one
-share costs there, in dollars. It is not the price of the stock exchange in New York.
+An xStock is a token backed by a real share or ETF. It trades around the clock on open exchanges. Each venue is converted to dollars per displayed share. The reporters in this checkout then apply the [opening share factor](SPLITS.md) before signing. It is not the price of the stock exchange in New York.
 
 ## Who signs it
 Every five minutes three reporters each read one exchange and sign what it shows. One transaction brings the three signed
@@ -88,7 +87,7 @@ the contract gives is the slot's beginning. In the first nine slots
 - **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close
   and jump on Monday morning, and this price goes along. Since December 6 2026 Nasdaq and NYSE Arca trade from 21:00 to 4:00 as well,
   Sunday to Thursday. The trade page goes by [their calendar](https://www.nyse.com/trade/hours-calendars) (`exchangeHours`, through 2027).
-- **Splits:** all three show the new price and the contract takes it, but notes don't adjust their strike. On mainnet they must.
+- **Splits and reinvested dividends** change the share factor. [The signing rules](SPLITS.md) pause a market on a mismatch. Without a usable share count even two good books can be withheld.
 
 ## Check it yourself
 `pnpm --filter @mochlos/reporter check 24` reads the rounds of the last 24 hours from the ledger, checks every signature and
