@@ -1,5 +1,5 @@
 /**
- * The guided run as a new visitor finds it, from the link on the first screen to the end: test money, a long on SPY, the price moving
+ * The guided run as a new visitor finds it, from the link on the first screen to the end: test money, an ETF long, the price moving
  * under it, the money back and an attempt to cheat. Then a second visitor on a phone, who leaves in the middle and comes back. Real
  * testnet transactions; every hash the page shows is looked up on Horizon.
  *
@@ -19,6 +19,11 @@ const visitor = async (width, height) => {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   return p;
+};
+const chosen = async p => {
+  const act = p.locator(".play-act .btn:not([disabled])", { hasText: /Long (SPY|QQQ|GLD) at 20×/ });
+  await act.waitFor({ timeout: 60_000 });
+  return (await act.innerText()).split(" ")[1];
 };
 const picture = async (p, name) => SHOTS && (await p.waitForTimeout(700), await p.screenshot({ path: `${SHOTS}/play-${name}.png` }));
 const press = (p, text) => p.locator(".play-act .btn:not([disabled])", { hasText: text }).click({ timeout: 90_000 });
@@ -58,10 +63,12 @@ try {
   await press(p, "Get it");
   await press(p, "Next").then(() => lap("test money"));
   await title(p, "Pull the lever.");
-  await p.locator(".play-act .btn:not([disabled])", { hasText: "Long SPY at 20×" }).waitFor({ timeout: 60_000 });
+  const pETF = await chosen(p);
   await picture(p, "1440-1");
-  await press(p, "Long SPY at 20×");
+  await press(p, `Long ${pETF} at 20×`);
   await title(p, "Watch it move.");
+  await p.locator(".play-now", { hasText: pETF }).waitFor();
+  await p.getByText("1m · Ours").waitFor();
   lap("open");
   await p.locator(".play-now strong.up, .play-now strong.down").waitFor({ timeout: 30_000 });
   await receipts(p, true, 1);
@@ -78,6 +85,7 @@ try {
   await p.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
   lap(`refused: ${await p.locator(".cheat-why .num").innerText()}`);
   await receipts(p, false, 1);
+  await p.getByText("Six more ways").waitFor();
   await picture(p, "1440-5");
   console.log(`      the page says: ${await p.locator(".play-under .num").innerText()}`);
   if (Date.now() - t > 150_000) console.log("      NOTE: slower than two and a half minutes");
@@ -89,18 +97,28 @@ try {
   t = Date.now();
   await press(q, "Get it");
   await press(q, "Next");
-  await q.locator(".play-act .btn:not([disabled])", { hasText: "Long SPY at 20×" }).waitFor({ timeout: 60_000 });
+  const qETF = await chosen(q);
   await picture(q, "390-1");
   // the lever does what it says: ten notches down
   const knob = q.locator(".lev-knob");
   await knob.focus();
   for (let i = 0; i < 10; i++) await knob.press("ArrowDown");
-  await press(q, "Long SPY at 10×");
+  // Wait for actual submission, not inclusion. A slow simulation can take longer than the reload delay.
+  const sent = q.waitForResponse(r => r.request().method() === "POST" && /"method"\s*:\s*"sendTransaction"/.test(r.request().postData() ?? ""), { timeout: 60_000 });
+  await press(q, `Long ${qETF} at 10×`);
+  await sent;
+  await q.waitForTimeout(1200);
+  await q.reload({ waitUntil: "domcontentloaded" });
+  const next = q.locator(".play-act .btn:not([disabled])", { hasText: /Long |Close it|^Next/ });
+  await next.waitFor({ timeout: 90_000 });
+  if (!(await next.innerText()).includes("Close it")) throw new Error("A second trade was offered after reload.");
   await title(q, "Watch it move.");
+  await q.locator(".play-now", { hasText: qETF }).waitFor();
   await picture(q, "390-2");
   await q.locator(".play-stop").click();
-  await q.waitForURL("**/trade/SPY", { timeout: 20_000 });
+  await q.waitForURL(`**/trade/${qETF}`, { timeout: 20_000 });
   await q.locator(".trade-dock", { hasText: "Long 10×" }).waitFor({ timeout: 30_000 });
+  if (await q.locator(".pos-list .pos-row:not(.is-past)").count() !== 1) throw new Error("Expected one open position.");
   lap("phone: stopped in the middle, and the position is on the trading page");
   await q.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
   await title(q, "Watch it move.");

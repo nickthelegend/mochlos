@@ -1,20 +1,21 @@
 /**
- * The guided run: test money, a long on SPY with the lever, the price moving under it, the money back, and one attempt to cheat that
+ * The guided run: test money, a long on an ETF with the lever, the price moving under it, the money back, and one attempt to cheat that
  * the contract refuses. One button a step, a real testnet transaction behind each. Nothing is lost by leaving: the wallet and an open
  * position stay in this browser, and whoever comes back goes on where they were.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { NobodyThere, Trade, TradeState, type Answer, type TradeOrder } from "@mochlos/sdk";
+import { NobodyThere, priceIn, SentError, Trade, TradeState, type Answer, type TickHistory, type TradeOrder } from "@mochlos/sdk";
 import { useCandles } from "../lib/candles";
 import { NET, useHoldings } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
 import { mostStake, useActs, useDesk, useHelper, useMine, usePast, useReceipts, WHY, withRules } from "../lib/desk";
 import { n7, num, px, priceStr, signedUsd, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
+import { chooseMarket, ETFS, pendingPlay, PLAY_STAKE as STAKE, rememberPlay, resumePlay, type PendingPlay } from "../lib/play";
 import { useLive } from "../lib/store";
 import { useStranger } from "../lib/stranger";
-import { openAt, usePrice, type Quote } from "../lib/ticks";
+import { openAt, readHistory, TRADE_ID, usePrice, useTick, type Quote } from "../lib/ticks";
 import { awayStr, marketOf, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
@@ -27,30 +28,58 @@ import { money } from "../ui/Readings";
 import { TOPPING_UP } from "../ui/Ticket";
 import { TradeChart, type Level } from "../ui/TradeChart";
 
-const SPY = marketOf("SPY")!;
-const STAKE = 10;
 const STEPS = ["Money", "Long", "Close", "Cheat"] as const;
 type At = 0 | 1 | 2 | 3;
 
 export default function Play() {
+  const { address } = useWallet();
+  const began = useRef<number>(undefined);
+  const desk = useDesk().data;
+  const tick = useTick();
+  const [choice, choose] = useState<string>();
+  const [history, setHistory] = useState<TickHistory | null>();
+  useEffect(() => {
+    let gone = false;
+    void readHistory().then(h => { if (!gone) setHistory(h ?? null); });
+    return () => { gone = true; };
+  }, []);
+  useEffect(() => {
+    if (choice || !desk || !tick || history === undefined) return;
+    const available = ETFS.filter(id => {
+      const m = withRules(marketOf(id)!, desk);
+      return m.max >= 20 && mostStake(desk, id, true, 20) >= STAKE && priceIn(tick, id, m.toleranceBps);
+    });
+    const prices = Object.fromEntries(available.map(id =>
+      [id, history?.tolerance === desk.markets[id].market.tolerance_bps ? history.prices[id] : []]));
+    choose(chooseMarket(prices, available, tick.at) ?? "SPY");
+  }, [choice, desk, tick, history]);
+  return <Round key={address} choice={choice} began={began} />;
+}
+
+function Round({ choice, began }: { choice?: string; began: { current: number | undefined } }) {
   const w = useWallet();
+  const key = `mochlos:play:${TRADE_ID}:${w.address}`;
+  const [pending, setPending] = useState(() => pendingPlay(key));
+  const [resumed, resume] = useState<string>();
+  const ticker = resumed ?? pending?.ticker ?? choice ?? "SPY";
   const usdc = useHoldings(w.address).data?.usdc;
   const purse = usdc === undefined ? 0 : n7(usdc);
   const desk = useDesk().data;
-  const market = withRules(SPY, desk);
+  const market = withRules(marketOf(ticker)!, desk);
   const quote = usePrice(market);
   const acts = useActs();
-  const live = useMine(w.address).data;
+  const positions = useMine(w.address, !!pending);
+  const live = positions.data;
+  const { order: existing, checking } = resumePlay(live, pending, positions.at);
   const past = usePast(w.address, live).data;
   useHelper(live, acts);
 
-  const [at, setAt] = useState<At>(0);
-  const [lev, setLev] = useState(20);
+  const [at, setAt] = useState<At>(pending ? 1 : 0);
+  const [lev, setLev] = useState(pending?.leverage ?? 20);
   const [id, setId] = useState<bigint>();
   const [asked, setAsked] = useState<string>();
   const [closed, setClosed] = useState<string>();
   const [answer, setAnswer] = useState<Answer>();
-  const began = useRef<number>(undefined);
   const [took, setTook] = useState<number>();
   const me = useStranger();
   const found = useLive(at === 3 ? "cheat-target" : null, someTrade, 60_000);
@@ -62,17 +91,19 @@ export default function Play() {
   const receipt = useReceipts(w.address, [mine, over].map((p) => p && `${p.id}${p.state}${p.closing_bps}`).join())?.get(String(id));
   const standing = useStanding(mine ?? NOBODY, market);
 
-  // somebody who left with a position open goes on with it
-  const looked = useRef(false);
+  // Check every answer, including the one after an empty ledger. Never send again on reload.
   useEffect(() => {
-    if (looked.current || !live) return;
-    looked.current = true;
-    const mineToo = live.filter((p) => p.ticker === "SPY" && p.long && p.state !== TradeState.Resting).at(-1);
-    if (mineToo && id === undefined) {
-      setId(mineToo.id);
-      setAt(2);
+    if (acts.busy === "open") return;
+    if (pending && (!checking || over)) {
+      rememberPlay(key);
+      setPending(undefined);
     }
-  }, [live, id]);
+    if (!existing || (id !== undefined && !back)) return;
+    resume(existing.ticker);
+    setLev(existing.leverage / 100);
+    setId(existing.id);
+    setAt(existing.state === TradeState.Open ? 2 : 1);
+  }, [existing, id, back, over, pending, checking, key, acts.busy]);
   // the order was filled: on to watching it
   useEffect(() => {
     if (at === 1 && (open || (over && !back))) setAt(2);
@@ -85,10 +116,10 @@ export default function Play() {
 
   const L = Math.max(MIN_LEV, Math.min(lev, market.max));
   const p = plan(market, STAKE, L, true, openAt(quote, true));
-  const order: TradeOrder = { ticker: "SPY", long: true, stake: toUsdc(STAKE), leverage: L * 100, limit: quote.price ? toPrice(quote.price * (1 + SLIP)) : 0n, rest: false, take: 0n, stop: 0n };
-  const stop = !desk || !quote.price ? undefined : desk.pool.stopped || market.max < MIN_LEV ? "No new positions for now." : mostStake(desk, "SPY", true, L) < STAKE ? "The pool is full right now." : undefined;
-  const ready = !!w.signer && !w.wrongNetwork && purse >= STAKE && !!desk && !!quote.price && !stop;
-  const cost = useCost(at === 1 && ready && id === undefined ? `play:${w.address}` : null, async () => (await Trade.connect(NET, w.signer)).openCost(w.address!, order));
+  const order: TradeOrder = { ticker, long: true, stake: toUsdc(STAKE), leverage: L * 100, limit: quote.price ? toPrice(quote.price * (1 + SLIP)) : 0n, rest: false, take: 0n, stop: 0n };
+  const stop = !desk || !quote.price ? undefined : desk.pool.stopped || market.max < MIN_LEV ? "No new positions for now." : mostStake(desk, ticker, true, L) < STAKE ? "The pool is full right now." : undefined;
+  const ready = !!choice && !checking && !existing && (id === undefined || back) && !!w.signer && !w.wrongNetwork && purse >= STAKE && !!desk && !!quote.price && !stop;
+  const cost = useCost(at === 1 && ready ? `play:${w.address}:${ticker}` : null, async () => (await Trade.connect(NET, w.signer)).openCost(w.address!, order));
 
   const start = () => (began.current ??= Date.now());
   const getMoney = () => {
@@ -98,8 +129,26 @@ export default function Play() {
   const long = async () => {
     start();
     setId(undefined);
-    const r = await acts.run("open", (t, who) => t.open(who, order));
-    if (!r) return;
+    // Before sending, remember which reads to wait for, even if the next navigation aborts the reply.
+    const hint: PendingPlay = { ticker, leverage: L, until: Date.now() + (w.isBurner ? 75_000 : 315_000) };
+    rememberPlay(key, hint);
+    setPending(hint);
+    let uncertain = false;
+    const r = await acts.run("open", async (t, who) => {
+      try {
+        return await t.open(who, order);
+      } catch (e) {
+        uncertain = e instanceof SentError;
+        throw e;
+      }
+    });
+    if (!r) {
+      if (!uncertain) {
+        rememberPlay(key);
+        setPending(undefined);
+      }
+      return;
+    }
     setAsked(r.txHash);
     setId(r.result);
   };
@@ -120,28 +169,31 @@ export default function Play() {
       {on && <IconArrow size={20} />}
     </Btn>
   );
-  const waits = id !== undefined && !back && !open && !over;
+  const waits = (!!pending && !over) || (id !== undefined && !back && !open && !over);
+  const locked = waits || open || !!existing || acts.busy === "open";
   const views: { title: string; act: ReactNode; under?: ReactNode; bad?: string; stage: ReactNode }[] = [
     {
       title: "Get test money.",
-      act: w.connecting ? button("Getting it…") : purse >= STAKE ? button("Next", () => setAt(1)) : button("Get it", getMoney),
+      act: w.connecting ? button("Getting it…") : w.address && checking ? button("Checking your wallet…") : purse >= STAKE ? button("Next", () => setAt(1)) : button("Get it", getMoney),
       under: purse >= STAKE && !w.connecting && (
         <>
           <b className="num">{num(purse, 2)}</b> test USDC {w.steps.map((s) => s.tx && <TxLink key={s.tx} hash={s.tx}>receipt</TxLink>)}
         </>
       ),
-      bad: w.error,
+      bad: w.error ?? positions.error?.message,
       stage: <img className="try-art" src="/art/more/premium-coins.webp" alt="" />,
     },
     {
       title: "Pull the lever.",
       act:
         acts.busy === "open" ? button(w.toppingUp ? TOPPING_UP : "Sending…")
+        : pending && id === undefined ? button("Checking your order…")
         : waits ? button("Waiting for the next price…")
         : !quote.price ? button("No price right now")
-        : button(`Long SPY at ${L}×`, ready && !cost.busy && !cost.tooDear ? () => void long() : undefined),
+        : !choice ? button("Checking markets…")
+        : button(`Long ${ticker} at ${L}×`, ready && !cost.busy && !cost.tooDear ? () => void long() : undefined),
       under: waits && asked ? <TxLink hash={asked}>Your order</TxLink> : <>{awayStr(p.away)} down takes your ${STAKE}.{cost.cost && <span className="num"> Network fee {feeText(cost)}</span>}</>,
-      bad: back ? `${WHY[over!.why]}. Your stake came back.` : acts.error?.key === "open" ? acts.error.text : (stop ?? cost.error),
+      bad: back ? `${WHY[over!.why]}. Your stake came back.` : acts.error?.key === "open" ? acts.error.text : (positions.error?.message ?? stop ?? cost.error),
       stage: <PullStage market={market} lev={waits || acts.busy === "open" ? L : lev} set={waits || acts.busy ? undefined : setLev} size={p.size} />,
     },
     over && !back
@@ -166,7 +218,7 @@ export default function Play() {
       title: "Now cheat.",
       act: answer ? (
         <BtnLink to="/cheat" className="btn btn-primary btn-lg">
-          Five more ways <IconArrow size={20} />
+          Six more ways <IconArrow size={20} />
         </BtnLink>
       ) : (
         button(me.busy ?? "Forge a price", me.busy ? undefined : () => void forge())
@@ -189,7 +241,7 @@ export default function Play() {
       <ol className="try-rail" aria-label="Steps">
         {STEPS.map((name, i) => (
           <li key={name} className={`${i === at ? "on" : ""} ${done[i] ? "done" : ""}`}>
-            <button type="button" aria-current={i === at ? "step" : undefined} disabled={i > 0 && !done[i - 1]} onClick={() => setAt(i as At)}>
+            <button type="button" aria-current={i === at ? "step" : undefined} disabled={locked || (i > 0 && !done[i - 1])} onClick={() => setAt(i as At)}>
               <i>{done[i] && <IconCheck size={16} />}</i>
               {name}
             </button>
@@ -204,10 +256,10 @@ export default function Play() {
               {v.act}
               {at === 3 && answer ? (
                 <Link to="/try" className="play-stop">
-                  Hold 3× SPY
+                  Try a 3× fund
                 </Link>
               ) : (
-                <Link to={mine ? "/trade/SPY" : "/"} className="play-stop">
+                <Link to={locked ? `/trade/${ticker}` : "/"} className="play-stop">
                   Stop here
                 </Link>
               )}
@@ -266,7 +318,7 @@ function PullStage({ market, lev, set, size }: { market: Market; lev: number; se
           }
           held={
             <>
-              <b className="num">{money(size)}</b> {!phone && "SPY"}
+              <b className="num">{money(size)}</b> {!phone && market.id}
             </>
           }
           hint={
@@ -275,7 +327,7 @@ function PullStage({ market, lev, set, size }: { market: Market; lev: number; se
               <i>×</i>
             </b>
           }
-          say={`${lev} times, ${money(size)} of SPY for $${STAKE}`}
+          say={`${lev} times, ${money(size)} of ${market.id} for $${STAKE}`}
         />
       )}
     </div>
@@ -297,10 +349,10 @@ function WatchStage({ market, quote, entry, standing: s }: { market: Market; quo
     <div className="play-watch">
       <p className="play-now">
         <strong className={`num ${result === undefined ? "" : result >= 0 ? "up" : "down"}`}>{result === undefined ? "–" : signedUsd(result)}</strong>
-        <span className="num">SPY {price ? priceStr(price) : quote.error ?? "–"}<small>1m · Ours</small></span>
+        <span className="num">{market.id} {price ? priceStr(price) : quote.error ?? "–"}<small>1m · Ours</small></span>
       </p>
-      <section className="trade-chart" aria-label="SPY price">
-        <TradeChart candles={candles} price={price} step="1m" levels={levels} label={`SPY candles, now ${price ? priceStr(price) : "reading"}`} />
+      <section className="trade-chart" aria-label={`${market.id} price`}>
+        <TradeChart candles={candles} price={price} step="1m" levels={levels} label={`${market.id} candles, now ${price ? priceStr(price) : "reading"}`} />
       </section>
     </div>
   );

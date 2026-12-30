@@ -74,10 +74,10 @@ const CALM = 15_000;
 /** Something about it is about to change. */
 export const moving = (p: TradePosition) => p.state === TradeState.Waiting || (p.state === TradeState.Open && p.closing_bps > 0);
 
-export function useMine(address?: string) {
+export function useMine(address?: string, checking = false) {
   const [every, setEvery] = useState(CALM);
   const live = useLive(TRADE_ID && address ? `trade-mine:${address}` : null, async () => (await Trade.connect(NET)).positionsOf(address!), every);
-  const fast = live.data?.some(moving) ?? false;
+  const fast = checking || !!live.data?.some(moving);
   useEffect(() => setEvery(fast ? HURRY : CALM), [fast]);
   return live;
 }
