@@ -85,11 +85,44 @@ it("pauses near an announced change on missing data or a lagging Solana clock", 
   expect(read(g, 140, 10n, split).price).toBe(100n * ONE);
 });
 
-it("allows a short gap between scheduled HTTP reads but never an expired count", () => {
+it("goes on for ten minutes when Solana is silent, but never with an expired count", () => {
   const g = new SplitGuard();
   read(g, 10, 100n);
   expect(read(g, 30, 99n, null).price).toBe(99n * ONE);
-  expect(read(g, 60, 99n, null).pausedSince).toBe(60);
+  expect(read(g, 610, 99n, null).price).toBe(99n * ONE);
+  expect(read(g, 620, 99n, null).pausedSince).toBe(620);
+});
+
+it("a split during those ten minutes still pauses, because the price jumps", () => {
+  const g = new SplitGuard();
+  read(g, 10, 100n);
+  expect(read(g, 300, 10n, null).pausedSince).toBe(300);
+});
+
+it("a Solana answer older than the last one is no answer, and no pause", () => {
+  const g = new SplitGuard();
+  read(g, 10, 100n, plain, 10);
+  expect(read(g, 20, 101n, plain, 7).price).toBe(101n * ONE);
+  expect(read(g, 30, 102n).price).toBe(102n * ONE);
+});
+
+it("one exchange alone that is far off pauses nobody: the other two decide", () => {
+  const g = new SplitGuard();
+  read(g, 10, 100n);
+  for (const [i, wrong] of [150n, 40n].entries()) {
+    const at = 20 + 10 * i, venues: Shown[] = [100n, 100n, wrong].map((p) => ({ at, prices: { TSLA: p * ONE }, left: {} }));
+    venues[2].scales = { TSLA: plain };
+    expect(g.apply(at, venues).TSLA.pausedSince).toBeUndefined();
+    expect(venues.map((v) => v.prices.TSLA)).toEqual([100n * ONE, 100n * ONE, wrong * ONE]);
+  }
+});
+
+it("a dividend doesn't hold the market when the price has moved in the meantime", () => {
+  const g = new SplitGuard(), more = { current: ONE, next: ONE + (3n * ONE) / 1000n, effective: 100 };
+  read(g, 90, 100n, more);
+  const next = read(g, 5000, 104n, more); // the service was down over the change, and the stock rose 4%
+  expect(next.pausedSince).toBeUndefined();
+  expect(next.price).toBe((104n * ONE * 1003n) / 1000n);
 });
 
 it("allows exactly 20%, pauses a bigger crash and resumes on three agreeing observations", () => {
