@@ -31,8 +31,20 @@ import { TradeChart, type Level } from "../ui/TradeChart";
 const STEPS = ["Money", "Long", "Close", "Cheat"] as const;
 type At = 0 | 1 | 2 | 3;
 
+/** True for `ms` after this transaction is in, while the pages of Stellar we read may still show the ledger before it. */
+function useFresh(tx: string | undefined, ms: number): boolean {
+  const [old, setOld] = useState<string>();
+  useEffect(() => {
+    if (!tx) return;
+    const t = setTimeout(() => setOld(tx), ms);
+    return () => clearTimeout(t);
+  }, [tx, ms]);
+  return !!tx && tx !== old;
+}
+
 export default function Play() {
-  const { address } = useWallet();
+  const { address, steps } = useWallet();
+  const counting = useFresh(steps.at(-1)?.tx, 15_000);
   const began = useRef<number>(undefined);
   const desk = useDesk().data;
   const tick = useTick();
@@ -53,10 +65,10 @@ export default function Play() {
       [id, history?.tolerance === desk.markets[id].market.tolerance_bps ? history.prices[id] : []]));
     choose(chooseMarket(prices, available, tick.at) ?? "SPY");
   }, [choice, desk, tick, history]);
-  return <Round key={address} choice={choice} began={began} />;
+  return <Round key={address} choice={choice} began={began} counting={counting} />;
 }
 
-function Round({ choice, began }: { choice?: string; began: { current: number | undefined } }) {
+function Round({ choice, began, counting }: { choice?: string; began: { current: number | undefined }; counting: boolean }) {
   const w = useWallet();
   const key = `mochlos:play:${TRADE_ID}:${w.address}`;
   const [pending, setPending] = useState(() => pendingPlay(key));
@@ -90,6 +102,8 @@ function Round({ choice, began }: { choice?: string; began: { current: number | 
   const open = mine?.state === TradeState.Open;
   const receipt = useReceipts(w.address, [mine, over].map((p) => p && `${p.id}${p.state}${p.closing_bps}`).join())?.get(String(id));
   const standing = useStanding(mine ?? NOBODY, market);
+  const justClosed = useFresh(closed, 20_000);
+  const closing = !!mine?.closing_bps || (!!closed && (justClosed || !open));
 
   // Check every answer, including the one after an empty ledger. Never send again on reload.
   useEffect(() => {
@@ -174,7 +188,7 @@ function Round({ choice, began }: { choice?: string; began: { current: number | 
   const views: { title: string; act: ReactNode; under?: ReactNode; bad?: string; stage: ReactNode }[] = [
     {
       title: "Get test money.",
-      act: w.connecting ? button("Getting it…") : w.address && checking ? button("Checking your wallet…") : purse >= STAKE ? button("Next", () => setAt(1)) : button("Get it", getMoney),
+      act: w.connecting ? button("Getting it…") : w.address && checking ? button("Checking your wallet…") : purse >= STAKE ? button("Next", () => setAt(1)) : counting && !w.error ? button("Getting it…") : button("Get it", getMoney),
       under: purse >= STAKE && !w.connecting && (
         <>
           <b className="num">{num(purse, 2)}</b> test USDC {w.steps.map((s) => s.tx && <TxLink key={s.tx} hash={s.tx}>receipt</TxLink>)}
@@ -209,8 +223,8 @@ function Round({ choice, began }: { choice?: string; began: { current: number | 
         }
       : {
           title: "Watch it move.",
-          act: acts.busy ? button(w.toppingUp ? TOPPING_UP : "Sending…") : mine?.closing_bps ? button("Closing at the next price…") : button("Close it", open ? () => void close() : undefined),
-          under: mine?.closing_bps && closed ? <TxLink hash={closed}>Your order to close</TxLink> : receipt?.open && <TxLink hash={receipt.open}>It opened here</TxLink>,
+          act: acts.busy ? button(w.toppingUp ? TOPPING_UP : "Sending…") : closing ? button("Closing at the next price…") : button("Close it", open ? () => void close() : undefined),
+          under: closing && closed ? <TxLink hash={closed}>Your order to close</TxLink> : receipt?.open && <TxLink hash={receipt.open}>It opened here</TxLink>,
           bad: acts.error && acts.error.key !== "open" ? acts.error.text : undefined,
           stage: <WatchStage market={market} quote={quote} entry={mine?.entry} standing={standing} />,
         },

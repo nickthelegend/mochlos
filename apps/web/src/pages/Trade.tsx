@@ -38,7 +38,7 @@ function Desk({ listed }: { listed: Market }) {
   const from = (useLocation().state ?? {}) as Partial<Draft> & { position?: string };
   const phone = useMedia("(max-width: 899px)");
   const w = useWallet();
-  const [step, setStep] = useState<Step>("1h");
+  const [chosen, setStep] = useState<Step>();
   const [drawn, setDraft] = useState<Draft>({ ...EMPTY, long: from.long ?? true, lev: from.lev ?? 20, cover: from.cover ?? false });
   /** What the phone's sheet shows; the desktop always shows the order or the picked position. */
   const [open, setOpen] = useState(from.cover ?? false);
@@ -54,10 +54,16 @@ function Desk({ listed }: { listed: Market }) {
   const market = withRules(listed, desk);
   const quote = usePrice(market);
   const { price } = quote;
+  const live = useMine(w.address).data;
+  // An hourly candle hides a new trade's first moves. Until somebody picks a candle, the minutes show them, and they stay.
+  const fresh = live?.some((p) => p.ticker === listed.id && p.state === TradeState.Open && now() - Number(p.opened) < 3600);
+  const step = chosen ?? (fresh ? "1m" : "1h");
+  useEffect(() => {
+    if (fresh) setStep((s) => s ?? "1m");
+  }, [fresh]);
   const candles = useCandles(market, step, quote);
   const clock = useNow(30_000);
 
-  const live = useMine(w.address).data;
   const mine = live ?? [];
   const past = usePast(w.address, live).data ?? [];
   const receipts = useReceipts(w.address, [...mine, ...past].map((p) => `${p.id}${p.state}${p.closing_bps}`).join());

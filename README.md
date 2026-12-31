@@ -1,7 +1,7 @@
 # Mochlos
 
 **Up to 20x on ETFs and stocks, on Stellar.** Long or short on SPY, QQQ and GLD with up to 20x, on NVDA, AAPL and TSLA with up to
-10x, day and night. At 20x, liquidation starts around 4.4% against you. You get back $0–$10 per $100 staked.
+10x, day and night. At 20x, liquidation starts around 4.4% against you. Then $0–$10 of each $100 staked comes back.
 
 **Open it: [mochlos-stellar.vercel.app/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY)**, no wallet needed. Testnet, test
 money. **[Watch the film](https://mochlos-stellar-film.vercel.app)** (5 min). *Mochlos* (μοχλός) is Greek for "lever", and the lever is how you set your leverage.

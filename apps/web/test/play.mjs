@@ -27,6 +27,18 @@ const chosen = async p => {
 };
 const picture = async (p, name) => SHOTS && (await p.waitForTimeout(700), await p.screenshot({ path: `${SHOTS}/play-${name}.png` }));
 const press = (p, text) => p.locator(".play-act .btn:not([disabled])", { hasText: text }).click({ timeout: 90_000 });
+/** From here on, note it if this button's words are ever shown again after they went away. */
+const noReturn = (p, text) => p.evaluate((text) => {
+  window.returned ??= [];
+  let gone = false;
+  const look = () => {
+    const there = [...document.querySelectorAll(".play-act .btn")].some((b) => b.textContent.trim() === text);
+    if (there && gone && !window.returned.includes(text)) window.returned.push(text);
+    gone ||= !there;
+  };
+  look();
+  new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+}, text);
 const title = (p, text) => p.locator("h1", { hasText: text }).waitFor({ timeout: 90_000 });
 const ledger = async (hash) => {
   for (let i = 0; i < 10; i++) {
@@ -66,6 +78,7 @@ try {
   await picture(p, "1440-0");
   t = Date.now();
   await press(p, "Get it");
+  await noReturn(p, "Get it");
   await press(p, "Next").then(() => lap("test money"));
   await title(p, "Pull the lever.");
   const pETF = await chosen(p);
@@ -79,12 +92,15 @@ try {
   await receipts(p, true, 1);
   await picture(p, "1440-2");
   await press(p, "Close it");
+  await noReturn(p, "Close it");
   await title(p, "came back.");
   lap(await p.locator("h1").innerText());
   await receipts(p, true, 2);
   await picture(p, "1440-3");
   await press(p, "Next");
   await title(p, "Now cheat.");
+  const again = await p.evaluate(() => window.returned);
+  if (again.length) throw new Error(`These buttons came back after they were pressed: ${again.join(", ")}`);
   await picture(p, "1440-4");
   await press(p, "Forge a price");
   await p.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
@@ -123,6 +139,7 @@ try {
   await q.locator(".play-stop").click();
   await q.waitForURL(`**/trade/${qETF}`, { timeout: 20_000 });
   await q.locator(".trade-dock", { hasText: "Long 10×" }).waitFor({ timeout: 30_000 });
+  await q.getByText("1m · Ours").waitFor({ timeout: 10_000 }); // a new position opens the chart on its minutes
   if (await q.locator(".pos-list .pos-row:not(.is-past)").count() !== 1) throw new Error("Expected one open position.");
   lap("phone: stopped in the middle, and the position is on the trading page");
   await q.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
