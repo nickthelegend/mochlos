@@ -20,7 +20,7 @@ money. **[Watch the film](https://mochlos-stellar-film.vercel.app)** (5 min). *M
 | Working tests | [566 cases](TESTING.md) across runs, with 186 Rust, 314 offline and 66 testnet cases including one skip. Run `pnpm verify` for the [CI test suites](.github/workflows/ci.yml) and live reads, then [run testnet separately](#tests). |
 | Proof | [Follow a trade](#proof) or run `node scripts/tx-table.mjs` to check every distinct hash in [the transaction log](deployments/testnet-txs.jsonl) on Horizon and rewrite [the table](docs/TRANSACTIONS.md). |
 | Innovation | [Trade](docs/HOW.md#trade) prices market orders on a later signed tick and reserves the maximum win before opening. Liquidation needs two prices past the line. |
-| Who needs it | Someone holding SPY can use [Cover](docs/COVER.md) to see how much a short offsets a fall and what it costs if SPY rises. |
+| Who needs it | Traders who want stock prices at night and on weekends, and [holders of SPY who fear a fall](docs/COVER.md). [How big that market is](#who-needs-it). |
 | Not real yet | We use test money, hold no real shares and run all price reporters on one server. [Full limits](#what-is-not-real-yet). |
 | Built since December 14 | [History](docs/HISTORY.md) starts December 17, 2026, with 338 commits through `474e39b`. We reuse Blend contracts, Daka’s chat loop and motion helpers, and Orak’s fee handling. |
 
@@ -29,6 +29,14 @@ money. **[Watch the film](https://mochlos-stellar-film.vercel.app)** (5 min). *M
 > **The price.** SPYx, the tokenized S&P 500 ETF: Trade uses the median when Kraken, Gate and Raydium agree. With two qualifying prices you get the worse one. We run all three reporters. On mainnet: Pyth Pro.
 >
 > **The other side.** A pool of USDC, on testnet ours plus anyone's who joins. No real share is bought or sold.
+
+## Who needs it
+
+- **The market.** Perpetuals on stocks, gold and other real things traded $3.16 trillion on 19 venues in the 36 weeks to the end of August 2026, and stocks were 62% of August ([CoinMarketCap's report](https://s3.coinmarketcap.com/uploads/CMC_RWA_Perps_Quarterly_Report_Aug_2026.pdf)). On Stellar we found a market for XLM and none for ETFs or stocks when we looked on December 24, though we may have missed one.
+- **The weak point.** The same report tells of August 18: one wrong price from one Korean venue liquidated $57 million across 960 accounts. Trade asks three exchanges. A price more than 0.25% away from the others normally [doesn't count](docs/STOCK-PRICES.md#every-ten-seconds-for-trades), and a liquidation needs two prices past the line. All three reporters are still ours, so today you trust us for that.
+- **Who.** Somebody who wants to act on SPY while the exchange in New York is closed, and somebody who holds SPY and wants [cover](docs/COVER.md) for a week.
+- **How it earns.** 0.05% of the size to open, the same to close and 0.005% an hour. All of it goes to the pool, so to whoever puts USDC in.
+- **Where it stands.** On testnet, and nearly all trades are our own tests. Leveraged products on stocks need a licence in many countries. That question comes before a mainnet.
 
 ## Try it in 60 seconds
 
