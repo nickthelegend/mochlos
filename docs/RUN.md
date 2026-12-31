@@ -2,7 +2,7 @@
 
 ```bash
 pnpm start             # the whole app on one port (add --fresh to rebuild)
-pnpm verify            # contract and unit tests, live reads, and the deployed contracts against this source. Needs Rust; no keys
+pnpm verify            # contract and unit tests, live reads, and conditional hash comparisons. Needs Rust; no keys
 pnpm test              # unit tests of the SDK, the keeper, the reporters and the page
 pnpm splits            # three splits and a crash, offline (SPLITS.md)
 pnpm cover:year        # 365 completed holds per market, offline (COVER.md)
@@ -28,13 +28,14 @@ pnpm agent "..."       # the chat in a terminal; needs ANTHROPIC_API_KEY in .env
 pnpm dev               # the web app with hot reload
 ```
 
+For all hash comparisons see [the tool versions and Git history required](../TESTING.md#the-deployed-contracts-are-this-source).
+
 ## Testnet storage
 
-**Paid ahead to June 21 2027**, the longest testnet allows (180 days), on Dec 22 and 23 2026 with `pnpm extend:storage`: every version
-of the funds, desks and price adapters, the stock feed, both notes contracts and their vaults, the stress replay, the batch reader, our
-test tokens, and Blend's pools and backstop. That is 258 entries, for 20,097 test XLM from friendbot accounts, listed in
-[deployments/extend-storage.jsonl](../deployments/extend-storage.jsonl). Our contracts renew their own storage from May 20. Blend renews
-sooner: its loan records from March 12, its reserves from May 6. The keeper is an ordinary account and stores nothing that runs out.
+[The storage log](../deployments/extend-storage.jsonl) records extensions on Dec 22, 23 and 25, 2026.
+The December 25 batches include Trade, the pools and contract code, with estimated expiry on June 23, 2027.
+Batches can extend the same entries again. Use `pnpm extend:storage` to read remaining lifetimes.
+Contracts can renew entries before they expire. The keeper is an ordinary account.
 
 **The high price is history, and it can come back.** On Dec 22 2026 testnet held more than its 7 GB target, and 1 KB for 30 days
 rose to about 190 XLM. At 18:40 UTC (ledger 6388230) the target became 9 GB and the price fell to 0.20 XLM. It rises
@@ -60,6 +61,7 @@ start and keeps it on that server. `deploy/up.sh` puts either one up, and `deplo
 
 | Path | What |
 |---|---|
+| `contracts/trade` | orders, positions, signed ticks and the trading pool |
 | `contracts/fund`, `contracts/common` | the leverage fund and its rebalance rules |
 | `contracts/notes` | notes, writer vault and the pricing math |
 | `contracts/stress`, `contracts/lens` | read-only: the stress replay and batched reads |

@@ -17,6 +17,9 @@ come from the December 23–30 runs, including [/cheat](SECURITY.md#try-to-cheat
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
 | **Total** | | **566** | 565 passed, 1 skipped |
 
+These totals combine the runs below. The offline count includes IPv6 port cases when loopback is available.
+The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live reporter tests](packages/reporter/test/live), browser scripts and live reads are outside the total.
+
 ### December 31 judge fixes
 
 On `bcae8df`, `pnpm typecheck` passed. All 314 offline tests passed (134 SDK, 61 keeper, 63 reporter, 56 web).
@@ -49,17 +52,20 @@ forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd4487
 `pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back.
 The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
 
-`pnpm verify` runs the first nine rows, 42 read-only checks of the live contracts, and the comparison below. The contract and
-offline tests also run on [GitHub Actions](.github/workflows/ci.yml) at every push to `main`, which last passed there on Dec 30 2026 at
-[`b876e75`](https://github.com/nickthelegend/mochlos/commit/b876e75). The live checks run there only [from a fresh clone](#a-fresh-clone-on-another-machine). While the repository was private
-it didn't run, so the numbers from Dec 23 to 28 are from our own computer, from a clean clone.
+`pnpm verify` runs the first nine rows, up to 42 [live checks](packages/keeper/src/verify-live.ts) and the comparison below.
+A missing Reflector price skips the affected funds’ buy-capacity checks. The contract and offline suites run on every push to `main`.
+[CI passed on December 31 at `474e39b`](https://github.com/nickthelegend/mochlos/actions/runs/52892584771).
+The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live checks. The December 23–28 results below are local runs.
 
 ## The deployed contracts are this source
 
-`pnpm verify` builds the source with the Rust and the Stellar CLI that the deployed files name in their own metadata, and compares
-the sha256 of every contract with the bytes testnet holds. **All 32 are equal, byte for byte:** 25 of ours and
-7 of Blend's, whose hashes Blend publishes. The three funds of the first version, their desk, their
-adapter and the first notes contract are built from the commit they were deployed from. A difference ends in an error.
+The [comparison script](packages/keeper/src/verify-code.ts) checks seven Blend deployments against the hashes in
+[SHA256SUMS](contracts/vendor/blend/SHA256SUMS). For Mochlos it builds the current source and uses `91921b2` for the earlier funds,
+desk, adapter and notes contract. The December 26 Mac run below reported all 32 matches.
+
+Use Rust 1.94.0 with `wasm32v1-none` and Stellar CLI 30.1.0 for these builds. A mismatch fails the command.
+Missing matching tools can skip all 25 Mochlos comparisons. Missing Git history can skip the earlier builds.
+Check for `NOT COMPARED` and read the final count. The fresh-clone workflow installs Rust but does not install Stellar CLI.
 
 ## A fresh clone, on another machine
 
@@ -77,7 +83,7 @@ on Dec 29, with the stock funds, at [`86363cb`](https://github.com/nickthelegend
 | `pnpm verify`, the second time | 28 s |
 | Instead of pnpm: `docker compose up --build` | 63 s |
 
-The first run, on [`1529ae1`](https://github.com/nickthelegend/mochlos/commit/1529ae1), passed too. It showed what was missing: the README didn't say how to get pnpm and Rust, pnpm
+An early run showed what was missing: the README didn't say how to get pnpm and Rust, pnpm
 asked about build scripts nobody needs, and `pnpm verify` was silent for a minute and a half while it compiled. All three are fixed.
 
 **With Trade on the front page.** On Dec 26 2026, 21:55 to 22:20 UTC, a new clone of [`9555c70`](https://github.com/nickthelegend/mochlos/commit/9555c70) on our Mac, with an empty home
@@ -98,8 +104,8 @@ to stop without a word at step 3. That is fixed, too.
 - **Blend's real pool.** The fund tests deploy Blend's own v2 wasm in the Soroban test host: comet, emitter, pool
   factory, backstop and lending pool, from `contracts/vendor/blend` (hash-checked). They fund the backstop, activate
   the pool, supply lenders and run the fund through the real `flash_loan` and `submit`.
-- **The only stand-in is the price feed.** `TestFeed` (`contracts/common/src/testfeed.rs`) speaks Reflector's interface
-  so a test can move the price and the clock. It is compiled only for tests. Every testnet run uses Reflector or our stock feed.
+- **Test prices.** `TestFeed` (`contracts/common/src/testfeed.rs`) speaks Reflector's interface
+  so a test can move the price and the clock. It is compiled only for tests. The separate liquidation drill uses test signers and made-up prices.
 
 | Area | What is checked |
 |---|---|
@@ -107,8 +113,8 @@ to stop without a word at step 3. That is fixed, too.
 | Funds | first mint at 3x; worth moves 3x the price; pro-rata redeem; full redeem closes the Blend position; a minimum-out guard; shares move and redeem like any token |
 | Levelling | refused inside the band; a +5% rally and a −3% drop are corrected; the ten-minute schedule opens only with enough drift; the caller is paid the quoted bounty |
 | Ripcord | refused at 3.4x; at 3.63x it pays and returns the fund to 3x |
-| Stock funds | 3x and −2x on one share; the reset is due after a day and not before; levelled at once outside the band; no price for ten minutes stops everything; a gap past the line |
-| Stock feed | one report makes no price; two that agree do; a third that is off is left out; an old, repeated or wrongly signed report is refused; only the prices of a five-minute slot are kept |
+| Stock funds | 3x and −2x on one share; the reset is due after a day and not before; levelled at once outside the band; a price older than ten minutes stops fund trades and rebalancing; a gap past the line |
+| Stock feed | one report makes no price; two that agree do; a third that is off is left out; an old, repeated or wrongly signed report is refused; exact five-minute slots and a rolling history are kept |
 | Stale oracle | after 901 s mint, redeem and crank all refuse, and work again when the price is fresh |
 | Wind-down | no new mints; redeem still works; `unwind` clears the debt; only the admin can switch it |
 | Stress | the replay matches the real fund step by step through a crash and a squeeze; the plain loan dies where Blend would liquidate it |
@@ -160,7 +166,7 @@ Nine new reporter tests cover signature changes, missing and stale prices, excha
 exact minute matching, unchanged gold and the cached route.
 
 With `pnpm start` running, `pnpm test:prices` checks both price views, blocked outside quotes, a modified tick
-and horizontal overflow at 390 and 1440 px. It has not been run yet. `/prices` passed `pnpm test:widths` at all eight widths ([below](#every-screen-at-eight-widths)).
+and horizontal overflow at 390 and 1440 px. It passed on [December 31](#december-31-judge-fixes). `/prices` passed `pnpm test:widths` at all eight widths ([below](#every-screen-at-eight-widths)).
 
 ## Offline tests of the SDK, the server and the page
 
@@ -169,7 +175,7 @@ stress contract and compare every point as integers, so a one-unit difference fa
 never serves a file outside the built app, and that it starts on the next port, and prints that link, when another app
 holds its own on 127.0.0.1, `::1` or all addresses. They also put every line of `.env.example` in a `.env` and check that the
 server does what it says, that a real environment variable wins, and that an empty line changes nothing. For the chat online
-they hold a connection open for 35 quiet seconds, the way the proxy in front of it does, and ask on it. The page's check that the
+they hold a connection open for 35 quiet seconds, the way the proxy in front of it does, and ask on it. The page tests check that the
 lever shows a fund that is due before one that only drifted further, and says when that one resets. While a market has only two prices the ticket says what that costs,
 there and back; the test writes the contract's steps out a second time and compares the sum, long and short.
 
@@ -201,6 +207,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
   Bought 186 ledgers into the auction ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
   to the fourth decimal. The interest it owed was within 5% of the model.
+- **Trade refusals** (7 tests): [seven attempts](packages/sdk/test/testnet/cheat.testnet.test.ts) must fail on the ledger for the expected reasons.
 - **Agent tools** (16 tests, 3 of them about Trade): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 
@@ -216,8 +223,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   count in the run above.
 - **Dec 23 2026:** 54 of 56 passed, four of them on a second try after Friendbot and Horizon hadn't answered; 1 failed for the same reason, 1 was skipped.
 
-Each transaction is added to `deployments/testnet-txs.jsonl`, and `node scripts/tx-table.mjs` re-checks all of them on
-Horizon into [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
+`node scripts/tx-table.mjs` checks each distinct hash in `deployments/testnet-txs.jsonl` on Horizon and rewrites [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
 
 ## A wallet that speaks Freighter's protocol
 
@@ -227,7 +233,7 @@ network, and a wallet on another network can't sign. The app, Stellar Wallets Ki
 throwaway testnet keys that stay in the test's own process. **The app is
 tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension.**
 
-`pnpm start`, then `pnpm test:wallet`. The last run was on Dec 30 2026 at 19:45 UTC, on GitHub Actions at `b876e75`: 54 checks passed, with 14 transactions on testnet. The links
+`pnpm start`, then `pnpm test:wallet`. The [December 31 browser jobs](https://github.com/nickthelegend/mochlos/actions/runs/52890747230) passed on `474e39b`. On Dec 30 2026 at 19:45 UTC, on GitHub Actions at `b876e75`: 54 checks passed, with 14 transactions on testnet. The links
 below are from the run of Dec 23, which passed the same 54.
 
 | The person | What the app did | On testnet |
@@ -288,7 +294,7 @@ and the top-up stay.
 Network fees in XLM for a new visitor's walk, by the price of 1 KB for 30 days. The
 fees are one real walk's, scaled with the price; `packages/sdk/test/unit/prices.test.ts` checks every row. *Quiet days* is
 how long nobody had used the app: the first caller pays the shared storage's overdue rent, and each step here pays its own.
-None is due before March 12 2027, because the shared storage is paid ahead ([docs/RUN.md](docs/RUN.md#testnet-storage)).
+The team extended shared storage in December ([docs/RUN.md](docs/RUN.md#testnet-storage)).
 *bump*: more than an ordinary transaction can offer, so it goes out in a fee bump. *top-up*: a throwaway account's XLM is
 merged in first. *past run*: it can't be paid, so the app shows the price and a real past run instead.
 
@@ -302,7 +308,7 @@ merged in first. *past run*: it can't be paid, so the app shows the price and a 
 | 4,000 | 7 days | 5,366 (bump) | 2,226 (bump) | 4,023 (bump) +1 top-up | 993 (bump) | 3,067 (bump) | under 1 | 1 |
 | 60,000 | none | 10,322 (bump) +1 top-up | 16 | 55,757 (bump) past run | 10,306 (bump) +1 top-up | 46,008 (bump) past run | under 1 | 17 |
 
-What a visitor stores lives for the 31 days the deployed contracts set. The app adds none.
+Ordinary fund balances use a 31-day storage target. [Unclaimed note payouts](SECURITY.md#writer-vault-solvency) have a separate 120-day target.
 
 ## Done by hand in a real browser
 

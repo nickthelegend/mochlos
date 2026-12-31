@@ -4,8 +4,8 @@ The short list is in the [README](../README.md#what-is-not-real-yet).
 
 ## Contracts and prices
 
-Every contract is on Stellar testnet, and `pnpm verify` compares each one with this source. Nothing is quoted from a made-up price.
-When a price is missing or old, the contracts refuse to act and the page says that they wait.
+Every contract is on Stellar testnet, and nothing is quoted from a made-up price. `pnpm verify` compares each contract with this source. [It says so](../TESTING.md#the-deployed-contracts-are-this-source) when a tool or the history for it is missing.
+Trade uses signed ticks. Fund trades and new note sales require fresh feed prices. [Settlement has separate rules](../SECURITY.md#oracle-staleness).
 
 ## Trade
 
@@ -18,26 +18,25 @@ When a price is missing or old, the contracts refuse to act and the page says th
 - **A gap can take the whole stake.** Liquidation returns what remains after fees. A large jump can leave nothing.
 - **The liquidation we show ran on made-up prices.** A second copy of the contract with test signers went through it on testnet, because
   the real price did not move 4.4% while we watched. That copy is not used by the app.
-- **Our keeper fills the orders.** Anyone may, and is paid, but so far nobody else has.
+- **Our keeper fills the orders.** Others can fill orders for a reward. We have no evidence of independent keepers.
 
 ## Stocks and ETFs
 
-- **The price.** SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth
-  Pro. The same holds for QQQx, NVDAx, AAPLx, TSLAx and GLDx. It is the price of a tokenized share that trades around the clock, so it
+- **The price.** SPYx, the tokenized S&P 500 ETF: Trade takes the median when all three venues agree and the worse price when two qualify. We run the reporters for Kraken, Gate and Raydium. The same holds for QQQx, NVDAx, AAPLx, TSLAx and GLDx. It is the price of a tokenized share that trades around the clock, so it
   can differ from the stock's.
-- **The feed of the funds and notes is ours too.** Three reporters sign what their exchange shows, and the contract takes a price when two of them are within 1%
-  of each other. All three run on one server of ours, so for these prices you trust us. The feed began on Dec 23 2026 at 18:45 UTC.
+- **The feed of the funds and notes is ours too.** Three reporters sign what their exchange shows, and a price needs two reports within 1%
+  of each other. A jump over 15% needs all three. All three run on one server of ours, so for these prices you trust us. The feed began on Dec 23 2026 at 18:45 UTC.
   [How it works](STOCK-PRICES.md).
 - **The tokens inside the funds are ours.** SPY, QQQ and NVDA are test tokens with no claim on a real share: no dividends, no votes,
   nothing to redeem.
 - **No key, no Pyth.** Pyth Pro and RedStone sell stock prices for contracts and need a paid key. We have none, and we don't work
   around it. A pool on mainnet would use one of them.
-- **No tokenized share is on Stellar testnet.** DTC-tokenized assets "are expected to become available on the Stellar network in the
+- **Mochlos holds no real tokenized shares.** DTC-tokenized assets "are expected to become available on the Stellar network in the
   first half of 2027" ([stellar.org](https://stellar.org/case-studies/dtcc)); which ones is not announced.
 
 ## Other people's money
 
-None yet. The trading pool, the lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
+We have no evidence of outside deposits. The trading pool, the lenders, the swap desks' stock and the first 3,000 USDC in the writer vault are ours, plus anyone who joins.
 
 The first notes contract sells nothing in the app any more. All its notes are settled, and whoever has
 money in its vault finds a "Withdraw" for it on the Vault page.
@@ -52,18 +51,18 @@ desk and a $25 buy failed; it was refilled from throwaway accounts
 
 ## BTC, ETH and gold inside the funds
 
-Test tokens we issue, because testnet has no such tokens. Their prices are Reflector's. XLM and USDC are the real testnet assets.
-Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there. At times it has none, as on Dec 28 2026 from about midnight UTC. The gold funds and notes then refuse to trade until it is back, the app says so, and `pnpm verify` checks the refusal.
+Test tokens we issue. Their prices are Reflector's. XLM and USDC are the real testnet assets.
+Reflector's testnet gold feed often repeats one price for hours, so gold funds and notes barely move there. At times it has none, as on Dec 28 2026 from about midnight UTC. Gold fund trades and new gold note sales then stop. `pnpm verify` checks that the funds refuse a mint.
 
 ## Blend
 
 Blend's own v2 wasm, but our own pools. Their backstop holds our tokens and insures nothing ([why](feasibility.md)).
-On testnet nobody else lends there, so we supply the test USDC that the funds borrow ourselves (`pnpm restock:pool`). The interest they pay
+We supply the test USDC that the funds borrow ourselves (`pnpm restock:pool`). The interest they pay
 says nothing about mainnet.
 
 ## Stress slider
 
-- Old days, picked by a rule and stored in [past-days.ts](../packages/sdk/src/past-days.ts): Gate's hourly prices for the tokenized
+- Old days, picked by a rule and stored in [past-days.ts](../packages/sdk/src/past-days.ts): Gate's 15-minute closes for the tokenized
   shares, Coinbase's 15-minute prices for the coins. And today, from the feed the fund itself uses.
 - Each is shown with and without costs. With: today's Blend interest, and Blend's own auction when the loan breaks. Checked on a real
   loan we let Blend liquidate: the model said the auction would take $0.8995 and it took $0.8995
@@ -83,9 +82,9 @@ money, unless the fund has left its band.
 
 On Dec 23 2026 nobody came for 12 hours, and three notes stayed unpaid that long. Since that evening one runs on our server, from an
 ordinary testnet account without any rights:
-[`GBMR…TDKS`](https://stellar.expert/explorer/testnet/account/GBMRKDQ3Q2PGYJWZCSF7CY2YDQVX2IJNZPJETSIECVQXWCGYFBNYTDKS). It settles due
+[`GBMR…TDKS`](https://stellar.expert/explorer/testnet/account/GBMRKDQ3Q2PGYJWZCSF7CY2YDQVX2IJNZPJETSIECVQXWCGYFBNYTDKS). It checks for due
 notes every minute. It levels a fund that has left its band at once, and any other fund only when nobody has done it within an hour
-after it was due. It pays a fee that is higher than its reward, up to 1 XLM. If it stops, the funds and notes wait for somebody else.
+after it was due. It can pay a fee above its reward, up to 1 XLM. If it stops, the funds and notes wait for somebody else.
 [Its health](https://mochlos-api.201-18-198-162.sslip.io/api/keeper/health) says how much XLM it has left.
 
 ## Agent chat

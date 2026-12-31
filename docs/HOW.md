@@ -3,16 +3,17 @@
 ## Trade
 
 ```
-  you ── stake, side, leverage ──▶ Trade ◀── the first signed price after your order ── anyone (our keeper)
+  you ── stake, side, leverage ──▶ Trade ◀── the next eligible tick for a market order ── anyone (our keeper)
                                      │
                                      ▼
                          the pool locks the most you can win
 ```
 
-- **The price.** Every ten seconds three reporters sign what Kraken, Gate and Raydium show. The contract takes the median of those that
-  agree, and nothing when fewer than two do. Where only two have a price, everybody gets the one that is worse for them. How close they must be is set per ticker: 0.25% for all six today.
-- **The next price, not this one.** An order and a close take the first price signed after the ledger that took them. Nobody can trade on
-  a price they already know. An order goes back in full if the price is worse than the limit you signed or none comes within 30 seconds.
+- **The price.** Every ten seconds three reporters sign what Kraken, Gate and Raydium show. Trade takes the median of three qualifying prices,
+  the worse of two for the trader, and no price with fewer than two. How close they must be is set per ticker: 0.25% for all six, widening to 1% on a close after ten minutes.
+- **Market orders and closes.** The [eligible tick](../contracts/trade/src/math.rs) is the next ten-second tick more than two seconds after the request ledger’s timestamp.
+  A caller has 30 seconds after that tick to fill. A missed market order can be cancelled for a full refund. A missed close can be requested again.
+  A resting limit waits for a qualifying price, then needs a new tick to fill. If the price moves away it can return to waiting.
 - **Size.** 2x to 20x on SPY, QQQ and GLD, 2x to 10x on NVDA, AAPL and TSLA. The contract holds one maximum per ticker.
 - **The most you can lose is the stake.** The most you can win is five times the stake, or half the size if that is less. That sum is
   locked in the pool before the position opens. $100 can win $500 at 20x and at 10x, but only $100 at 2x.
@@ -20,11 +21,10 @@
   must both be past the line, and the better one counts. You get what remains after fees. At 20x, that’s $0–$10 per $100 staked.
 - **Fees.** 0.05% of the size to open, the same to close, and 0.005% of it an hour. They go to the pool.
 - **Exits and limits.** Take profit, stop loss, a limit price that waits up to 7 days, closing a part, adding stake.
-- **Anyone can be the keeper.** Filling an order, an exit and a liquidation are public calls that pay 0.02 USDC. Ours looks at every
+- **Anyone can be the keeper.** Filling an order, an exit and a liquidation can pay up to 0.02 USDC, capped by the fee. Ours looks at every
   price. When it is silent, the page does it for your own positions.
 - **The pool** is the other side of every trade. It keeps what losers lose, pays winners, and carries the part of a loss that is bigger
-  than a stake. Its limits per ticker are in the table below. At most 75% of it can be
-  locked at once. A deposit or withdrawal is asked for first and settles at the next price, like an order. Shares stay an hour, and 0.1% stays
+  than a stake. Its limits per ticker are in the table below. The listed limits target at most 75% locked. If the pool shrinks, the locked share can rise. A deposit or withdrawal targets the next eligible tick. [Missing prices can delay a withdrawal](../SECURITY.md#trade-up-to-20x). Shares stay an hour, and 0.1% stays
   when they leave.
 
 | | Most leverage | One position | All together | Longs minus shorts | Opens worse by |
@@ -63,7 +63,7 @@ The three shares are of the pool. Read from the contract on Dec 24 2026; the adm
   Blend would only liquidate a 3x stock fund at 5x.
 - **Notes.** The contract prices each note itself, from how much the feed's last prices moved, with a floor per market and a 10% margin
   for the writers. It pays from the writer vault, which can never owe more than it holds.
-- **No fresh price, no trade.** The stock funds stop at ten minutes without a new price, everything else at fifteen.
+- **No fresh price, no trade.** Stock fund trades stop when prices are over ten minutes old. Other funds and new note sales use fifteen minutes. Trade uses separate signed ticks.
 - **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. For trades it reads the markets, the pool and your
   positions, and works out a quote; it opens none. It cannot send transactions unless you start
   it with `MOCHLOS_AGENT_KEEPER=1`.
@@ -86,5 +86,5 @@ What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock pri
 | First version, still live (3x XLM, −2x XLM, 2x gold; levelling pays nothing) | [`CC3R…QZYK`](https://stellar.expert/explorer/testnet/contract/CC3RJXXXZ73Q3ZY3H6I7JR3LEXSUGFLTIRSDLZO7JHKPL2OLFD7YQZYK) · [`CAXT…KANX`](https://stellar.expert/explorer/testnet/contract/CAXTVVM566NLTL5XAOHWHLXMCODHS6V6H24GT3I5ZY76LGHCVHJDKANX) · [`CCY3…ZYCG`](https://stellar.expert/explorer/testnet/contract/CCY37D7GHGN7PXLCBMWYCT26UTSW6QTVH2MNC2YWROOOQH357DJ2ZYCG) |
 | Reflector feeds (not ours) | [crypto](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) · [currencies and gold](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 
-The full list is in [deployments/testnet.json](../deployments/testnet.json) and on the app's Docs page. `pnpm verify` compares each of
-our contracts, and Blend's, with this source by hash.
+See [deployments/testnet.json](../deployments/testnet.json) for deployment IDs and [network.ts](../packages/sdk/src/network.ts) for Reflector.
+[Verification](../TESTING.md#the-deployed-contracts-are-this-source) compares Mochlos builds and published Blend hashes with deployed Wasm.

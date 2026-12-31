@@ -1,6 +1,6 @@
 # Built during the hackathon
 
-Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: no code, no contract, no design, no art. The first
+Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: no code, no contract, no design, no art. The earliest
 commit is [`4236a6f`](https://github.com/nickthelegend/mochlos/commit/4236a6f) of Dec 17, and so is the first transaction on testnet. Days are
 UTC; `git log` shows the author's own time, 4 hours ahead until Dec 19 and 5.5 after that.
 
@@ -14,7 +14,8 @@ UTC; `git log` shows the author's own time, 4 hours ahead until Dec 19 and 5.5 a
 | Dec 23, evening | [`2e4f201`](https://github.com/nickthelegend/mochlos/commit/2e4f201) to [`b07fcd8`](https://github.com/nickthelegend/mochlos/commit/b07fcd8) | Stocks and ETFs: our price feed with three reporters, a Blend pool of its own, 3x SPY, 3x QQQ, 3x NVDA and −2x QQQ, and a second notes contract with six stock markets |
 | Dec 24 | [`50aff1d`](https://github.com/nickthelegend/mochlos/commit/50aff1d) to [`c61e768`](https://github.com/nickthelegend/mochlos/commit/c61e768) | Trade: the contract with up to 20x and its pool, prices signed every ten seconds, the keeper that fills orders, and the trade page |
 | Dec 25 to 29 | [`8580704`](https://github.com/nickthelegend/mochlos/commit/8580704) to [`8d13058`](https://github.com/nickthelegend/mochlos/commit/8d13058) | Test runs, storage paid ahead, the trade chart, and funds that show no price when their feed has none |
-| Dec 30 | [`1b0e444`](https://github.com/nickthelegend/mochlos/commit/1b0e444) to [`d948aa0`](https://github.com/nickthelegend/mochlos/commit/d948aa0) | /cheat, /play, Cover and its replay of past windows, the guard against share splits, and the public price check |
+| Dec 30 | [`1b0e444`](https://github.com/nickthelegend/mochlos/commit/1b0e444) to [`bcae8df`](https://github.com/nickthelegend/mochlos/commit/bcae8df) | /cheat, /play, Cover and its replay of past windows, the guard against share splits, and the public price check, followed by Play recovery and short charts |
+| Dec 31 | [`37b4861`](https://github.com/nickthelegend/mochlos/commit/37b4861) to [`474e39b`](https://github.com/nickthelegend/mochlos/commit/474e39b) | Browser results, Play button and trade chart fixes |
 
 **Shared with our other Stellar projects of the same days.** The chat's loop (`packages/keeper/src/agent.ts`) and the motion
 helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fee bump and the top-up
@@ -22,4 +23,4 @@ helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fe
 
 **Not ours.** Blend's contracts (their wasm, unchanged, in `contracts/vendor/blend`), Reflector's prices, the prices that Kraken, Gate,
 Raydium and Coinbase publish, the packages in
-`package.json` and `Cargo.toml`, and the fonts, coin icons and flags named in the [README](../README.md#credit).
+`package.json` and `Cargo.toml`, and the fonts, coin icons and flags named in [ART.md](ART.md).

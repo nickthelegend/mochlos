@@ -30,13 +30,13 @@ Kraken showed $732. Hardly anybody trades it there.
 ## Every ten seconds, for trades
 
 Trading at 20x needs a price more often than every five minutes. So the same three reporters also sign what their exchange shows at
-every full ten seconds. Nothing of that is sent to Stellar. Whoever opens, closes or liquidates brings the signed prices along, and the
+every full ten seconds. Ticks are not posted individually on a schedule. Whoever opens, closes or liquidates brings the signed prices along, and the
 contract [`trade`](../contracts/trade/src/ticks.rs) checks the signatures itself.
 
 - **The three always sign,** also when their exchange has nothing to show: then without a price. An exchange that takes longer than
   4 seconds counts as having none. An older price is never used in its place.
-- **Three prices:** the median. **Two:** everybody gets the one that is worse for them. **One, or none close enough to another:** no
-  price at that moment, so nothing opens and nothing is liquidated. How close they must be: 0.25% for all six today.
+- **Three qualifying prices:** the median. **Two qualifying prices:** everybody gets the one that is worse for them. **One, or none close enough to another:** no
+  price at that moment, so nothing opens and nothing is liquidated. The normal tolerance is 0.25% for all six. A close waiting ten minutes can use 1%.
 - **A signature is good for one contract, one network and one moment.** One made for the five-minute feed is refused here, and the
   other way round.
 - **The contract keeps the reporters' keys itself.** Other keys have to be announced on chain and count a day later at the earliest.
@@ -78,15 +78,16 @@ the contract gives is the slot's beginning. In the first nine slots
 13 seconds (median) and 18 seconds (worst).
 
 ## When there is no price
-- **One exchange down:** the other two are enough. **Two down, or no two within 1%:** no price for that slot.
+- **One exchange down:** two agreeing prices can suffice unless the jump rule or split guard intervenes. **Two down, or no two within 1%:** no price for that slot.
   [Health](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health) says why.
 - **After a jump of more than 15%** all three must agree, so the feed stands still for as long as one exchange is down.
-- **What Mochlos does then:** trades neither open nor are liquidated, and a close waits. When the last price is ten minutes old, the stock funds stop: no buying, no cashing out, no
-  rebalancing, and no emergency braking either. At 15 minutes the notes sell nothing. A note that ends meanwhile waits and is settled at the first
-  price after its end. Blend's pool is less strict: it goes on with the last price for 24 hours.
+- **A missing feed slot** does not stop Trade by itself. Without qualifying Trade ticks, new positions and liquidations wait.
+  [Closes can require retries](../SECURITY.md#trade-up-to-20x). Stock funds refuse buys, redemptions, rebalancing and emergency action
+  when their feed price is over ten minutes old. New note sales need a price no older than 15 minutes.
+  [Expired notes](../SECURITY.md#oracle-staleness) can settle later or qualify for a refund. Blend can use the last price for 24 hours.
 - **Nights and weekends:** xStocks trade on while New York is closed. With fewer traders they can drift from the last close
-  and jump on Monday morning, and this price goes along. Since December 6 2026 Nasdaq and NYSE Arca trade from 21:00 to 4:00 as well,
-  Sunday to Thursday. The trade page goes by [their calendar](https://www.nyse.com/trade/hours-calendars) (`exchangeHours`, through 2027).
+  and jump on Monday morning, and this price goes along. The [app’s calendar](../packages/sdk/src/hours.ts) marks 21:00 to 04:00 New York time before trading days as extended hours.
+  It uses a fixed holiday list through 2027, not a live exchange status feed.
 - **Splits and reinvested dividends** change the share factor. [The signing rules](SPLITS.md) pause a market on a mismatch. Without a usable share count even two good books can be withheld.
 
 ## Check it yourself
@@ -97,8 +98,9 @@ For the same nine slots, 54 prices: every signature and median was right, and th
 Kraken's reports were at most 0.23% outside Kraken's candles, Gate's at most 0.06%. A separate script asked the three exchanges
 itself in eight of these slots. The stored prices differed from its answers by at most 0.06% (Kraken), 0.03% (Gate) and 0.11% (Raydium).
 
-A round costs about 0.014 test XLM, so 4 XLM a day. The contract's own storage is paid until June 21 2027. Every round pays for
-the last 24 prices of each ticker for another 31 days; older prices are only in the ledger's history.
+A round costs about 0.014 test XLM, so 4 XLM a day. The [December 25 extension](../deployments/extend-storage.jsonl) lists June 23, 2027 for the stock feed.
+The [contract](../contracts/stock-feed/src/lib.rs) stores exact slots for two days and keeps the latest 24 prices per ticker separately.
+It extends that history to 31 days when its remaining lifetime falls to a day.
 
 ## On mainnet
 [Pyth Pro](https://docs.pyth.network/price-feeds/pro/integrate-as-consumer/stellar) has a contract on Stellar that checks its

@@ -21,8 +21,7 @@ or prove that the reporters told the truth.
 - **Share counts.** [The reporter guard](docs/SPLITS.md) depends on a common Solana mint read. A mismatch can halt signatures. Old signatures remain valid until expiry. At a move of at least 40%, resumption needs 30 agreeing observations. A sustained common error can still pass.
 - **Thin nights.** The tokenized shares trade while New York is closed, with fewer traders. They can drift from the last close and jump
   on Monday morning, and the funds go along.
-- **No price, no action.** Without two reports that agree there is no new price. After ten minutes the stock funds refuse everything,
-  the emergency too, while Blend goes on with the last price for up to 24 hours. A fund can't be levelled in that time.
+- **No price, no action.** Without two reports that agree there is no new price. With a price over ten minutes old, stock funds refuse buys, redemptions, rebalancing and emergency action, while Blend goes on with the last price for up to 24 hours. A fund can't be levelled in that time.
 
 ## Try to cheat
 
@@ -49,7 +48,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
 ## Trade, up to 20x
 
 - **Whoever has our server decides the price.** The three reporters sign a price every ten seconds, and all three keys are on our
-  server. With two of them somebody could open, close and liquidate at any price. On mainnet: Pyth Pro.
+  server. With two of them somebody could open, close and liquidate at any price. Pyth Pro is not connected.
 - **Our admin key alone can't.** The contract keeps the three keys itself. When the feed's admin replaces a reporter, that has to be
   announced here first (`announce`, anybody can), and the new key counts a day later at the earliest (`change_keys`), only if the
   feed still names it then. `keys` shows what is announced and from when. Everybody can close before that as long as the old
@@ -76,7 +75,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
   most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
   as large as half of `total` + `net`. So an 8% jump costs the pool at most 4% of `total` + `net`, with no loser on the other side.
-- **Nobody trades with the pool at a price they know.** Deposits and withdrawals are asked for and settle at the first tick after the
+- **Pool requests.** Deposits and withdrawals settle at the next eligible tick after the
   ledger that took them, like orders, with a least amount below which everything goes back. Shares stay for an hour after a deposit,
   and 0.1% stays when they leave.
   - Their value comes from sums over all open positions. A position that jumped past its stake counts a little too well for the
@@ -86,8 +85,8 @@ position that is furthest from its line. So that there is one, we opened #125, a
     in, and nobody else can choose that value for them by coming late or by leaving reports out.
   - One open position on a ticker without a price is enough for that, however small it is: all deposits go back, and every withdrawal
     waits for its owner's signature, until the ticker has a price again or the position is gone.
-  - Money that open positions could win stays. The limits of all tickers together leave at least a quarter of the pool free when a
-    position opens. When the pool shrinks after that, it can be less.
+  - Money that open positions could win stays. The listed market limits aim to leave a quarter of the pool free. The pool can shrink.
+    [The contract](contracts/trade/src/lib.rs#L685) checks that it can cover existing locks and the new win.
 - **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the
   price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
   orders waiting of which only one still fits: they can fill the better one first. A keeper takes these choices away. Ours looks at
@@ -103,9 +102,9 @@ position that is furthest from its line. So that there is one, we opened #125, a
   open, when they close, and in the pool. So whoever pushes one thin book gains nothing with it. It costs at most the tolerance.
   15 seconds after a tick two reports are enough, so that a dead reporter stops nobody. Whoever brings only two of three from then on
   gets everybody the worse price, never a better one. Leaving one out never helps a trader, but somebody else could do it to
-  another trader's close when no keeper filled it for 15 seconds. That costs at most the tolerance times the leverage: at 20x and 30
-  hundredths of a percent 6% of the stake, and 20% once a close has waited ten minutes. An example: 100 USDC long at 20x with nothing
-  won or lost pays 98.00 with all three reports. When the one left out was one of two that said 700 and the third said 698, it is
+  another trader's close when no keeper filled it for 15 seconds. The effect grows with leverage. The [configured tolerance](scripts/trade-markets.sh) is 0.25%.
+  At that setting 700 and 698 alone are too far apart to close. The following example assumes a wider 0.30% tolerance. At 20x that can cost 6% of the stake, rising to 20% at the 1% tolerance after ten minutes.
+  A 100 USDC long at 20x with nothing won or lost pays 98.00 with all three reports. When the one left out was one of two that said 700 and the third said 698, it is
   92.28. After ten minutes, with 693.50 as the third, it is 97.98 and 79.41.
 - **The exchanges are thin, and whoever has a few thousand dollars can push them.** In the night to Dec 25 2026 it took about 1,200
   USDC to move Raydium's GLD pool by 0.1%, and 2,400 to 2,600 for 0.2%. Selling again brings that back, less about 0.2% in fees.
@@ -120,13 +119,13 @@ position that is furthest from its line. So that there is one, we opened #125, a
 - **Stop loss and take profit.** Whoever brings the tick can choose among those of the last 30 seconds that reached the level, so a stop
   can fill at any of them. Our keeper takes the first. A take profit pays its own price, and at most 1% less than the tick when it was
   set on the wrong side.
-- **A close always ends.** Without a price it waits, and it is asked for again about 40 seconds after a tick that all three signed
+- **A close can require retries.** Without a price it waits, and it is asked for again about 40 seconds after a tick that all three signed
   without a price. After ten minutes it takes prices up to 1% apart. When nobody brings a price for a request made after seven days,
-  the stake goes back as it was, without profit or loss. That shows that nobody brought one, not that there was none.
+  someone can call `refund` to return the remaining stake for the requested share without profit or loss. That shows that nobody brought one, not that there was none.
 
 ## Oracle staleness
 
-- Every Mochlos contract that acts on a price reads its feed, Reflector or our stock feed, through `lastprice`. It refuses prices
+- Funds, desks and new note sales use `lastprice` from Reflector or the stock feed. They refuse prices
   older than `max_age`: 900 s, which is three Reflector slots, and 600 s for the stock funds and their desk.
   - **Fund:** `mint`, `redeem`, `rebalance`, `ripcord` and `unwind` revert with `StaleOracle` (#1).
     `snapshot` still answers, with `fresh: false`. There is a test for this:
@@ -137,17 +136,17 @@ position that is furthest from its line. So that there is one, we opened #125, a
   liquidation could therefore run on an older price than Mochlos would ever use. A stale feed freezes
   the funds; it does not make Blend stricter.
 - **Settlement.** A note settles at its feed's recorded price for the first 5-minute slot at or after
-  expiry. If that slot has aged out of the feed's ~20-record window, it falls back to the oldest record
-  after expiry that is still in the window, then to `lastprice` if that is after expiry.
-  - A note left unsettled for hours therefore settles at a later price than its expiry slot.
+  expiry. The stock feed keeps exact slots for two days. If the exact slot is missing, [settlement](contracts/notes/src/lib.rs#L681)
+  looks for the earliest qualifying price in up to 20 recent records, then tries `lastprice`.
+  - A delay can change the payout when the expiry price is unavailable.
   - `settle` pays its caller nothing, so nobody hurries. On Dec 23 2026 three notes were up to 12 hours overdue. Since that
     evening our own keeper looks every minute. When it stops, notes wait again.
   - The fallback gives timing optionality only to whoever calls `settle`, and anyone can call it.
 - **Old strike on short notes. Open, not fixed.** A note's strike is the feed's last recorded price, which can be minutes
   old. Somebody who watches a faster price can buy a note that has already moved their way. For 10-minute BTC notes, an
   outside check of 25 hours to Dec 23 2026 found that in 107 of 299 five-minute slots BTC had passed the note's break-even
-  by minute 4. The vault loses that money, never more than the note's locked payout. The fix is in the contract: take the
-  strike from the first price after the purchase.
+  by minute 4. The vault loses that money, never more than the note's locked payout. A possible contract change would set the strike
+  from a price recorded after purchase. This is still open.
 - **Gold.** Reflector's testnet FX feed published the same XAU price ($3,670.68) across every record we
   read on Dec 17 2026. Gold realised volatility is then 0, so the 12% floor prices gold notes. This is
   the feed's real state, not ours.

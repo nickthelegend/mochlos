@@ -1,6 +1,6 @@
 # Shares change, positions keep their units
 
-The testnet contracts still receive dollars with 14 decimal places. The change is in both reporters, for SPYx, QQQx, GLDx, NVDAx, AAPLx and TSLAx. No contract migration or strike adjustment is needed. Both reporters on our server have run it since December 30, 2026: their health pages ([trades](https://mochlos-api.201-18-198-162.sslip.io/api/ticks/health), [stock feed](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health)) show each share factor. The guard runs there, not in the contract, so you trust us for it. No split has happened since it went live.
+The testnet contracts still receive dollars with 14 decimal places. The change is in both reporting services, for SPYx, QQQx, GLDx, NVDAx, AAPLx and TSLAx. No contract migration or strike adjustment is needed. The tick and stock-feed services on our server have run it since December 30, 2026: their health pages ([trades](https://mochlos-api.201-18-198-162.sslip.io/api/ticks/health), [stock feed](https://mochlos-api.201-18-198-162.sslip.io/api/stock-feed/health)) show each share factor. The guard runs there, not in the contract, so you trust us for it. No split has happened since it went live.
 
 ## One unit from opening day
 

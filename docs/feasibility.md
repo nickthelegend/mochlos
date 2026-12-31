@@ -33,8 +33,7 @@ Reflector, instead of Blend's official testnet pool (which runs on a mock admin 
 | BTC, ETH | `BTC` and `ETH` stand-ins issued by us (added Dec 22) | Reflector external `BTC`, `ETH` | real price, **stand-in tokens** |
 | SPY, QQQ, NVDA | stand-ins issued by us (added Dec 23) | our stock feed: the median of Kraken, Gate and Raydium for the tokenized shares ([STOCK-PRICES.md](STOCK-PRICES.md)) | real price, reported by us; **stand-in tokens** |
 
-Gold, BTC, ETH and the shares have real prices but no real testnet tokens, so those funds hold tokens we
-issue. They are labelled as test tokens wherever they appear, and have no claim on the real thing.
+For gold, BTC, ETH and shares the funds hold test tokens we issue. They have no claim on the real assets.
 
 Reflector has no stock prices on testnet. Pyth Pro and RedStone sell them and need a paid key, which we don't have. So the
 stock price comes from a feed of our own.
@@ -51,7 +50,7 @@ the same unmodified Blend factory, with five reserves (XLM, USDC, gold, BTC, ETH
 Reflector and the shares from our stock feed. `scripts/deploy-stocks.sh` builds the tokens, the pool, a swap desk, the four funds and
 the note markets. The two other pools are untouched.
 
-The funds use the same contract as the coins, with other numbers: they reset once a day instead of every ten minutes
+The funds use the same contract as the coins, with other numbers: their scheduled reset requires enough drift after a day instead of ten minutes
 ([why](YEAR.md#why-once-a-day)) and stop after ten minutes without a price instead of fifteen.
 
 ## What is ours on testnet (said plainly)
