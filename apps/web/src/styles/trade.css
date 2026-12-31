@@ -1641,6 +1641,12 @@ button.trade-name {
     font-size: 22px;
   }
 }
+/* the prices stand right beside it */
+@media (min-width: 1281px) and (max-width: 1559px) {
+  .poster .poster-line strong {
+    font-size: 25px;
+  }
+}
 .poster-foot.is-beside {
   padding-left: 258px;
 }

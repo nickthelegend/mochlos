@@ -99,6 +99,8 @@ function look() {
     } else if (W >= 1280) {
       const tape = document.querySelector(".poster .tape").getBoundingClientRect();
       if (tape.width && tape.left < link.right) found.add("The market list overlaps Play");
+      const risk = document.querySelector(".poster-line strong").getBoundingClientRect();
+      if (tape.width && tape.left < risk.right + 16) found.add("The market list touches the liquidation line");
     }
   }
   const over = document.documentElement.scrollWidth - W;
