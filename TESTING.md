@@ -1,6 +1,7 @@
 # Testing
 
-These counts combine the December 23–25, 2026 runs on macOS (arm64) with the December 30 offline suite and [/cheat](SECURITY.md#try-to-cheat) testnet runs. The Rust and older testnet results are carried forward.
+On December 31, 2026 we reran the offline suite and the Rust trade tests. The other Rust and Stellar testnet results
+come from the December 23–30 runs, including [/cheat](SECURITY.md#try-to-cheat).
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
@@ -12,9 +13,24 @@ These counts combine the December 23–25, 2026 runs on macOS (arm64) with the D
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 298 | 298 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 314 | 314 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **550** | 549 passed, 1 skipped |
+| **Total** | | **566** | 565 passed, 1 skipped |
+
+### December 31 judge fixes
+
+On `bcae8df`, `pnpm typecheck` passed. All 314 offline tests passed (134 SDK, 61 keeper, 63 reporter, 56 web).
+They cover ETF selection, waiting and filled orders after an empty wallet read, tick expiry, the 24h reference, short
+candles, gaps, restarts, the history bound, late ticks, fund receipts, liquidation returns and crossing limits on both sides.
+All 74 trade tests passed with `cd contracts && cargo test --locked -p mochlos-trade`, including the liquidation payout.
+The production web build and reporter bundle passed. The four changed Chrome scripts passed `node --check`.
+
+**Pending reviewer checks.** Chrome cannot start in the builder sandbox. Run `pnpm start` and, in another terminal,
+`pnpm test:widths`, `pnpm test:play`, `pnpm test:prices` and `pnpm test:cover`. Play reloads after submitting a real
+testnet order and looks for one position at the chosen leverage. Prices blocks history, interrupts a live stream and
+polling, then checks recovery and a blocked start. No browser or testnet run is claimed for these changes.
+
+### Earlier runs
 
 December 30, 2026, 22:05 UTC: all 298 offline tests passed on `d948aa0`: 134 of the SDK, 61 of the keeper, 60 of the reporters
 and 43 of the page. The 42 live checks passed too. GitHub Actions ran the contract and offline tests on the same commit, and passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
@@ -246,7 +262,10 @@ nothing, when a choice stands alone on a last line, when the page scrolls sidewa
 screen has more than 45 words (35 on the landing page; the docs have no limit). Two sentences aren't counted, because they must stand
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
-GitHub Actions opens all 168 screens after every change to the page. On Dec 30 2026 at 22:05 UTC (`d948aa0`) it found eight, `/cover` at 1000 px and
+The default run now adds home at 1366, 1536, 1728 and 1920 px for 172 cases in all. It checks the full Play link
+across six desktop widths and the liquidation text above the lever base on phones. These extra checks await Chrome.
+
+GitHub Actions previously opened 168 screens. On Dec 30 2026 at 22:05 UTC (`d948aa0`) it found eight, `/cover` at 1000 px and
 wider, one to three words too long: the line for extended hours. That line is shorter since, and all eight pass.
 
 Before `/prices` there were 20 screens. All 160 passed on Dec 30 2026, at 09:21 UTC on a build of `98ecefa` and at 19:34 UTC on `b876e75`.

@@ -21,7 +21,9 @@ hashes Blend publishes.**
 ## Try it in 60 seconds
 
 **[/play](https://mochlos-stellar.vercel.app/play) is the short way:** four buttons for money, a 20x long, closing it, and an attack that is refused. No
-wallet of yours; every step is a real testnet transaction with its link. Or open [/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), or run it yourself with Node 22 or newer. No keys.
+wallet of yours. Each transaction has a testnet receipt. Play checks SPY, QQQ and GLD in that order. It looks for four visible
+price changes in three minutes, then keeps the same ETF. If all are quiet, it picks the most active eligible ETF. Reloading
+resumes a waiting or open $10 long in this wallet. Or open [/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), or run it yourself with Node 22 or newer. No keys.
 
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
@@ -42,6 +44,10 @@ pnpm start                 # prints a link; then go to /trade/SPY
   the ledger that took it, so nobody can trade on a price they already know. A liquidation needs two prices past the line. The most you
   can win is locked in the pool before the position opens, so the money
   for a win is there before it is needed.
+- **Trade charts.** The 1m and 5m candles say **Ours**. They show the middle of our signed prices, including the current tick.
+  With two prices, the side of the trade determines the fill. The ticks server keeps up to six hours of medians in memory.
+  After a restart, gaps stay empty. With an older server, short charts build from ticks the page receives. Longer intervals say
+  **Gate**. The 24h change compares our price with Gate’s implied price a day ago, derived from its last trade and rolling change.
 - **Share changes.** [Replay three stock splits and a crash](docs/SPLITS.md) with `pnpm splits`. Our reporters adjust for splits and
   reinvested dividends before they sign. The guard runs there, not in the contract. No split has happened since it went live.
 - **Cover.** You hold $1,000 of SPY: [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches it in one tap, and shows first what a fall of 5% or 10%

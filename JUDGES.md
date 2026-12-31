@@ -4,7 +4,7 @@
 
 Open [mochlos-stellar.vercel.app/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), press **Or use a test wallet**, pull the
 lever and press **Long SPY**. It opens at the next signed price, about 20 seconds later. Close it whenever you like. Every step ends in a
-receipt link. [/play](https://mochlos-stellar.vercel.app/play) is the same in four buttons, about 70 seconds. [/cheat](https://mochlos-stellar.vercel.app/cheat) lets you attack that same contract and links each refusal. [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches shares you hold. [/try](https://mochlos-stellar.vercel.app/try) is the same tour for the 3x SPY token, with a stress slider and a fund to level.
+receipt link. [/play](https://mochlos-stellar.vercel.app/play) picks SPY, QQQ or GLD for a four-button tour, about 70 seconds. [/cheat](https://mochlos-stellar.vercel.app/cheat) lets you attack that same contract and links each refusal. [/cover](https://mochlos-stellar.vercel.app/cover) opens the short that matches shares you hold. [/try](https://mochlos-stellar.vercel.app/try) is the same tour for the 3x SPY token, with a stress slider and a fund to level.
 The chat on the Keeper page has a daily limit. Or on your own computer:
 
 ```bash
@@ -19,7 +19,7 @@ for ([`7160a89a`](https://stellar.expert/explorer/testnet/tx/7160a89a6f0a2943afb
 - **The stock price.** SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet:
   Pyth Pro. When fewer than two agree there is no new price: no trade opens and none is
   liquidated, and after ten minutes the stock funds say "No fresh price: it waits".
-- **You probably won't see a liquidation.** At 20x SPY has to move 4.4%. [`2be391b8`](https://stellar.expert/explorer/testnet/tx/2be391b8aa5fc3315a736396852fc25cab40485b27bc7400a030f7ea07f36e2b) is one on a second copy (drill, made-up price).
+- **You probably won't see a liquidation.** At 20x the line starts about 4.4% away. Liquidation returns $0–$10 per $100 staked. [`2be391b8`](https://stellar.expert/explorer/testnet/tx/2be391b8aa5fc3315a736396852fc25cab40485b27bc7400a030f7ea07f36e2b) is one on a second copy (drill, made-up price).
 - **No fund may be open for a paid levelling when you get to the last step.** The stock funds are due once a day. The crypto funds need
   a move of about 0.25% first, which usually takes 10 to 30 minutes after the last time. The page looks again every minute while the tab
   is open.

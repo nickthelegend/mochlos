@@ -57,13 +57,21 @@ position that is furthest from its line. So that there is one, we opened #125, a
   `change_keys`, with the new ones after it.
 - **Exactly one instance of the reporters may run.** Two would sign two slightly different prices for the same tick, and whoever
   brings a tick could choose.
+- **Chart history is for display.** The ticks server keeps up to 2,160 medians per ticker in memory. The history response
+  itself is unsigned. It guides the ETF choice and draws the short candles. Orders still require signed reports. The page
+  hides quotes at 30 seconds and never treats chart history as a fresh quote.
+- **Reloading Play.** The browser stores the ETF, leverage and an expiry under the wallet and contract addresses while a
+  submission is pending. This reminder delays another Long while the page checks the wallet. It grants no authority and
+  cannot submit an order. A manual $10 ETF market long can match the same search.
 - **What the admin can do:** set the limits for new orders and stop new positions. Orders that still wait then go back in full.
   Tolerance and spread are written into an order when it is sent, and an order that no longer fits the limits goes back in full too.
   A change never touches an open position: its size, its line, its fees and what it can win stay as they were
   (`the_admin_changes_new_positions_and_no_open_one`). No call closes a position, holds up a close or moves anybody's money. The
   pool's value never depends on a setting: it always takes prices up to 1% apart.
 - **A trader loses the stake at most.** If the price jumps past a position's line between two ticks, the rest of that loss is the
-  pool's. Every other winner is still paid in full, because the most a position can win is locked before it opens.
+  pool's. Liquidation needs two qualifying ticks 10–60 seconds apart. Each must leave at most 0.5% of position size after
+  fees. Settlement uses the better price and charges holding costs through the later tick. At 20x that returns $0–$10 per
+  $100 staked. Every other winner is still paid in full, because the most a position can win is locked before it opens.
 - **Long and short before a gap.** One person can hold both at 20x: when the price jumps by 8%, one side loses its stake (5% of its
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
   most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
