@@ -25,10 +25,15 @@ candles, gaps, restarts, the history bound, late ticks, fund receipts, liquidati
 All 74 trade tests passed with `cd contracts && cargo test --locked -p mochlos-trade`, including the liquidation payout.
 The production web build and reporter bundle passed. The four changed Chrome scripts passed `node --check`.
 
-**Pending reviewer checks.** Chrome cannot start in the builder sandbox. Run `pnpm start` and, in another terminal,
-`pnpm test:widths`, `pnpm test:play`, `pnpm test:prices` and `pnpm test:cover`. Play reloads after submitting a real
-testnet order and looks for one position at the chosen leverage. Prices blocks history, interrupts a live stream and
-polling, then checks recovery and a blocked start. No browser or testnet run is claimed for these changes.
+**In Chrome, Dec 31 2026, 00:02 to 00:12 UTC, against `pnpm start` and testnet.** All six browser scripts passed: `test:widths` (172 screens),
+`test:play`, `test:prices`, `test:cover`, `test:try` and `test:splits`. `test:play` reloads right after sending an order and finds that
+one position again at the chosen leverage: opened
+[`90c177d1`](https://stellar.expert/explorer/testnet/tx/90c177d1564bb0d9c2c64237e135a48cd8c1fc346bcd38be574d59f16bf217a4), $9.90 of $10 paid back
+[`36276041`](https://stellar.expert/explorer/testnet/tx/362760410c2708072bcd1b028c4fd2108cf10aff299fc9f161151e386a803adc). The whole run took 59 seconds:
+opened [`d23184a9`](https://stellar.expert/explorer/testnet/tx/d23184a9a549362f2b82ffd43dcaf8583e5d729acf2e04a82b29cd6837926ad9), paid back
+[`045220ee`](https://stellar.expert/explorer/testnet/tx/045220ee031ac1cb88a64fdc711a8171f5a4bd93b35be558ab4e21a032f3d174), the forged price refused
+[`79607773`](https://stellar.expert/explorer/testnet/tx/79607773526222a2dc39afce8ba87805cb0c09c2acc1e3c96dc74d8212455536).
+`test:prices` blocks the history, interrupts the live stream, and checks that the page recovers.
 
 ### Earlier runs
 
@@ -263,7 +268,7 @@ screen has more than 45 words (35 on the landing page; the docs have no limit). 
 on a buy screen: whose price it is, and what you can lose. It leaves a picture of every screen.
 
 The default run now adds home at 1366, 1536, 1728 and 1920 px for 172 cases in all. It checks the full Play link
-across six desktop widths and the liquidation text above the lever base on phones. These extra checks await Chrome.
+across six desktop widths and the liquidation text above the lever base on phones.
 
 GitHub Actions previously opened 168 screens. On Dec 30 2026 at 22:05 UTC (`d948aa0`) it found eight, `/cover` at 1000 px and
 wider, one to three words too long: the line for extended hours. That line is shorter since, and all eight pass.
