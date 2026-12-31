@@ -147,6 +147,12 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       return n;
     };
     const follow = () => {
+      const names = scale.current;
+      if (!names) {
+        // the page is being left: React takes the labels away a moment before it stops this
+        raf = requestAnimationFrame(follow);
+        return;
+      }
       const r = room.current;
       const g = goal.current;
       if (r && (r.down !== g.down || r.up !== g.up)) {
@@ -175,7 +181,6 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       const h = el.clientHeight - c.timeScale().height();
       // the prices of the scale, behind the chart's own tags
       const tag = now.current ? s.priceToCoordinate(now.current) : null;
-      const names = scale.current!;
       names.style.width = side;
       names.style.top = `${o}px`;
       while (names.childElementCount < marks.length) names.append(document.createElement("span"));

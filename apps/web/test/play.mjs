@@ -17,7 +17,14 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, timeo
 const errors = [];
 const visitor = async (width, height) => {
   const p = await (await browser.newContext({ viewport: { width, height } })).newPage();
-  p.on("pageerror", (e) => errors.push(e.message));
+  // The chart leaves by itself after a swap. A frame that falls in just then must not reach for labels that are gone.
+  await p.addInitScript(() => {
+    const [ask, drop, open] = [requestAnimationFrame, cancelAnimationFrame, new Map()];
+    window.requestAnimationFrame = (f) => { const id = ask((t) => (open.delete(id), f(t))); open.set(id, f); return id; };
+    window.cancelAnimationFrame = (id) => (open.delete(id), drop(id));
+    new MutationObserver((all) => all.some((m) => [...m.removedNodes].some((n) => n.querySelector?.("canvas"))) && [...open.values()].forEach((f) => f(performance.now()))).observe(document, { childList: true, subtree: true });
+  });
+  p.on("pageerror", (e) => errors.push(e.stack?.split("\n").slice(0, 4).join(" ") ?? e.message));
   return p;
 };
 const chosen = async p => {
