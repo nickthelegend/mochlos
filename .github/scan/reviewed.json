@@ -1,0 +1,56 @@
+[
+  {
+    "rule": "js/clear-text-storage-of-sensitive-data",
+    "file": "apps/web/src/lib/burner.ts",
+    "count": 1,
+    "why": "A throwaway testnet key, made in this browser and kept there on purpose, so that a visitor can try the app without a wallet. It never holds real money and is never sent anywhere."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/drill/first.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/drill/setup.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/src/coinbase.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/src/extend-storage.ts",
+    "count": 2,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/src/gate.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/src/snapshot-events.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/keeper/src/trade-keeper.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "packages/reporter/src/keys.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  }
+]

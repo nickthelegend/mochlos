@@ -1,5 +1,5 @@
 # Mochlos
-[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Tests 566](https://img.shields.io/badge/tests-566-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml) [![Tests 566](https://img.shields.io/badge/tests-566-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Up to 20x on ETFs and stocks, on Stellar.** Long or short on SPY, QQQ and GLD with up to 20x, on NVDA, AAPL and TSLA with up to
 10x, day and night. At 20x, liquidation starts around 4.4% against you. Then $0–$10 of each $100 staked comes back.
@@ -126,6 +126,8 @@ The [Horizon table](docs/TRANSACTIONS.md) covers the deployment and test log. Th
 | Stellar testnet | 66 | `pnpm test:testnet` | Real test transactions, refusals and agent tools. [65 passed and one skipped across runs](TESTING.md#the-testnet-runs). |
 
 On each push to `main`, [CI](.github/workflows/ci.yml) checks Blend hashes, runs Rust and offline tests, checks types, builds and checks app and Docker startup.
+
+On every push to main, and once a week, a [security scan](.github/workflows/codeql.yml) (GitHub's CodeQL) reads the TypeScript, the Rust and the workflows. A serious finding fails it until somebody has read it and [written down why it is fine](.github/scan/reviewed.json). It is a scanner, not an audit.
 
 `pnpm verify` needs Rust and sends no transactions. It adds up to 42 live checks and compares Blend hashes.
 For all 32 comparisons use [Rust](https://rustup.rs) 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and Git history including `91921b2`.
