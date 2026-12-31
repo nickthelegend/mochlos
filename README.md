@@ -158,6 +158,16 @@ under consideration, not as announced. Mochlos would be a leverage layer for suc
 
 Nothing of Mochlos existed before Dec 14 2026: no code, no contract, no design, no art. The [commit timeline and reuse notes](docs/HISTORY.md) distinguish Mochlos work from shared code, price sources and third-party contracts.
 
+## Trade from your own code
+
+```bash
+npm install mochlos-sdk @stellar/stellar-sdk
+node node_modules/mochlos-sdk/example.mjs         # what 100 USDC on SPY at 20x looks like now
+node node_modules/mochlos-sdk/example.mjs trade   # opens and closes a real testnet trade with a new test wallet
+```
+
+[`mochlos-sdk`](https://www.npmjs.com/package/mochlos-sdk) is this repository's [`packages/sdk`](packages/sdk/npm/README.md): quotes, positions, signed prices and the pool.
+
 ## Commands
 
 ```bash

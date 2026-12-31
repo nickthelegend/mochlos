@@ -1,0 +1,7 @@
+{
+  "name": "mochlos-sdk",
+  "description": "Trade ETFs and stocks with leverage on Stellar testnet: quotes, positions, signed prices and the pool of Mochlos' trade contract.",
+  "keywords": ["stellar", "soroban", "defi", "rwa", "perps", "etf", "testnet"],
+  "homepage": "https://mochlos-stellar.vercel.app",
+  "repository": { "type": "git", "url": "git+https://github.com/nickthelegend/mochlos.git", "directory": "packages/sdk" }
+}

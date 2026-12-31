@@ -12,3 +12,4 @@ test_snapshots/
 test-shots/
 .keeper/
 .cache/
+packages/sdk/npm/out/
