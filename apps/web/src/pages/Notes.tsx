@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ASSETS, type AssetKind, type Note } from "@mochlos/sdk";
 import { useNotesBook } from "../lib/chain";
-import { countdown, n7, priceStr, px, usd } from "../lib/format";
+import { countdown, n7, priceStr, px, usd, times } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { STANDARD, useBoard, type BoardRow } from "../lib/quotes";
 import { AssetLogo } from "../ui/FundPlate";
@@ -156,7 +156,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
                 <small className="num">#{String(n.id)}</small>
               </span>
               <span role="cell" className="num nr-bet">
-                ${n7(n.notional).toFixed(0)} · {(Number(n.leverage) / 1e7).toFixed(0)}× · {n.up ? "+" : "−"}
+                ${n7(n.notional).toFixed(0)} · {times(n.leverage)} · {n.up ? "+" : "−"}
                 {(n.cap_bps / 100).toFixed(0)}%
               </span>
               <span role="cell" className="num" data-label="Paid">

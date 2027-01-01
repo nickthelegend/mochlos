@@ -250,7 +250,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
           </section>
           {records("")}
           <AccountPanel mine={mine} rules={t.rules} />
-          <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 bg-page px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-14 before:bg-gradient-to-t before:from-page before:to-transparent">
+          <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 bg-page px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-gradient-to-t before:from-page before:to-transparent">
             {[true, false].map((l) => (
               <button key={String(l)} type="button" onClick={() => order(l)} className={`h-[52px] rounded-[14px] text-[16px] font-semibold text-ink active:scale-[.985] ${l ? "bg-buy" : "bg-sell"}`}>
                 {l ? "Long" : "Short"}

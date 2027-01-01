@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { PoolForm } from "../desk/PoolForm";
 import { usePool } from "../desk/pool";
 import { useFunds, useHoldings, useNotesBook } from "../lib/chain";
-import { n7, signedPct, signedUsd, usd } from "../lib/format";
+import { n7, signedPct, signedUsd, times, usd } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Area } from "../ui/Area";
 import { Chevron } from "../ui/glyphs";
@@ -81,7 +81,7 @@ function More() {
       <Way to="/funds" name="3x tokens" marks={["SPY", "QQQ", "NVDA"]} big={nav === undefined ? undefined : `$${fixed(nav, 0)}`} under="inside">
         Hold 3x in one token
       </Way>
-      <Way to="/notes" name="Notes" marks={["SPY", "TSLA", "GLD"]} big={book ? `${book.config.max_leverage}x` : undefined} under="a move, up to a cap">
+      <Way to="/notes" name="Notes" marks={["SPY", "TSLA", "GLD"]} big={book ? times(book.config.max_leverage) : undefined} under="a move, up to a cap">
         Most you can lose, paid up front
       </Way>
       <Way to="/vault/notes" name="Notes vault" marks={["USDC"]} big={v ? `$${fixed(n7(v.assets), 0)}` : undefined} under={v ? `${usd(n7(v.premiums))} taken in` : ""}>
