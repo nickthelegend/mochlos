@@ -13,6 +13,9 @@ Trade uses signed ticks. Fund trades and new note sales require fresh feed price
 - **The pool's money is ours**, about 300,000 test USDC, plus anyone's who joins. The first version's pool holds another 200,000. The first trades are our own tests.
 - **The prices are signed by us.** Five reporters, one per exchange, on one server of ours. With two of their keys somebody could open,
   close and liquidate at any price ([SECURITY.md](../SECURITY.md#trade-up-to-20x)).
+- **A pool for each market is deployed and not in use yet.** [The newer contract](HOW.md#pools) holds 215,000 test USDC of ours in 40 pools and has no trades. The page online trades with the one pool, and our server signs no
+  prices for the new one yet. [Our run](../TESTING.md#pools) was on a copy of it, with real exchange prices signed by keys we made for that on our Mac. All sides of it were us: who put money in, who traded, and the keeper.
+- **A hedge covers what is open when you press it.** It doesn't follow by itself, it has fees, and it can be liquidated. [What it doesn't cover](HOW.md#the-hedge)
 - **50x is short.** On 42 of the 365 days to Dec 24 2026 a 50x long on SPY opened at midnight UTC would have been liquidated before
   the next midnight, on QQQ 77. At 20x it was 1 and 4. By Gate's hourly highs and lows: `pnpm year:trade`.
 - **A gap can take the whole stake.** Liquidation returns what remains after fees. A large jump can leave nothing.

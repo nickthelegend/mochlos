@@ -1,10 +1,10 @@
 # Testing
 
-On January 1, 2027 we reran the offline suite and the Rust tests of Trade's second version, and traded on it on testnet. The other Rust and Stellar testnet results come from the December 23–30 runs.
+On January 1, 2027 we reran the offline suite and Trade's Rust tests, and traded on testnet with its second version and with the one that has [a pool for each market](#pools). The other Rust and Stellar testnet results come from the December 23–30 runs.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
-| Trade and its pool (Rust) | `cd contracts && cargo test -p mochlos-trade` | 84 | 84 passed |
+| Trade and its pools (Rust) | `cd contracts && cargo test -p mochlos-trade` | 92 | 92 passed |
 | Trade's list of reporters (Rust) | `cargo test -p mochlos-reporters` | 2 | 2 passed |
 | Leverage fund, against **Blend's real v2 wasm** (Rust), 9 of them for the stock funds | `cargo test -p mochlos-fund` | 30 | 30 passed |
 | Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 39 | 39 passed |
@@ -13,12 +13,43 @@ On January 1, 2027 we reran the offline suite and the Rust tests of Trade's seco
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 333 | 333 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 344 | 344 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **597** | 596 passed, 1 skipped |
+| **Total** | | **616** | 615 passed, 1 skipped |
 
 These totals combine the runs below. The offline count includes IPv6 port cases when loopback is available.
 The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live reporter tests](packages/reporter/test/live), browser scripts and live reads are outside the total.
+
+<a id="pools"></a>
+
+### January 1, evening: a pool for each market
+
+**The contract.** 92 tests passed: the 84 from before, adapted to [40 pools](docs/HOW.md#pools), and 8 new ones in [pools_test.rs](contracts/trade/src/pools_test.rs). One market's loss leaves the other pools as they were. Money leaves only the pool it went into.
+What one pool has locked holds up nobody in another. A hedge cancels the exposure when the price rises and when it falls, to within its fees.
+The random run has three pools instead of one, nine runs of 500 steps instead of six, and checks after every call that at most one pool has changed. [Ten mistakes made on purpose](deployments/pools-mistakes.log): the tests catch all ten.
+
+**Offline.** 344 tests passed: 149 of the SDK, 62 of the keeper, 73 of the reporters, 60 of the page. The code check at 17:12 UTC found all 35 contracts on testnet to be their source, byte for byte.
+
+**At real prices, on a copy.** Our server doesn't sign prices for [the new contract](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) yet. So this ran on [a copy](https://stellar.expert/explorer/testnet/contract/CCDZTN2V6UP4NTCPUZ34XWA52BBO3VGQHK6K5VTNIVTBX4ANFLEQRRBF) of the same code with the same 40 pools. Its reporters' keys were made for it on our Mac, and they read
+the same five exchanges. The wallets were throwaway ones of ours ([every step](deployments/pools-proof.jsonl)):
+
+- 1,000 USDC [into NVDA's pool](https://stellar.expert/explorer/testnet/tx/cc4586d5da09f309d1d47fc3854eadc96f9accef7e17d36f0cf0dff3680cfa2f) and 500 [into SPY's](https://stellar.expert/explorer/testnet/tx/7ad8a2b82286b0d722b0027af809716f2dbe5e9609aaa9c24d04321e3e4b7261), from one wallet.
+- Another wallet goes long NVDA at 25x with 100 USDC: [ordered](https://stellar.expert/explorer/testnet/tx/62fbf3b9d4da7aa9899b0f7b44bfbe185776e5cf523bc248d0e400d8659425a8), [opened](https://stellar.expert/explorer/testnet/tx/14841ba23650f0805a8087c0560acdb77b884dc38522b7159c73e2e517f51e32).
+- The first wallet has a sixth of that pool, so it is short 416.67 USD of NVDA. The hedge is a long of 500 USD at 5x: [ordered](https://stellar.expert/explorer/testnet/tx/ebfc9d6d09b55cb05d012661a2824b6cbc52b3306e654b85c911036cec2c0ff2), [opened](https://stellar.expert/explorer/testnet/tx/830b8e2551498b267352772644765da35d42b3f0b7a2973050a2ac559e8c1252). After it, 499.99 short through the pool and 500.00 long.
+- We watched for seven minutes. At its furthest NVDA had gone from 135.509 to 135.432: the part of the pool had gained 0.2841 USDC and the hedge had lost 0.2859, 0.0018 down together. That was a small move, 0.06%. Larger ones, 6% up and down, are in the contract's tests.
+- The long [closed](https://stellar.expert/explorer/testnet/tx/861b93350a6fbe77bddc2fcf7717cb647e1b1bdd9998d2643a960f7a2087a4ee) with 96.20 of its 100 USDC back, the hedge [closed](https://stellar.expert/explorer/testnet/tx/8947362d45b5c5764b049851b7f5a8c557e999b0e567e21fce217c0ffc81f830) with 99.27 of 100. SPY's pool had 10,500.0000 USDC, 10,500.0000 shares and nothing locked before, during and after these trades.
+- An hour after the deposits it took everything out. NVDA's pool had another trade open then, so that one needed a signed price: [asked](https://stellar.expert/explorer/testnet/tx/eda5cd25a1ad8d522202cea3285b3720261d0dd2eb56ea3817767f521e00fd01), [1,000.57 USDC paid out](https://stellar.expert/explorer/testnet/tx/5928c3338ef8660ab1d7824f901964ee541fc66a724dc22dffe91c946cd50171)
+  4.6 seconds after its tick. In SPY's nothing was open, and [499.51](https://stellar.expert/explorer/testnet/tx/d04a7d3ef7b992e90bf5156bf1f2e62edbb97f6760902d1709fcb6df8d45360a) came back at once. The page tests below had traded in both pools in the meantime.
+  The wallet had 5,691.39 USDC before all of this and 5,690.75 after it: the fees of the hedge, less its part of what the pools took in.
+
+**On the page.** `pnpm test:pools` with that copy: two new visitors in Chrome, each with a wallet the page makes. One deposits 100 USDC into NVDA's pool, the other goes long, the first one presses Hedge, and both close. It passed twice, at 17:28 and 17:36 UTC:
+[a deposit](https://stellar.expert/explorer/testnet/tx/f567083fe365902f7a149aa856a3dce2681dacaf1f4e9c85949a6a56154a3251), [its hedge](https://stellar.expert/explorer/testnet/tx/eb048932bedf2f49d096232bd8c3fdf7d3689916e55dd195bba0f2b6b9a2558a), [the long closed](https://stellar.expert/explorer/testnet/tx/b1bf17e27c83b789f2e4f9757ca7945b250f0ffe12dbbaa31c06b7d2418542ec), [the hedge closed](https://stellar.expert/explorer/testnet/tx/965db46b2e66ba7531abc42e5166df7c372336f048c1b5da2dfd2e0c77546a8d).
+After that we changed one thing, so that the page reads the pool again as soon as the hedge opens; the page's 60 unit tests passed with it, and the browser test hasn't run again since.
+`pnpm test:play` passed there too, on a computer and on a phone. `pnpm test:checks` stopped there: it goes for somebody's open trade, and the copy had none.
+The list of pools, a pool's page, its Hedge and the first pool at 375, 390, 768, 1000, 1180 and 1440 px: 24 of 24 pictures without a cut text, at most 41 words on the first screen.
+Built without the switch, the page is the one from before: 14 of 14 pictures, with the one pool.
+
+**Not tried:** a trade in the new contract itself, because nobody signs for it yet; a hedge that is liquidated at real prices; a deposit from Freighter.
 
 ### January 1: Trade's second version
 
@@ -80,10 +111,10 @@ The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live
 
 The [comparison script](packages/keeper/src/verify-code.ts) checks seven Blend deployments against the hashes in
 [SHA256SUMS](contracts/vendor/blend/SHA256SUMS). For Mochlos it builds the current source and uses `91921b2` for the earlier funds,
-desk, adapter and notes contract, and `50aff1d` for the first Trade. All 34 matched on January 1, 2027.
+desk, adapter and notes contract, `50aff1d` for the first Trade, and `9dce7e4` for the one with 40 markets and one pool. All 35 matched on January 1, 2027, at 17:12 UTC.
 
 Use Rust 1.94.0 with `wasm32v1-none` and Stellar CLI 30.1.0 for these builds. A mismatch fails the command.
-Missing matching tools can skip all 27 Mochlos comparisons. Missing Git history can skip the earlier builds.
+Missing matching tools can skip all 28 Mochlos comparisons. Missing Git history can skip the earlier builds.
 Check for `NOT COMPARED` and read the final count. The fresh-clone workflow installs Rust but does not install Stellar CLI.
 
 ## A fresh clone, on another machine
@@ -128,7 +159,7 @@ to stop without a word at step 3. That is fixed, too.
 
 | Area | What is checked |
 |---|---|
-| Trade | an order never fills at a price signed before its ledger; the median of three, the worse of two, no price from one; two prices past the line for a liquidation; the whole win locked before a position opens, and the pool never pays more; a jump past the line leaves the pool with the rest; deposits and withdrawals settle at the next price; every limit; every fee to the last stroop. The contract was also broken on purpose in 60 ways: the tests catch 59, and the last one changes nothing ([the log](deployments/trade-mistakes.log)) |
+| Trade | an order never fills at a price signed before its ledger; the median of three, the worse of two, no price from one; two prices past the line for a liquidation; the whole win locked before a position opens, and the pool never pays more; a jump past the line leaves the pool with the rest; deposits and withdrawals settle at the next price; every limit; every fee to the last stroop. Each market's pool is apart from the others. The contract with one pool was also broken on purpose in 60 ways: the tests catch 59, and the last one changes nothing ([the log](deployments/trade-mistakes.log)). [Ten more](deployments/pools-mistakes.log) with the pools apart |
 | Funds | first mint at 3x; worth moves 3x the price; pro-rata redeem; full redeem closes the Blend position; a minimum-out guard; shares move and redeem like any token |
 | Levelling | refused inside the band; a +5% rally and a −3% drop are corrected; the ten-minute schedule opens only with enough drift; the caller is paid the quoted bounty |
 | Ripcord | refused at 3.4x; at 3.63x it pays and returns the fund to 3x |

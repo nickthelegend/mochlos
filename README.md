@@ -1,5 +1,5 @@
 # Mochlos
-[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml) [![Tests 597](https://img.shields.io/badge/tests-597-blue)](#working-tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml) [![Tests 616](https://img.shields.io/badge/tests-616-blue)](#working-tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Trade ETFs and stocks with leverage, on Stellar.** 40 markets, long or short, up to 50x, 24/7.
 
@@ -70,17 +70,26 @@ The last two rows open a position at midnight UTC on each day of the year to Dec
 
 [All the rules, limits and fees](docs/HOW.md#trade) · [Where the prices come from](docs/STOCK-PRICES.md)
 
+## Next: a pool for each market
+
+Today one pool stands behind all 40 markets. A newer contract gives each market its own. Put USDC behind Nvidia, and you take in what Nvidia's traders pay and lose, pay what they win, and have nothing to do with the other 39.
+
+**Hedge** is one button on a pool's page. It shows how far you are long or short through your part of the pool, and opens the trade that cancels it.
+
+It is on testnet as [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ), with 215,000 test USDC of ours in its pools. **The page online doesn't use it yet,** and our server doesn't sign prices for it yet. We ran it at real prices on a copy with reporters' keys of its own: [every step with its transaction](TESTING.md#pools). [How it works, and what a hedge doesn't cover](docs/HOW.md#pools)
+
 ## On Stellar
 
 | Contract | Address | What it does |
 |---|---|---|
 | [**Trade and its pool**](contracts/trade/src/lib.rs) | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) | Orders, positions, liquidations, signed prices and the USDC pool, for all 40 markets |
+| [Trade with a pool for each market](contracts/trade/src/lib.rs) | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) | The same trades, and 40 pools instead of one. [Not on the page yet](#next-a-pool-for-each-market) |
 | [List of reporters](contracts/reporters/src/lib.rs) | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) | Who may sign a price. Trade takes a new key a day after it was announced, at the earliest |
 | [3x tokens](contracts/fund/src/lib.rs) | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) 3x SPY · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) 3x QQQ · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) 3x NVDA · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) −2x QQQ | A normal Stellar token each. A buy is one transaction: flash loan, swap, collateral |
 | [Notes and their vault](contracts/notes/src/lib.rs) | [`CA33…WU25`](https://stellar.expert/explorer/testnet/contract/CA33O4UZDF5J67G2R2Z62FL5AHAFM2RGOVSVAPJAEJRNHP3J26MOWU25) | Prices a note, locks its whole payout, settles it |
 | [Stock feed](contracts/stock-feed/src/lib.rs) | [`CCQB…OVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT) | The price of stocks and ETFs for the 3x tokens and the notes, every five minutes, with Reflector's interface (SEP-40) |
 
-34 contracts are on testnet: 27 of ours, earlier versions included, and 7 of Blend's. [All of them](docs/HOW.md#contracts). The first Trade, [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS), with six markets up to 20x, keeps running with its own pool, because [`mochlos-sdk` 0.1.0 on npm](#trade-from-your-own-code) trades there.
+35 contracts are on testnet: 28 of ours, earlier versions included, and 7 of Blend's. [All of them](docs/HOW.md#contracts). The first Trade, [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS), with six markets up to 20x, keeps running with its own pool, because [`mochlos-sdk` 0.1.0 on npm](#trade-from-your-own-code) trades there.
 
 ## For judges
 
@@ -90,7 +99,7 @@ The last two rows open a position at midnight UTC on each day of the year to Dec
 | Watch it | [The film](https://mochlos-stellar-film.vercel.app), 5 minutes. It shows the version before: six markets, up to 20x. |
 | One trade, step by step | 20 USDC long SPY at 50x: [ordered](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4), [opened at the next price](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a), [half closed](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee), [the rest closed](https://stellar.expert/explorer/testnet/tx/e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde). 19.00 USDC came back. The price hadn't moved, and the fees were 1.00. |
 | What is new here | An order takes a price that is signed [after it](contracts/trade/src/math.rs). The largest win is locked before a position opens. Shares and ETFs, long or short, on a contract written for Stellar. Also 3x SPY held as one token, with the loan run in Blend, and capped notes whose whole payout is locked before they are sold. |
-| Working tests | [597 tests](#working-tests), 66 of them with real testnet transactions. [CI](.github/workflows/ci.yml) and a [CodeQL scan](.github/workflows/codeql.yml). |
+| Working tests | [616 tests](#working-tests), 66 of them with real testnet transactions. [CI](.github/workflows/ci.yml) and a [CodeQL scan](.github/workflows/codeql.yml). |
 | Proof | [A transaction for each claim](#proof), and [the full list](docs/TRANSACTIONS.md). |
 | Who needs it | [People who want to act while New York is closed](#who-needs-it). |
 | Not real yet | Testnet, test money, no audit, and we sign the prices. [In full](#what-is-not-real-yet). |
@@ -104,33 +113,35 @@ On January 1, 2027 we opened and closed each of the 40 markets once at its highe
 
 | Claim | On testnet | Code |
 |---|---|---|
-| An order fills at the next price | [`bad7a8e1`](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4) ordered, [`e70be08e`](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a) filled, SPY at 50x | [`fill`](contracts/trade/src/lib.rs#L264) |
-| You can close a part | [`9190a290`](https://stellar.expert/explorer/testnet/tx/9190a29095dc247f5e3594f660e787fd4285d3f24cc4fdeb77f8e3fa7b391872) asks for half, [`1b7113eb`](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee) pays it | [`close`](contracts/trade/src/lib.rs#L175) |
-| A stock short, with margin added | [`e2c1da30`](https://stellar.expert/explorer/testnet/tx/e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788) NVDA at 25x, [`37552842`](https://stellar.expert/explorer/testnet/tx/3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98) 5 USDC more behind it, [`19efabea`](https://stellar.expert/explorer/testnet/tx/19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4) closed | [`add`](contracts/trade/src/lib.rs#L221) |
-| A stop loss closes by itself | [`8d9be5c9`](https://stellar.expert/explorer/testnet/tx/8d9be5c9a65c2b966fb28a9e58965e0adb82c3d579ff9d93ab3cdd5c2cb674fd) set on QQQ, [`7ec06b88`](https://stellar.expert/explorer/testnet/tx/7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0) reached | [`trigger`](contracts/trade/src/lib.rs#L388) |
-| A cancelled limit order comes back in full | [`d77171dc`](https://stellar.expert/explorer/testnet/tx/d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b) AAPL, [`d2b96d54`](https://stellar.expert/explorer/testnet/tx/d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793) back | [`cancel`](contracts/trade/src/lib.rs#L202) |
+| An order fills at the next price | [`bad7a8e1`](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4) ordered, [`e70be08e`](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a) filled, SPY at 50x | [`fill`](contracts/trade/src/lib.rs#L266) |
+| You can close a part | [`9190a290`](https://stellar.expert/explorer/testnet/tx/9190a29095dc247f5e3594f660e787fd4285d3f24cc4fdeb77f8e3fa7b391872) asks for half, [`1b7113eb`](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee) pays it | [`close`](contracts/trade/src/lib.rs#L177) |
+| A stock short, with margin added | [`e2c1da30`](https://stellar.expert/explorer/testnet/tx/e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788) NVDA at 25x, [`37552842`](https://stellar.expert/explorer/testnet/tx/3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98) 5 USDC more behind it, [`19efabea`](https://stellar.expert/explorer/testnet/tx/19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4) closed | [`add`](contracts/trade/src/lib.rs#L223) |
+| A stop loss closes by itself | [`8d9be5c9`](https://stellar.expert/explorer/testnet/tx/8d9be5c9a65c2b966fb28a9e58965e0adb82c3d579ff9d93ab3cdd5c2cb674fd) set on QQQ, [`7ec06b88`](https://stellar.expert/explorer/testnet/tx/7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0) reached | [`trigger`](contracts/trade/src/lib.rs#L391) |
+| A cancelled limit order comes back in full | [`d77171dc`](https://stellar.expert/explorer/testnet/tx/d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b) AAPL, [`d2b96d54`](https://stellar.expert/explorer/testnet/tx/d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793) back | [`cancel`](contracts/trade/src/lib.rs#L204) |
 | Anybody can put USDC into the pool | [`74dacb94`](https://stellar.expert/explorer/testnet/tx/74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c) 200 USDC in, an hour later [`f10f904d`](https://stellar.expert/explorer/testnet/tx/f10f904d37f1abb66382f56aba3102d2ce9473d5f9575f19bec241656e7a5f92) 199.81 out | [`ask_deposit`](contracts/trade/src/lib.rs#L470) |
-| A liquidation needs two prices past the line | [`753a5200`](https://stellar.expert/explorer/testnet/tx/753a520019bd1157d156949e2aa8a185cd4e5691538f1da87a8185b40323b9d4) at 50x. This is a drill, with made-up prices on a second copy of the contract | [`liquidate`](contracts/trade/src/lib.rs#L416) |
+| One market's pool doesn't touch another's. Not on the page yet, tried on a copy | [`14841ba2`](https://stellar.expert/explorer/testnet/tx/14841ba23650f0805a8087c0560acdb77b884dc38522b7159c73e2e517f51e32) a 2,500 USD long against NVDA's pool, [`861b9335`](https://stellar.expert/explorer/testnet/tx/861b93350a6fbe77bddc2fcf7717cb647e1b1bdd9998d2643a960f7a2087a4ee) closed. SPY's pool stayed at 10,500.0000 USDC | [`pools_test.rs`](contracts/trade/src/pools_test.rs) |
+| A hedge cancels what a pool does to you. On the same copy | [`830b8e25`](https://stellar.expert/explorer/testnet/tx/830b8e2551498b267352772644765da35d42b3f0b7a2973050a2ac559e8c1252) opened 500 USD long against 499.99 short, [`8947362d`](https://stellar.expert/explorer/testnet/tx/8947362d45b5c5764b049851b7f5a8c557e999b0e567e21fce217c0ffc81f830) closed | [`hedgeOf`](packages/sdk/src/trade.ts) |
+| A liquidation needs two prices past the line | [`753a5200`](https://stellar.expert/explorer/testnet/tx/753a520019bd1157d156949e2aa8a185cd4e5691538f1da87a8185b40323b9d4) at 50x. This is a drill, with made-up prices on a second copy of the contract | [`liquidate`](contracts/trade/src/lib.rs#L419) |
 | The contract checks every price and signature itself | [an old price](https://stellar.expert/explorer/testnet/tx/06b6e056dda0fd0c63198baa3ef93d45587b8128bdf7068d5081ba78066101d0), [one signature](https://stellar.expert/explorer/testnet/tx/abf75d11d59bfcac6ca7a0bfc6836b9f16be0abbf90d1be00ead32fa49c8b900) and [a wrong signature](https://stellar.expert/explorer/testnet/tx/f656ca0f8fcf2f571745d6f0fb537f969b2cd69561b703484e4e6860cf8f2714) are refused. [All seven checks](SECURITY.md#how-trades-are-checked), or [send them yourself](https://mochlos-stellar.vercel.app/checks) | [`ticks.rs`](contracts/trade/src/ticks.rs) |
 | Our prices match the market's | 1,634 prices of the five-minute feed next to Yahoo Finance's, December 23 to 30, on six markets: at most 0.36% apart. [How](docs/PRICES.md), and [live](https://mochlos-stellar.vercel.app/prices) | [`check-prices.ts`](packages/reporter/src/check-prices.ts) |
 | A buy of 3x SPY is one transaction | [`a065e18a`](https://stellar.expert/explorer/testnet/tx/a065e18a04a3794e4dd9a38f68f42879ada84f30b661bbe1963a6cb4b1d879d1) with 20 USDC, [`3957c4b4`](https://stellar.expert/explorer/testnet/tx/3957c4b4ca731f6775ab9550e87a814818bf1fa723defae96cc6ea744150b007) sold | [`mint`](contracts/fund/src/lib.rs#L270) |
 | Anyone can put a 3x token back on target and is paid for it | [`5df4645f`](https://stellar.expert/explorer/testnet/tx/5df4645f0862124d99baafaa0f121e55a3042e56878cc829d910cbf49f38d8b8) from 3.02x to 3.00x for 0.0093 USDC | [`rebalance`](contracts/fund/src/lib.rs#L343) |
 | A note locks its whole payout before it is sold | [`23704d7f`](https://stellar.expert/explorer/testnet/tx/23704d7f0037f255c8688666702c34ddab107fe6f53c55c516449995043daf45) SPY, ten minutes, [`90887a7f`](https://stellar.expert/explorer/testnet/tx/90887a7f18348c6b5cec61ba42ca0a9f81c575bb02f5d99ad0bfd1e6006cfe69) paid out | [`buy`](contracts/notes/src/lib.rs#L343) |
-| The contracts on testnet are this source | All 34 compared byte for byte on January 1, 2027 | [`verify-code.ts`](packages/keeper/src/verify-code.ts) |
+| The contracts on testnet are this source | All 35 compared byte for byte on January 1, 2027 | [`verify-code.ts`](packages/keeper/src/verify-code.ts) |
 
 ## Working tests
 
 | Suite | Tests | Command | What it checks |
 |---|---:|---|---|
-| Contracts, in Rust | 198 | `pnpm test:contracts` | Trade and its pool, the 3x tokens on Blend's real contracts, notes, feeds |
-| Offline | 333 | `pnpm test` | The SDK's arithmetic, keeper, server, reporters and page |
+| Contracts, in Rust | 206 | `pnpm test:contracts` | Trade and its pools, the 3x tokens on Blend's real contracts, notes, feeds |
+| Offline | 344 | `pnpm test` | The SDK's arithmetic, keeper, server, reporters and page |
 | On Stellar testnet | 66 | `pnpm test:testnet` | Real transactions from fresh accounts. 65 passed and one was skipped, because no note was due |
 
-No single run has all 597. [TESTING.md](TESTING.md) says which ran when, with what else we tried in the browser and what went wrong.
+No single run has all 616. [TESTING.md](TESTING.md) says which ran when, with what else we tried in the browser and what went wrong.
 
 [CI](.github/workflows/ci.yml) runs the Rust and the offline tests on every push to `main`, and GitHub's CodeQL [scans the code](.github/workflows/codeql.yml). That is a scanner, not an audit.
 
-`pnpm verify` runs the Rust and offline tests, reads the live contracts and compares them with this source. It needs [Rust](https://rustup.rs) and sends nothing; the testnet tests are `pnpm test:testnet`. For [all 34 comparisons](TESTING.md#the-deployed-contracts-are-this-source) it also needs Rust 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and the full Git history.
+`pnpm verify` runs the Rust and offline tests, reads the live contracts and compares them with this source. It needs [Rust](https://rustup.rs) and sends nothing; the testnet tests are `pnpm test:testnet`. For [all 35 comparisons](TESTING.md#the-deployed-contracts-are-this-source) it also needs Rust 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and the full Git history.
 
 ## Run it yourself
 
@@ -163,9 +174,10 @@ node node_modules/mochlos-sdk/example.mjs trade   # opens and closes a real test
 
 ## What is not real yet
 
-- **The money.** Test money on testnet. The 300,000 USDC in the trading pool, the lenders, the swap desks' stock and most of the notes vault are ours.
+- **The money.** Test money on testnet. The 300,000 USDC in the trading pool, the 215,000 in the new pools, the lenders, the swap desks' stock and most of the notes vault are ours.
 - **The prices are signed by us.** We run all five reporters, one per exchange, on one server. So today you trust us for these prices. When fewer than two exchanges agree, no position opens, none is liquidated, and a close waits. Pyth Pro and RedStone need a paid key.
 - **The shares.** A trade follows a price and holds no share: no dividends, no votes. The SPY, QQQ, NVDA, BTC, ETH and gold inside the 3x tokens are test tokens we issue.
+- **The pools for each market** aren't on the page online yet.
 - **The pool can lose.** Wins are paid from it, and so is any loss beyond a stake.
 - **Blend** is Blend's own code, in pools of ours. Its backstop insures nothing.
 - **Wallets.** Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension. xBull, Rabet, Hana and Albedo are wired and not tested either.

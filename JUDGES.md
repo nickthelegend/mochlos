@@ -35,7 +35,7 @@ pnpm verify       # also needs Rust (https://rustup.rs); no keys, sends nothing
 2. **Contract tests** run the 3x tokens against Blend's real pool, backstop, factory, emitter and comet.
 3. **Unit tests** of the SDK, the server, the reporters and the page.
 4. **Live reads from testnet:** the pools are active, each 3x token reports its worth and leverage, both notes vaults hold at least what they have locked, Trade holds every stake and its pool, and the newest price is signed with the keys Trade knows.
-5. **The contracts on testnet are this source.** It builds the source and compares the sha256 of our 27 contracts, and of Blend's 7, with what testnet holds. A difference ends with an error. This needs Rust 1.94.0 and Stellar CLI 30.1.0. Without them it says "NOT COMPARED" and how to get them.
+5. **The contracts on testnet are this source.** It builds the source and compares the sha256 of our 28 contracts, and of Blend's 7, with what testnet holds. A difference ends with an error. This needs Rust 1.94.0 and Stellar CLI 30.1.0. Without them it says "NOT COMPARED" and how to get them.
 
 More, if you want it:
 
