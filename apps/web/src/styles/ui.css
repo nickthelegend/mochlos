@@ -14,6 +14,7 @@
 @import "./trade.css" layer(legacy);
 @import "./cheat.css" layer(legacy);
 @import "./play.css" layer(legacy);
+@import "./calm.css" layer(legacy);
 @import "tailwindcss/utilities.css" layer(utilities);
 @source "../";
 

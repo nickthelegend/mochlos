@@ -10,8 +10,8 @@ import { IconArrow } from "./icons";
 import { Lever, STAND } from "./Lever";
 import { money } from "./Readings";
 
-/** What "50 times" asks for: 10 USDC, fifty times over. */
-const GREED = { stake: 10, lev: 50 };
+/** What "100 times" asks for: 10 USDC, a hundred times over. */
+const GREED = { stake: 10, lev: 100 };
 
 /** Whose trade it is about, before anything is sent. null: the reporters have no price now. */
 export async function someTrade() {
@@ -25,7 +25,7 @@ export function CheatStage({ way, busy, answer, trade, nobody }: { way: Way; bus
   const phone = w < 560;
   const h = phone ? 214 : Math.min(600, w * 0.74);
   const s = phone ? 0.2 : Math.min(0.46, w * 0.00058);
-  const span = w - 292 * s, long = span * 0.74, short = span * 0.26;
+  const span = w - 292 * s, long = span * 0.6, short = span * 0.4;
   const y = phone ? 98 : Math.round(h * 0.56);
   const floor = phone ? y + 80 : h - 34;
   /** Half the stand's foot: the reason stands beside it. */
@@ -42,7 +42,7 @@ export function CheatStage({ way, busy, answer, trade, nobody }: { way: Way; bus
       {w > 0 && (
         <Lever
           value={lev}
-          max={mine ? GREED.lev : 20}
+          max={mine ? GREED.lev : Math.max(20, lev)}
           width={w}
           height={floor}
           scale={s}

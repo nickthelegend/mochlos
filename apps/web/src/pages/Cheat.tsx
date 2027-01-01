@@ -19,7 +19,7 @@ const WAYS: Record<Way, string> = {
   split: "Say the price split",
   healthy: "Liquidate a healthy trade",
   theirs: "Close somebody's trade",
-  leverage: "Take 50×",
+  leverage: "Take 100×",
 };
 
 export default function Cheat() {
@@ -74,7 +74,7 @@ export default function Cheat() {
       </div>
       <CheatStage way={at} busy={!!me.busy} answer={answer} trade={answer?.target ?? found.data ?? undefined} nobody={(me.nobody || found.error instanceof NobodyThere) && at !== "leverage"} />
       <p className="cheat-not">
-        <strong>We sign all three prices.</strong>{" "}
+        <strong>We sign all the prices.</strong>{" "}
         <Link to="/docs#cheat" className="text-link">
           Read why <IconArrow size={18} />
         </Link>
