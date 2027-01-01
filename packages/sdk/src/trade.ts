@@ -557,6 +557,12 @@ const orderArgs = (trader: string, o: TradeOrder) => ({ trader, ticker: o.ticker
 /** Whoever wants out goes before new orders when a ledger is full, for 0.001 XLM at the most. */
 export const tradeBid = (call: string) => (call === "open" ? 100n : 10_000n);
 
+/** The tick server of a Trade contract. Ticks are signed for one contract, so the first version (`trade_v1`) has its own. */
+export function ticksOf(net: MochlosNetwork, trade?: string): string | undefined {
+  const d = net.d as Record<string, string | undefined>;
+  return trade && trade === d.trade_v1 ? d.ticks_v1 : d.ticks;
+}
+
 export class Trade {
   private constructor(readonly h: ContractHandle) {
     h.bid = tradeBid;
@@ -651,7 +657,7 @@ export class Trade {
   async leastOut(shares: bigint, least?: bigint, slackBps = 100): Promise<bigint> {
     if (least === undefined) {
       const [pool, markets] = await Promise.all([this.pool(), this.markets()]);
-      const url = (this.h.net.d as Record<string, string>).ticks;
+      const url = ticksOf(this.h.net, this.h.contractId);
       if (pool.locked > 0n && !url) throw new Error("No tick server is known, so say the least you accept.");
       const tick = pool.locked > 0n ? await new Ticks(url!).latest() : undefined;
       least = leastOut(shares, pool, markets, tick, Date.now() / 1000, slackBps);

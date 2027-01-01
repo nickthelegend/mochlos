@@ -1,6 +1,6 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { expect, it } from "vitest";
-import { PERP_MARKETS, perpMarket, priceIn, quoteTrade, TESTNET, tickMessage, TRADE, verifiedTick, type PerpExchange, type Tick } from "../../src/index.js";
+import { PERP_MARKETS, perpMarket, priceIn, quoteTrade, TESTNET, tickMessage, ticksOf, TRADE, verifiedTick, type PerpExchange, type Tick } from "../../src/index.js";
 
 const D = 10n ** 14n;
 const FIVE: PerpExchange[] = ["KRAKEN", "GATE", "HYPERLIQUID", "ASTER", "RAYDIUM"];
@@ -29,6 +29,7 @@ it("stays within what the contract takes as settings", () => {
     if (m.sources.length < 3) expect(m.maxLeverage, m.id).toBeLessThanOrEqual(25);
   }
   expect(PERP_MARKETS.filter((m) => m.maxLeverage === 50).map((m) => m.id)).toEqual(["SPY", "QQQ", "GOLD"]);
+  expect(perpMarket("GLD")!.maxLeverage).toBe(10);
   expect(perpMarket("GLD")!.sources.map((s) => s.symbol)).toEqual(["GLDx/USD", "GLDX_USDT", "GLDx/USDC"]);
   expect(perpMarket("NOPE")).toBeUndefined();
 });
@@ -56,4 +57,9 @@ it("says what 50x means before an order is sent", () => {
   // 1.4% down
   expect(Number(q.line) / 1e14).toBeGreaterThan(690.1);
   expect(Number(q.line) / 1e14).toBeLessThan(690.3);
+});
+
+it("knows which ticks belong to which of the two contracts", () => {
+  const net = { ...TESTNET, d: { ...TESTNET.d, trade: "NEW", ticks: "new", trade_v1: "OLD", ticks_v1: "old" } } as unknown as typeof TESTNET;
+  expect([ticksOf(net), ticksOf(net, "NEW"), ticksOf(net, "OLD")]).toEqual(["new", "new", "old"]);
 });
