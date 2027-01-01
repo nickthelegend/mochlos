@@ -16,7 +16,7 @@ async function read<T>(name: string, request: Promise<T>) {
 }
 
 async function check() {
-  console.log("Our reporters read Kraken, Gate and Raydium. Coinbase or Kraken supplies dollar conversion.");
+  console.log("The ticks: five reporters read Kraken, Gate, Hyperliquid, Aster and Raydium, two or three for each market. The five-minute feed: Kraken, Gate and Raydium. Coinbase or Kraken supplies dollar conversion.");
   console.log(`Outside prices come directly from Yahoo Finance. Alert above ±${PRICE_LIMIT}% during regular trading.`);
   const quotes: Partial<Record<Ticker, PriceSample>> = {};
   for (const t of TICKERS) {
@@ -30,7 +30,7 @@ async function check() {
     read("Reflector XAU", PriceFeed.of(TESTNET, "GOLD").then(f => f.history())),
   ]);
   const valid = tick && settings && verifiedTick(tick, settings.keys);
-  console.log(valid ? "All three tick signatures verified against Trade on testnet." :
+  console.log(valid ? "All five tick signatures verified against Trade on testnet." :
     valid === false ? "The tick failed signature verification." : "The tick or its on-chain keys were unavailable.");
   const now = Math.floor(Date.now() / 1000);
   const hours = exchangeHours(now * 1000);

@@ -5,51 +5,51 @@ candles. The list itself is [`packages/sdk/src/markets.ts`](../packages/sdk/src/
 
 ## The table
 
-Recorded on Jan 1 2027 from 06:46 to 07:13 UTC, one look every ten seconds, 150 looks. **New York was closed the whole time**, so these are quiet
+Recorded on Jan 1 2027 from 06:46 to 07:34 UTC, one look every ten seconds, 281 looks. **New York was closed the whole time**, so these are quiet
 hours. Every market had a price in every look.
 
 | | | Most leverage | Exchanges | Apart, half the time within | 95 of 100 times within | Largest move in ten seconds | Worst minute since Dec 25 | Liquidation from |
 |---|---|---:|---|---:|---:|---:|---:|---:|
-| SPY | S&P 500 (SPDR) | 50x | Kraken, Gate, Aster | 0.10% | 0.11% | 0.02% | 0.15% | 1.4% |
+| SPY | S&P 500 (SPDR) | 50x | Kraken, Gate, Aster | 0.09% | 0.11% | 0.02% | 0.15% | 1.4% |
 | QQQ | Nasdaq 100 (Invesco) | 50x | Kraken, Gate, Aster | 0.04% | 0.07% | 0.02% | 0.22% | 1.4% |
-| IWM | Russell 2000 (iShares) | 25x | Gate, Aster | 0.01% | 0.02% | 0.02% | 0.75% | 3.4% |
+| IWM | Russell 2000 (iShares) | 25x | Gate, Aster | 0.01% | 0.04% | 0.03% | 0.75% | 3.4% |
 | EWJ | Japan (iShares) | 25x | Gate, Hyperliquid, Aster | 0.02% | 0.03% | 0.02% | 0.95% | 3.4% |
-| XLE | Energy (SPDR) | 20x | Gate, Hyperliquid, Aster | 0.15% | 0.15% | 0.03% | 0.87% | 4.4% |
-| EWY | South Korea (iShares) | 20x | Gate, Hyperliquid, Aster | 0.12% | 0.12% | 0.04% | 0.59% | 4.4% |
-| EWZ | Brazil (iShares) | 20x | Gate, Hyperliquid, Aster | 0.04% | 0.05% | 0.02% | 0.80% | 4.4% |
+| XLE | Energy (SPDR) | 20x | Gate, Hyperliquid, Aster | 0.15% | 0.18% | 0.04% | 0.87% | 4.4% |
+| EWY | South Korea (iShares) | 20x | Gate, Hyperliquid, Aster | 0.11% | 0.12% | 0.04% | 0.59% | 4.4% |
+| EWZ | Brazil (iShares) | 20x | Gate, Hyperliquid, Aster | 0.02% | 0.05% | 0.02% | 0.80% | 4.4% |
 | EWT | Taiwan (iShares) | 15x | Gate, Hyperliquid, Aster | 0.04% | 0.07% | 0.05% | 2.20% | 6.1% |
-| SMH | Semiconductors (VanEck) | 15x | Gate, Hyperliquid | 0.06% | 0.08% | 0.03% | 2.12% | 6.1% |
-| TLT | 20+ year Treasuries (iShares) | 10x | Gate, Hyperliquid | 0.21% | 0.21% | 0.00% | 1.79% | 9.4% |
-| URNM | Uranium miners (Sprott) | 10x | Gate, Hyperliquid, Aster | 0.21% | 0.25% | 0.01% | 1.66% | 9.4% |
-| DRAM | Memory chips (Roundhill) | 10x | Gate, Hyperliquid, Aster | 0.09% | 0.11% | 0.05% | 2.02% | 9.4% |
-| TQQQ | Nasdaq 100, 3x (ProShares) | 10x | Gate, Hyperliquid, Aster | 0.11% | 0.15% | 0.06% | 0.65% | 9.4% |
-| SOXL | Semiconductors, 3x (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.09% | 0.11% | 0.07% | 2.10% | 19.4% |
-| SOXS | Semiconductors, 3x short (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.05% | 0.06% | 0.10% | 2.40% | 19.4% |
-| KORU | South Korea, 3x (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.11% | 0.12% | 0.10% | 2.05% | 19.4% |
+| SMH | Semiconductors (VanEck) | 15x | Gate, Hyperliquid | 0.07% | 0.11% | 0.03% | 2.12% | 6.1% |
+| TLT | 20+ year Treasuries (iShares) | 10x | Gate, Hyperliquid | 0.20% | 0.21% | 0.00% | 1.79% | 9.4% |
+| URNM | Uranium miners (Sprott) | 10x | Gate, Hyperliquid, Aster | 0.19% | 0.25% | 0.03% | 1.66% | 9.4% |
+| DRAM | Memory chips (Roundhill) | 10x | Gate, Hyperliquid, Aster | 0.08% | 0.11% | 0.05% | 2.02% | 9.4% |
+| TQQQ | Nasdaq 100, 3x (ProShares) | 10x | Gate, Hyperliquid, Aster | 0.11% | 0.17% | 0.06% | 0.65% | 9.4% |
+| SOXL | Semiconductors, 3x (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.09% | 0.11% | 0.13% | 2.10% | 19.4% |
+| SOXS | Semiconductors, 3x short (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.04% | 0.05% | 0.11% | 2.40% | 19.4% |
+| KORU | South Korea, 3x (Direxion) | 5x | Gate, Hyperliquid, Aster | 0.10% | 0.12% | 0.10% | 2.05% | 19.4% |
 | GOLD | Gold, one ounce | 50x | Gate, Hyperliquid, Aster | 0.01% | 0.02% | 0.01% | 0.31% | 1.4% |
-| SILVER | Silver, one ounce | 25x | Gate, Hyperliquid, Aster | 0.12% | 0.12% | 0.02% | 0.51% | 3.4% |
+| SILVER | Silver, one ounce | 25x | Gate, Hyperliquid, Aster | 0.11% | 0.12% | 0.02% | 0.51% | 3.4% |
 | GLD | Gold shares (SPDR) | 10x | Kraken, Gate spot, Raydium | 0.19% | 0.20% | 0.01% | 2.86% | 9.4% |
-| NVDA | Nvidia | 25x | Kraken, Gate, Hyperliquid | 0.07% | 0.08% | 0.05% | 0.88% | 3.4% |
-| AAPL | Apple | 25x | Kraken, Gate, Hyperliquid | 0.04% | 0.05% | 0.03% | 0.72% | 3.4% |
-| MSFT | Microsoft | 25x | Gate, Hyperliquid, Aster | 0.10% | 0.11% | 0.02% | 0.37% | 3.4% |
-| AMZN | Amazon | 25x | Kraken, Gate, Hyperliquid | 0.06% | 0.09% | 0.02% | 0.30% | 3.4% |
+| NVDA | Nvidia | 25x | Kraken, Gate, Hyperliquid | 0.06% | 0.07% | 0.05% | 0.88% | 3.4% |
+| AAPL | Apple | 25x | Kraken, Gate, Hyperliquid | 0.03% | 0.05% | 0.03% | 0.72% | 3.4% |
+| MSFT | Microsoft | 25x | Gate, Hyperliquid, Aster | 0.10% | 0.12% | 0.02% | 0.37% | 3.4% |
+| AMZN | Amazon | 25x | Kraken, Gate, Hyperliquid | 0.05% | 0.08% | 0.02% | 0.30% | 3.4% |
 | GOOGL | Alphabet | 25x | Kraken, Gate, Hyperliquid | 0.12% | 0.13% | 0.03% | 0.55% | 3.4% |
 | META | Meta | 25x | Kraken, Gate, Hyperliquid | 0.09% | 0.10% | 0.01% | 0.81% | 3.4% |
-| TSLA | Tesla | 20x | Kraken, Gate, Hyperliquid | 0.10% | 0.12% | 0.12% | 0.93% | 4.4% |
-| AVGO | Broadcom | 20x | Gate, Hyperliquid, Aster | 0.04% | 0.06% | 0.03% | 0.65% | 4.4% |
-| TSM | TSMC | 20x | Gate, Hyperliquid, Aster | 0.11% | 0.12% | 0.03% | 1.02% | 4.4% |
-| NFLX | Netflix | 20x | Gate, Hyperliquid, Aster | 0.05% | 0.05% | 0.02% | 1.26% | 4.4% |
-| ORCL | Oracle | 15x | Gate, Hyperliquid, Aster | 0.10% | 0.13% | 0.03% | 0.51% | 6.1% |
+| TSLA | Tesla | 20x | Kraken, Gate, Hyperliquid | 0.11% | 0.12% | 0.12% | 0.93% | 4.4% |
+| AVGO | Broadcom | 20x | Gate, Hyperliquid, Aster | 0.04% | 0.06% | 0.04% | 0.65% | 4.4% |
+| TSM | TSMC | 20x | Gate, Hyperliquid, Aster | 0.10% | 0.12% | 0.03% | 1.02% | 4.4% |
+| NFLX | Netflix | 20x | Gate, Hyperliquid, Aster | 0.04% | 0.05% | 0.02% | 1.26% | 4.4% |
+| ORCL | Oracle | 15x | Gate, Hyperliquid, Aster | 0.09% | 0.12% | 0.03% | 0.51% | 6.1% |
 | AMD | AMD | 15x | Kraken, Gate, Hyperliquid | 0.09% | 0.11% | 0.03% | 1.23% | 6.1% |
 | MU | Micron | 10x | Gate, Hyperliquid, Aster | 0.06% | 0.08% | 0.04% | 1.83% | 9.4% |
 | INTC | Intel | 10x | Gate, Hyperliquid, Aster | 0.06% | 0.07% | 0.04% | 1.03% | 9.4% |
-| PLTR | Palantir | 10x | Gate, Hyperliquid, Aster | 0.07% | 0.08% | 0.03% | 1.40% | 9.4% |
+| PLTR | Palantir | 10x | Gate, Hyperliquid, Aster | 0.06% | 0.08% | 0.03% | 1.40% | 9.4% |
 | SPCX | SpaceX | 10x | Kraken, Gate, Hyperliquid | 0.05% | 0.07% | 0.03% | 1.00% | 9.4% |
-| MSTR | Strategy | 10x | Kraken, Gate, Hyperliquid | 0.13% | 0.15% | 0.06% | 1.49% | 9.4% |
-| COIN | Coinbase | 10x | Kraken, Gate, Hyperliquid | 0.08% | 0.12% | 0.04% | 1.48% | 9.4% |
-| HOOD | Robinhood | 10x | Kraken, Gate, Hyperliquid | 0.11% | 0.13% | 0.04% | 0.96% | 9.4% |
-| CRCL | Circle | 10x | Kraken, Gate, Hyperliquid | 0.15% | 0.18% | 0.05% | 1.59% | 9.4% |
-| SNDK | Sandisk | 10x | Kraken, Gate, Hyperliquid | 0.11% | 0.14% | 0.03% | 1.75% | 9.4% |
+| MSTR | Strategy | 10x | Kraken, Gate, Hyperliquid | 0.12% | 0.14% | 0.06% | 1.49% | 9.4% |
+| COIN | Coinbase | 10x | Kraken, Gate, Hyperliquid | 0.09% | 0.12% | 0.04% | 1.48% | 9.4% |
+| HOOD | Robinhood | 10x | Kraken, Gate, Hyperliquid | 0.11% | 0.12% | 0.04% | 0.96% | 9.4% |
+| CRCL | Circle | 10x | Kraken, Gate, Hyperliquid | 0.14% | 0.16% | 0.14% | 1.59% | 9.4% |
+| SNDK | Sandisk | 10x | Kraken, Gate, Hyperliquid | 0.10% | 0.12% | 0.03% | 1.75% | 9.4% |
 
 - **Apart** is the widest pair among its exchanges. Raydium is missing in GLD's row: it was not part of the recording.
 - **Worst minute:** the largest move within one minute in Gate's own one-minute candles from Dec 25 2026, 21:00 UTC to Jan 1 2027. Gate gives no
@@ -84,9 +84,15 @@ and 0.01% worse than the price. GLD opens 0.05% worse, because Gate's book for i
 - **Gate's other markets, Hyperliquid (trade.xyz) and Aster** show perpetual futures on the share's price. Nobody there holds a share either. Gate's and Aster's are in USDT, which we turn into dollars with
   Coinbase's USDT price.
 - **While New York is closed** all of them still trade, with fewer people. The price is then what those people think. It can jump when the exchange opens.
+- **A check with the eye.** On Jan 1 2027 at 07:33 UTC all 40 were within 0.8% of New York's last close by Yahoo Finance, except TSLA (1.00% above) and KORU, a fund with 3x inside (2.03% above).
 - **GOLD and SILVER** are futures on an ounce of the metal. GLD is a token of the gold fund's share.
 - **A split.** A price that moves by more than 20% between two ticks pauses its market until one of us has looked. Nothing opens, closes or is liquidated in that time.
   A real crash of that size pauses it too.
+
+## What a fill costs
+
+One tick carries five signed reports with 117 prices for all 40 markets. Filling an order with it took 9.2 of the 400 million instructions a transaction may use, and 0.056 XLM, most of it for storing
+the new position ([`e70be08e`](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a)). Filling a close cost 0.003 XLM ([`1b7113eb`](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee)). So the prices don't have to be split into groups.
 
 ## Before real money
 

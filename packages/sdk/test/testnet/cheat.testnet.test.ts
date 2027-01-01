@@ -15,7 +15,7 @@ const EXPECTED: [Cheat, string, string, number?][] = [
   ["split", "a false ten-for-one split", "Crypto, InvalidInput"],
   ["healthy", "liquidating a healthy position", "NotReached", 20],
   ["theirs", "closing somebody else's position", "Auth, InvalidAction"],
-  ["leverage", "SPY at 50x", "BadLeverage", 4],
+  ["leverage", "SPY at 100x", "BadLeverage", 4],
 ];
 
 it.each(EXPECTED)("%s: %s", async (cheat, what, name, code) => {
