@@ -1,0 +1,18 @@
+{"at":"2027-01-01T07:24:09Z","what":"pool deposit of 200 USDC: 200.0000 shares at once, nothing was open","hash":"74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c"}
+{"at":"2027-01-01T07:24:13Z","what":"SPY long at 50x with 20 USDC: ordered, position 1","hash":"bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4"}
+{"at":"2027-01-01T07:24:24Z","what":"SPY long at 50x with 20 USDC: opened at 723.921, size 1000.0000, the exchanges said 723.921, by our keeper 4.2 s after the tick","hash":"e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a"}
+{"at":"2027-01-01T07:24:29Z","what":"NVDA short at 25x with 20 USDC: ordered, position 2","hash":"f563c6faf74fdfe4a2ece76595fa6ebfed065b4310128298e510f7116611e29e"}
+{"at":"2027-01-01T07:24:44Z","what":"NVDA short at 25x with 20 USDC: opened at 135.425, size 500.0000, the exchanges said 135.425, by our keeper 4.1 s after the tick","hash":"e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788"}
+{"at":"2027-01-01T07:24:49Z","what":"SPY long at 50x: asked to close 50%","hash":"9190a29095dc247f5e3594f660e787fd4285d3f24cc4fdeb77f8e3fa7b391872"}
+{"at":"2027-01-01T07:25:05Z","what":"SPY long at 50x: closed at 723.921, 9.4997 USDC paid out so far, by our keeper 4.7 s after the tick","hash":"1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee"}
+{"at":"2027-01-01T07:25:08Z","what":"SPY long at 50x: asked to close 100%","hash":"f85fab898c392f16da801ee3ead0281f229539948ae835df7c191641c62045d0"}
+{"at":"2027-01-01T07:25:26Z","what":"SPY long at 50x: closed at 723.921, 18.9993 USDC paid out so far, by our keeper 4.3 s after the tick","hash":"e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde"}
+{"at":"2027-01-01T07:25:29Z","what":"NVDA short at 25x: 5 USDC more margin, 24.7500 behind it now","hash":"3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98"}
+{"at":"2027-01-01T07:25:34Z","what":"AAPL limit order 5% under the market, 10x: order 3 waits","hash":"d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b"}
+{"at":"2027-01-01T07:25:39Z","what":"AAPL limit order cancelled, 5.0000 USDC back","hash":"d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793"}
+{"at":"2027-01-01T07:25:43Z","what":"QQQ long at 50x with 10 USDC: ordered, position 4","hash":"0c46323296d9608f5751a6eacc9571f9185064167e35d9a2521d75e9f2e6d371"}
+{"at":"2027-01-01T07:25:54Z","what":"QQQ long at 50x with 10 USDC: opened at 663.420, size 500.0000, the exchanges said 663.420, by our keeper 4.2 s after the tick","hash":"43527c347ffcddd004730b16da45b7861a074e24234e5f2e53e3999e469c666c"}
+{"at":"2027-01-01T07:25:59Z","what":"QQQ long at 50x: take profit 0.01% above and stop loss 0.01% below set","hash":"8d9be5c9a65c2b966fb28a9e58965e0adb82c3d579ff9d93ab3cdd5c2cb674fd"}
+{"at":"2027-01-01T07:27:15Z","what":"QQQ long at 50x: stop loss at 663.325, by our keeper 4.3 s after the tick","hash":"7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0"}
+{"at":"2027-01-01T07:27:18Z","what":"NVDA short at 25x: asked to close 100%","hash":"891d190e2263ed34dd2c643b13e4682c7a8b1afeb490fd3fce21559ea048a4fa"}
+{"at":"2027-01-01T07:27:34Z","what":"NVDA short at 25x: closed at 135.385, 24.6465 USDC paid out so far, by our keeper 4.2 s after the tick","hash":"19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4"}
