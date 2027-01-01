@@ -47,6 +47,8 @@ it("checks five signatures against the contract's five keys", () => {
   const keys = signers.map(({ name, k }) => ({ name, key: k.rawPublicKey() }));
   const tick: Tick = { at, reports: signers.map(({ name, k }) => ({ by: name, prices, sig: Buffer.from(k.sign(tickMessage(TESTNET.d.trade, at, prices))).toString("hex") })) };
   expect(verifiedTick(tick, keys)).toBe(true);
+  // signed for one contract, so for another it is nothing
+  expect(verifiedTick(tick, keys, TESTNET.d.trade_v1)).toBe(false);
   expect(verifiedTick({ at, reports: tick.reports.slice(0, 4) }, keys)).toBe(false);
   expect(verifiedTick({ at, reports: [...tick.reports.slice(0, 4), { ...tick.reports[4]!, prices: { SPY: 701n * D } }] }, keys)).toBe(false);
 });

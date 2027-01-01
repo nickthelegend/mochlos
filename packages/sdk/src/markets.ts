@@ -15,6 +15,17 @@ export interface PerpSource {
   spot?: boolean;
 }
 
+/** Limits of a market with a pool of its own, as shares of that pool, and the USDC up to which the pool counts for them. */
+export interface OwnPool {
+  largestBps: number;
+  totalBps: number;
+  netBps: number;
+  /** Whole USDC. Times `netBps` it is never more than the one pool of 300,000 USDC allows in this market today. */
+  counted: number;
+  /** What we put in on testnet, in whole USDC. */
+  seed: number;
+}
+
 export interface PerpMarket {
   id: string;
   name: string;
@@ -29,6 +40,8 @@ export interface PerpMarket {
   largestBps: number;
   totalBps: number;
   netBps: number;
+  /** The same where every market has its own pool, which is much smaller than the one of all. */
+  own: OwnPool;
   /** A public order book of one of its sources. */
   book: { exchange: "Kraken" | "Hyperliquid" | "Gate"; symbol: string; ws: string };
   /** Candles from Gate, in USDT: `${api}?${param}=${symbol}&interval=1h`. Rows are objects {t,o,h,l,c}; on the spot market they are lists. */
@@ -40,6 +53,15 @@ export interface PerpMarket {
 const TOLERANCE = 25;
 /** Shares of the pool: the largest position, all of a market, longs minus shorts. */
 const LIMITS = { wide: [2_000, 6_000, 3_000], usual: [600, 2_000, 1_000], small: [300, 1_000, 500] } as const;
+/**
+ * With a pool for each market the shares are larger, because the pool is smaller: a stake of 100 USDC at the market's most still fits
+ * into what we put in, on both sides and twice. `counted` keeps the sum in USDC where it was with the one pool, however much comes in.
+ */
+const OWN = {
+  wide: { largestBps: 5_000, totalBps: 20_000, netBps: 10_000, counted: 90_000, seed: 10_000 },
+  usual: { largestBps: 5_000, totalBps: 20_000, netBps: 10_000, counted: 30_000, seed: 5_000 },
+  small: { largestBps: 3_000, totalBps: 20_000, netBps: 10_000, counted: 15_000, seed: 5_000 },
+} as const satisfies Record<keyof typeof LIMITS, OwnPool>;
 const GATE: Record<string, string> = { TQQQ: "TQQQX", GOLD: "XAU", SILVER: "XAG" };
 const ASTER: Record<string, string> = { GOLD: "XAU", SILVER: "XAG" };
 
@@ -101,7 +123,7 @@ export const PERP_MARKETS: readonly PerpMarket[] = ROWS.map(([id, name, group, m
   const sources = [...from].map((f) => source(f, id)), at = (e: PerpExchange) => sources.find((s) => s.exchange === e)?.symbol;
   const [largestBps, totalBps, netBps] = LIMITS[limits], kraken = at("KRAKEN"), hyperliquid = at("HYPERLIQUID"), gate = at("GATE")!;
   return {
-    id, name, group, maxLeverage, sources, toleranceBps: TOLERANCE, spreadBps, largestBps, totalBps, netBps,
+    id, name, group, maxLeverage, sources, toleranceBps: TOLERANCE, spreadBps, largestBps, totalBps, netBps, own: OWN[limits],
     book: kraken ? { exchange: "Kraken", symbol: kraken, ws: "wss://ws.kraken.com/v2" } : hyperliquid ? { exchange: "Hyperliquid", symbol: hyperliquid, ws: "wss://api.hyperliquid.xyz/ws" } : { exchange: "Gate", symbol: gate, ws: "wss://fx-ws.gateio.ws/v4/ws/usdt" },
     candles: from.includes("S") ? { api: `${GATE_API}/spot/candlesticks`, param: "currency_pair", symbol: gate } : { api: `${GATE_API}/futures/usdt/candlesticks`, param: "contract", symbol: gate },
     priceDecimals: id === "KORU" ? 3 : 2,

@@ -12,7 +12,7 @@ import { MochlosError } from "./errors.js";
 import { sendOnce } from "./fee-bump.js";
 import type { MochlosNetwork } from "./network.js";
 import { rpcServer } from "./read.js";
-import { priceIn, tickArg, Trade, TRADE, TradeState, worthAt, type Tick, type Ticks, type TradePosition } from "./trade.js";
+import { connectTrade, priceIn, tickArg, TRADE, TradeState, worthAt, type Tick, type Ticks, type TradeCalls, type TradePosition } from "./trade.js";
 
 /**
  * - `old`: liquidate with two prices from five minutes ago, signed by all reporters.
@@ -103,7 +103,7 @@ export class NobodyThere extends MochlosError {
  * Somebody's open position to go for: the one furthest from its line, so that nobody is liquidated by a page that only shows how
  * that fails. `before`: opened earlier than this. `not`: whose it must not be.
  */
-export async function somebodys(trade: Trade, tick: Tick, before = tick.at, not?: string): Promise<TradePosition> {
+export async function somebodys(trade: TradeCalls, tick: Tick, before = tick.at, not?: string): Promise<TradePosition> {
   const last = (await trade.nextId()) - 1n;
   let best: { p: TradePosition; room: number } | undefined;
   for (let to = last; to > 0n && !best && last - to < 1_200n; to -= 150n) {
@@ -132,15 +132,15 @@ export function roomLeft(p: TradePosition, tick: Tick): number {
 export class Cheater {
   private constructor(
     readonly net: MochlosNetwork,
-    readonly trade: Trade,
+    readonly trade: TradeCalls,
     private readonly me: Keypair,
     private readonly ticks: Pick<Ticks, "latest" | "at">,
   ) {}
 
-  /** A new account with a key that was made for this and is kept nowhere, filled by Friendbot. */
-  static async start(net: MochlosNetwork, ticks: Pick<Ticks, "latest" | "at">): Promise<Cheater> {
+  /** A new account with a key that was made for this and is kept nowhere, filled by Friendbot. `ticks` are the ones signed for `contract`. */
+  static async start(net: MochlosNetwork, ticks: Pick<Ticks, "latest" | "at">, contract?: string): Promise<Cheater> {
     const me = Keypair.random();
-    const [trade] = await Promise.all([Trade.connect(net), friendbot(net, me.publicKey())]);
+    const [trade] = await Promise.all([connectTrade(net, undefined, contract), friendbot(net, me.publicKey())]);
     return new Cheater(net, trade, me, ticks);
   }
   get address() {

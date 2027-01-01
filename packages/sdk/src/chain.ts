@@ -50,6 +50,7 @@ function specKey(net: MochlosNetwork, id: string): keyof typeof SPECS | undefine
     notes: "notes",
     notes_old: "notesV1",
     trade: "trade",
+    trade_pools: "tradePools",
     stress: "stress",
     lens: "lens",
     pool: "pool",
@@ -100,6 +101,11 @@ export class ContractHandle {
     const client = spec ? new contract.Client(spec, opts) : await contract.Client.from(opts);
     if (!spec) specs.set(key, client.spec);
     return new ContractHandle(net, contractId, client, errors, signer);
+  }
+
+  /** Whether the contract has a call of this name. */
+  has(name: string): boolean {
+    return this.client.spec.funcs().some((f) => f.name.toString() === name);
   }
 
   /**

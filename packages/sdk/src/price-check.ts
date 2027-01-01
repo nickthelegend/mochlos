@@ -3,7 +3,7 @@ import { exchangeHours } from "./hours.js";
 import { TESTNET } from "./network.js";
 import { price } from "./format.js";
 import { PriceFeed } from "./oracle.js";
-import { Trade, TRADE, priceIn, type Tick, type TradeKeys } from "./trade.js";
+import { connectTrade, TRADE, priceIn, type Tick, type TradeKeys } from "./trade.js";
 
 /** The same as `message(at, prices)` of the trade contract. */
 export function tickMessage(contract: string, at: number, prices: Record<string, bigint>): Buffer {
@@ -16,8 +16,9 @@ export function tickMessage(contract: string, at: number, prices: Record<string,
 }
 
 /** Check the complete maps, including markets other than the one being displayed.
- * Never take the keys, contract address or an adjustment factor from the tick server. */
-export function verifiedTick(tick: Tick, keys: TradeKeys["now"]): boolean {
+ * Never take the keys, contract address or an adjustment factor from the tick server.
+ * `contract` is the one the tick is meant for: a tick is signed for one and worth nothing in another. */
+export function verifiedTick(tick: Tick, keys: TradeKeys["now"], contract: string = TESTNET.d.trade): boolean {
   try {
     if (!Number.isSafeInteger(tick.at) || tick.at <= 0 || tick.at % TRADE.tick || keys.length < 3 || tick.reports.length !== keys.length) return false;
     if (new Set(keys.map(k => Buffer.from(k.key).toString("hex"))).size !== keys.length) return false;
@@ -26,7 +27,7 @@ export function verifiedTick(tick: Tick, keys: TradeKeys["now"]): boolean {
       const key = keys.find(k => k.name === r.by);
       if (!key || !/^[0-9a-f]{128}$/i.test(r.sig)) return false;
       const signer = Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(Buffer.from(key.key)));
-      return signer.verify(tickMessage(TESTNET.d.trade, tick.at, r.prices), Buffer.from(r.sig, "hex"));
+      return signer.verify(tickMessage(contract, tick.at, r.prices), Buffer.from(r.sig, "hex"));
     });
   } catch {
     return false;
@@ -52,9 +53,9 @@ export const PRICE_LIMIT = 0.4;
 export const FEED_AGE = 600;
 export const exceedsLimit = (gap: number | undefined) => gap !== undefined && Math.abs(gap) > PRICE_LIMIT;
 
-export async function tradeSettings() {
-  const trade = await Trade.connect(TESTNET);
-  const [keys, markets] = await Promise.all([trade.keys(), trade.markets()]);
+export async function tradeSettings(contract?: string) {
+  const trade = await connectTrade(TESTNET, undefined, contract);
+  const [keys, markets] = await Promise.all([trade.keys(), trade.desk()]);
   return { keys: keys.now, tolerance: Object.fromEntries(markets.map(({ market }) => [market.ticker, market.tolerance_bps])) };
 }
 

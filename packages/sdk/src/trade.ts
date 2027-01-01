@@ -124,6 +124,8 @@ export interface TradeMarket {
   largest_bps: number;
   total_bps: number;
   net_bps: number;
+  /** Where every ticker has its own pool: the three shares count of no more than this many USDC, however large the pool gets. */
+  counted?: bigint;
 }
 
 export interface TradeSide {
@@ -147,7 +149,8 @@ export interface TradeAsk {
   least: bigint;
 }
 
-export interface TradePool {
+/** What every pool keeps, the one of a ticker and the one of all tickers. */
+export interface PoolMoney {
   /** The pool's own money: it pays winners and keeps what losers lose. */
   usdc: bigint;
   /** The part of it that open positions could win. */
@@ -156,9 +159,25 @@ export interface TradePool {
   stakes: bigint;
   /** Orders that aren't filled and deposits that aren't settled yet. */
   waiting: bigint;
+}
+/** One pool for all tickers. */
+export interface TradePool extends PoolMoney {
   owed: bigint;
   /** The admin stopped new positions. Closing always works. */
   stopped: boolean;
+}
+/** The pool of one ticker, the other side of its positions and of no others. */
+export interface TickerPool extends PoolMoney {
+  /** All fees that came into it so far, less what went to those who brought the ticks. They are in `usdc` already. */
+  fees: bigint;
+}
+/** What somebody has in one ticker's pool. */
+export interface MyPool {
+  ticker: string;
+  shares: bigint;
+  /** Time of their last deposit. */
+  since: bigint;
+  ask?: TradeAsk;
 }
 
 // ------------------------------------------------------------------ the rules, as in contracts/trade/src/math.rs
@@ -193,7 +212,7 @@ export const TRADE = {
   refundAfter: 7 * 86_400,
   /** A take profit on the wrong side pays at the worst so much less than the tick. */
   takeBps: 25n,
-  /** New positions lock this much of the pool at the most, all tickers together. */
+  /** New positions lock this much of their pool at the most. */
   lockBps: 7_500n,
   /** Pool shares stay so many seconds after a deposit, and this much stays with the others when they leave. */
   lpWait: 3_600,
@@ -290,8 +309,9 @@ export function takeAt(p: Pick<TradePosition, "long" | "take">, price: bigint): 
  * What the pool is worth at a tick, as `settle_ask` counts it: without what traders have won so far, with what they have lost.
  * For a deposit at the prices that make it dearer, for a withdrawal at those that make it cheaper; a ticker without a price
  * counts for a withdrawal as if every position on it won all it can. Undefined: a deposit without a price for something open.
+ * `markets` are those whose other side it is: all of them for the one pool, its own for a ticker's.
  */
-export function poolWorth(pool: TradePool, markets: { market: TradeMarket; book: TradeBook }[], tick: Tick | undefined, now: number, deposit: boolean): bigint | undefined {
+export function poolWorth(pool: PoolMoney, markets: { market: TradeMarket; book: TradeBook }[], tick: Tick | undefined, now: number, deposit: boolean): bigint | undefined {
   let worth = pool.usdc;
   for (const { market, book } of markets) {
     const price = tick && priceIn(tick, market.ticker, TRADE.wideBps);
@@ -306,26 +326,29 @@ export function poolWorth(pool: TradePool, markets: { market: TradeMarket; book:
   return most(worth, 0n);
 }
 /** Shares for a deposit, and USDC for shares, at such a worth. The first deposit leaves one share to nobody. */
-export const sharesFor = (usdc: bigint, pool: TradePool, worth: bigint) => (pool.shares === 0n ? usdc - 10_000_000n : divFloor(usdc, pool.shares, most(worth, 1n)));
-export const usdcFor = (shares: bigint, pool: TradePool, worth: bigint) => (pool.shares === 0n ? 0n : divFloor(divFloor(shares, worth, pool.shares), BPS - TRADE.leavingBps, BPS));
+export const sharesFor = (usdc: bigint, pool: PoolMoney, worth: bigint) => (pool.shares === 0n ? usdc - 10_000_000n : divFloor(usdc, pool.shares, most(worth, 1n)));
+export const usdcFor = (shares: bigint, pool: PoolMoney, worth: bigint) => (pool.shares === 0n ? 0n : divFloor(divFloor(shares, worth, pool.shares), BPS - TRADE.leavingBps, BPS));
 
 /**
  * The least USDC to ask for when shares are taken out: what they are worth at this tick, minus `slackBps`. It throws when
  * something open has no price, because then that worth is a guess.
  */
-export function leastOut(shares: bigint, pool: TradePool, markets: { market: TradeMarket; book: TradeBook }[], tick: Tick | undefined, now: number, slackBps = 100): bigint {
+export function leastOut(shares: bigint, pool: PoolMoney, markets: { market: TradeMarket; book: TradeBook }[], tick: Tick | undefined, now: number, slackBps = 100): bigint {
   const blind = markets.find((m) => m.book.long.size + m.book.short.size > 0n && !(tick && priceIn(tick, m.market.ticker, TRADE.wideBps)));
   if (blind) throw new Error(`There is no price for ${blind.market.ticker} right now, so nobody can say what your shares are worth. Try again in a moment.`);
   return divFloor(usdcFor(shares, pool, poolWorth(pool, markets, tick, now, false)!), BPS - BigInt(slackBps), BPS);
 }
 
 /** What a missed withdrawal pays now if its owner takes it as it is: everything open counts as if it won the most it can. */
-export const lowestOut = (shares: bigint, pool: TradePool, markets: { market: TradeMarket; book: TradeBook }[]) => usdcFor(shares, pool, poolWorth(pool, markets, undefined, 0, false)!);
+export const lowestOut = (shares: bigint, pool: PoolMoney, markets: { market: TradeMarket; book: TradeBook }[]) => usdcFor(shares, pool, poolWorth(pool, markets, undefined, 0, false)!);
+
+/** A market's shares of its pool, which counts up to `counted`. */
+const partOf = (pool: PoolMoney, m: TradeMarket) => (bps: number) => (least(pool.usdc, m.counted ?? pool.usdc) * BigInt(bps)) / BPS;
 
 export type NoRoom = "largest" | "total" | "net" | "locked";
 /** Why the pool can't take this order now; undefined when it can. `mostNow` says what it would take. */
-export function poolRoom(pool: TradePool, m: TradeMarket, b: TradeBook, o: { size: bigint; long: boolean; maxWin: bigint }): NoRoom | undefined {
-  const part = (bps: number) => (pool.usdc * BigInt(bps)) / BPS;
+export function poolRoom(pool: PoolMoney, m: TradeMarket, b: TradeBook, o: { size: bigint; long: boolean; maxWin: bigint }): NoRoom | undefined {
+  const part = partOf(pool, m);
   const net = b.long.size - b.short.size, after = net + (o.long ? o.size : -o.size);
   const abs = (x: bigint) => (x < 0n ? -x : x);
   if (o.size > part(m.largest_bps)) return "largest";
@@ -341,8 +364,8 @@ export function poolRoom(pool: TradePool, m: TradeMarket, b: TradeBook, o: { siz
  * (undefined: only the most one order may have). For a ticket, before anything is signed: "SPY is full on the long side. Short is
  * open." Orders of others that still wait aren't in it, so the order can come back in full all the same.
  */
-export function mostNow(pool: TradePool, m: TradeMarket, b: TradeBook, long: boolean, leverage: number): { stake: bigint; size: bigint; why?: NoRoom } {
-  const part = (bps: number) => (pool.usdc * BigInt(bps)) / BPS, lev = BigInt(leverage), free = most(divFloor(pool.usdc, TRADE.lockBps, BPS) - pool.locked, 0n);
+export function mostNow(pool: PoolMoney, m: TradeMarket, b: TradeBook, long: boolean, leverage: number): { stake: bigint; size: bigint; why?: NoRoom } {
+  const part = partOf(pool, m), lev = BigInt(leverage), free = most(divFloor(pool.usdc, TRADE.lockBps, BPS) - pool.locked, 0n);
   const side = long ? b.long.size - b.short.size : b.short.size - b.long.size;
   // the most to win is five stakes or half the size, whichever is less
   const byStake = (stake: bigint) => (stake * lev) / 100n;
@@ -356,6 +379,71 @@ export function mostNow(pool: TradePool, m: TradeMarket, b: TradeBook, long: boo
   const [why, size] = limits.reduce((a, x) => (x[1] < a[1] ? x : a));
   const stake = size > 0n ? (size * 100n) / lev : 0n;
   return stake < TRADE.minStake ? { stake: 0n, size: 0n, why } : { stake, size: sizeOf(stake, leverage), why };
+}
+
+// ------------------------------------------------------------------ the hedge of somebody who is in a ticker's pool
+
+/** At 5x a hedge is liquidated when the price moves about 19% against it, and wins up to a move of 50%. */
+const HEDGE_LEVERAGE = 500;
+
+export interface Exposure {
+  /** What they have of the pool is long (above 0) or short so much, in USD at this price: the other side of their part of the traders. */
+  pool: bigint;
+  /** Their own open positions on the same ticker. */
+  own: bigint;
+  /** Both together. When the price rises 1% they win 1% of this, or lose it if it is below 0. */
+  all: bigint;
+}
+
+export type Hedge = { now: Exposure } & (
+  | { do: "open"; long: boolean; stake: bigint; leverage: number; size: bigint; /** Less than it takes: no more fits into the pool now, for this reason. */ part?: NoRoom | "stake"; /** What is left open after it. */ left: bigint }
+  /** A position of theirs is on the wrong side now, or too large. */
+  | { do: "close"; id: bigint; shareBps: number; size: bigint; left: bigint }
+  /** nothing: no exposure, or less than the smallest position. waiting: an order or a close of theirs is on its way. alone: almost all of the
+   * pool is theirs, so a position in it would be against themselves. full: no more fits into the pool. */
+  | { do: "none"; why: "nothing" | "waiting" | "alone" | "full" }
+);
+
+/**
+ * What the traders of a ticker do to somebody in its pool right now, and the one order that cancels it.
+ *
+ * With a part f of the pool they are the other side of a part f of all longs and shorts. A hedge is a position in the same pool, so
+ * they are the other side of a part f of that too: it takes f / (1 - f) of the traders' net and not f. It holds for what is open now.
+ * Every position that opens, closes or is liquidated after it changes the sum, and then this says what is missing or too much.
+ *
+ * `own` are their orders and positions, on any ticker. It counts in units, which don't depend on the price.
+ */
+export function hedgeOf(o: { shares: bigint; pool: PoolMoney; market: TradeMarket; book: TradeBook; own: TradePosition[]; price: TickPrice }): Hedge {
+  const { shares, pool, market, book } = o, abs = (x: bigint) => (x < 0n ? -x : x);
+  const mine = o.own.filter((p) => p.ticker === market.ticker);
+  const open = mine.filter((p) => p.state === TradeState.Open), signed = (p: TradePosition) => (p.long ? p.units : -p.units);
+  const own = open.reduce((a, p) => a + signed(p), 0n), net = book.long.units - book.short.units;
+  const usd = (units: bigint) => divFloor(units, o.price.price, SCALE);
+  const fromPool = pool.shares ? -divFloor(shares, net, pool.shares) : 0n, all = fromPool + own;
+  const now: Exposure = { pool: usd(fromPool), own: usd(own), all: usd(all) };
+  if (mine.some((p) => p.state === TradeState.Waiting || (p.state === TradeState.Open && p.closing_bps > 0))) return { now, do: "none", why: "waiting" };
+  // less than the smallest position is nothing
+  const smallest = sizeOf(TRADE.minStake, TRADE.minLeverage);
+  if (abs(now.all) < smallest) return { now, do: "none", why: "nothing" };
+  const others = pool.shares - shares;
+  if (others * 10n < pool.shares) return { now, do: "none", why: "alone" };
+  // above 0: this many units to buy
+  const units = -divFloor(all, pool.shares, others), left = (done: bigint) => usd(all + divFloor(done, others, pool.shares));
+  // what they have on the other side goes first: closing is cheaper than one more position, and takes no room
+  const wrong = open.filter((p) => signed(p) > 0n !== units > 0n).sort((a, b) => (a.units > b.units ? -1 : 1))[0];
+  if (wrong) {
+    const shareBps = Number(least((abs(units) * BPS + wrong.units / 2n) / wrong.units, BPS));
+    if (shareBps === 0) return { now, do: "none", why: "nothing" };
+    const closed = (wrong.units * BigInt(shareBps)) / BPS;
+    return { now, do: "close", id: wrong.id, shareBps, size: (wrong.size * BigInt(shareBps)) / BPS, left: left(wrong.long ? -closed : closed) };
+  }
+  const long = units > 0n, at = entryAt(o.price.toOpen(long), long, market.spread_bps), want = divFloor(abs(units), at, SCALE);
+  // a small one at 2x, so that its stake is at least the smallest there is
+  const leverage = want < sizeOf(TRADE.minStake, HEDGE_LEVERAGE) ? TRADE.minLeverage : Math.min(HEDGE_LEVERAGE, market.max_leverage);
+  const most_ = mostNow(pool, market, book, long, leverage), need = divCeil(want, 100n, BigInt(leverage));
+  if (most_.stake === 0n) return { now, do: "none", why: "full" };
+  const stake = most(least(need, most_.stake), TRADE.minStake), size = sizeOf(stake, leverage), got = unitsOf(size, at, long);
+  return { now, do: "open", long, stake, leverage, size, ...(most_.stake < need && { part: most_.why ?? ("stake" as const) }), left: left(long ? got : -got) };
 }
 
 // ------------------------------------------------------------------ ticks
@@ -557,20 +645,35 @@ const orderArgs = (trader: string, o: TradeOrder) => ({ trader, ticker: o.ticker
 /** Whoever wants out goes before new orders when a ledger is full, for 0.001 XLM at the most. */
 export const tradeBid = (call: string) => (call === "open" ? 100n : 10_000n);
 
-/** The tick server of a Trade contract. Ticks are signed for one contract, so the first version (`trade_v1`) has its own. */
+/** The tick server of a Trade contract. Ticks are signed for one contract, so the first version and the one with many pools have their own. */
 export function ticksOf(net: MochlosNetwork, trade?: string): string | undefined {
   const d = net.d as Record<string, string | undefined>;
-  return trade && trade === d.trade_v1 ? d.ticks_v1 : d.ticks;
+  return trade && trade === d.trade_v1 ? d.ticks_v1 : trade && trade === d.trade_pools ? d.ticks_pools : d.ticks;
 }
 
-export class Trade {
-  private constructor(readonly h: ContractHandle) {
+/** A ticker with what is open on it, and the pool that is the other side: its own, or the one of all tickers. */
+export interface DeskMarket<P extends PoolMoney = PoolMoney> {
+  market: TradeMarket;
+  book: TradeBook;
+  pool: P;
+}
+/** Who asked something of a pool. Without a ticker: of the one pool there is. */
+export interface Asker {
+  lp: string;
+  ticker?: string;
+}
+
+/** What a trader and a keeper do, the same whether there is one pool or many. */
+export abstract class TradeCalls {
+  protected constructor(readonly h: ContractHandle) {
     h.bid = tradeBid;
   }
-  static async connect(net: MochlosNetwork, signer?: Signer, id: string = (net.d as Record<string, string>).trade) {
-    if (!id) throw new Error("Trade isn't deployed yet");
-    return new Trade(await ContractHandle.connect(net, id, TRADE_ERRORS, signer));
-  }
+  /** All tickers, each with its pool. */
+  abstract desk(): Promise<DeskMarket[]>;
+  /** The admin stopped new positions. Closing always works. */
+  abstract stopped(): Promise<boolean>;
+  abstract askOf(who: Asker): Promise<TradeAsk | undefined>;
+  abstract settleOf(who: Asker, tick?: Tick): Promise<Sent<bigint>>;
 
   // -------- the trader
   /** Takes the stake and asks. It opens at the first tick after the ledger that took it: `firstTick(position.asked)`. */
@@ -635,7 +738,68 @@ export class Trade {
     return this.h.write("claim", { owner });
   }
 
-  // -------- the pool
+  /** Who asked something of a pool, from the contract's events: all the network still keeps, or since the last `cursor`. */
+  async askedSince(cursor?: string): Promise<{ who: Asker[]; cursor?: string }> {
+    const server = rpcServer(this.h.net), word = (s: string) => xdr.ScVal.scvSymbol(s).toXdr("base64");
+    const filters = [{ type: "contract" as const, contractIds: [this.h.contractId], topics: [[word("mochlos"), word("trade_pool_ask"), "*"]] }];
+    const who = new Map<string, Asker>();
+    // the network looks through 10,000 ledgers at a time, and the last answer comes back with the cursor it was asked with
+    for (let from = cursor; ; ) {
+      const page = await server.getEvents(from ? { cursor: from, filters, limit: 1000 } : { startLedger: (await server.getHealth()).oldestLedger + 50, filters, limit: 1000 });
+      for (const e of page.events) {
+        if (!e.topic[2]) continue;
+        const lp = scValToNative(e.topic[2]) as string, { ticker } = scValToNative(e.value) as { ticker?: string };
+        who.set(`${lp} ${ticker ?? ""}`, { lp, ticker });
+      }
+      const seen = Number(BigInt(page.cursor.split("-")[0]!) >> 32n);
+      if (page.cursor === from || (page.events.length < 1000 && seen >= page.latestLedger)) return { who: [...who.values()], cursor: page.cursor };
+      from = page.cursor;
+    }
+  }
+
+  // -------- reads
+  keys() {
+    return this.h.read<TradeKeys>("keys");
+  }
+  position(id: bigint) {
+    return this.h.read<TradePosition>("position", { id });
+  }
+  /** Many at once, straight from the ledger and without a simulation. Numbers that don't exist are left out. */
+  async positionsAt(ids: bigint[]): Promise<TradePosition[]> {
+    const contract = new Address(this.h.contractId).toScAddress(), durability = xdr.ContractDataDurability.persistent;
+    const keys = ids.map((id) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract, durability, key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Position"), nativeToScVal(id, { type: "u64" })]) })));
+    const out: TradePosition[] = [];
+    for (let i = 0; i < keys.length; i += 150) {
+      const { entries } = await rpcServer(this.h.net).getLedgerEntries(...keys.slice(i, i + 150));
+      for (const e of entries) if (e.val.type === "contractData") out.push(scValToNative(e.val.value.val) as TradePosition);
+    }
+    return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+  /** Orders and open positions of one trader, newest last. */
+  positionsOf(owner: string) {
+    return this.h.read<TradePosition[]>("positions_of", { owner });
+  }
+  /** Their newest 20 that ended, newest first. */
+  pastOf(owner: string) {
+    return this.h.read<TradePosition[]>("past_of", { owner });
+  }
+  /** What somebody couldn't receive. */
+  owed(owner: string) {
+    return this.h.read<bigint>("owed", { owner });
+  }
+  /** One more than the newest position's number. */
+  nextId() {
+    return this.h.read<bigint>("next_id");
+  }
+}
+
+/** One pool for all tickers: the contract that is live, and the first one. */
+export class Trade extends TradeCalls {
+  static async connect(net: MochlosNetwork, signer?: Signer, id: string = (net.d as Record<string, string>).trade) {
+    if (!id) throw new Error("Trade isn't deployed yet");
+    return new Trade(await ContractHandle.connect(net, id, TRADE_ERRORS, signer));
+  }
+
   /**
    * Asks to put USDC in, for `least` shares or more. It counts at the first tick after the ledger that took it, and our keeper
    * settles it then; so can anybody (`settleAsk`). Resolves to the shares when nothing is open, because then it is done at once,
@@ -682,47 +846,6 @@ export class Trade {
   async ask(lp: string): Promise<TradeAsk | undefined> {
     return (await this.h.read<TradeAsk | null | undefined>("ask", { lp })) ?? undefined;
   }
-  /** Who asked something of the pool, from the contract's events: all the network still keeps, or since the last `cursor`. */
-  async askedSince(cursor?: string): Promise<{ lps: string[]; cursor?: string }> {
-    const server = rpcServer(this.h.net), word = (s: string) => xdr.ScVal.scvSymbol(s).toXdr("base64");
-    const filters = [{ type: "contract" as const, contractIds: [this.h.contractId], topics: [[word("mochlos"), word("trade_pool_ask"), "*"]] }];
-    const lps = new Set<string>();
-    // the network looks through 10,000 ledgers at a time, and the last answer comes back with the cursor it was asked with
-    for (let from = cursor; ; ) {
-      const page = await server.getEvents(from ? { cursor: from, filters, limit: 1000 } : { startLedger: (await server.getHealth()).oldestLedger + 50, filters, limit: 1000 });
-      for (const e of page.events) if (e.topic[2]) lps.add(scValToNative(e.topic[2]) as string);
-      const seen = Number(BigInt(page.cursor.split("-")[0]!) >> 32n);
-      if (page.cursor === from || (page.events.length < 1000 && seen >= page.latestLedger)) return { lps: [...lps], cursor: page.cursor };
-      from = page.cursor;
-    }
-  }
-
-  // -------- reads
-  keys() {
-    return this.h.read<TradeKeys>("keys");
-  }
-  position(id: bigint) {
-    return this.h.read<TradePosition>("position", { id });
-  }
-  /** Many at once, straight from the ledger and without a simulation. Numbers that don't exist are left out. */
-  async positionsAt(ids: bigint[]): Promise<TradePosition[]> {
-    const contract = new Address(this.h.contractId).toScAddress(), durability = xdr.ContractDataDurability.persistent;
-    const keys = ids.map((id) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract, durability, key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Position"), nativeToScVal(id, { type: "u64" })]) })));
-    const out: TradePosition[] = [];
-    for (let i = 0; i < keys.length; i += 150) {
-      const { entries } = await rpcServer(this.h.net).getLedgerEntries(...keys.slice(i, i + 150));
-      for (const e of entries) if (e.val.type === "contractData") out.push(scValToNative(e.val.value.val) as TradePosition);
-    }
-    return out.sort((a, b) => (a.id < b.id ? -1 : 1));
-  }
-  /** Orders and open positions of one trader, newest last. */
-  positionsOf(owner: string) {
-    return this.h.read<TradePosition[]>("positions_of", { owner });
-  }
-  /** Their newest 20 that ended, newest first. */
-  pastOf(owner: string) {
-    return this.h.read<TradePosition[]>("past_of", { owner });
-  }
   async markets(): Promise<{ market: TradeMarket; book: TradeBook }[]> {
     return (await this.h.read<[TradeMarket, TradeBook][]>("markets")).map(([market, book]) => ({ market, book }));
   }
@@ -743,11 +866,102 @@ export class Trade {
   lp(lp: string) {
     return this.h.read<{ shares: bigint; since: bigint }>("lp", { lp });
   }
-  owed(owner: string) {
-    return this.h.read<bigint>("owed", { owner });
+
+  async desk() {
+    const [pool, markets] = await Promise.all([this.pool(), this.markets()]);
+    return markets.map((m) => ({ ...m, pool }));
   }
-  /** One more than the newest position's number. */
-  nextId() {
-    return this.h.read<bigint>("next_id");
+  async stopped() {
+    return (await this.pool()).stopped;
   }
+  askOf({ lp }: Asker) {
+    return this.ask(lp);
+  }
+  settleOf({ lp }: Asker, tick?: Tick) {
+    return this.settleAsk(lp, tick);
+  }
+}
+
+/** A pool for each ticker: whoever puts USDC into NVDA's pool is the other side of NVDA's trades and of no others. */
+export class TradePools extends TradeCalls {
+  static async connect(net: MochlosNetwork, signer?: Signer, id: string | undefined = (net.d as Record<string, string>).trade_pools) {
+    if (!id) throw new Error("The pools aren't deployed yet");
+    return new TradePools(await ContractHandle.connect(net, id, TRADE_ERRORS, signer));
+  }
+
+  /**
+   * Asks to put USDC into a ticker's pool, for `least` shares or more. It counts at the first tick after the ledger that took it, and our
+   * keeper settles it then; so can anybody (`settleAsk`). Resolves to the shares when nothing is open on this ticker, because then it is
+   * done at once, else to 0. One request at a time in each pool.
+   */
+  askDeposit(lp: string, ticker: string, usdc: bigint, least: bigint): Promise<Sent<bigint>> {
+    return this.h.write("ask_deposit", { lp, ticker, usdc, least });
+  }
+  askDepositCost(lp: string, ticker: string, usdc: bigint, least: bigint) {
+    return this.h.cost("ask_deposit", { lp, ticker, usdc, least });
+  }
+  /**
+   * Asks to take USDC out of a ticker's pool for shares, an hour after the last deposit into it at the earliest. There is always a least
+   * amount: `least`, or without one what the shares are worth right now minus 1%. Zero is refused.
+   */
+  async askWithdraw(lp: string, ticker: string, shares: bigint, least?: bigint): Promise<Sent<bigint>> {
+    return this.h.write("ask_withdraw", { lp, ticker, shares, least: await this.leastOut(ticker, shares, least) });
+  }
+  async askWithdrawCost(lp: string, ticker: string, shares: bigint, least?: bigint) {
+    return this.h.cost("ask_withdraw", { lp, ticker, shares, least: await this.leastOut(ticker, shares, least) });
+  }
+  /** What `askWithdraw` asks for at least. */
+  async leastOut(ticker: string, shares: bigint, least?: bigint, slackBps = 100): Promise<bigint> {
+    if (least === undefined) {
+      const m = await this.market(ticker), url = ticksOf(this.h.net, this.h.contractId);
+      if (m.pool.locked > 0n && !url) throw new Error("No tick server is known, so say the least you accept.");
+      const tick = m.pool.locked > 0n ? await new Ticks(url!).latest() : undefined;
+      least = leastOut(shares, m.pool, [m], tick, Date.now() / 1000, slackBps);
+    }
+    if (least <= 0n) throw new Error("A withdrawal needs a least amount above zero");
+    return least;
+  }
+  /** Anybody, with the request's tick; without one once it was missed. As `Trade.settleAsk`, for one ticker's pool. */
+  settleAsk(lp: string, ticker: string, tick?: Tick): Promise<Sent<bigint>> {
+    return this.h.write("settle_ask", { lp, ticker, tick: tick && tickArg(tick) }, (sim) => goodForBothEndings(this.h.net, this.h.contractId, lp, sim));
+  }
+  /** What they asked of this pool and what isn't settled yet. */
+  async ask(lp: string, ticker: string): Promise<TradeAsk | undefined> {
+    return (await this.h.read<TradeAsk | null | undefined>("ask", { lp, ticker })) ?? undefined;
+  }
+  /** Every pool in which they have shares or have asked for something. */
+  async mine(lp: string): Promise<MyPool[]> {
+    const all = await this.h.read<[string, { shares: bigint; since: bigint }, TradeAsk | null | undefined][]>("mine", { lp });
+    return all.map(([ticker, l, ask]) => ({ ticker, ...l, ask: ask ?? undefined }));
+  }
+  /** Shares of this pool, and the time of the last deposit into it. */
+  lp(lp: string, ticker: string) {
+    return this.h.read<{ shares: bigint; since: bigint }>("lp", { lp, ticker });
+  }
+  pool(ticker: string) {
+    return this.h.read<TickerPool>("pool", { ticker });
+  }
+  async desk(): Promise<DeskMarket<TickerPool>[]> {
+    return (await this.h.read<[TradeMarket, TradeBook, TickerPool][]>("markets")).map(([market, book, pool]) => ({ market, book, pool }));
+  }
+  /** One ticker alone: what it allows, what is open on it, and its pool. */
+  async market(ticker: string): Promise<DeskMarket<TickerPool>> {
+    const [market, book, pool] = await this.h.read<[TradeMarket, TradeBook, TickerPool]>("market", { ticker });
+    return { market, book, pool };
+  }
+  stopped() {
+    return this.h.read<boolean>("stopped");
+  }
+  askOf({ lp, ticker }: Asker) {
+    return this.ask(lp, ticker!);
+  }
+  settleOf({ lp, ticker }: Asker, tick?: Tick) {
+    return this.settleAsk(lp, ticker!, tick);
+  }
+}
+
+/** Whichever of the two this contract is: its own interface says it. */
+export async function connectTrade(net: MochlosNetwork, signer?: Signer, id: string = (net.d as Record<string, string>).trade): Promise<Trade | TradePools> {
+  const one = await Trade.connect(net, signer, id);
+  return one.h.has("mine") ? TradePools.connect(net, signer, id) : one;
 }
