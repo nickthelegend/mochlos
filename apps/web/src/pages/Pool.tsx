@@ -56,9 +56,10 @@ function One({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
       <Back />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <PoolNumbers
+          short
           p={p}
           name={
-            <span className="flex items-center gap-3">
+            <span className="mb-3 flex items-center gap-3">
               <MarketMark id={id} size={32} />
               <span className="text-[20px] font-medium text-t1">{id} pool</span>
               <Link to={tradePath(id)} className="num ml-auto hover:text-t1">
@@ -71,13 +72,13 @@ function One({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
         </PoolNumbers>
         <section aria-label="Your part" className={`${PANEL} p-5`}>
           <PoolForm place={place} desk={p.desk} holdings={useHoldings(w.address).data} onDone={p.reload} start={start === "hedge" || start === "withdraw" ? start : "deposit"} hedge={<Hedge id={id} t={t} />} />
-          <p className="mt-4 border-t border-line pt-4 text-[14px] leading-5 text-t2">{id} traders' wins are paid from here. You can lose money.</p>
+          <p className="mt-4 border-t border-line pt-4 text-[14px] leading-5 text-t2">You can lose money.</p>
         </section>
       </div>
       {gone ? <p className="mt-3 text-[14px] text-sell">{gone}</p> : null}
       <section aria-label={`${id} price`} className={`${PANEL} mt-4 overflow-hidden`}>
-        <div className="flex h-14 items-center justify-between border-b border-line px-6 max-lg:px-4">
-          <h2 className="truncate text-[17px] font-medium">{listing(id).name}</h2>
+        <div className="flex h-14 items-center justify-between border-b border-line px-6 max-lg:px-4 max-sm:justify-center">
+          <h2 className="truncate text-[17px] font-medium max-sm:hidden">{listing(id).name}</h2>
           <IntervalBar value={step} onChange={setStep} />
         </div>
         <PriceChart candles={candles} price={quote.price} step={step} levels={levels} label={`${id} candles, now ${quote.price ? priceStr(quote.price) : "reading"}`} className="h-[360px] max-lg:h-[260px]" />
@@ -95,7 +96,7 @@ function First() {
     <Page title="First pool">
       <Back />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <PoolNumbers p={p} name="First pool, all markets" />
+        <PoolNumbers short p={p} name="First pool, all markets" />
         <section aria-label="Your part" className={`${PANEL} p-5`}>
           <PoolForm place={ONE} over desk={p.desk} holdings={useHoldings(w.address).data} onDone={p.reload} />
         </section>

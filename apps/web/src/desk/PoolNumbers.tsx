@@ -7,8 +7,9 @@ import type { usePool } from "./pool";
 
 export const day = (at: number) => new Date(at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function PoolNumbers({ p, name, children }: { p: ReturnType<typeof usePool>; name: ReactNode; children?: ReactNode }) {
-  const { earned } = p;
+/** Short: the numbers alone, and theirs only once they have any. */
+export function PoolNumbers({ p, name, short = false, children }: { p: ReturnType<typeof usePool>; name: ReactNode; short?: boolean; children?: ReactNode }) {
+  const { earned } = p, traded = !short && earned?.count ? earned : undefined;
   const share = p.worth && p.locked !== undefined ? Math.min(1, p.locked / p.worth) : undefined;
   const won = typeof p.put === "number" && p.mine !== undefined ? Math.round((p.mine - p.put) * 100) / 100 : undefined;
   return (
@@ -32,15 +33,17 @@ export function PoolNumbers({ p, name, children }: { p: ReturnType<typeof usePoo
       </div>
       {children}
       <dl className="grid grid-cols-3 gap-6 max-lg:gap-3">
-        <Stat k="Share price" v={p.price === undefined ? "--" : usd(p.price, 4)} sub={p.price === undefined ? undefined : `${signedPct(p.price - 1)} so far`} />
-        <Stat k="Fees earned" v={p.fees === undefined || !earned ? "--" : usd(p.fees)} sub={earned?.count ? `since ${day(earned.since)}` : undefined} />
-        <Stat k="Trades" v={earned ? fixed(earned.count, 0) : "--"} sub={earned?.count ? `$${compact(earned.size, 1)} in size` : undefined} />
+        <Stat k="Share price" v={p.price === undefined ? "--" : usd(p.price, 4)} sub={short || p.price === undefined ? undefined : `${signedPct(p.price - 1)} so far`} />
+        <Stat k="Fees earned" v={p.fees === undefined || !earned ? "--" : usd(p.fees)} sub={traded && `since ${day(traded.since)}`} />
+        <Stat k="Trades" v={earned ? fixed(earned.count, 0) : "--"} sub={traded && `$${compact(traded.size, 1)} in size`} />
       </dl>
-      <dl className="grid grid-cols-3 gap-6 border-t border-line pt-6 max-lg:gap-3 max-lg:pt-5" data-mine>
-        <Stat k="Your deposit" v={p.shares === 0 ? usd(0) : typeof p.put === "number" ? usd(p.put) : "--"} />
-        <Stat k="Worth now" v={p.mine === undefined ? "--" : usd(p.mine)} />
-        <Stat k="You earned" v={won === undefined ? "--" : <span className={won ? tone(won) : ""}>{signedUsd(won)}</span>} />
-      </dl>
+      {short && !p.shares ? null : (
+        <dl className="grid grid-cols-3 gap-6 border-t border-line pt-6 max-lg:gap-3 max-lg:pt-5" data-mine>
+          <Stat k="Your deposit" v={p.shares === 0 ? usd(0) : typeof p.put === "number" ? usd(p.put) : "--"} />
+          <Stat k="Worth now" v={p.mine === undefined ? "--" : usd(p.mine)} />
+          <Stat k="You earned" v={won === undefined ? "--" : <span className={won ? tone(won) : ""}>{signedUsd(won)}</span>} />
+        </dl>
+      )}
     </section>
   );
 }

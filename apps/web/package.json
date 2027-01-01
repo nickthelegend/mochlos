@@ -17,7 +17,8 @@
     "test:play": "node test/play.mjs",
     "test:prices": "node test/prices.mjs",
     "test:splits": "node test/splits.mjs",
-    "test:cover": "node test/cover.mjs"
+    "test:cover": "node test/cover.mjs",
+    "test:pools": "node test/pools.mjs"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",

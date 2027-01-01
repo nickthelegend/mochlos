@@ -37,7 +37,7 @@ export function PoolForm({ place = ONE, desk, holdings, onDone, start = "deposit
   const mine = useLp(place, w.address);
   useNow(5_000);
   const [side, setSide] = useState<Side>(shut ? "withdraw" : start);
-  const [amt, setAmt] = useState(start === "deposit" ? "100" : "");
+  const [amt, setAmt] = useState(start === "deposit" && !shut ? "100" : "");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   /** It was sent, and how it ended isn't known yet. */
   const [out, setOut] = useState<AskOf>();
@@ -159,12 +159,16 @@ export function PoolForm({ place = ONE, desk, holdings, onDone, start = "deposit
       ? { text: sending ? "Sending…" : "Settle it now", onClick: () => void settle(undone.tick), disabled: sending || !signer }
       : out
         ? { text: "Settles at the next price…", disabled: true }
+        : !w.address && shut
+          ? { text: "Connect wallet", onClick: () => w.openPanel(true) }
         : !w.address
           ? { text: w.connecting ? "Getting your test money…" : "Start with test money", onClick: () => void w.startBurner(), disabled: w.connecting }
           : w.wrongNetwork
             ? { text: `Switch ${w.name} to Testnet`, disabled: true }
             : sending
               ? { text: w.toppingUp ? "Getting more test XLM…" : "Sending…", disabled: true }
+              : shut && lp === 0
+                ? { text: "No shares here", disabled: true }
               : put && usdc !== undefined && usdc < 1
                 ? { text: w.connecting ? "Getting your test money…" : "Get test USDC", onClick: () => void w.getUsdc(), disabled: w.connecting }
                 : blocked

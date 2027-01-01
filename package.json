@@ -22,6 +22,7 @@
     "test:prices": "pnpm --filter @mochlos/web run test:prices",
     "test:splits": "pnpm --filter @mochlos/web run test:splits",
     "test:cover": "pnpm --filter @mochlos/web run test:cover",
+    "test:pools": "pnpm --filter @mochlos/web run test:pools",
     "test:checks": "pnpm --filter @mochlos/web run test:cheat",
     "test:contracts": "cd contracts && cargo test",
     "sync:deployment": "node scripts/sync-deployment.mjs",

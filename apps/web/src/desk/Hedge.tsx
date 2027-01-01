@@ -64,9 +64,9 @@ export function Hedge({ id, t }: { id: string; t: Trading }) {
     <div className="flex flex-col gap-3" data-hedge={h?.do === "none" ? h.why : h?.do}>
       <div className="rounded-[14px] bg-raised px-4 py-3.5">
         <div className="text-[13px] leading-[18px] text-t3">{all === undefined ? "Your exposure" : way(all) ? `You are ${way(all).toLowerCase()} ${id}` : "Your exposure"}</div>
-        <div className={`num text-[40px] font-medium leading-[48px] tracking-[-0.02em] ${hedged ? "text-buy" : "text-t1"}`}>{all === undefined ? <Wait w={140} /> : usd(Math.abs(all))}</div>
+        <div className={`num text-[40px] font-medium leading-[48px] tracking-[-0.02em] ${hedged ? "text-buy" : "text-t1"}`}>{all === undefined ? <Wait w={140} /> : usd(way(all) ? Math.abs(all) : 0)}</div>
         <dl className="num mt-2 flex flex-col gap-1 text-[14px] leading-5">
-          <Fact k="From the pool" v={from === undefined ? (shares === 0n ? usd(0) : "--") : `${way(from)} ${usd(Math.abs(from))}`} />
+          <Fact k="From the pool" v={from === undefined ? (shares === 0n || !w.address ? usd(0) : "--") : `${way(from)} ${usd(Math.abs(from))}`} />
           <Fact k="Your trades" v={theirs === undefined ? (own.length ? "--" : usd(0)) : `${way(theirs)} ${usd(Math.abs(theirs))}`} />
         </dl>
       </div>
@@ -79,7 +79,7 @@ export function Hedge({ id, t }: { id: string; t: Trading }) {
           <Fact k="Size" v={usd(n7(h.size))} />
           <Fact k="You put in" v={`${num(n7(h.stake), 2)} USDC`} />
           <Fact k="Liquidation" v={priceStr(plan(market, n7(h.stake), h.leverage / 100, h.long, openAt(quote, h.long)).liq)} />
-          <Fact k="Left open" v={usd(Math.abs(n7(h.left)))} />
+          {way(n7(h.left)) ? <Fact k="Left open" v={usd(Math.abs(n7(h.left)))} /> : null}
           {cost.cost ? <Fact k="Network fee" v={`${xlm(cost.cost.fee)} XLM`} /> : null}
         </dl>
       ) : null}
