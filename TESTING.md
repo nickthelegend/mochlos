@@ -44,12 +44,13 @@ the same five exchanges. The wallets were throwaway ones of ours ([every step](d
 
 **On the page.** `pnpm test:pools` with that copy: two new visitors in Chrome, each with a wallet the page makes. One deposits 100 USDC into NVDA's pool, the other goes long, the first one presses Hedge, and both close. It passed twice, at 17:28 and 17:36 UTC:
 [a deposit](https://stellar.expert/explorer/testnet/tx/f567083fe365902f7a149aa856a3dce2681dacaf1f4e9c85949a6a56154a3251), [its hedge](https://stellar.expert/explorer/testnet/tx/eb048932bedf2f49d096232bd8c3fdf7d3689916e55dd195bba0f2b6b9a2558a), [the long closed](https://stellar.expert/explorer/testnet/tx/b1bf17e27c83b789f2e4f9757ca7945b250f0ffe12dbbaa31c06b7d2418542ec), [the hedge closed](https://stellar.expert/explorer/testnet/tx/965db46b2e66ba7531abc42e5166df7c372336f048c1b5da2dfd2e0c77546a8d).
-After that we changed one thing, so that the page reads the pool again as soon as the hedge opens; the page's 60 unit tests passed with it, and the browser test hasn't run again since.
+Then we made the page read the pool again as soon as the hedge opens, and the next run, at 18:23, stopped halfway. Somebody's trade was open already, and the test pressed Hedge before the page had seen the new one: the page reads the pool every 20 seconds.
+So it [hedged](https://stellar.expert/explorer/testnet/tx/5aac632a24c0740dd6bea211e65ffd44ce993f53f610e84bfa69c7027e2aacd8) the 4.71 USD it showed and then asked for the other 47.08. The test now waits for the new trade. It hasn't run since.
 `pnpm test:play` passed there too, on a computer and on a phone. `pnpm test:checks` stopped there: it goes for somebody's open trade, and the copy had none.
 The list of pools, a pool's page, its Hedge and the first pool at 375, 390, 768, 1000, 1180 and 1440 px: 24 of 24 pictures without a cut text, at most 41 words on the first screen.
 Built without the switch, the page is the one from before: 14 of 14 pictures, with the one pool.
 
-**Not tried:** a trade in the new contract itself, because nobody signs for it yet; a hedge that is liquidated at real prices; a deposit from Freighter.
+**Not tried:** a trade in the new contract itself, because nobody signs for it yet; a hedge that is liquidated at real prices; a deposit from Freighter; Withdraw on the page, which is free only an hour after the deposit: the two withdrawals above came from a script.
 
 ### January 1: Trade's second version
 

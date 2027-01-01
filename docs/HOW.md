@@ -70,7 +70,7 @@ With these, 100 USDC fits at every market's highest leverage: 5,000 USD on SPY, 
 Whoever is in a pool is the other side of its traders. With a tenth of NVDA's pool while its traders are 5,000 USD net long, you are short 500 USD of NVDA. The pool's page shows that number, and **Hedge** opens the trade that cancels it.
 
 - **The size.** Here a long of 556 USD, not 500: the hedge is a trade with the same pool, and you are a tenth of that one, too. It is a 5x position, or 2x when 5x would need less than the smallest stake of 1 USDC.
-- **It counts what is open now.** When traders open or close, or you deposit or withdraw, your exposure changes, and the button shows what is missing or too much. It doesn't follow by itself.
+- **It counts what is open now.** When traders open or close, or you deposit or withdraw, your exposure changes, and the button shows what is missing or too much. It doesn't follow by itself. The page reads the pool every 20 seconds.
 - **It has the usual costs:** 0.05% to open and to close, 0.005% an hour. A part of that comes back to you through your share of the pool.
 - **It can be liquidated,** at 5x after the price has moved about 19% against it. From then on you are not covered.
 - **It cancels the price, not everything.** A trader's loss ends at the stake and a win at its cap. Past those lines the pool's side stops moving and the hedge doesn't.
