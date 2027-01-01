@@ -48,7 +48,7 @@ export function Ticket(props: TicketProps & { className?: string }) {
 }
 
 /** On phones the sheet scrolls, not this panel. */
-const BODY = "scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 max-lg:gap-2.5 max-lg:overflow-visible max-lg:pt-3 [&>*]:shrink-0";
+const BODY = "scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 max-lg:gap-2.5 max-lg:overflow-visible max-lg:pt-3 lg:[@media(max-height:960px)]:gap-2.5 lg:[@media(max-height:960px)]:pt-3 [&>*]:shrink-0";
 /** Stays in reach when a limit, a target and a stop make the form taller than the panel. */
 const FOOT = "sticky -bottom-4 z-[1] -mx-4 -mb-1 bg-panel px-4 pb-2 pt-1 max-lg:bottom-0";
 
@@ -171,7 +171,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
         <Act market={market} quote={quote} draft={draft} wrong={wrong} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} tell={setFee} />
       </div>
 
-      <dl className="num flex flex-col gap-1.5 text-[14px] leading-5">
+      <dl className="num flex flex-col gap-1.5 text-[14px] leading-5 lg:[@media(max-height:960px)]:gap-1">
         <Fact k="Entry" v={price ? `${draft.limit && !p.marketable ? (long ? "≤ " : "≥ ") : "≈ "}${bare(price)}` : quote.error ? "--" : <Wait />} />
         <Fact k="Position size" v={usd(p.size)} />
         <Fact
@@ -252,7 +252,7 @@ function Cover({ market, quote, draft, p, set, desk, usdc, acts, sent }: TicketP
       <div className={FOOT}>
         <Act market={market} quote={quote} draft={draft} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} tell={setFee} />
       </div>
-      <dl className="num flex flex-col gap-1.5 text-[14px] leading-5">
+      <dl className="num flex flex-col gap-1.5 text-[14px] leading-5 lg:[@media(max-height:960px)]:gap-1">
         <Fact k="You put in" v={usd(Number(draft.stake))} />
         <Fact k="Short position" v={usd(p.size)} />
         <Fact k="Liquidation price" v={p.liq > 0 ? <span className="text-sell">{bare(p.liq)}</span> : "--"} />
