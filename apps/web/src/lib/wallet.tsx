@@ -107,7 +107,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           };
           setAgain({ go: end(go), stop: end(() => stop(new Error("Stopped. Nothing changed."))) });
         });
-    const name = id === BURNER_ID ? "Testnet burner" : ((await k.listWallets()).find((w) => w.id === id)?.name ?? id);
+    const name = id === BURNER_ID ? "Test wallet" : ((await k.listWallets()).find((w) => w.id === id)?.name ?? id);
     setWrongNetwork(c.wrongNetwork);
     setActive({ id, name, signer: c.signer });
     localStorage.setItem(LAST_KEY, id);

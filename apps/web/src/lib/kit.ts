@@ -25,7 +25,7 @@ const own = () => {
 class BurnerModule implements ModuleInterface {
   moduleType = ModuleType.HOT_WALLET;
   productId = BURNER_ID;
-  productName = "Testnet burner";
+  productName = "Test wallet";
   productUrl = "";
   productIcon = "/art/more/wallet-key.webp";
   isAvailable = async () => true;
