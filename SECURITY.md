@@ -45,7 +45,9 @@ position that is furthest from its line. So that there is one, we opened #125, a
 
 **What none of this stops is us.** Whoever holds two of the reporters' keys can sign any price, and all three are ours: the next section.
 
-## Trade, up to 20x
+<a id="trade-up-to-20x"></a>
+
+## Trade, up to 50x
 
 - **Two contracts.** What follows is about the one the page uses, with 40 markets up to 50x. The first one, six markets up to 20x, still runs with its
   own pool and three reporters. It differs in three points: all of the pool may be locked, a take profit on the wrong side pays up to 1% less than the tick, and its reporters come from the stock feed.
@@ -74,7 +76,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
   fees. Settlement uses the better price and charges holding costs through the later tick. At 50x that returns $0–$25 per
   $100 staked, at 20x $0–$10. Every other winner is still paid in full, because the most a position can win is locked before it opens.
 - **50x is short.** The line is about 1.4% from the opening price, and opening and closing cost 5% of the stake. When the price jumps by more than about 1.9%
-  between two ticks, the stake doesn't cover the loss and the pool pays the rest: 1,000 USDC staked at 50x and a jump of 5% cost it about 1,500. So only the three calmest markets have 50x, and one position
+  between two ticks, the stake doesn't cover the loss. Whoever holds the other side is still paid in full, and the pool pays the rest: with 1,000 USDC at 50x each way and a jump of 5% that is about 1,500. So only the three calmest markets have 50x, and one position
   there can be a fifth of the pool at the most. [How each market's maximum was chosen](docs/MARKETS.md).
 - **Long and short before a gap.** One person can hold both at 20x: when the price jumps by 8%, one side loses its stake (5% of its
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
