@@ -96,3 +96,5 @@
 {"at":"2027-01-01T07:53:23Z","what":"all markets: CRCL long at 10x, asked to close","hash":"5d4291213039f938b3e7e5686f381134c1fe3ea440d34105739ad578115c310f"}
 {"at":"2027-01-01T07:53:43Z","what":"all markets: SNDK short at 10x, position 51, opened at 84.365, closed at 84.388, 1.9746 of 2 USDC back; its order","hash":"27316eb7a1452844c714a309fedd7ecd02e5d83ca673023812e7e3cbcc89e547"}
 {"at":"2027-01-01T07:53:43Z","what":"all markets: SNDK short at 10x, asked to close","hash":"cb272c6519fc4c0cf549f8959220f7d779d15353c851e02cf3f80253c77f7697"}
+{"at":"2027-01-01T08:24:34Z","what":"pool withdrawal of all 200.0000 shares: asked","hash":"c6a27a3d2742e5a18672df6045d561a5dee86caf14487055d6d945d5e5e09131"}
+{"at":"2027-01-01T08:24:46Z","what":"pool withdrawal paid out, by our keeper 4.5 s after the tick","hash":"f10f904d37f1abb66382f56aba3102d2ce9473d5f9575f19bec241656e7a5f92"}
