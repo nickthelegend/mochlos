@@ -1,6 +1,7 @@
 // Walks the drill on testnet through everything a position can go through. The contracts, the keeper, the signatures and the
 // USDC transfers are real; the prices are made up here and signed with test keys, and no exchange is asked anything.
 //   npx tsx drill/run.ts            opens, closes, exits, a lone spike, liquidation, an 8% gap, orders that nobody fills, a crowd
+//   npx tsx drill/run.ts fifty      only the part at 50x: a liquidation, a jump past the line, the most a position can win
 //   npx tsx drill/run.ts crowd      only the last of these
 //   npx tsx drill/run.ts burst      how many orders get into one ledger
 //   npx tsx drill/run.ts flood      everybody gets out while small orders fill every ledger; an hour after a deposit
@@ -9,20 +10,20 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { appendFileSync } from "node:fs";
-import { firstTick, keypairSigner, lowestOut, poolWorth, sharesFor, TESTNET, tokenBalance, Trade, TradeState, TradeWhy, type Tick, type TradeOrder, type TradePosition, usdcFor } from "@mochlos/sdk";
+import { firstTick, keypairSigner, lineOf, lowestOut, poolWorth, sharesFor, TESTNET, tokenBalance, Trade, TradeState, TradeWhy, type Tick, type TradeOrder, type TradePosition, usdcFor, worthAt } from "@mochlos/sdk";
 import { signTick, TickBook } from "../../reporter/src/ticks.js";
 import type { Exchange } from "../../reporter/src/sources.js";
 import { REPO } from "../src/env.js";
 import { CROWD, drill, floodAccounts, keys, measure, NAME, REPORTERS } from "./setup.js";
 
-process.env.TRADE_KEEPER_KEYS = resolve(REPO, ".keeper/trade-drill-keeper.json");
+process.env.TRADE_KEEPER_KEYS = resolve(REPO, ".keeper/perps-drill-keeper.json");
 const { follow, keeperAccounts, TradeKeeper } = await import("../src/trade-keeper.js");
 
 const U = 10_000_000n, D = 10n ** 14n;
 const contract = drill().trade!, k = keys();
 const usdc = (x: bigint) => (Number(x) / 1e7).toFixed(4);
 const T0 = Date.now();
-const REPORT = resolve(REPO, `deployments/trade-drill-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.log`);
+const REPORT = resolve(REPO, `deployments/perps-drill-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.log`);
 const say = (text: string) => (console.log(`${((Date.now() - T0) / 1000).toFixed(0).padStart(4)} s  ${text}`), appendFileSync(REPORT, `${new Date().toISOString().slice(0, 19)}Z ${text}\n`));
 const nap = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 let bad = 0;
@@ -136,6 +137,39 @@ const cleared = (names: readonly (keyof typeof k)[]) => Promise.all(names.map(as
   if (left.length) say(`${name}'s ${left.length} from before are over`);
   return c;
 }));
+
+/** What 50x does: the line is about 1.4% away, and a jump past it costs the trader the stake and the pool the rest. */
+async function fifty() {
+  say("50x. ann long, ben short, 10 USDC each: 500 USDC of SPY");
+  const p = await until(await open(ann!, "ann long 50x", { long: true, leverage: 5_000 }), "open", isOpen);
+  const line = Number(lineOf(p, Date.now() / 1000)) / 1e14;
+  check("it is open at 700 with 500 USDC of size", p.entry === 700n * D && p.size === 500n * U, `fee ${usdc(p.fees)}, ${usdc(p.max_win)} locked for its win, its line at ${line.toFixed(2)}, ${((1 - line / 700) * 100).toFixed(2)}% away`);
+  await refusedWith("more than 50x", ann!.open(k.ann.publicKey(), { ticker: "SPY", long: true, stake: 10n * U, leverage: 5_001 }));
+  await next(691);
+  await next(691);
+  check("691 is not past its line", isOpen(await look.position(p.id)));
+  const before = await sums("before the liquidation");
+  await next(689), await next(689);
+  const q = await until(p.id, "liquidated", ended), should = worthAt(p, 689n * D, Number(q.opened)).left;
+  check("two ticks at 689 liquidated it", q.state === TradeState.Liquidated && near(q.paid, Number(should) / 1e7, 0.01), `${usdc(q.paid)} of 10 USDC back`);
+  say(`the pool went from ${usdc(before.usdc)} to ${usdc((await sums("after it")).usdc)} USDC`);
+
+  await next(700);
+  const s = await until(await open(ben!, "ben short 50x", { long: false, leverage: 5_000 }), "open", isOpen), held = await sums("before the jump");
+  await next(721), await next(721);
+  const gone = await until(s.id, "liquidated", ended);
+  check("a jump of 3% between two ticks took ben's stake and nothing more", gone.state === TradeState.Liquidated && gone.paid === 0n);
+  const now = await sums("after the jump");
+  check("the pool kept the stake", now.usdc > held.usdc, `${usdc(now.usdc - held.usdc)} USDC more`);
+
+  await next(700);
+  const w = await until(await open(ann!, "ann long 50x again", { long: true, leverage: 5_000 }), "open", isOpen);
+  await next(784);
+  const won = await until(w.id, "closed at the most it can win", ended);
+  check("12% up pays five times the stake and no more", won.why === TradeWhy.MaxWin && near(won.paid, 10 + 50 - 0.5, 0.02), `${usdc(won.paid)} USDC for 10`);
+  await sums("after the win");
+  await next(700);
+}
 
 async function crowded() {
   say("9. forty small orders are due at one tick, and then a liquidation and a large order");
@@ -281,6 +315,11 @@ try {
     const got = await did("settle, the lowest value", lp!.settleAsk(who));
     check("its owner took what the page would have shown", got === lowest, `${usdc(got)} USDC`);
     await sums("at the end");
+  } else if (process.argv[2] === "fifty") {
+    if ((await look.pool()).shares === 0n) await did("ask_deposit, nothing open", lp!.askDeposit(k.lp.publicKey(), 1_500n * U, 0n));
+    wake();
+    await next(700);
+    await fifty();
   } else if (process.argv[2] === "crowd") {
     wake();
     await next(700);
@@ -295,6 +334,8 @@ try {
     await sums("after the first deposit");
     wake();
     await next(700);
+
+    await fifty();
 
     say("1. long and short at 20x");
     const a = await open(ann!, "ann long 20x", { long: true }), b = await open(ben!, "ben short 20x", { long: false });
