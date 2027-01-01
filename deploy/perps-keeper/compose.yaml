@@ -1,0 +1,38 @@
+# The keeper of Trade's 40 markets: at every tick it fills orders, closes at take profit and stop loss, and liquidates past the line at two ticks.
+# `deploy/up.sh perps-keeper` builds it and puts it there, after mochlos-perps-ticks. Eight ordinary testnet accounts without any rights.
+# It makes their keys at the first start, in /opt/hk/mochlos/perps-keeper/keys (mode 600). No setting and no log holds one.
+name: mochlos-perps-keeper
+services:
+  keeper:
+    build: .
+    image: hk-mochlos-perps-keeper
+    container_name: mochlos-perps-keeper
+    init: true
+    restart: unless-stopped
+    # a transaction on its way is waited for
+    stop_grace_period: 30s
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [../keys:/keys]
+    read_only: true
+    tmpfs: [/tmp:size=4m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 144m
+    memswap_limit: 144m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-perps-keeper.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && Path(`/api/perps/keeper/health`)
+      - traefik.http.routers.hk-mochlos-perps-keeper.entrypoints=https
+      - traefik.http.routers.hk-mochlos-perps-keeper.tls=true
+      - traefik.http.routers.hk-mochlos-perps-keeper.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-perps-keeper.service=hk-mochlos-perps-keeper
+      - traefik.http.services.hk-mochlos-perps-keeper.loadbalancer.server.port=5264
+networks:
+  coolify:
+    external: true
