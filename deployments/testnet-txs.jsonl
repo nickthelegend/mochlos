@@ -1738,3 +1738,85 @@
 {"label":"HOOD pool: we deposit 5000 USDC","hash":"973cd95131d0f912e530fa2a6936ffd355b9986ace979fafa3e4a1b08e68de97","at":"2027-01-01T17:06:35Z"}
 {"label":"CRCL pool: we deposit 5000 USDC","hash":"49eacff8aea12fdeeebdf6069c0b272b41a4a971db4e27fd6a7c61ffa569f633","at":"2027-01-01T17:06:38Z"}
 {"label":"SNDK pool: we deposit 5000 USDC","hash":"e271603d00b606d7b542193250462568c477e91daab835e218633327bff9ba94","at":"2027-01-01T17:06:44Z"}
+{"label":"proof copy: the list of reporters","hash":"77771186edf12f226625d38ebafc331bc2f00f85532b8fabd34510b4c9977ed2","at":"2027-01-01T17:07:10Z"}
+{"label":"proof copy: deploy Trade, a pool for each market","hash":"6b6475203322a525460af0e21b4aa7006eac9cf4bbeb414e6a30cad1d73df1b9","at":"2027-01-01T17:07:20Z"}
+{"label":"proof copy: SPY up to 50x, with its own pool","hash":"9c82db0b2ea9e2b1b93eca25884150f05c62ba5c6668e7ea33a2ca2cce0269d3","at":"2027-01-01T17:07:29Z"}
+{"label":"proof copy: QQQ up to 50x, with its own pool","hash":"6ddd30becaf4c36de4bd9e0c0cc5f8c92b1b7ab6e45846f932851c641e2c9d66","at":"2027-01-01T17:07:34Z"}
+{"label":"proof copy: IWM up to 25x, with its own pool","hash":"1c7b155be43b91a301b422b8b038c9a678f074b2f7cbe994381231a9b83d1291","at":"2027-01-01T17:07:38Z"}
+{"label":"proof copy: EWJ up to 25x, with its own pool","hash":"c62e1fe033e9bada4155d54257147c8e49c54353d516f323c177e10e240e0747","at":"2027-01-01T17:07:44Z"}
+{"label":"proof copy: XLE up to 20x, with its own pool","hash":"1fd715d8f0e177928d65b041e3ba962063500b208e34b13ced50d2891f8f7327","at":"2027-01-01T17:07:50Z"}
+{"label":"proof copy: EWY up to 20x, with its own pool","hash":"d11d80e9b628f036b8f5ee00041649d1649b2a5afb090c5c2ee3c6cf7e16c549","at":"2027-01-01T17:07:53Z"}
+{"label":"proof copy: EWZ up to 20x, with its own pool","hash":"4d3447bb632805617c591f33d1723010a79079d8be524bb7f2991a992adabd85","at":"2027-01-01T17:07:59Z"}
+{"label":"proof copy: EWT up to 15x, with its own pool","hash":"c70c6a9bc10f2f3c0f3299a4dba56b295c4a6f7fc2a33bad88cc001ef944c159","at":"2027-01-01T17:08:05Z"}
+{"label":"proof copy: SMH up to 15x, with its own pool","hash":"e7aac540f8d1ce9e3aa740a657bd5b6f4adcce5e4f10f3868719f0b4262cbe03","at":"2027-01-01T17:08:08Z"}
+{"label":"proof copy: TLT up to 10x, with its own pool","hash":"55ee34fac2f7e6df027dfd45c6307ac74428dadbaf93713c2c4fb10248fd8ab7","at":"2027-01-01T17:08:14Z"}
+{"label":"proof copy: URNM up to 10x, with its own pool","hash":"5ecb77ac79da6a7d43bb1c996cfbdfc5223f0c99f9a1fb098fe9cc26e43bf1f5","at":"2027-01-01T17:08:20Z"}
+{"label":"proof copy: DRAM up to 10x, with its own pool","hash":"0c078c97e1a5ace1b0d7489c331b14bfd9b9f07caf6548900771ab38d8bfd7a2","at":"2027-01-01T17:08:23Z"}
+{"label":"proof copy: TQQQ up to 10x, with its own pool","hash":"6db78b2dcf248bc792e7eef0f23115231f16020d8e8c11266b0ba349d6e22318","at":"2027-01-01T17:08:29Z"}
+{"label":"proof copy: SOXL up to 5x, with its own pool","hash":"efadf6e595bbe280e075e3f0075482588e6018ff933debf1dde8099294fcd080","at":"2027-01-01T17:08:33Z"}
+{"label":"proof copy: SOXS up to 5x, with its own pool","hash":"07403f9e4dfb96e3dd01545ba714b4c563794975a6fbf0f4a3b5c6d0e586d508","at":"2027-01-01T17:08:39Z"}
+{"label":"proof copy: KORU up to 5x, with its own pool","hash":"3482ff175b8a23185b08ecca07dad6898af08b6865d4bc327de0ffbfa052bc6e","at":"2027-01-01T17:08:44Z"}
+{"label":"proof copy: GOLD up to 50x, with its own pool","hash":"c9ab472f3ae04cd6389c81c03fdeb8e86d729c48a2a1d4c39400cd1d78e7e90f","at":"2027-01-01T17:08:48Z"}
+{"label":"proof copy: SILVER up to 25x, with its own pool","hash":"f6da22b59de453169e4c068b3bd8afafe7c9c8c18e1e788276644207d1ac7308","at":"2027-01-01T17:08:54Z"}
+{"label":"proof copy: GLD up to 10x, with its own pool","hash":"49eac1b9a2152f9efc3d7f96e6475fd2284d455e624b8bb9e94cf037d15068ee","at":"2027-01-01T17:09:00Z"}
+{"label":"proof copy: NVDA up to 25x, with its own pool","hash":"e659661426ed04c49a40cfdace1c12e7615a16f2a327662072a2e53c30ab83a9","at":"2027-01-01T17:09:03Z"}
+{"label":"proof copy: AAPL up to 25x, with its own pool","hash":"993d7f8b02685d2b991ad62600c9f7717e587efc13dc8b23ac8237be38930c21","at":"2027-01-01T17:09:09Z"}
+{"label":"proof copy: MSFT up to 25x, with its own pool","hash":"2661c24c0f189497bb7aa2e4ed48e0dc73d7f848ca87cbe60bd7852bdde89ce8","at":"2027-01-01T17:09:15Z"}
+{"label":"proof copy: AMZN up to 25x, with its own pool","hash":"eb0c93fdc681506cd959002edbee2bd897c9fb20575c902dc30d73daaad79a47","at":"2027-01-01T17:09:19Z"}
+{"label":"proof copy: GOOGL up to 25x, with its own pool","hash":"46b49020316b6e12fd09d9c7f5c0d6a62db0397d233955e290c85a55d6ac52dc","at":"2027-01-01T17:09:25Z"}
+{"label":"proof copy: META up to 25x, with its own pool","hash":"547f5df3a1f1190bdcf42f4acd260288366d65434af471549a612e4c388ae26a","at":"2027-01-01T17:09:28Z"}
+{"label":"proof copy: TSLA up to 20x, with its own pool","hash":"f0b0d3dbefc74dc805bddbeaf84efffd17b7539ca98f3933ab3222f6b84b8b66","at":"2027-01-01T17:09:34Z"}
+{"label":"proof copy: AVGO up to 20x, with its own pool","hash":"2c61a224b34c29e8f4768435afaf22d7625ddaca2561709b1cddfa7fe690a29d","at":"2027-01-01T17:09:40Z"}
+{"label":"proof copy: TSM up to 20x, with its own pool","hash":"00e202ebfd337039b4b290bea4704c38dafbfec63291cd6662bfc326f637434a","at":"2027-01-01T17:09:44Z"}
+{"label":"proof copy: NFLX up to 20x, with its own pool","hash":"27d1bd3ff9d393dddd81cfa83075299f8191bb4c580890790af1826d35a8f2dc","at":"2027-01-01T17:09:50Z"}
+{"label":"proof copy: ORCL up to 15x, with its own pool","hash":"721d8a3878eb6f77182f90b4c07bdca9eb4dc6f415a0307785a8ce206ff99feb","at":"2027-01-01T17:09:54Z"}
+{"label":"proof copy: AMD up to 15x, with its own pool","hash":"0869255c987d2366870e51fabc6101451a1e81bbb89b6b8b619825ab8ebbf3e8","at":"2027-01-01T17:10:00Z"}
+{"label":"proof copy: MU up to 10x, with its own pool","hash":"9d25f2a019d0db1fde6c81195ad31567cb92940c11a7a4528eb5d6705afa9287","at":"2027-01-01T17:10:03Z"}
+{"label":"proof copy: INTC up to 10x, with its own pool","hash":"7bea48b934fad7f4acd9168722dd57caf6aec6981e58602728b0acac7fcc1d97","at":"2027-01-01T17:10:09Z"}
+{"label":"proof copy: PLTR up to 10x, with its own pool","hash":"3f25728bd42b3d1deef86c913d2d32fe6106f70036cb271ee4c792b222b0120c","at":"2027-01-01T17:10:13Z"}
+{"label":"proof copy: SPCX up to 10x, with its own pool","hash":"3df6a95712881f2c808f1c14d2cf11c2897c74cb125de7608c8929b20135c296","at":"2027-01-01T17:10:19Z"}
+{"label":"proof copy: MSTR up to 10x, with its own pool","hash":"72208ef29d7f34d2f9666ad87f058a30870d36875b534416ffd06b4468254504","at":"2027-01-01T17:10:32Z"}
+{"label":"proof copy: COIN up to 10x, with its own pool","hash":"6590d3c0f967f350428d17556fb9c0d1403d648c5ed76eb8f272a3d1eae58743","at":"2027-01-01T17:10:40Z"}
+{"label":"proof copy: HOOD up to 10x, with its own pool","hash":"abda0f964ef7356ed1fa136718a68909cf443cf5f390bc3fd9cc03743f180170","at":"2027-01-01T17:10:49Z"}
+{"label":"proof copy: CRCL up to 10x, with its own pool","hash":"c0c7272a9633e7bd445b32025f21b15c4f5c9fcbe26244e880b1514d52465b06","at":"2027-01-01T17:10:53Z"}
+{"label":"proof copy: SNDK up to 10x, with its own pool","hash":"c1d774bcfa16cae17b87e70f998f71b455d6fb60a9c5ab5f2bc762a2d9584426","at":"2027-01-01T17:10:59Z"}
+{"label":"proof copy: SPY pool: we deposit 10000 USDC","hash":"3be819d4483c36d229aa227b1cfd810595d7403f78289a67f852a9b67242da99","at":"2027-01-01T17:11:09Z"}
+{"label":"proof copy: QQQ pool: we deposit 10000 USDC","hash":"ac6bb13d314d2b2ec802175f80d297d3e6abac5a7f433333127ae87c1e766525","at":"2027-01-01T17:11:15Z"}
+{"label":"proof copy: IWM pool: we deposit 5000 USDC","hash":"0dd61c0d500c657c97a9098e0c9baf4f8148fd7781a537510874fca78d54cae0","at":"2027-01-01T17:11:19Z"}
+{"label":"proof copy: EWJ pool: we deposit 5000 USDC","hash":"5f3041657406bc318229cc69602067792d5a9a3c65e851b4f18fd0da65978ec7","at":"2027-01-01T17:11:25Z"}
+{"label":"proof copy: XLE pool: we deposit 5000 USDC","hash":"555ead67f21a8b912730c9ff1d0afa5d7a6d81e73903ce80ff8a697596a05bf9","at":"2027-01-01T17:11:28Z"}
+{"label":"proof copy: EWY pool: we deposit 5000 USDC","hash":"73e5d833b4585c02b9e811b0d9ac1085169ab78cb619c04804a4d2e7a91d1457","at":"2027-01-01T17:11:34Z"}
+{"label":"proof copy: EWZ pool: we deposit 5000 USDC","hash":"502d8c132b5118182d793e02d0f89984692ce429e69a3d4470d7cc0669dec933","at":"2027-01-01T17:11:38Z"}
+{"label":"proof copy: EWT pool: we deposit 5000 USDC","hash":"f78e452c8e5411c1217af95698b6e9f229cae66d687953a9f1537dc1460c9d91","at":"2027-01-01T17:11:44Z"}
+{"label":"proof copy: SMH pool: we deposit 5000 USDC","hash":"0b8197df6427682af59fa0894afda53d8db9601f6beac30d14a66c9516d95c56","at":"2027-01-01T17:11:48Z"}
+{"label":"proof copy: TLT pool: we deposit 5000 USDC","hash":"5bd31342df1a895aaf1098faa43f348082d64b421b1e573294215da4c11e401d","at":"2027-01-01T17:11:54Z"}
+{"label":"proof copy: URNM pool: we deposit 5000 USDC","hash":"60e83159875ac66dd2e888cb92139fec958d4296119ce8163023adf205e408fe","at":"2027-01-01T17:11:59Z"}
+{"label":"proof copy: DRAM pool: we deposit 5000 USDC","hash":"a8d938a0df4272b7d735bb06d3d6e126309b1920edb819dee7196a88a2165e13","at":"2027-01-01T17:12:03Z"}
+{"label":"proof copy: TQQQ pool: we deposit 5000 USDC","hash":"05ca2ff3f85a6ad24ea02ff155b9b50a7384ee5aabd98a48925d85ae3778098b","at":"2027-01-01T17:12:09Z"}
+{"label":"proof copy: SOXL pool: we deposit 5000 USDC","hash":"0211a48bbc8b3af3780ed50dc2e5fd7289b6e6e581b2685c86d1216f0a17a9a8","at":"2027-01-01T17:12:15Z"}
+{"label":"proof copy: SOXS pool: we deposit 5000 USDC","hash":"9585159bb6f20edf99ba1650f0329bda8d736e1314267bad3c977072c32aba55","at":"2027-01-01T17:12:19Z"}
+{"label":"proof copy: KORU pool: we deposit 5000 USDC","hash":"c987b86f7b609b4bd80fc410da905f4288f50bccfda9d94e78207eb5f19a6b55","at":"2027-01-01T17:12:25Z"}
+{"label":"proof copy: GOLD pool: we deposit 10000 USDC","hash":"14175e1ab29cd050d6d842ac0579001208714b03fe50b1987a348fab4c064d96","at":"2027-01-01T17:12:29Z"}
+{"label":"proof copy: SILVER pool: we deposit 5000 USDC","hash":"46a6749f31049902293195719033ef7ffc3f3aed76a064e14a19dc22370263c7","at":"2027-01-01T17:12:35Z"}
+{"label":"proof copy: GLD pool: we deposit 5000 USDC","hash":"418bf7dec4a6352814c94949fd788b7321dcf4a0e53c0f9ecdba32440a66d59c","at":"2027-01-01T17:12:39Z"}
+{"label":"proof copy: NVDA pool: we deposit 5000 USDC","hash":"471d1bd40a227ca1c328bb738d57f7b05c81905b2e8b234185e4107dc3138bc1","at":"2027-01-01T17:12:45Z"}
+{"label":"proof copy: AAPL pool: we deposit 5000 USDC","hash":"8e756ac555e1d1a81056e842502a0d31ec2657ea822ce088d1079f1983eb562e","at":"2027-01-01T17:12:49Z"}
+{"label":"proof copy: MSFT pool: we deposit 5000 USDC","hash":"f69cc21184ff49cb3b50404f47077da014bf0307cafb7e4d2a368fb5837dac2c","at":"2027-01-01T17:12:55Z"}
+{"label":"proof copy: AMZN pool: we deposit 5000 USDC","hash":"160da57dfe20a9f960e693c7fe4e957ab6203f06719514929f28094e02ada127","at":"2027-01-01T17:12:59Z"}
+{"label":"proof copy: GOOGL pool: we deposit 5000 USDC","hash":"c515a14943ac1aa46de143bbb7e842f89c95f983d4b7da4e5c7f3b56cdd3b645","at":"2027-01-01T17:13:05Z"}
+{"label":"proof copy: META pool: we deposit 5000 USDC","hash":"956b70d5d2bc660ff9ca06b7c47235dddada6870dd5c02fb13d6a445675e2279","at":"2027-01-01T17:13:09Z"}
+{"label":"proof copy: TSLA pool: we deposit 5000 USDC","hash":"0bee77d455312d2910b754ebb3ad78723a56bac9605b05fc0ea3392d909b4d5e","at":"2027-01-01T17:13:15Z"}
+{"label":"proof copy: AVGO pool: we deposit 5000 USDC","hash":"a86cb5b546be64a69dd0042fa68d7281e792e278941e39ea0b09e225d3971190","at":"2027-01-01T17:13:19Z"}
+{"label":"proof copy: TSM pool: we deposit 5000 USDC","hash":"50c6ad227e153c178f136c03b2846f46ea608eab3a5a760333ccb40b47436a8a","at":"2027-01-01T17:13:25Z"}
+{"label":"proof copy: NFLX pool: we deposit 5000 USDC","hash":"516ec9690998202064dbfe79c2aab46b4d7b448a539a067b322d358da7fa3be7","at":"2027-01-01T17:13:29Z"}
+{"label":"proof copy: ORCL pool: we deposit 5000 USDC","hash":"94a7351201ae902ec76dab0ef3588dbadb3b4b67bef656840ce59e3f04c2d982","at":"2027-01-01T17:13:34Z"}
+{"label":"proof copy: AMD pool: we deposit 5000 USDC","hash":"3560e468fbba0267f3ae08070e3a11b2976595d950f1d4cd22e9a22d3a08edc7","at":"2027-01-01T17:13:38Z"}
+{"label":"proof copy: MU pool: we deposit 5000 USDC","hash":"afc64595bd57614e9b0f9ac57f60e7536b0d3eaafc58ac70114c0dda5d9f73e1","at":"2027-01-01T17:13:44Z"}
+{"label":"proof copy: INTC pool: we deposit 5000 USDC","hash":"fe6c82c3e7955f4bd730cf9bcf858941b3d76cce88f3e00996cbd3f495cd02b2","at":"2027-01-01T17:13:48Z"}
+{"label":"proof copy: PLTR pool: we deposit 5000 USDC","hash":"4babf2f7901cc2c23a7688bdc600fc1575235bb32011a88b0de83fe3770275af","at":"2027-01-01T17:13:54Z"}
+{"label":"proof copy: SPCX pool: we deposit 5000 USDC","hash":"8df0c9523bc26a9d53554e382d6c87be78282b7edff74a28b539540addcb48bb","at":"2027-01-01T17:13:58Z"}
+{"label":"proof copy: MSTR pool: we deposit 5000 USDC","hash":"abdbf9d8fd77c575999be0635cd1bf8dc6fef67b567520f46b791ebb44f1037c","at":"2027-01-01T17:14:04Z"}
+{"label":"proof copy: COIN pool: we deposit 5000 USDC","hash":"a2365aba9b5ff78f489828fa831245f9d2880f3ce203bf9baa620200532c6dbc","at":"2027-01-01T17:14:10Z"}
+{"label":"proof copy: HOOD pool: we deposit 5000 USDC","hash":"d7ef6b4666a59c5effdab8021e27e99d86357805602d8ac93d70267324f80730","at":"2027-01-01T17:14:14Z"}
+{"label":"proof copy: CRCL pool: we deposit 5000 USDC","hash":"1e00a54461fad6921c3aa98d1767da90c65309dacecd0cf64c086824c656b454","at":"2027-01-01T17:14:19Z"}
+{"label":"proof copy: SNDK pool: we deposit 5000 USDC","hash":"5ea3038b2dc12700237d6c9c36a3f262a129c9fd1e482c1a810e00375095c742","at":"2027-01-01T17:14:23Z"}
