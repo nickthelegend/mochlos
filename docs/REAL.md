@@ -13,8 +13,8 @@ Trade uses signed ticks. Fund trades and new note sales require fresh feed price
 - **The pools' money is ours**, 215,000 test USDC in 40 pools, plus anyone's who joins. The contract with one pool holds another 300,000, the first version 200,000. The first trades are our own tests.
 - **The prices are signed by us.** Five reporters, one per exchange, on one server of ours. With two of their keys somebody could open,
   close and liquidate at any price ([SECURITY.md](../SECURITY.md#trade-up-to-20x)).
-- **A pool for each market is new.** The page has traded there since January 2, 2027. [Our run through a deposit, a hedge and a withdrawal](../TESTING.md#pools) was on a copy of the contract, with real exchange prices signed by keys we made for that on our Mac.
-  All sides of it were us: who put money in, who traded, and the keeper.
+- **A pool for each market is new.** The page has traded there since January 2, 2027. On the page online we have tried [a deposit, a trade against it and the hedge](../TESTING.md#pools). Closing a hedge and withdrawing we have tried only on a copy of the contract,
+  with real exchange prices signed by keys we made for that on our Mac. All sides of both were us: who put money in, who traded, and the keeper.
 - **Trades still open in the contract with one pool** aren't shown on the page any more. Our keeper still closes them at their take profit, stop loss or liquidation. To close one by hand, call the contract, or build the page without `VITE_TRADE` ([RUN.md](RUN.md#a-pool-for-each-market)).
 - **A hedge covers what is open when you press it.** It doesn't follow by itself, it has fees, and it can be liquidated. [What it doesn't cover](HOW.md#the-hedge)
 - **50x is short.** On 42 of the 365 days to Dec 24 2026 a 50x long on SPY opened at midnight UTC would have been liquidated before

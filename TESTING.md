@@ -50,9 +50,15 @@ So it [hedged](https://stellar.expert/explorer/testnet/tx/5aac632a24c0740dd6bea2
 The list of pools, a pool's page, its Hedge and the first pool at 375, 390, 768, 1000, 1180 and 1440 px: 24 of 24 pictures without a cut text, at most 41 words on the first screen.
 Built without the switch, the page is the one from before: 14 of 14 pictures, with the one pool.
 
-<!-- LIVE RUN -->
+**On the page online,** in the contract with the 40 pools itself, minutes after the page had switched to it. Two new visitors in Chrome on [mochlos-stellar.vercel.app](https://mochlos-stellar.vercel.app), each with a wallet the page made, at real prices. Times are UTC, January 1:
 
-**On the page online,** in the contract with the 40 pools itself: **not run yet.** This is the place for that run and its transactions.
+- 18:47:43, one of them puts 500 USDC [into NVDA's pool](https://stellar.expert/explorer/testnet/tx/9fd093a1df9417a3fbea4706304f19aaab6d955d8fd802e0f1185aa414c7d101) and gets 500 shares, an eleventh of it.
+- 18:48:13, the other one's long on NVDA, 100 USDC at 25x, [opens](https://stellar.expert/explorer/testnet/tx/fe8e10d958732c14873db7db3e45449edc90fe27bbf73d27f831fef58b8a0fe7). Now the first one is 227.29 USD short through the pool.
+- **Hedge** asks for a long of 250.00 at 5x, with 50 USDC: [ordered](https://stellar.expert/explorer/testnet/tx/affed1a57f63ca7c0689b4b1fcee505dbcd71e6ab5c5e4dcfe1b74801bc564de) at 18:48:43, [opened](https://stellar.expert/explorer/testnet/tx/61b88b6b291fc8d87ffdff58f2af79f83617e4cc095d87313f802464df01a3e7) at 18:48:53. After it, 250.02 short through the pool and 250.00 long.
+- 18:49:23, the other one's long [closes](https://stellar.expert/explorer/testnet/tx/71be1082996fd7eb50a428c4c586c2ef02c718709d2adf5f08e0bfac7bcbcd0e) with 97.86 of its 100 USDC back.
+
+Our keeper on the server sent each fill about 4.2 seconds after its tick. At 18:50:58 we read all 40 pools: NVDA's had 5,502.21 USDC, 2.57 of it from fees, and the other 39 held exactly what we had put in.
+The first visitor left the hedge open. Closing a hedge was pressed on the copy's page only, and Withdraw on neither.
 
 **Not tried:** a hedge that is liquidated at real prices; a deposit from Freighter; Withdraw on the page, which is free only an hour after the deposit: the two withdrawals above came from a script.
 
