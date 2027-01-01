@@ -3,7 +3,7 @@
 //   npx tsx drill/perps.ts go         a deposit, an ETF at 50x in two parts, a stock short with more margin, an exit, a limit order
 //   npx tsx drill/perps.ts all        every one of the 40 markets at its most leverage, 2 USDC each, opened and closed
 //   npx tsx drill/perps.ts withdraw   an hour after the deposit
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { buyUsdc, firstTick, friendbot, hasUsdcTrustline, keypairSigner, priceIn, TESTNET, Ticks, tokenBalance, Trade, TradeState, TradeWhy, type TradeOrder, type TradePosition } from "@mochlos/sdk";
@@ -11,7 +11,11 @@ import { REPO } from "../src/env.js";
 
 const FILE = resolve(REPO, ".keeper/perps-proof.json"), OUT = resolve(REPO, "deployments/perps-proof.jsonl"), U = 10_000_000n;
 mkdirSync(dirname(FILE), { recursive: true });
-if (!existsSync(FILE)) writeFileSync(FILE, JSON.stringify(Object.fromEntries(["ann", "ben", "lia"].map((n) => [n, Keypair.random().secret()]))) + "\n", { mode: 0o600, flag: "wx" });
+try {
+  writeFileSync(FILE, JSON.stringify(Object.fromEntries(["ann", "ben", "lia"].map((n) => [n, Keypair.random().secret()]))) + "\n", { mode: 0o600, flag: "wx" });
+} catch (e) {
+  if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; // the wallets are there already
+}
 const secrets = JSON.parse(readFileSync(FILE, "utf8")) as Record<string, string>;
 const d = TESTNET.d as Record<string, string>, ticks = new Ticks(d.ticks!), nap = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 const usd = (x: bigint) => (Number(x) / 1e7).toFixed(4), price = (x: bigint) => (Number(x) / 1e14).toFixed(3);

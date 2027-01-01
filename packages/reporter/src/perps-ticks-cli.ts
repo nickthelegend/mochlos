@@ -3,7 +3,7 @@
 //   node perps-ticks.mjs keys                   makes the five keys if there are none, and says their public halves
 //   node perps-ticks.mjs release NVDA 10        after a jump, see jumps.ts
 // STATE: a folder for the guard's memory and the charts' medians.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -21,9 +21,11 @@ const state = process.env.STATE, at = (name: string) => state && resolve(state, 
 /** One key for each reporter, which only sign. Made at the first start, in one file that only its owner can read, never printed. */
 function reporterKeys(): Record<PerpExchange, Keypair> {
   const file = process.env.PERPS_KEYS || resolve(".keeper/perps-reporters.json");
-  if (!existsSync(file)) {
-    mkdirSync(dirname(file), { recursive: true });
+  mkdirSync(dirname(file), { recursive: true });
+  try {
     writeFileSync(file, JSON.stringify(Object.fromEntries(VENUES.map((v) => [v, Keypair.random().secret()]))) + "\n", { mode: 0o600, flag: "wx" });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; // the keys are there already: never written over
   }
   const secrets = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
   return Object.fromEntries(VENUES.map((v) => {
