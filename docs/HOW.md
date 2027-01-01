@@ -78,7 +78,9 @@ What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock pri
 
 | | Address |
 |---|---|
-| **Trade and its pool** | [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS) |
+| **Trade and its pool**, 40 markets | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) |
+| Trade's list of reporters | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) |
+| The first Trade and its pool, six markets, still running | [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS) |
 | 3x SPY · 3x QQQ · 3x NVDA · −2x QQQ | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) |
 | Stock feed | [`CCQB…OVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT) |
 | Stocks: Blend pool · swap desk · price adapter | [`CAH7…B7RM`](https://stellar.expert/explorer/testnet/contract/CAH75BKRYGIHUXKV6ILRF4OMF5ZUJHQYN5NQ5BRILXZIIWEPJRGIB7RM) · [`CDU5…EAZC`](https://stellar.expert/explorer/testnet/contract/CDU5QHZ33BHXOWZNYBO6GJ6CQN7CUZORHGPSSD4AS5XBZALHUELDEAZC) · [`CDDK…6JTU`](https://stellar.expert/explorer/testnet/contract/CDDK64BA2ZY3GIL5OAYPL3JTHR4TKSTZYX5WQUUQ36PFG3B7CXYD6JTU) |

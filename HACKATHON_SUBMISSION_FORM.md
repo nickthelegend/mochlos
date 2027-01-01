@@ -1,6 +1,6 @@
 # Mochlos: Stellar Hacks, Full Orbit
 
-Text for the submission form. Nothing of Mochlos existed before the hackathon opened on Dec 14 2026: the first commit is Dec 17.
+Text for the submission form. Nothing of Mochlos existed before the hackathon opened on December 14, 2026: the first commit is from December 17.
 What was built when, with commits: [docs/HISTORY.md](docs/HISTORY.md).
 
 ## Name
@@ -9,82 +9,69 @@ Mochlos
 
 ## One line
 
-Up to 20x on ETFs and stocks, on Stellar.
+Trade ETFs and stocks with leverage, on Stellar.
+
+## Short description
+
+Trade ETFs and stocks with leverage, on Stellar. Go long or short on 40 markets, day and night: up to 50x on SPY, QQQ and gold, up to 25x on Nvidia, Apple and others. Set a take profit and a stop loss, close a part or all of it. The most you can lose is your stake. A USDC pool that anybody can join takes in the fees and pays the wins. Also: 3x SPY as one token, and capped notes. On testnet, with test money. No audit.
 
 ## What it does
 
-- **Trade.** Long or short on SPY, QQQ and GLD with up to 20x, on NVDA, AAPL and TSLA with up to 10x, day and night. An order fills at
-  the first price signed after it. At 20x, liquidation starts around 4.4% against you. You get back $0–$10 per $100 staked.
-  A jump can take the whole stake. The most you can win is locked in the pool before the position opens.
-- **Cover.** You hold $1,000 of SPY: one tap opens the short that matches it. It takes a rise away too. On 2,190 past windows of thirty
-  days on six markets, Cover at 2x ended $37 down each time, which is its fees. From 3x it can end early and do worse than no Cover
-  ([docs/COVER.md](docs/COVER.md)).
-- **Share changes.** Our reporters adjust the price for splits and reinvested dividends before they sign, and pause a market that doesn't
-  match. The guard runs there, not in the contract. Three real splits and a crash are replayed in [docs/SPLITS.md](docs/SPLITS.md).
-- **Check our prices.** [/prices](https://mochlos-stellar.vercel.app/prices) and `pnpm check:prices` hold them against Yahoo Finance: 1,634
-  matched prices in regular hours from Dec 23 to 30, largest gap 0.36% ([docs/PRICES.md](docs/PRICES.md)).
-- **Try to cheat.** [/cheat](https://mochlos-stellar.vercel.app/cheat) sends seven attempts to the live contract, which refuses each in a
-  real transaction.
-- **3x tokens.** 3x SPY, 3x QQQ, 3x NVDA and −2x QQQ. Hold one token; the contract holds a Blend loan for everyone in the fund and resets
-  it once a day, and at once when it leaves its band. Then come 3x XLM, BTC and ETH, −2x XLM and BTC, and 2x gold. You never get a margin
-  call; the fund itself can be liquidated, and you can lose most of it.
-- **Capped notes.** Pay a small premium for "SPY up to +2% by tomorrow, at 3x". The premium is the most you can lose and the whole
-  payout is locked before you sign. 27 markets: SPY, QQQ, NVDA, AAPL, TSLA and GLD first.
-- **A stress slider.** It replays the day SPY fell 4.9%, with bigger moves, through the contract's own rebalance math, next to an
-  ordinary 3x loan.
-- **A year next to a loan.** A test on the last year of real prices, from before the funds existed, held for 30 days from every midnight:
-  no fund was liquidated. An ordinary 3x loan on NVDA was, in 45 of 336 holds; on SPY and QQQ none was, and it mostly ended a little
-  higher. The holds overlap, and somebody has to level the fund. The fund is a simpler way to hold 3x, not a way to earn more.
-- **A keeper in the browser.** Levelling a fund is a public call that pays the caller. One button makes a testnet wallet and does it.
-- **An agent.** A Claude Haiku chat that answers from live contract reads, with every tool call shown.
+- **40 markets.** 16 ETFs, 21 stocks, and gold and silver in three markets. Up to 50x on SPY, QQQ and gold, up to 25x on NVDA, AAPL and seven more, and 5x to 20x on the rest ([all of them](docs/MARKETS.md)).
+- **Long or short, day and night.** Market or limit, with take profit and stop loss on the chart. Close a part or all of it, or add margin. When the US exchange is closed, trading goes on here.
+- **Cover.** You have $1,000 of SPY elsewhere: one tap opens the short that matches it. It takes a rise away too ([docs/COVER.md](docs/COVER.md)).
+- **Earn.** A pool of USDC is the other side of every trade. It takes in the fees and what traders lose, and pays what they win. Anybody can join it, and a share can fall.
+- **Portfolio.** Positions, orders and history, each with its receipt on Stellar.
+- **3x tokens.** 3x SPY, 3x QQQ, 3x NVDA, −2x QQQ and six more on coins and gold. You hold one token, the contract runs the loan in Blend, and you never get a margin call. The token can lose most of its value.
+- **Capped notes and their vault.** Pay a small premium for "SPY up to +2% by tomorrow, at 3x". The premium is the most you can lose. 27 markets. The vault sells the notes: it keeps the premiums and pays what the notes win.
 
-## The price
+## How a trade works
 
-SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.
+1. Your stake goes into the contract. The liquidation price and the fees are on screen before you sign.
+2. The position opens at the first price signed after your order. Each market has two or three exchanges out of Kraken, Gate, Hyperliquid, Aster and Raydium.
+3. The most you can win, five times the stake or half the size, is locked in the pool before it opens.
+4. You close it, or your take profit, your stop loss or the liquidation does. A liquidation needs two prices past the line. At 50x that line is about 1.4% away, at 20x 4.4%. You can't lose more than your stake.
 
-## What it adds on Stellar
+## On Stellar
 
-- Leverage on a stock's or an ETF's price, long or short, or as a token you can hold and pass on.
-- A price feed for tokenized shares on Soroban that takes a price only when two of three signed reports agree within 1%.
-- Capped leverage priced on chain. The contract works out the premium from how much the feed's own prices moved, not from an
-  off-chain quote.
+- **Trade and its pool:** [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH), one Soroban contract that checks every signed price itself.
+- **3x tokens:** a buy is one transaction with a flash loan from Blend v2, a swap and the collateral. They are normal Stellar tokens (SEP-41).
+- **Stock feed:** a price for stocks and ETFs every five minutes, with Reflector's interface (SEP-40).
+- **On January 1, 2027** each of the 40 markets was opened and closed once at its highest leverage, at real prices ([all 40](deployments/perps-proof.jsonl)).
+- **All contracts:** [docs/HOW.md](docs/HOW.md#contracts). Every transaction of ours: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md).
 
-DTC-tokenized assets are "expected to become available on the Stellar network in the first half of 2027"
-([stellar.org](https://stellar.org/case-studies/dtcc)). Russell 1000 stocks, index ETFs and U.S. Treasuries are named there as examples
-under consideration. Mochlos would be a leverage layer for such tokens.
+DTC-tokenized assets are "expected to become available on the Stellar network in the first half of 2027" ([stellar.org](https://stellar.org/case-studies/dtcc)). Russell 1000 stocks, index ETFs and U.S. Treasuries are named there as examples under consideration. Mochlos would be a leverage layer for such tokens.
 
 ## Built with
 
-Soroban (soroban-sdk 30), Blend v2, Reflector (SEP-40), SEP-41 tokens, Stellar Wallets Kit, TypeScript, React, Claude Haiku. Prices of
-the tokenized shares: the public APIs of Kraken, Gate and Raydium.
+Soroban (soroban-sdk 30), Blend v2, Reflector (SEP-40), SEP-41 tokens, Stellar Wallets Kit, TypeScript, React, Claude Haiku for the chat. Prices of the ETFs and shares: the public APIs of Kraken, Gate, Hyperliquid, Aster and Raydium.
 
 ## Who it is for
 
-- Traders who want leverage on a stock or an ETF, up or down.
-- People who want 3x without watching a loan.
-- People who want upside on a stock, a coin or a currency with a known worst case.
-- USDC holders who want to earn premiums, with every payout locked up front.
+- People who want to act on a stock or an ETF, up or down, also while New York is closed.
+- People who hold shares and want cover for a week.
+- People who want 3x in one token, or an upside with a known worst case.
 
 ## Others in this space
 
-On other chains, Hyperliquid, Ostium and Veranta offer leverage on stocks, ETFs or indices. Also moor.fund (leverage tokens on Solana devnet), Roster Finance (capped stock leverage on Solana), Turbolong (Blend loops on Stellar
-mainnet, vaults with a share token on testnet), OrbitSpread (collateralised option spreads on Stellar).
+On other chains, Hyperliquid, Ostium and Veranta offer leverage on stocks, ETFs or indices, moor.fund has leverage tokens on Solana devnet and Roster Finance capped stock leverage on Solana. On Stellar, Turbolong loops Blend positions on mainnet and OrbitSpread has option spreads.
+
+## Working tests
+
+597 tests: 198 of the contracts, 333 offline, and 66 with real transactions on testnet, one of them skipped. They ran in several runs: [TESTING.md](TESTING.md).
 
 ## What is not real yet
 
-- Test money. The trading pool, the lenders, the swap desks' stock and most of the notes vault are ours. The first trades and the first
-  purchases of funds and notes are our own tests.
-- SPY, QQQ, NVDA, BTC, ETH and gold inside the funds are test tokens we issue, with no claim on a real share or coin.
-- We run all three price reporters, on one server. With two of their keys somebody could open, close and liquidate at any price. For
-  these prices, and for the split guard, you trust us. Pyth Pro and RedStone need a paid key.
-- Wallets: tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension. xBull, Rabet, Hana and
-  Albedo are wired and not tested either.
+- Test money on testnet. The trading pool, the lenders, the swap desks' stock and most of the notes vault are ours, and nearly all trades are our own tests.
+- We run all five price reporters, on one server. Today you trust us for these prices. Pyth Pro and RedStone need a paid key.
+- A trade follows a price and holds no share. The shares inside the 3x tokens are test tokens we issue.
+- Wallets: tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension. xBull, Rabet, Hana and Albedo are wired and not tested either.
+- `mochlos-sdk` on npm is 0.1.0 and trades on the first contract, six markets up to 20x. 0.2.0 is in the repository.
 - No audit, no mainnet.
 
 ## Links
 
+- Live: https://mochlos-stellar.vercel.app
 - Code: https://github.com/nickthelegend/mochlos
-- Live app: https://mochlos-stellar.vercel.app
-- On your own computer: `pnpm start`, then open http://localhost:5260/try
-- Every transaction: [docs/TRANSACTIONS.md](docs/TRANSACTIONS.md)
-- Film: https://mochlos-stellar-film.vercel.app (5 min)
+- Film: https://mochlos-stellar-film.vercel.app (5 minutes, of the version before: six markets, up to 20x)
+- On your own computer: `pnpm start`, then open http://localhost:5260/trade/SPY

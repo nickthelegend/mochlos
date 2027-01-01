@@ -22,7 +22,7 @@
     "test:prices": "pnpm --filter @mochlos/web run test:prices",
     "test:splits": "pnpm --filter @mochlos/web run test:splits",
     "test:cover": "pnpm --filter @mochlos/web run test:cover",
-    "test:cheat": "pnpm --filter @mochlos/web run test:cheat",
+    "test:checks": "pnpm --filter @mochlos/web run test:cheat",
     "test:contracts": "cd contracts && cargo test",
     "sync:deployment": "node scripts/sync-deployment.mjs",
     "keeper": "pnpm --filter @mochlos/keeper run keeper",
@@ -34,7 +34,7 @@
     "cover:year": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cover:year",
     "year:trade": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run year:trade",
     "check:feeds": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run check:feeds",
-    "cheat": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cheat",
+    "check:trades": "pnpm --silent --filter @mochlos/sdk run build && pnpm --silent --filter @mochlos/keeper run cheat",
     "snapshot:events": "pnpm --filter @mochlos/sdk run build && pnpm --filter @mochlos/keeper run snapshot:events",
     "verify": "bash scripts/verify.sh"
   },

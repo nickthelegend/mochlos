@@ -1557,3 +1557,101 @@
 {"label":"liquidating a healthy position, refused on purpose: NotReached","hash":"80559d06da0983893da16520fe7bbe99968d2747382153078d9a4bffc14dc86a","at":"2027-01-01T07:36:13.871Z"}
 {"label":"closing somebody else's position, refused on purpose: Auth, InvalidAction","hash":"4e48a7980bdf6d92b0c393cbabed9f7fffcd444b56da84f11408a025b7fa8f36","at":"2027-01-01T07:36:19.690Z"}
 {"label":"SPY at 100x, refused on purpose: BadLeverage","hash":"6e2e1cbcb8a9add9b4248a0351c5a3426c94c3cd2beb0af25149ad7bcf99556f","at":"2027-01-01T07:36:23.626Z"}
+{"label":"pool deposit of 200 USDC: 200.0000 shares at once, nothing was open","hash":"74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c","at":"2027-01-01T07:24:09Z"}
+{"label":"SPY long at 50x with 20 USDC: ordered, position 1","hash":"bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4","at":"2027-01-01T07:24:13Z"}
+{"label":"SPY long at 50x with 20 USDC: opened at 723.921, size 1000.0000, the exchanges said 723.921, by our keeper 4.2 s after the tick","hash":"e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a","at":"2027-01-01T07:24:24Z"}
+{"label":"NVDA short at 25x with 20 USDC: ordered, position 2","hash":"f563c6faf74fdfe4a2ece76595fa6ebfed065b4310128298e510f7116611e29e","at":"2027-01-01T07:24:29Z"}
+{"label":"NVDA short at 25x with 20 USDC: opened at 135.425, size 500.0000, the exchanges said 135.425, by our keeper 4.1 s after the tick","hash":"e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788","at":"2027-01-01T07:24:44Z"}
+{"label":"SPY long at 50x: asked to close 50%","hash":"9190a29095dc247f5e3594f660e787fd4285d3f24cc4fdeb77f8e3fa7b391872","at":"2027-01-01T07:24:49Z"}
+{"label":"SPY long at 50x: closed at 723.921, 9.4997 USDC paid out so far, by our keeper 4.7 s after the tick","hash":"1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee","at":"2027-01-01T07:25:05Z"}
+{"label":"SPY long at 50x: asked to close 100%","hash":"f85fab898c392f16da801ee3ead0281f229539948ae835df7c191641c62045d0","at":"2027-01-01T07:25:08Z"}
+{"label":"SPY long at 50x: closed at 723.921, 18.9993 USDC paid out so far, by our keeper 4.3 s after the tick","hash":"e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde","at":"2027-01-01T07:25:26Z"}
+{"label":"NVDA short at 25x: 5 USDC more margin, 24.7500 behind it now","hash":"3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98","at":"2027-01-01T07:25:29Z"}
+{"label":"AAPL limit order 5% under the market, 10x: order 3 waits","hash":"d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b","at":"2027-01-01T07:25:34Z"}
+{"label":"AAPL limit order cancelled, 5.0000 USDC back","hash":"d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793","at":"2027-01-01T07:25:39Z"}
+{"label":"QQQ long at 50x with 10 USDC: ordered, position 4","hash":"0c46323296d9608f5751a6eacc9571f9185064167e35d9a2521d75e9f2e6d371","at":"2027-01-01T07:25:43Z"}
+{"label":"QQQ long at 50x with 10 USDC: opened at 663.420, size 500.0000, the exchanges said 663.420, by our keeper 4.2 s after the tick","hash":"43527c347ffcddd004730b16da45b7861a074e24234e5f2e53e3999e469c666c","at":"2027-01-01T07:25:54Z"}
+{"label":"QQQ long at 50x: take profit 0.01% above and stop loss 0.01% below set","hash":"8d9be5c9a65c2b966fb28a9e58965e0adb82c3d579ff9d93ab3cdd5c2cb674fd","at":"2027-01-01T07:25:59Z"}
+{"label":"QQQ long at 50x: stop loss at 663.325, by our keeper 4.3 s after the tick","hash":"7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0","at":"2027-01-01T07:27:15Z"}
+{"label":"NVDA short at 25x: asked to close 100%","hash":"891d190e2263ed34dd2c643b13e4682c7a8b1afeb490fd3fce21559ea048a4fa","at":"2027-01-01T07:27:18Z"}
+{"label":"NVDA short at 25x: closed at 135.385, 24.6465 USDC paid out so far, by our keeper 4.2 s after the tick","hash":"19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4","at":"2027-01-01T07:27:34Z"}
+{"label":"all markets: SPY long at 50x, position 10, opened at 723.876, closed at 723.876, 1.8999 of 2 USDC back; its order","hash":"5bb33ec15904008da0975b6e9ccc6e0155a8d51144cac7461e20ec63b26ae671","at":"2027-01-01T07:38:04Z"}
+{"label":"all markets: SPY long at 50x, asked to close","hash":"a026eb77a36eee123c75bed68450df8d7e8dc4f2c3f2d6dd9d930a7e9f098cdb","at":"2027-01-01T07:38:04Z"}
+{"label":"all markets: QQQ short at 50x, position 11, opened at 663.305, closed at 663.255, 1.9075 of 2 USDC back; its order","hash":"16aec27e848e66f31bb75e8ed7636494aba932f1a3d7eb92fdace138e29dc94d","at":"2027-01-01T07:38:24Z"}
+{"label":"all markets: QQQ short at 50x, asked to close","hash":"be0a93e584d9c67b7db3888d4e88ce1227607ccf430066ce6796d7e47ea12943","at":"2027-01-01T07:38:24Z"}
+{"label":"all markets: IWM long at 25x, position 12, opened at 259.528, closed at 259.449, 1.9346 of 2 USDC back; its order","hash":"a9d66a8f8f5a87a0bcf052b1ea3032a8c04f001647e42416dbee3e80063034bc","at":"2027-01-01T07:38:43Z"}
+{"label":"all markets: IWM long at 25x, asked to close","hash":"354efaf8a60a34318679a60e40f965123e6d7f70e596b2bdefc46ddeef4be33f","at":"2027-01-01T07:38:43Z"}
+{"label":"all markets: EWJ short at 25x, position 13, opened at 89.674, closed at 89.679, 1.9472 of 2 USDC back; its order","hash":"7230aef57fd9d4c08eb300c88c40cb13ac8616574d5a67dfd053ebdd7cf9ebbf","at":"2027-01-01T07:39:04Z"}
+{"label":"all markets: EWJ short at 25x, asked to close","hash":"486a5bf9562790315d97ca2e132f76bd6ea0bd8ffe4203c1fc7a27ff62490cf1","at":"2027-01-01T07:39:04Z"}
+{"label":"all markets: XLE long at 20x, position 14, opened at 62.907, closed at 62.839, 1.9161 of 2 USDC back; its order","hash":"1ea1f82d2ced00d7471c4fdc619284f2447fe0dcf7b6a7ea785b95a815d54976","at":"2027-01-01T07:39:24Z"}
+{"label":"all markets: XLE long at 20x, asked to close","hash":"bc9eae66d13f6c68329337427324511350ea79b663b4148aec24732670ea24fc","at":"2027-01-01T07:39:24Z"}
+{"label":"all markets: EWY short at 20x, position 15, opened at 124.249, closed at 124.264, 1.9551 of 2 USDC back; its order","hash":"a63ef9a6e7a26f59c24f4667ba081ce534b8f487b9cca19dcf1b2415eda9a831","at":"2027-01-01T07:39:43Z"}
+{"label":"all markets: EWY short at 20x, asked to close","hash":"ea96b17e96f005a424af678f96a81d75c924d6b59f31feea51b0175766de8a61","at":"2027-01-01T07:39:43Z"}
+{"label":"all markets: EWZ long at 20x, position 16, opened at 29.911, closed at 29.911, 1.9599 of 2 USDC back; its order","hash":"0abe1dcbea3bc95449963d6777a622ef82ae64b5d1c29bd579967242f4bce9b2","at":"2027-01-01T07:40:03Z"}
+{"label":"all markets: EWZ long at 20x, asked to close","hash":"2072fc70e4068eee5d0aac92e9230eef252e5d4dfc2982d0c42ae4885031c5b4","at":"2027-01-01T07:40:03Z"}
+{"label":"all markets: EWT short at 15x, position 17, opened at 75.662, closed at 75.691, 1.9582 of 2 USDC back; its order","hash":"5bff47576b8fdcb07c470323535292d999b8a86584a829a9ff2edd2392e8f602","at":"2027-01-01T07:40:24Z"}
+{"label":"all markets: EWT short at 15x, asked to close","hash":"f52b1f6f255938b69edb978d12c998a8854f6fe144caef344aac50294e74a065","at":"2027-01-01T07:40:24Z"}
+{"label":"all markets: SMH long at 15x, position 18, opened at 431.853, closed at 431.740, 1.9621 of 2 USDC back; its order","hash":"dcbf74f4e9bc96f41d0c8f9262ad751352a522e41126ba4ba07c55d2af4b94bf","at":"2027-01-01T07:41:24Z"}
+{"label":"all markets: SMH long at 15x, asked to close","hash":"44b9e31620d2f47d3140deb79fee600e0dd5f9fdebc1c77a2f806afbf90ecc91","at":"2027-01-01T07:41:24Z"}
+{"label":"all markets: TLT short at 10x, position 19, opened at 77.687, closed at 77.844, 1.9396 of 2 USDC back; its order","hash":"07aa297b165f10002f26c1f04997938caeaaff83b70c80c933fe6cb26bef9cb2","at":"2027-01-01T07:41:43Z"}
+{"label":"all markets: TLT short at 10x, asked to close","hash":"f81ebdbdbe6168321b1fcc7754dd160b71865fa6adf58cacbe8f441da18fb1cb","at":"2027-01-01T07:41:43Z"}
+{"label":"all markets: URNM long at 10x, position 20, opened at 37.006, closed at 36.952, 1.9507 of 2 USDC back; its order","hash":"cb5820f4e70965a7c9f289894bd17cf7e5f4299244db721b1f20ce185ded97ba","at":"2027-01-01T07:42:04Z"}
+{"label":"all markets: URNM long at 10x, asked to close","hash":"7d8e0c102d5e33b36b3947d4c7429c97f8a56e7cddef43d78962450ff90c5715","at":"2027-01-01T07:42:04Z"}
+{"label":"all markets: DRAM short at 10x, position 21, opened at 37.621, closed at 37.626, 1.9773 of 2 USDC back; its order","hash":"61f7bcaa2cfaf8bec97bc6a13bb3099d28ad05c480f5fc28f3c2826464f2fe26","at":"2027-01-01T07:42:24Z"}
+{"label":"all markets: DRAM short at 10x, asked to close","hash":"930084569e1c2520890753e4faf84a67d0211eb4d5ced7888a271bfc8bb23d8e","at":"2027-01-01T07:42:24Z"}
+{"label":"all markets: TQQQ long at 10x, position 22, opened at 50.295, closed at 50.290, 1.9780 of 2 USDC back; its order","hash":"1235610fa7e54a2ed0df7e7ba7ad4e2e301e5d2865b56230d2ed731cee8eaa44","at":"2027-01-01T07:42:43Z"}
+{"label":"all markets: TQQQ long at 10x, asked to close","hash":"ac80aaaf11308740c6da5c7e2a1be977ebd3ef9632fb2ea559c6f8fb01ad6838","at":"2027-01-01T07:42:43Z"}
+{"label":"all markets: SOXL short at 5x, position 23, opened at 33.941, closed at 33.941, 1.9900 of 2 USDC back; its order","hash":"3b076d298d183a9f295f9385fbe37decbc4cd774ffa7eef86f4c3b47421e94d3","at":"2027-01-01T07:43:04Z"}
+{"label":"all markets: SOXL short at 5x, asked to close","hash":"2866e23ff4c0f194cb1acf46216a394f229872aca1d5d57d0771987417affcae","at":"2027-01-01T07:43:04Z"}
+{"label":"all markets: SOXS long at 5x, position 24, opened at 41.511, closed at 41.511, 1.9900 of 2 USDC back; its order","hash":"782a6b038b6bea70c185c80931ac4e317616a25bec1cec0a1e898f4b1eaed6dc","at":"2027-01-01T07:43:24Z"}
+{"label":"all markets: SOXS long at 5x, asked to close","hash":"3bfd59ca553fa2a14ee052560499360549be088a29a89615ef1b74d7da0f97f0","at":"2027-01-01T07:43:24Z"}
+{"label":"all markets: KORU short at 5x, position 25, opened at 5.839, closed at 5.840, 1.9891 of 2 USDC back; its order","hash":"a069d4e641dac64e36a27c8ff452b5446d7215db2737d214e715f868a3bebaca","at":"2027-01-01T07:43:43Z"}
+{"label":"all markets: KORU short at 5x, asked to close","hash":"1d0687b3c78b95bb0eed128b29c093eb40974d0db4c58ebcdc386a3649ac3bd3","at":"2027-01-01T07:43:43Z"}
+{"label":"all markets: GOLD long at 50x, position 26, opened at 3579.983, closed at 3579.983, 1.8999 of 2 USDC back; its order","hash":"79fc74d91ce77f4ae6749c95130a3c5b4b161b2fb3d2bbd6d1a9f8988e966ff3","at":"2027-01-01T07:44:43Z"}
+{"label":"all markets: GOLD long at 50x, asked to close","hash":"6c00f92c30b72012538d20e10985b31f09500c88f5f8873cce2bb20814826b10","at":"2027-01-01T07:44:43Z"}
+{"label":"all markets: SILVER short at 25x, position 27, opened at 42.300, closed at 42.300, 1.9500 of 2 USDC back; its order","hash":"57ea9bdf8157ed0100f19a0b75307e19fb1f01dd8c8b2132981a8edb11c74137","at":"2027-01-01T07:45:04Z"}
+{"label":"all markets: SILVER short at 25x, asked to close","hash":"f6740ac3b4954cef44ef5bc3284206b90c38a1df085591734bc7a328be5cfdf5","at":"2027-01-01T07:45:04Z"}
+{"label":"all markets: GLD long at 10x, position 28, opened at 327.769, closed at 327.605, 1.9700 of 2 USDC back; its order","hash":"d68629615f534658a1084d22c965229c35945d19b13ecc657b327f4af4e5d75b","at":"2027-01-01T07:45:24Z"}
+{"label":"all markets: GLD long at 10x, asked to close","hash":"3a27b2a3a2b22eae9870c8818ffcc9a1f0268efe39b299db53c52f8f0a022d30","at":"2027-01-01T07:45:24Z"}
+{"label":"all markets: NVDA short at 25x, position 29, opened at 135.365, closed at 135.355, 1.9536 of 2 USDC back; its order","hash":"5513a8cdc457edcf96871815def523d6b164ee738663c1dd426ff27c095850ca","at":"2027-01-01T07:45:43Z"}
+{"label":"all markets: NVDA short at 25x, asked to close","hash":"dfcfa901258b2aef18c6d282188dfb472b79164d5f0652c12d88b0da855d6493","at":"2027-01-01T07:45:43Z"}
+{"label":"all markets: AAPL long at 25x, position 30, opened at 337.521, closed at 337.521, 1.9499 of 2 USDC back; its order","hash":"5f4b1bb88f6ff7b7151136b36e81cab6fba8b91b60710b652c3f5446bf32ef29","at":"2027-01-01T07:46:04Z"}
+{"label":"all markets: AAPL long at 25x, asked to close","hash":"35ab51628080eb1c732c683232d9a29ab2001b75c05cf783a04d0442a4e0bf12","at":"2027-01-01T07:46:04Z"}
+{"label":"all markets: MSFT short at 25x, position 31, opened at 457.337, closed at 457.412, 1.9417 of 2 USDC back; its order","hash":"f367b37a26fc71adcab4dbfd4fe963ed31b5a00e794d876b3605c43b677c331b","at":"2027-01-01T07:46:24Z"}
+{"label":"all markets: MSFT short at 25x, asked to close","hash":"ed4532f33abff93abe4042aec6c0950f2c8856e4bf5dd5c21e0bac8fa0de1db7","at":"2027-01-01T07:46:24Z"}
+{"label":"all markets: AMZN long at 25x, position 32, opened at 270.157, closed at 270.155, 1.9495 of 2 USDC back; its order","hash":"7c7f10fc6429d096659e14176b7fd2f0780d593a2cb0ad89dd547e6d57dd8905","at":"2027-01-01T07:46:43Z"}
+{"label":"all markets: AMZN long at 25x, asked to close","hash":"4b8704d3d608f77ccc1d6addf07c936ca3e8fad6d2f1e65e38997def58422254","at":"2027-01-01T07:46:43Z"}
+{"label":"all markets: GOOGL short at 25x, position 33, opened at 281.775, closed at 281.791, 1.9471 of 2 USDC back; its order","hash":"a13c5a51b9d8003856c9da43eac7580cd3085256a37d49f93d6f3001d9510ffa","at":"2027-01-01T07:47:03Z"}
+{"label":"all markets: GOOGL short at 25x, asked to close","hash":"910c53d8d41decdee9bda6c40a2d55a342f5dd7e7154081539cd7716e6a26753","at":"2027-01-01T07:47:03Z"}
+{"label":"all markets: META long at 25x, position 34, opened at 704.110, closed at 704.137, 1.9519 of 2 USDC back; its order","hash":"01b0b83e74a883f219491f379327c72d3ffc56a9e354e3bf7294520e2113fce7","at":"2027-01-01T07:48:04Z"}
+{"label":"all markets: META long at 25x, asked to close","hash":"335667c54dc44cf1408ec9cb80b6abd4b9b6fcc5f005c3303ce6e4e2c82e5b12","at":"2027-01-01T07:48:04Z"}
+{"label":"all markets: TSLA short at 20x, position 35, opened at 394.025, closed at 394.025, 1.9600 of 2 USDC back; its order","hash":"c275605edcf728ed79445e0492784789aec8f89e142a7692bb847fa13ac293eb","at":"2027-01-01T07:48:24Z"}
+{"label":"all markets: TSLA short at 20x, asked to close","hash":"eb5115308e576433794a63447e45b7a33fe0676890e787310b6dcb9bd6d89273","at":"2027-01-01T07:48:24Z"}
+{"label":"all markets: AVGO long at 20x, position 36, opened at 389.190, closed at 389.195, 1.9605 of 2 USDC back; its order","hash":"2deff99c4c7646335aa7bc7a5ab2d29cc2e1ff04a964850dd8578656633601be","at":"2027-01-01T07:48:44Z"}
+{"label":"all markets: AVGO long at 20x, asked to close","hash":"437c60debcac868ab5f57e4941334ef9cdd28aba62ad96c91243651abc486b65","at":"2027-01-01T07:48:44Z"}
+{"label":"all markets: TSM short at 20x, position 37, opened at 339.180, closed at 339.180, 1.9599 of 2 USDC back; its order","hash":"e2e0d35ec524b1ffa351b3e1cd70d50c963e9fd69ae4660065fadf7572f64ef6","at":"2027-01-01T07:49:03Z"}
+{"label":"all markets: TSM short at 20x, asked to close","hash":"9f244839669c8886e2461d963dbdc4e28dedfc3aec94dd45b29349aaf278c11b","at":"2027-01-01T07:49:03Z"}
+{"label":"all markets: NFLX long at 20x, position 38, opened at 62.224, closed at 62.224, 1.9599 of 2 USDC back; its order","hash":"b3e6fcf64f8ebf3a9facaff1970ecdb7853c125e9e2cacf7df48fcd888ea00bd","at":"2027-01-01T07:49:23Z"}
+{"label":"all markets: NFLX long at 20x, asked to close","hash":"087b885e510859b996517c6e391b14ea500922d2f17cf8e03163510adecb4b49","at":"2027-01-01T07:49:23Z"}
+{"label":"all markets: ORCL short at 15x, position 39, opened at 110.816, closed at 110.831, 1.9659 of 2 USDC back; its order","hash":"8cefa02b85a7ee1c803f27d958de9f1138c6b4c106981bf6e6dd7677e34259e6","at":"2027-01-01T07:49:43Z"}
+{"label":"all markets: ORCL short at 15x, asked to close","hash":"341f824cc4c49ca85e40daeca81fe136dbc865cf75d11d25b5ce7fd261849f26","at":"2027-01-01T07:49:43Z"}
+{"label":"all markets: AMD long at 15x, position 40, opened at 467.976, closed at 468.041, 1.9741 of 2 USDC back; its order","hash":"d4c9ffd7f77e4a5e65b1e783bf7184b64ba40d52e681de3fc150a484f22a0681","at":"2027-01-01T07:50:08Z"}
+{"label":"all markets: AMD long at 15x, asked to close","hash":"6522ae8035a4bb8986e0b0a595a43c49bbb65bc5d4bb9ac6010cfccc32cdd67b","at":"2027-01-01T07:50:08Z"}
+{"label":"all markets: MU short at 10x, position 41, opened at 683.054, closed at 683.199, 1.9757 of 2 USDC back; its order","hash":"15dc9715e664cf9350c69430005afe7c65701e52c34705c00168657d07709a0f","at":"2027-01-01T07:50:24Z"}
+{"label":"all markets: MU short at 10x, asked to close","hash":"bfaaa7f5144e0b4101d6fc1df19971768d47dbf98938176e55d47a7b9ea2d480","at":"2027-01-01T07:50:24Z"}
+{"label":"all markets: INTC long at 10x, position 44, opened at 55.588, closed at 55.588, 1.9800 of 2 USDC back; its order","hash":"ba49c5b0235f68827248acec2a8b43c783c661490376465c5bc5e04c977b3ed7","at":"2027-01-01T07:51:24Z"}
+{"label":"all markets: INTC long at 10x, asked to close","hash":"4eeb22758c13c9d419423c669ac4c1b34a8aa98005412c2de153905a124f41d3","at":"2027-01-01T07:51:24Z"}
+{"label":"all markets: PLTR short at 10x, position 45, opened at 209.425, closed at 209.421, 1.9805 of 2 USDC back; its order","hash":"55e8e32630eeb2939ff39f02aaba62a05fb908ad435d92128c985e0153a22856","at":"2027-01-01T07:51:44Z"}
+{"label":"all markets: PLTR short at 10x, asked to close","hash":"4932ae88f09356a2a4e92447408a8261bbd00700576da977971d4df18268fae6","at":"2027-01-01T07:51:44Z"}
+{"label":"all markets: SPCX long at 10x, position 46, opened at 153.405, closed at 153.475, 1.9891 of 2 USDC back; its order","hash":"43e4091c71780b4196b3cb4125e4782644c8de7327d62273266a4fb522d4421d","at":"2027-01-01T07:52:03Z"}
+{"label":"all markets: SPCX long at 10x, asked to close","hash":"194ad1f6079329a1596213cbcc46cc470fcfc4c6ff54227152026af9ebd86f78","at":"2027-01-01T07:52:03Z"}
+{"label":"all markets: MSTR short at 10x, position 47, opened at 64.365, closed at 64.415, 1.9644 of 2 USDC back; its order","hash":"7910ef56b7e38fb4e1b261209e2bac3d4f10be4a2a9ecc4eecf9bb3be8dee3eb","at":"2027-01-01T07:52:23Z"}
+{"label":"all markets: MSTR short at 10x, asked to close","hash":"67927079f0ce02acd097615f8ab8e4b84d22e85fedf055b914a36ae2e8da0fb5","at":"2027-01-01T07:52:23Z"}
+{"label":"all markets: COIN long at 10x, position 48, opened at 94.445, closed at 94.485, 1.9884 of 2 USDC back; its order","hash":"95dde1df46908ee848be33e15450bcd671a16113557f1dad65bbeaaf630eec7f","at":"2027-01-01T07:52:44Z"}
+{"label":"all markets: COIN long at 10x, asked to close","hash":"37e10d1957b3058c2771e365f4eb77a5db3a127eb66437941b3356d999864707","at":"2027-01-01T07:52:44Z"}
+{"label":"all markets: HOOD short at 10x, position 49, opened at 69.980, closed at 70.012, 1.9708 of 2 USDC back; its order","hash":"301449bd2844b6a9c3b4532182e014784d37108b3589b75c6191e61f925c25b0","at":"2027-01-01T07:53:04Z"}
+{"label":"all markets: HOOD short at 10x, asked to close","hash":"bcb1f683f7103fd054284b55e2dcf4af2fb113343cf343afb7654774a98e8bfd","at":"2027-01-01T07:53:04Z"}
+{"label":"all markets: CRCL long at 10x, position 50, opened at 44.193, closed at 44.229, 1.9963 of 2 USDC back; its order","hash":"da0de6b4fff9fd5eb86d6a8f16807b2758895348884f918656b81dc8e2bb7601","at":"2027-01-01T07:53:23Z"}
+{"label":"all markets: CRCL long at 10x, asked to close","hash":"5d4291213039f938b3e7e5686f381134c1fe3ea440d34105739ad578115c310f","at":"2027-01-01T07:53:23Z"}
+{"label":"all markets: SNDK short at 10x, position 51, opened at 84.365, closed at 84.388, 1.9746 of 2 USDC back; its order","hash":"27316eb7a1452844c714a309fedd7ecd02e5d83ca673023812e7e3cbcc89e547","at":"2027-01-01T07:53:43Z"}
+{"label":"all markets: SNDK short at 10x, asked to close","hash":"cb272c6519fc4c0cf549f8959220f7d779d15353c851e02cf3f80253c77f7697","at":"2027-01-01T07:53:43Z"}

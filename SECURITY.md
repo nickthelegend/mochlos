@@ -5,10 +5,12 @@ contracts do about each:
 
 ## The stock prices are ours
 
+Trade has five reporters of ours and [a section of its own](#trade-up-to-20x). This one is about the feed of the 3x tokens and the notes.
+
 **SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet: Pyth Pro.** The same
 for QQQ, NVDA, AAPL, TSLA and GLD. [How the feed works](docs/STOCK-PRICES.md) and [how to check the three reporters](docs/PRICES.md).
 
-Run `pnpm check:prices` to verify the three signatures against Trade’s keys on testnet and compare the tick and
+Run `pnpm check:prices` to verify the five signatures of a tick against Trade’s keys on testnet and compare the tick and
 stock feed with Yahoo Finance. The [page](https://mochlos-stellar.vercel.app/prices) gets outside prices through
 our server. The command asks Yahoo directly. A gap can expose a wrong price, but the check cannot stop a trade
 or prove that the reporters told the truth.
@@ -23,13 +25,15 @@ or prove that the reporters told the truth.
   on Monday morning, and the funds go along.
 - **No price, no action.** Without two reports that agree there is no new price. With a price over ten minutes old, stock funds refuse buys, redemptions, rebalancing and emergency action, while Blend goes on with the last price for up to 24 hours. A fund can't be levelled in that time.
 
-## Try to cheat
+<a id="try-to-cheat"></a>
 
-[/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` send seven attempts to the live Trade contract, from an account made for it
+## How trades are checked
+
+The Trade contract checks every price, signature and limit itself. [/checks](https://mochlos-stellar.vercel.app/checks) and `pnpm check:trades` send it seven calls it has to refuse, from an account made for it
 and with no key of ours. An app asks first and never sends a call that would fail. Here it is sent anyway, so that the refusal
 stands in a ledger. These are from Jan 1 2027:
 
-| Attempt | What the contract answers | On testnet | Contract test |
+| What is sent | What the contract answers | On testnet | Contract test |
 |---|---|---|---|
 | Liquidate on signed prices from five minutes ago | `NotFresh` (15) | [`06b6e056`](https://stellar.expert/explorer/testnet/tx/06b6e056dda0fd0c63198baa3ef93d45587b8128bdf7068d5081ba78066101d0) | `the_two_ticks_lie_close_together_and_are_new` |
 | Liquidate on prices only one reporter signed | `NoPrice` (19) | [`abf75d11`](https://stellar.expert/explorer/testnet/tx/abf75d11d59bfcac6ca7a0bfc6836b9f16be0abbf90d1be00ead32fa49c8b900) | `no_two_that_agree_is_no_price` |
@@ -39,9 +43,9 @@ stands in a ledger. These are from Jan 1 2027:
 | Close somebody else's position | the owner's signature is missing | [`c99bfd1e`](https://stellar.expert/explorer/testnet/tx/c99bfd1e55ea2c81f3b121df8828015323e6f9c15068e2f12ef55f4743b90bde) | `only_the_owner_touches_a_position_and_only_the_admin_the_limits` |
 | SPY at 100x | `BadLeverage` (4) | [`128341a9`](https://stellar.expert/explorer/testnet/tx/128341a91f5276b770c1e8cee11ae132ea09aa2463ded34e259442bcd26ed3f9) | `refuses_orders_that_cant_be` |
 
-The page shows the error the ledger names, never one it expects, and if an attempt went through it would say so. It goes for the open
+The page shows the error the ledger names, never one it expects, and if a call went through it would say so. It goes for the open
 position that is furthest from its line. So that there is one, we opened #6, a 2x long on SPY with 20 test USDC
-([`63ec5f6e`](https://stellar.expert/explorer/testnet/tx/63ec5f6eff9f12d9694dbca1afcabd69ea353913e0eb1958dc144bb525f124ea), `pnpm cheat --target`); its key is kept nowhere, so nobody can close it any more.
+([`63ec5f6e`](https://stellar.expert/explorer/testnet/tx/63ec5f6eff9f12d9694dbca1afcabd69ea353913e0eb1958dc144bb525f124ea), `pnpm check:trades --target`); its key is kept nowhere, so nobody can close it any more.
 
 **What none of this stops is us.** Whoever holds two of the reporters' keys can sign any price, and all five are ours: the next section.
 
@@ -279,7 +283,7 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
 - **Keys.** The browser wallet is a testnet key in this browser's local storage. Never put a mainnet key there. The
   chat's server holds no wallet; the Anthropic key stays on it and is never sent to the page.
 - **Our keeper** (`deploy/keeper`) is an ordinary testnet account without any rights in the contracts. It makes its key at its
-  first start, in a file only its container reads. Whoever steals it gets test XLM and the rewards, and nothing of the funds.
+  first start, in a file only its container reads. Whoever gets hold of it has test XLM and the rewards, and nothing of the funds.
 - **Extra test XLM.** When a step costs more than the paying account holds, the app or the keeper makes a throwaway
   account, has Friendbot fund it, and merges it into the payer. Above 429 XLM, the most an ordinary transaction can offer,
   a throwaway pays a browser wallet's fee in a fee bump. Its key stays in memory, a wallet gets at most four, counted from the
