@@ -19,9 +19,9 @@ export function tickMessage(contract: string, at: number, prices: Record<string,
  * Never take the keys, contract address or an adjustment factor from the tick server. */
 export function verifiedTick(tick: Tick, keys: TradeKeys["now"]): boolean {
   try {
-    if (!Number.isSafeInteger(tick.at) || tick.at <= 0 || tick.at % TRADE.tick || tick.reports.length !== 3 || keys.length !== 3) return false;
-    if (new Set(keys.map(k => Buffer.from(k.key).toString("hex"))).size !== 3) return false;
-    if (new Set(tick.reports.map(r => r.by)).size !== 3) return false;
+    if (!Number.isSafeInteger(tick.at) || tick.at <= 0 || tick.at % TRADE.tick || keys.length < 3 || tick.reports.length !== keys.length) return false;
+    if (new Set(keys.map(k => Buffer.from(k.key).toString("hex"))).size !== keys.length) return false;
+    if (new Set(tick.reports.map(r => r.by)).size !== keys.length) return false;
     return tick.reports.every(r => {
       const key = keys.find(k => k.name === r.by);
       if (!key || !/^[0-9a-f]{128}$/i.test(r.sig)) return false;

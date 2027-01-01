@@ -15,13 +15,13 @@ import { rpcServer } from "./read.js";
 import { priceIn, tickArg, Trade, TRADE, TradeState, worthAt, type Tick, type Ticks, type TradePosition } from "./trade.js";
 
 /**
- * - `old`: liquidate with two prices from five minutes ago, signed by all three reporters.
+ * - `old`: liquidate with two prices from five minutes ago, signed by all reporters.
  * - `one`: liquidate with new prices that only one reporter signed.
- * - `forged`: liquidate with a made-up crash in the three reporters' names, signed with the stranger's own key.
+ * - `forged`: liquidate with a made-up crash in the reporters' names, signed with the stranger's own key.
  * - `split`: claim ten shares for one, with a tenth of each real tick and a stranger’s signature.
  * - `healthy`: liquidate with two new and good prices, though the position isn't past its line.
  * - `theirs`: close a position that belongs to somebody else.
- * - `leverage`: open with more leverage than the market allows.
+ * - `leverage`: open at 100x, more than the market allows.
  */
 export const CHEATS = ["old", "one", "forged", "split", "healthy", "theirs", "leverage"] as const;
 export type Cheat = (typeof CHEATS)[number];
@@ -150,8 +150,8 @@ export class Cheater {
   /** Makes one attempt. `onSent` hears the hash before the ledger answers. Throws when testnet or the prices can't be reached. */
   async attempt(cheat: Cheat, onSent?: (hash: string) => void): Promise<Answer> {
     if (cheat === "leverage") {
-      const order = { trader: this.address, ticker: "SPY", long: true, stake: 100_000_000n, leverage: 5_000, limit: 0n, rest: false, take: 0n, stop: 0n };
-      return { cheat, call: "open", ...(await this.send("open", order, await this.reads("next_id", {}), onSent)) };
+      const order = { trader: this.address, ticker: "SPY", long: true, stake: 100_000_000n, leverage: 10_000, limit: 0n, rest: false, take: 0n, stop: 0n };
+      return { cheat, call: "open", ...(await this.send("open", order, await this.reads("market", { ticker: "SPY" }), onSent)) };
     }
     // the prices come from a server of their own: when it is away, that is what is wrong, not testnet
     const now = await this.ticks.latest().catch(() => undefined);
@@ -167,14 +167,14 @@ export class Cheater {
     return { cheat, call, ...got, target, untouched: target.state === TradeState.Open && target.owner === p.owner && target.stake === p.stake };
   }
 
-  /** Two prices signed by all three reporters, the newer one no later than `from`, at least `apart` seconds between them. */
+  /** Two prices signed by all reporters, the newer one no later than `from`, at least `apart` seconds between them. */
   private async pair(from: number, to: number, apart: number = TRADE.tick): Promise<{ first: Tick; second: Tick }> {
     let second: Tick | undefined;
     for (let at = from; at >= to; at -= TRADE.tick) {
       if (second && second.at - at < apart) continue;
       if (second && second.at - at > 60) break;
       const t = await this.ticks.at(at).catch(() => undefined);
-      if (t?.reports.length !== 3) continue;
+      if (!t || t.reports.length < 3) continue;
       if (second) return { first: t, second };
       second = t;
     }
