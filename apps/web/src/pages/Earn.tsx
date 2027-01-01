@@ -48,7 +48,7 @@ export default function Earn() {
               <Stat k="Trades" v={earned ? fixed(earned.count, 0) : "--"} sub={earned?.count ? `$${compact(earned.size, 1)} in size` : undefined} />
             </dl>
             <dl className="grid grid-cols-3 gap-6 border-t border-line pt-6 max-lg:gap-3 max-lg:pt-5" data-mine>
-              <Stat k="Your deposit" v={typeof p.put === "number" ? usd(p.put) : "--"} />
+              <Stat k="Your deposit" v={p.shares === 0 ? usd(0) : typeof p.put === "number" ? usd(p.put) : "--"} />
               <Stat k="Worth now" v={p.mine === undefined ? "--" : usd(p.mine)} />
               <Stat k="You earned" v={won === undefined ? "--" : <span className={won ? tone(won) : ""}>{signedUsd(won)}</span>} />
             </dl>
