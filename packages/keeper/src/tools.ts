@@ -20,8 +20,8 @@ import {
   realisedVol,
   StressLens,
   TESTNET,
-  Ticks,
-  Trade,
+  Ticks, ticksOf, TradePools,
+  connectTrade,
   TradeState,
   TradeWhy,
   worthAt,
@@ -158,13 +158,14 @@ async function fundView(key: string) {
 
 /** Trade and the newest tick. Without a contract or a price it says so, and never answers with an older one. */
 async function trading() {
-  if (!DEPLOYED.trade) throw new Error("Trading isn't open yet.");
-  const t = await Trade.connect(TESTNET);
-  const [markets, pool, tick] = await Promise.all([t.markets(), t.pool(), new Ticks(TICKS_URL).latest().catch(() => undefined)]);
-  return { t, markets, pool, tick };
+  if (!CONTRACT) throw new Error("Trading isn't open yet.");
+  const t = await connectTrade(TESTNET, undefined, CONTRACT);
+  const [markets, stopped, tick] = await Promise.all([t.desk(), t.stopped(), new Ticks(TICKS_URL).latest().catch(() => undefined)]);
+  return { t, markets, stopped, tick };
 }
-const DEPLOYED: { trade?: string; ticks?: string } = TESTNET.d as object;
-const TICKS_URL = setting("MOCHLOS_TICKS") ?? DEPLOYED.ticks ?? "https://mochlos-api.201-18-198-162.sslip.io/api/ticks";
+/** The contract the page trades in: MOCHLOS_TRADE=trade_pools with a page that was built with VITE_TRADE=pools. */
+const CONTRACT = (TESTNET.d as Record<string, string | undefined>)[setting("MOCHLOS_TRADE") || "trade"];
+const TICKS_URL = setting("MOCHLOS_TICKS") ?? ticksOf(TESTNET, CONTRACT) ?? "https://mochlos-api.201-18-198-162.sslip.io/api/ticks";
 const NO_PRICE = "no price right now: nothing opens and nothing is liquidated";
 const usd14 = (v: bigint) => Number(v) / 1e14;
 const cents = (v: number) => Math.round(v * 100) / 100;
@@ -173,20 +174,22 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
   const a = (input ?? {}) as Record<string, unknown>;
   switch (name) {
     case "trade_markets": {
-      const { markets, pool, tick } = await trading();
+      const { t, markets, stopped, tick } = await trading(), many = t instanceof TradePools, one = markets[0]?.pool;
       return {
         price_time: tick ? new Date(tick.at * 1000).toISOString() : null,
-        new_positions: pool.stopped ? "stopped for now; closing always works" : tick ? "open" : NO_PRICE,
-        markets: markets.map(({ market: m, book: b }) => {
+        new_positions: stopped ? "stopped for now; closing always works" : tick ? "open" : NO_PRICE,
+        markets: markets.map(({ market: m, book: b, pool: p }) => {
           const now = tick && priceIn(tick, m.ticker, m.tolerance_bps);
-          return { ticker: m.ticker, name: assetInfo(m.ticker).name, price_usd: now ? cents(usd14(now.price)) : null, most_leverage: m.max_leverage / 100, prices_agree_within_pct: m.tolerance_bps / 100, held_long_usd: n(b.long.size), held_short_usd: n(b.short.size) };
+          return { ticker: m.ticker, name: assetInfo(m.ticker).name, price_usd: now ? cents(usd14(now.price)) : null, most_leverage: m.max_leverage / 100, prices_agree_within_pct: m.tolerance_bps / 100, held_long_usd: n(b.long.size), held_short_usd: n(b.short.size), ...(many && { pool_usdc: n(p.usdc), pool_free_usdc: n(p.usdc - p.locked) }) };
         }),
         price_source: priceSource(assetInfo("SPY")),
-        pool: { usdc: n(pool.usdc), locked_for_winners: n(pool.locked), free: n(pool.usdc - pool.locked), note: "The other side of every trade. On testnet its money is the Mochlos team's plus anyone's who joins." },
+        ...(many
+          ? { pools: "Every market has a pool of its own, the other side of that market's trades and of no others. On testnet their money is the Mochlos team's plus anyone's who joins." }
+          : one && { pool: { usdc: n(one.usdc), locked_for_winners: n(one.locked), free: n(one.usdc - one.locked), note: "The other side of every trade. On testnet its money is the Mochlos team's plus anyone's who joins." } }),
       };
     }
     case "quote_trade": {
-      const { markets, pool, tick } = await trading();
+      const { markets, stopped, tick } = await trading();
       const found = markets.find((x) => x.market.ticker === a.ticker);
       if (!found) throw new Error(`${String(a.ticker)} can't be traded here`);
       const m = found.market, long = Boolean(a.long), stake = Number(a.stake_usdc), leverage = Math.round(Number(a.leverage) * 100);
@@ -194,7 +197,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
       if (leverage < 200 || leverage > m.max_leverage) throw new Error(`${m.ticker} takes 2x to ${m.max_leverage / 100}x.`);
       const now = tick && priceIn(tick, m.ticker, m.tolerance_bps);
       if (!now) return { quote: null, reason: NO_PRICE };
-      const room = (side: boolean) => Math.floor(n(mostNow(pool, m, found.book, side, leverage).stake));
+      const room = (side: boolean) => Math.floor(n(mostNow(found.pool, m, found.book, side, leverage).stake));
       const q = quoteTrade({ stake: toUnits(stake), leverage, long, price: now.toOpen(long), spreadBps: m.spread_bps });
       return {
         ticker: m.ticker,
@@ -212,7 +215,7 @@ export async function runTool(name: string, input: unknown): Promise<unknown> {
         largest_stake_now_usdc: { long: room(true), short: room(false) },
         most_to_lose_usdc: stake,
         most_to_win_usdc: n(q.maxWin),
-        new_positions: pool.stopped ? "stopped for now" : "open",
+        new_positions: stopped ? "stopped for now" : "open",
         opens_at: "the first price after the order, not this one",
       };
     }
