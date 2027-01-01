@@ -53,7 +53,8 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
 
 ## Trade, up to 50x
 
-- **Two contracts.** What follows is about the one the page uses, with 40 markets up to 50x. The first one, six markets up to 20x, still runs with its
+- **Three contracts.** The page trades in the one with [a pool for each market](docs/HOW.md#pools), 40 markets up to 50x. The one with a single pool for the same 40 markets still runs for what is open in it. What follows is true of both; where it gives shares of the pool,
+  they are the single pool's, and the last points say what is different with 40 pools. The first one, six markets up to 20x, still runs with its
   own pool and three reporters. It differs in three points: all of the pool may be locked, a take profit on the wrong side pays up to 1% less than the tick, and its reporters come from the stock feed.
 - **Whoever has our server decides the price.** Five reporters sign a price every ten seconds, and all five keys are on our
   server. With two of them somebody could open, close and liquidate at any price. Pyth Pro is not connected.
@@ -100,8 +101,8 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
     waits for its owner's signature, until the ticker has a price again or the position is gone.
   - Money that open positions could win stays. No position opens when more than three quarters of the pool would be locked. The pool can shrink after that.
     [The contract](contracts/trade/src/lib.rs#L710) checks that it can cover existing locks and the new win.
-- **A pool for each market.** [The newer contract](docs/HOW.md#pools) has the same rules, reporters and admin powers, and 40 pools. Every stake, lock, share and fee is kept per market, and a position can only be paid from
-  its own market's pool. All of it still lies in one contract, so a mistake in its code could reach every pool. Its limits allow more against a smaller pool: one position up to half of it, longs minus shorts up to all of it.
+- **A pool for each market.** The contract the page uses has the same rules, reporters and admin powers as the one with a single pool. Every stake, lock, share and fee is kept per market, and a position can only be paid from
+  its own market's pool: a crash on all markets can cost each pool up to three quarters, and a market without a price holds up only its own. All of it still lies in one contract, so a mistake in its code could reach every pool. Its limits allow more against a smaller pool: one position up to half of it, longs minus shorts up to all of it.
   So a jump costs more of one pool: with 100% net and 200% in all, 8% between two ticks costs at most 12% of it, if the losing side has nothing left to pay with. The admin can change limits for new positions, as before.
 - **The hedge is a normal position** of whoever presses it, with its own stake and its own liquidation. The contract doesn't know that it is one, and nothing adjusts it.
 - **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the

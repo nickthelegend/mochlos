@@ -30,7 +30,7 @@ The random run has three pools instead of one, nine runs of 500 steps instead of
 
 **Offline.** 344 tests passed: 149 of the SDK, 62 of the keeper, 73 of the reporters, 60 of the page. The code check at 17:12 UTC found all 35 contracts on testnet to be their source, byte for byte.
 
-**At real prices, on a copy.** Our server doesn't sign prices for [the new contract](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) yet. So this ran on [a copy](https://stellar.expert/explorer/testnet/contract/CCDZTN2V6UP4NTCPUZ34XWA52BBO3VGQHK6K5VTNIVTBX4ANFLEQRRBF) of the same code with the same 40 pools. Its reporters' keys were made for it on our Mac, and they read
+**At real prices, on a copy.** Our server didn't sign prices for [the new contract](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) yet when we ran this. So it ran on [a copy](https://stellar.expert/explorer/testnet/contract/CCDZTN2V6UP4NTCPUZ34XWA52BBO3VGQHK6K5VTNIVTBX4ANFLEQRRBF) of the same code with the same 40 pools. Its reporters' keys were made for it on our Mac, and they read
 the same five exchanges. The wallets were throwaway ones of ours ([every step](deployments/pools-proof.jsonl)):
 
 - 1,000 USDC [into NVDA's pool](https://stellar.expert/explorer/testnet/tx/cc4586d5da09f309d1d47fc3854eadc96f9accef7e17d36f0cf0dff3680cfa2f) and 500 [into SPY's](https://stellar.expert/explorer/testnet/tx/7ad8a2b82286b0d722b0027af809716f2dbe5e9609aaa9c24d04321e3e4b7261), from one wallet.
@@ -50,7 +50,11 @@ So it [hedged](https://stellar.expert/explorer/testnet/tx/5aac632a24c0740dd6bea2
 The list of pools, a pool's page, its Hedge and the first pool at 375, 390, 768, 1000, 1180 and 1440 px: 24 of 24 pictures without a cut text, at most 41 words on the first screen.
 Built without the switch, the page is the one from before: 14 of 14 pictures, with the one pool.
 
-**Not tried:** a trade in the new contract itself, because nobody signs for it yet; a hedge that is liquidated at real prices; a deposit from Freighter; Withdraw on the page, which is free only an hour after the deposit: the two withdrawals above came from a script.
+<!-- LIVE RUN -->
+
+**On the page online,** in the contract with the 40 pools itself: **not run yet.** This is the place for that run and its transactions.
+
+**Not tried:** a hedge that is liquidated at real prices; a deposit from Freighter; Withdraw on the page, which is free only an hour after the deposit: the two withdrawals above came from a script.
 
 ### January 1: Trade's second version
 

@@ -6,7 +6,7 @@
   you ── stake, side, leverage ──▶ Trade ◀── the next eligible tick for a market order ── anyone (our keeper)
                                      │
                                      ▼
-                         the pool locks the most you can win
+                         the market's pool locks the most you can win
 ```
 
 - **The price.** Every ten seconds five reporters sign what Kraken, Gate, Hyperliquid, Aster and Raydium show. [Each market](MARKETS.md) has two or three of them. Trade takes the median of three qualifying prices,
@@ -23,8 +23,8 @@
 - **Exits and limits.** Take profit, stop loss, a limit price that waits up to 7 days, closing a part, adding stake.
 - **Anyone can be the keeper.** Filling an order, an exit and a liquidation can pay up to 0.02 USDC, capped by the fee. Ours looks at every
   price. When it is silent, the page does it for your own positions.
-- **The pool** is the other side of every trade. It keeps what losers lose, pays winners, and carries the part of a loss that is bigger
-  than a stake. Its limits per ticker are in the table below. No position opens when more than 75% of the pool would be locked. If the pool shrinks, the locked share can rise. A deposit or withdrawal targets the next eligible tick. [Missing prices can delay a withdrawal](../SECURITY.md#trade-up-to-20x). Shares stay an hour, and 0.1% stays
+- **The pool** of its market is the other side of every trade: [each market has its own](#pools). It keeps what losers lose, pays winners, and carries the part of a loss that is bigger
+  than a stake. Its limits are [further below](#pools). No position opens when more than 75% of the pool would be locked. If the pool shrinks, the locked share can rise. A deposit or withdrawal targets the next eligible tick. [Missing prices can delay a withdrawal](../SECURITY.md#trade-up-to-20x). Shares stay an hour, and 0.1% stays
   when they leave.
 
 | | Most leverage | One position | All together | Longs minus shorts | Opens worse by |
@@ -38,7 +38,7 @@
 | URNM, DRAM, TQQQ, MU, INTC, PLTR, SPCX, MSTR, COIN, HOOD, CRCL, SNDK | 10x | 3% | 10% | 5% | URNM 0.16%, TQQQ 0.01% |
 | SOXL, SOXS, KORU | 5x | 3% | 10% | 5% | 0% |
 
-The three shares are of the pool. [All 40 markets, their exchanges and why they have these numbers](MARKETS.md). The admin can change them for new positions.
+The three shares in the middle are those of [the contract with one pool](#contracts) for all 40 markets, which the page used until January 2, 2027. With a pool for each market they are [other ones](#pools). [All 40 markets, their exchanges and why they have these numbers](MARKETS.md). The admin can change them for new positions.
 
 **The first Trade,** six markets up to 20x, still runs with its own pool, prices and keeper: [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS). Positions opened there are closed there.
 
@@ -46,8 +46,8 @@ The three shares are of the pool. [All 40 markets, their exchanges and why they 
 
 ## A pool for each market
 
-A newer contract takes the same trades, but each of its 40 markets has a pool of its own: [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ). It is on testnet with 215,000 test USDC of ours in it.
-**The page doesn't trade there yet.** A page built with `VITE_TRADE=pools` does, once our server signs prices for it ([how](RUN.md#a-pool-for-each-market)).
+Each of the 40 markets has a pool of its own: [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ). The page has traded there since January 2, 2027. 215,000 test USDC in it are ours.
+Until then one pool stood behind all markets, in [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH). That contract runs on, with its prices and its keeper, for the trades still open in it and the shares in its pool. They are under Earn as "First pool"; those trades aren't shown on the page ([how to reach them](RUN.md#a-pool-for-each-market)).
 
 - **You pick the market you stand behind.** USDC in NVDA's pool takes in what NVDA's traders lose and pay, and pays what they win. No other trade touches it, and a loss there touches no other pool.
   A pool with one market in it is a narrower bet: nothing from other markets evens out a bad day.
@@ -103,7 +103,7 @@ Whoever is in a pool is the other side of its traders. With a tenth of NVDA's po
 - **Notes.** The contract prices each note itself, from how much the feed's last prices moved, with a floor per market and a 10% margin
   for the writers. It pays from the writer vault, which can never owe more than it holds.
 - **No fresh price, no trade.** Stock fund trades stop when prices are over ten minutes old. Other funds and new note sales use fifteen minutes. Trade uses separate signed ticks.
-- **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. For trades it reads the markets, the pool and your
+- **Agent.** A Claude Haiku chat on the Keeper page answers with tool calls you can open. For trades it reads the markets, the pools and your
   positions, and works out a quote; it opens none. It cannot send transactions unless you start
   it with `MOCHLOS_AGENT_KEEPER=1`.
 
@@ -113,8 +113,8 @@ What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock pri
 
 | | Address |
 |---|---|
-| **Trade and its pool**, 40 markets | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) |
-| Trade with a pool for each of the 40 markets, [not on the page yet](#pools) | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) |
+| **Trade, with a pool for each of the 40 markets** | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) |
+| Trade with one pool for the same 40 markets, on the page until January 2, still running | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) |
 | Trade's list of reporters, for both | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) |
 | The first Trade and its pool, six markets, still running | [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS) |
 | 3x SPY · 3x QQQ · 3x NVDA · −2x QQQ | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) |

@@ -62,7 +62,7 @@ const compare = (most: string): string[][] => [
   ["Most you can lose", "The stake", "Most of it: its value moves", "The premium"],
   ["Liquidation", "Yes: at 20× about 4.4% against you", "Not you. The fund can be, by Blend", "Never"],
   ["Costs", "0.05% of the size in and out, 0.005% an hour", "Blend's interest and the daily reset, inside the price", "The premium"],
-  ["The other side", "A pool of USDC", "Lenders on Blend", "The notes vault"],
+  ["The other side", POOLS ? "The market's own pool of USDC" : "A pool of USDC", "Lenders on Blend", "The notes vault"],
   ["In a wallet", "A position of yours in the contract", "A token you can pass on", "A note of yours in the contract"],
 ];
 
@@ -76,7 +76,7 @@ const YEAR: string[][] = [
 
 const NOT: [string, string][] = [
   ["An exchange.", "There is no order book of ours: the one beside the chart is an exchange's, under its name. The other side of a trade is a pool, and its price is the middle one of up to three exchanges, signed by our reporters."],
-  ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The trading pool, the lenders, the swap desk's inventory and the notes vault are the Mochlos team's money plus anyone's who joins."],
+  ["Mainnet money.", "Everything runs on Stellar testnet with test XLM and test USDC. The trading " + (POOLS ? "pools" : "pool") + ", the lenders, the swap desk's inventory and the notes vault are the Mochlos team's money plus anyone's who joins."],
   ["Liquidation-proof.", "A trade is liquidated when its stake is nearly used up. Notes can't be liquidated: the payout is prepaid. A fund can reach Blend's line (5.0× for 3× SPY): when nobody pulls it back in time, or when one price falls so far that nobody could."],
   ["A real share.", "A trade follows a price and holds no share. SPY, QQQ, NVDA, BTC, ETH and GOLD in the funds are test tokens of ours. They have no claim on the real thing: no dividends, no votes, nothing to redeem. Only their prices are real. XLM and USDC are testnet's own."],
   ["Our price opinion.", "Premiums come from the realised volatility of the feed's own history, with a floor per market, plus the writers' margin set on chain."],
@@ -126,7 +126,7 @@ export default function Docs() {
             <strong>The next price, not this one.</strong> Every ten seconds our reporters sign what the exchanges show, two or three for each market. An order and a close both take the first such price after the ledger that took them, so nobody can trade on a price they already know. When only two exchanges have a price, you get the one that is worse for you. If it is more than 0.5% worse than the one on your screen, or doesn't come within 30 seconds, the stake goes back in full.
           </li>
           <li>
-            <strong>The most you can lose is the stake,</strong> and nobody ever owes more. The most you can win is five times the stake, or half the position if that is less. That sum is locked in the pool before the position opens. $100 can win $500 at 10× and above, but only $100 at 2×.
+            <strong>The most you can lose is the stake,</strong> and nobody ever owes more. The most you can win is five times the stake, or half the position if that is less. That sum is locked in {POOLS ? "the market's pool" : "the pool"} before the position opens. $100 can win $500 at 10× and above, but only $100 at 2×.
           </li>
           <li>
             <strong>Liquidation:</strong> when what is left of the stake is 0.5% of the position's size. That is about 9.4% against you at 10×, 4.4% at 20× and 1.4% at 50×. Two prices 10 to 60 seconds apart must both be past that line, and the better one counts. You get what remains after fees, at 20× $0 to $10 per $100. A price that jumps, as at the opening of the US market, can take all of it.
@@ -157,7 +157,7 @@ export default function Docs() {
             <strong>Deposit and withdraw</strong> on <Link to="/earn">Earn</Link>. Both are asked for first and settle at the next price, like an order, with the open positions' profit and loss counted in. If you would get less than you accepted, it all comes back. When no price comes in time, a deposit comes back too. For a withdrawal you choose: ask again, or take the lowest value, where every open position counts as if it had won the most it can. Shares stay for an hour after a deposit, and 0.1% stays behind when you leave. Only money that isn't locked can go.
           </li>
           <li>
-            <strong>Limits</strong> per market, for one position, for all of them, and for longs against shorts, keep one day from emptying it. At most 75% of the pool can be locked at once.
+            <strong>Limits</strong> per market, for one position, for all of them, and for longs against shorts, keep one day from emptying {POOLS ? "its pool" : "it"}. At most 75% of {POOLS ? "a" : "the"} pool can be locked at once.
           </li>
           {POOLS ? (
             <li>
@@ -290,7 +290,7 @@ export default function Docs() {
             <strong>The stock prices are ours:</strong> we run the reporters. If they stop, nothing opens. If they lied, trades, funds and notes would believe them.
           </li>
           <li>
-            <strong>The trading pool can lose:</strong> winners are paid from it, and so is every loss beyond a stake.
+            <strong>{POOLS ? "A trading pool" : "The trading pool"} can lose:</strong> winners are paid from it, and so is every loss beyond a stake.
           </li>
           <li>
             <strong>Oracle staleness:</strong> the stock funds do nothing on a price older than 10 minutes, the crypto funds on one older than 15; notes are not sold on an old price either. The page then says "No fresh price: it waits".

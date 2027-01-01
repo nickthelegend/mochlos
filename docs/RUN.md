@@ -63,17 +63,17 @@ The contract itself: `scripts/deploy-perps.sh`, its 40 markets: `scripts/perps-m
 
 ## A pool for each market
 
-[The contract with 40 pools](HOW.md#pools) is on testnet next to the one the page uses. Putting it online takes three steps, in this order:
+The page online trades in [the contract with 40 pools](HOW.md#pools). `VITE_TRADE` chooses it when the page is built:
 
 ```bash
-deploy/up.sh perps-ticks ssh root@server                  # the same reporters, now signing each price for both contracts
-deploy/up.sh pools-keeper ssh root@server                 # a keeper of its own, with its own eight accounts
-VITE_TRADE=pools scripts/deploy-web.sh <vercel project>   # a page that trades there
+VITE_TRADE=pools pnpm start --fresh                       # on your own computer, the page as it is online
+deploy/up.sh perps-ticks ssh root@server                  # the reporters sign each price for both contracts
+deploy/up.sh pools-keeper ssh root@server                 # the keeper of the 40 pools, with its own eight accounts
+VITE_TRADE=pools scripts/deploy-web.sh <vercel project>   # the page online
 ```
 
-Without `VITE_TRADE` the page is built as before and trades with the one pool. With it, Earn is a list of pools, positions open in the new contract, and whoever still has shares in
-the one pool finds them under Earn as "First pool". **Positions still open in the old contract aren't shown on that page,** so close them first, or wait until none is open. The chat's trading tools follow
-with `MOCHLOS_TRADE=trade_pools` on its server.
+Without `VITE_TRADE` the page trades in the contract with one pool, as it did until January 2, 2027. That is also the way back, and the way to a trade that is still open there: **the page with the pools doesn't show it.**
+Shares in the one pool are on both, here under Earn as "First pool". The chat's trading tools follow with `MOCHLOS_TRADE=trade_pools` on its server.
 
 `scripts/deploy-pools.sh` deployed the contract, listed its markets and made the first deposits; run again, it only does what is missing. `scripts/deploy-pools.sh proof` makes a second copy with
 reporters' keys of its own. `packages/keeper/drill/pools.ts` is a run through two pools, a trade and its hedge at real prices.

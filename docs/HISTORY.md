@@ -17,6 +17,7 @@ UTC; `git log` shows the author's own time, 4 hours ahead until Dec 19 and 5.5 a
 | Dec 30 | [`1b0e444`](https://github.com/nickthelegend/mochlos/commit/1b0e444) to [`bcae8df`](https://github.com/nickthelegend/mochlos/commit/bcae8df) | The page that shows how trades are checked, /play, Cover and its replay of past windows, the guard against share splits, and the public price check, followed by Play recovery and short charts |
 | Dec 31 | [`37b4861`](https://github.com/nickthelegend/mochlos/commit/37b4861) to [`474e39b`](https://github.com/nickthelegend/mochlos/commit/474e39b) | Browser results, Play button and trade chart fixes |
 | Jan 1 | [`b837a8a`](https://github.com/nickthelegend/mochlos/commit/b837a8a) and after | Trade's second version: 40 markets, up to 50x, prices from five exchanges, its own pool and keeper. The app rebuilt as a trading terminal |
+| Jan 2, after the event's deadline | [`41be744`](https://github.com/nickthelegend/mochlos/commit/41be744) and after | A pool for each of the 40 markets, and the Hedge button. Written and put on testnet in the evening of January 1, on the page since January 2 |
 
 **Shared with our other Stellar projects of the same days.** The chat's loop (`packages/keeper/src/agent.ts`) and the motion
 helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fee bump and the top-up

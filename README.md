@@ -3,17 +3,17 @@
 
 **Trade ETFs and stocks with leverage, on Stellar.** 40 markets, long or short, up to 50x, 24/7.
 
-Pick SPY, Nvidia or gold, choose long or short, and set your leverage. A pool of USDC on Stellar pays what you win and keeps what you lose. *Mochlos* (μοχλός) is Greek for "lever".
+Pick SPY, Nvidia or gold, choose long or short, and set your leverage. A pool of USDC on Stellar, one for each market, pays what you win and keeps what you lose. *Mochlos* (μοχλός) is Greek for "lever".
 
 **[Open the terminal](https://mochlos-stellar.vercel.app/trade/SPY)** · [All 40 markets](docs/MARKETS.md) · [How it works](docs/HOW.md) · [Watch the film](https://mochlos-stellar-film.vercel.app) · [For judges](#for-judges) · [Proof on testnet](#proof)
 
-**New here:** an order fills at a price signed after it, and the largest win is locked in the pool before the position opens.
+**New here:** an order fills at a price signed after it, and the largest win is locked in the market's pool before the position opens.
 
 It runs on Stellar testnet with test money. Press **Start with test money** and your browser gets a wallet with test USDC.
 
 ![The Mochlos terminal: SPY at 50x with its chart, take profit, stop loss and liquidation line, Kraken's order book and the order ticket](docs/media/trade.jpg)
 
-The terminal on January 1, 2027. The book in the middle is Kraken's own, shown for reference: your order goes to the pool, not into that book.
+The terminal on January 1, 2027. The book in the middle is Kraken's own, shown for reference: your order goes to the market's pool, not into that book.
 
 ## What you can trade
 
@@ -38,7 +38,8 @@ The more wildly a market moves, the lower its limit. [Every market with its exch
 - **Trade day and night.** When the US exchange is closed, trading goes on here, and the page says so.
 - **Cover what you hold.** You have $1,000 of SPY elsewhere? One tap opens the short that matches it. It takes a rise away too. [What it would have done on past prices](docs/COVER.md)
 - **See it all in Portfolio:** positions, orders and history, each with its receipt on Stellar.
-- **Earn:** put USDC into the pool on the other side of the trades. It takes in the fees and what traders lose, and pays what they win. So a share can rise or fall. A deposit stays for an hour at least, and 0.1% stays in the pool when you leave.
+- **Earn:** pick a market and put USDC into its pool, the other side of its trades. It takes in the fees and what traders lose, and pays what they win. So a share can rise or fall. A deposit stays for an hour at least, and 0.1% stays in the pool when you leave.
+- **Hedge** what a pool does to you: one button opens the trade that cancels it.
 - **Hold 3x in one token.** 3x SPY, 3x QQQ, 3x NVDA, −2x QQQ and six more on coins and gold. The contract runs the loan in [Blend](https://blend.capital), and you never get a margin call. The token itself can lose most of its value.
 - **Buy a capped note.** "SPY up to +2% by tomorrow, at 3x", for a small premium. The premium is the most you can lose. There are 27 markets for notes. A vault that anybody can join sells them: it keeps the premiums and pays what the notes win.
 
@@ -49,7 +50,7 @@ flowchart LR
   ex["Kraken, Gate, Hyperliquid,<br/>Aster, Raydium"] --> rep["Five reporters sign<br/>a price every 10 seconds"]
   you["You<br/>stake, side, leverage"] --> trade["Trade contract<br/>on Stellar"]
   rep --> trade
-  trade <--> pool["USDC pool<br/>pays wins, keeps losses and fees"]
+  trade <--> pool["The market's own USDC pool<br/>pays wins, keeps losses and fees"]
 ```
 
 1. **You order.** Your stake goes into the contract. The size, the liquidation price and the fees are on screen before you sign.
@@ -70,20 +71,22 @@ The last two rows open a position at midnight UTC on each day of the year to Dec
 
 [All the rules, limits and fees](docs/HOW.md#trade) · [Where the prices come from](docs/STOCK-PRICES.md)
 
-## Next: a pool for each market
+## A pool for each market
 
-Today one pool stands behind all 40 markets. A newer contract gives each market its own. Put USDC behind Nvidia, and you take in what Nvidia's traders pay and lose, pay what they win, and have nothing to do with the other 39.
+Every market has its own USDC pool. Put USDC behind Nvidia, and you take in what Nvidia's traders pay and lose, pay what they win, and have nothing to do with the other 39.
 
 **Hedge** is one button on a pool's page. It shows how far you are long or short through your part of the pool, and opens the trade that cancels it.
 
-It is on testnet as [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ), with 215,000 test USDC of ours in its pools. **The page online doesn't use it yet,** and our server doesn't sign prices for it yet. We ran it at real prices on a copy with reporters' keys of its own: [every step with its transaction](TESTING.md#pools). [How it works, and what a hedge doesn't cover](docs/HOW.md#pools)
+The page has traded this way since January 2, 2027, in [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ). We added it after the event's deadline. Until then one pool stood behind all 40 markets. That contract, [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH), keeps running for the trades still open in it, and whoever has shares in its pool finds them under Earn as **First pool**.
+
+[How it works, and what a hedge doesn't cover](docs/HOW.md#pools) · [A run through two pools and a hedge, every step with its transaction](TESTING.md#pools)
 
 ## On Stellar
 
 | Contract | Address | What it does |
 |---|---|---|
-| [**Trade and its pool**](contracts/trade/src/lib.rs) | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) | Orders, positions, liquidations, signed prices and the USDC pool, for all 40 markets |
-| [Trade with a pool for each market](contracts/trade/src/lib.rs) | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) | The same trades, and 40 pools instead of one. [Not on the page yet](#next-a-pool-for-each-market) |
+| [**Trade, with a pool for each market**](contracts/trade/src/lib.rs) | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) | Orders, positions, liquidations, signed prices and the USDC pools, for all 40 markets |
+| [Trade with one pool](https://github.com/nickthelegend/mochlos/blob/9dce7e4/contracts/trade/src/lib.rs) | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) | The same 40 markets with one pool, on the page until January 2. Still runs for what is open in it |
 | [List of reporters](contracts/reporters/src/lib.rs) | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) | Who may sign a price. Trade takes a new key a day after it was announced, at the earliest |
 | [3x tokens](contracts/fund/src/lib.rs) | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) 3x SPY · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) 3x QQQ · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) 3x NVDA · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) −2x QQQ | A normal Stellar token each. A buy is one transaction: flash loan, swap, collateral |
 | [Notes and their vault](contracts/notes/src/lib.rs) | [`CA33…WU25`](https://stellar.expert/explorer/testnet/contract/CA33O4UZDF5J67G2R2Z62FL5AHAFM2RGOVSVAPJAEJRNHP3J26MOWU25) | Prices a note, locks its whole payout, settles it |
@@ -109,7 +112,7 @@ It is on testnet as [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/cont
 
 ## Proof
 
-On January 1, 2027 we opened and closed each of the 40 markets once at its highest leverage, at real prices. [All 40](deployments/perps-proof.jsonl)
+On January 1, 2027 we opened and closed each of the 40 markets once at its highest leverage, at real prices. [All 40](deployments/perps-proof.jsonl). That was in the contract with one pool, and so are the trades below, unless a row says otherwise. The newer one has the same rules for a trade.
 
 | Claim | On testnet | Code |
 |---|---|---|
@@ -118,8 +121,8 @@ On January 1, 2027 we opened and closed each of the 40 markets once at its highe
 | A stock short, with margin added | [`e2c1da30`](https://stellar.expert/explorer/testnet/tx/e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788) NVDA at 25x, [`37552842`](https://stellar.expert/explorer/testnet/tx/3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98) 5 USDC more behind it, [`19efabea`](https://stellar.expert/explorer/testnet/tx/19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4) closed | [`add`](contracts/trade/src/lib.rs#L223) |
 | A stop loss closes by itself | [`8d9be5c9`](https://stellar.expert/explorer/testnet/tx/8d9be5c9a65c2b966fb28a9e58965e0adb82c3d579ff9d93ab3cdd5c2cb674fd) set on QQQ, [`7ec06b88`](https://stellar.expert/explorer/testnet/tx/7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0) reached | [`trigger`](contracts/trade/src/lib.rs#L391) |
 | A cancelled limit order comes back in full | [`d77171dc`](https://stellar.expert/explorer/testnet/tx/d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b) AAPL, [`d2b96d54`](https://stellar.expert/explorer/testnet/tx/d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793) back | [`cancel`](contracts/trade/src/lib.rs#L204) |
-| Anybody can put USDC into the pool | [`74dacb94`](https://stellar.expert/explorer/testnet/tx/74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c) 200 USDC in, an hour later [`f10f904d`](https://stellar.expert/explorer/testnet/tx/f10f904d37f1abb66382f56aba3102d2ce9473d5f9575f19bec241656e7a5f92) 199.81 out | [`ask_deposit`](contracts/trade/src/lib.rs#L470) |
-| One market's pool doesn't touch another's. Not on the page yet, tried on a copy | [`14841ba2`](https://stellar.expert/explorer/testnet/tx/14841ba23650f0805a8087c0560acdb77b884dc38522b7159c73e2e517f51e32) a 2,500 USD long against NVDA's pool, [`861b9335`](https://stellar.expert/explorer/testnet/tx/861b93350a6fbe77bddc2fcf7717cb647e1b1bdd9998d2643a960f7a2087a4ee) closed. SPY's pool stayed at 10,500.0000 USDC | [`pools_test.rs`](contracts/trade/src/pools_test.rs) |
+| Anybody can put USDC into a pool | [`74dacb94`](https://stellar.expert/explorer/testnet/tx/74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c) 200 USDC in, an hour later [`f10f904d`](https://stellar.expert/explorer/testnet/tx/f10f904d37f1abb66382f56aba3102d2ce9473d5f9575f19bec241656e7a5f92) 199.81 out | [`ask_deposit`](contracts/trade/src/lib.rs#L470) |
+| One market's pool doesn't touch another's. On a copy of the newer contract | [`14841ba2`](https://stellar.expert/explorer/testnet/tx/14841ba23650f0805a8087c0560acdb77b884dc38522b7159c73e2e517f51e32) a 2,500 USD long against NVDA's pool, [`861b9335`](https://stellar.expert/explorer/testnet/tx/861b93350a6fbe77bddc2fcf7717cb647e1b1bdd9998d2643a960f7a2087a4ee) closed. SPY's pool stayed at 10,500.0000 USDC | [`pools_test.rs`](contracts/trade/src/pools_test.rs) |
 | A hedge cancels what a pool does to you. On the same copy | [`830b8e25`](https://stellar.expert/explorer/testnet/tx/830b8e2551498b267352772644765da35d42b3f0b7a2973050a2ac559e8c1252) opened 500 USD long against 499.99 short, [`8947362d`](https://stellar.expert/explorer/testnet/tx/8947362d45b5c5764b049851b7f5a8c557e999b0e567e21fce217c0ffc81f830) closed | [`hedgeOf`](packages/sdk/src/trade.ts) |
 | A liquidation needs two prices past the line | [`753a5200`](https://stellar.expert/explorer/testnet/tx/753a520019bd1157d156949e2aa8a185cd4e5691538f1da87a8185b40323b9d4) at 50x. This is a drill, with made-up prices on a second copy of the contract | [`liquidate`](contracts/trade/src/lib.rs#L419) |
 | The contract checks every price and signature itself | [an old price](https://stellar.expert/explorer/testnet/tx/06b6e056dda0fd0c63198baa3ef93d45587b8128bdf7068d5081ba78066101d0), [one signature](https://stellar.expert/explorer/testnet/tx/abf75d11d59bfcac6ca7a0bfc6836b9f16be0abbf90d1be00ead32fa49c8b900) and [a wrong signature](https://stellar.expert/explorer/testnet/tx/f656ca0f8fcf2f571745d6f0fb537f969b2cd69561b703484e4e6860cf8f2714) are refused. [All seven checks](SECURITY.md#how-trades-are-checked), or [send them yourself](https://mochlos-stellar.vercel.app/checks) | [`ticks.rs`](contracts/trade/src/ticks.rs) |
@@ -150,14 +153,14 @@ You need [Node 22 or newer](https://nodejs.org) and git. No keys.
 ```bash
 npm install -g pnpm@10     # if you don't have pnpm
 git clone https://github.com/nickthelegend/mochlos && cd mochlos
-pnpm start                 # prints a link; then go to /trade/SPY
+VITE_TRADE=pools pnpm start   # prints a link; then go to /trade/SPY. Without VITE_TRADE: the contract with one pool
 ```
 
 The page on your computer uses the same contracts on testnet, and our server's signed prices. [All commands, Docker and deployment](docs/RUN.md)
 
 ### Trade from your own code
 
-[`packages/sdk`](packages/sdk/npm/README.md) reads the markets, the signed prices, positions and the pool, and sends trades. Version 0.2.0 in this repository has the 40 markets and isn't on npm yet. On npm is 0.1.0, which trades on the first contract, six markets up to 20x:
+[`packages/sdk`](packages/sdk/npm/README.md) reads the markets, the signed prices, positions and the pools, and sends trades. Version 0.2.0 in this repository has the 40 markets (`TradePools` with a pool for each, `Trade` with one for all) and isn't on npm yet. On npm is 0.1.0, which trades on the first contract, six markets up to 20x:
 
 ```bash
 npm install mochlos-sdk @stellar/stellar-sdk
@@ -169,16 +172,16 @@ node node_modules/mochlos-sdk/example.mjs trade   # opens and closes a real test
 - **Somebody who wants to act while New York is closed.** News doesn't wait for the opening bell. Here a position opens at the next price, at night and on weekends too.
 - **Somebody who holds SPY and fears a bad week.** [Cover](docs/COVER.md) is a short of the same size.
 - **The market.** Perpetuals on stocks, gold and other real things traded $3.16 trillion on 19 venues in the 36 weeks to the end of August 2026, and stocks were 62% of August ([CoinMarketCap's report](https://s3.coinmarketcap.com/uploads/CMC_RWA_Perps_Quarterly_Report_Aug_2026.pdf)). On Stellar we found a market for XLM and none for ETFs or stocks when we looked on December 24, though we may have missed one.
-- **How it earns.** 0.05% of the size to open, the same to close, and 0.005% an hour. All of it goes to the pool.
+- **How it earns.** 0.05% of the size to open, the same to close, and 0.005% an hour. All of it goes to the market's pool.
 - **Where it stands.** On testnet, and nearly all trades are our own tests. Leveraged products on stocks need a licence in many countries. That question comes before a mainnet.
 
 ## What is not real yet
 
-- **The money.** Test money on testnet. The 300,000 USDC in the trading pool, the 215,000 in the new pools, the lenders, the swap desks' stock and most of the notes vault are ours.
+- **The money.** Test money on testnet. The 215,000 USDC in the 40 pools, the 300,000 in the pool before them, the lenders, the swap desks' stock and most of the notes vault are ours.
 - **The prices are signed by us.** We run all five reporters, one per exchange, on one server. So today you trust us for these prices. When fewer than two exchanges agree, no position opens, none is liquidated, and a close waits. Pyth Pro and RedStone need a paid key.
 - **The shares.** A trade follows a price and holds no share: no dividends, no votes. The SPY, QQQ, NVDA, BTC, ETH and gold inside the 3x tokens are test tokens we issue.
-- **The pools for each market** aren't on the page online yet.
-- **The pool can lose.** Wins are paid from it, and so is any loss beyond a stake.
+- **Trades still open in the contract with one pool** aren't shown on the page any more. Our keeper still closes them at their take profit, stop loss or liquidation.
+- **A pool can lose.** Wins are paid from it, and so is any loss beyond a stake.
 - **Blend** is Blend's own code, in pools of ours. Its backstop insures nothing.
 - **Wallets.** Tested with our own wallet that speaks Freighter's protocol, not with the Freighter extension. xBull, Rabet, Hana and Albedo are wired and not tested either.
 - **No audit, no mainnet.**
