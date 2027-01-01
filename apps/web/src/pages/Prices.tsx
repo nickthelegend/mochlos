@@ -59,7 +59,7 @@ export default function Prices() {
   return (
     <section className="page wrap price-check">
       <h1 tabIndex={-1}>Check prices</h1>
-      <p>We run all three reporters. Compare us with Yahoo.</p>
+      <p>We run all the reporters. Compare us with Yahoo.</p>
       <div className="price-controls">
         <Segmented label="Our price" value={source} onChange={setSource} options={[{ value: "tick", label: "Trade tick" }, { value: "feed", label: "Stock feed" }, { value: "week", label: "Past week" }]} />
         <span>{source === "week" ? `${day(past.from)} to ${day(past.to)}` : `Regular session ${open ? "open" : "closed"}`}</span>

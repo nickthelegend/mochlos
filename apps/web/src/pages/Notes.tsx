@@ -13,9 +13,9 @@ import { Btn, TapLink } from "../motion/kit";
 type Filter = "all" | AssetKind;
 /** Each shelf has one cap for all its markets, so stocks and ETFs can share one. */
 const SHELVES: { kind: AssetKind; also?: AssetKind; name: string; tab?: string }[] = [
-  { kind: "etf", also: "stock", name: "Stocks and ETFs", tab: "Stocks, ETFs" },
+  { kind: "etf", also: "stock", name: "Stocks and ETFs", tab: "Stocks" },
   { kind: "crypto", name: "Crypto" },
-  { kind: "fx", name: "Currencies" },
+  { kind: "fx", name: "Currencies", tab: "FX" },
   { kind: "metal", name: "Metals" },
 ];
 const shelfOf = (kind: AssetKind) => SHELVES.find((s) => s.kind === kind || s.also === kind)!.kind;

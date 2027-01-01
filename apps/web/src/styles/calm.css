@@ -164,3 +164,10 @@
     font-size: 20px;
   }
 }
+
+/* five choices and the search button stand in one row on a phone */
+@media (max-width: 430px) {
+  .notesp .filters .seg button {
+    padding-inline: 11px;
+  }
+}
