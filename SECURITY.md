@@ -45,7 +45,9 @@ position that is furthest from its line. So that there is one, we opened #125, a
 
 **What none of this stops is us.** Whoever holds two of the reporters' keys can sign any price, and all three are ours: the next section.
 
-## Trade, up to 20x
+<a id="trade-up-to-20x"></a>
+
+## Trade, up to 50x
 
 - **Two contracts.** What follows is about the one the page uses, with 40 markets up to 50x. The first one, six markets up to 20x, still runs with its
   own pool and three reporters. It differs in three points: all of the pool may be locked, a take profit on the wrong side pays up to 1% less than the tick, and its reporters come from the stock feed.

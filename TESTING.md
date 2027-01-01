@@ -61,7 +61,7 @@ The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live
 
 The [comparison script](packages/keeper/src/verify-code.ts) checks seven Blend deployments against the hashes in
 [SHA256SUMS](contracts/vendor/blend/SHA256SUMS). For Mochlos it builds the current source and uses `91921b2` for the earlier funds,
-desk, adapter and notes contract. The December 26 Mac run below reported all 32 matches.
+desk, adapter and notes contract, and `3320324` for the first Trade. The December 26 Mac run below reported all 32 matches.
 
 Use Rust 1.94.0 with `wasm32v1-none` and Stellar CLI 30.1.0 for these builds. A mismatch fails the command.
 Missing matching tools can skip all 25 Mochlos comparisons. Missing Git history can skip the earlier builds.

@@ -23,7 +23,8 @@ if (!Number.isInteger(to) || to * 1000 > Date.now()) {
   process.exit(1);
 }
 const from = to - 365 * DAY;
-const TICKERS: [string, number][] = [["SPY", 20], ["QQQ", 20], ["GLD", 20], ["NVDA", 10], ["AAPL", 10], ["TSLA", 10]];
+/** Those whose token traded on Gate for the whole year. GLD and TSLA go on to 20x, which the first Trade allows. */
+const TICKERS: [string, number][] = [["SPY", 50], ["QQQ", 50], ["GLD", 20], ["NVDA", 25], ["AAPL", 25], ["META", 25], ["GOOGL", 25], ["AMZN", 25], ["TSLA", 20], ["MSTR", 10], ["COIN", 10], ["HOOD", 10], ["CRCL", 10]];
 const STAKE = 100n * 10_000_000n;
 
 async function hours(ticker: string): Promise<Map<number, Hour>> {
