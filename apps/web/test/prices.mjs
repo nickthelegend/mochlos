@@ -9,7 +9,7 @@ import { PERP_MARKETS } from "@mochlos/sdk";
 const MARKETS = PERP_MARKETS.length;
 
 const recorded = JSON.parse(readFileSync(new URL("../../../docs/prices.json", import.meta.url), "utf8")).summary;
-const week = Object.fromEntries(["SPY", "QQQ", "GLD", "NVDA", "AAPL", "TSLA"].map(t => [t, recorded[t]]));
+const week = Object.fromEntries(["SPY", "QQQ", "NVDA", "AAPL", "TSLA", "GLD"].map(t => [t, recorded[t]]));
 const base = process.env.BASE ?? "http://localhost:5260";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
