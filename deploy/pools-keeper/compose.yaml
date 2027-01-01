@@ -1,0 +1,38 @@
+# The keeper of Trade with a pool for each market (`trade_pools` in deployments/testnet.json): the same work as mochlos-perps-keeper, and every pool's
+# deposits and withdrawals. `deploy/up.sh pools-keeper` builds it and puts it there, after mochlos-perps-ticks. Eight ordinary testnet accounts without any rights.
+# It makes their keys at the first start, in /opt/hk/mochlos/pools-keeper/keys (mode 600). No setting and no log holds one.
+name: mochlos-pools-keeper
+services:
+  keeper:
+    build: .
+    image: hk-mochlos-pools-keeper
+    container_name: mochlos-pools-keeper
+    init: true
+    restart: unless-stopped
+    # a transaction on its way is waited for
+    stop_grace_period: 30s
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [../keys:/keys]
+    read_only: true
+    tmpfs: [/tmp:size=4m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 144m
+    memswap_limit: 144m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-pools-keeper.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && Path(`/api/perps/pools/keeper/health`)
+      - traefik.http.routers.hk-mochlos-pools-keeper.entrypoints=https
+      - traefik.http.routers.hk-mochlos-pools-keeper.tls=true
+      - traefik.http.routers.hk-mochlos-pools-keeper.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-pools-keeper.service=hk-mochlos-pools-keeper
+      - traefik.http.services.hk-mochlos-pools-keeper.loadbalancer.server.port=5264
+networks:
+  coolify:
+    external: true

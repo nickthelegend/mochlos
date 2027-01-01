@@ -6,6 +6,7 @@
 #   deploy/up.sh trade-keeper ssh root@server
 #   deploy/up.sh perps-ticks ssh root@server   the same two for Trade's second version, which has 40 markets
 #   deploy/up.sh perps-keeper ssh root@server
+#   deploy/up.sh pools-keeper ssh root@server  the keeper of Trade with a pool for each market, after perps-ticks
 # The chat needs /opt/hk/mochlos/.env first (see chat/compose.yaml), the ticks the stock reporter's keys. The keepers need nothing.
 set -euo pipefail
 what=${1-} from=keeper file=${1-}
@@ -16,7 +17,8 @@ case $what in
   trade-keeper) at=/opt/hk/mochlos/trade-keeper name=mochlos-trade-keeper first='install -d -m 700 -o 1000 -g 1000 keys' ;;
   perps-ticks) at=/opt/hk/mochlos/perps-ticks name=mochlos-perps-ticks from=reporter first='install -d -m 700 -o 1000 -g 1000 state keys' ;;
   perps-keeper) at=/opt/hk/mochlos/perps-keeper name=mochlos-perps-keeper file=trade-keeper first='install -d -m 700 -o 1000 -g 1000 keys' ;;
-  *) echo "Which one: chat, keeper, ticks, trade-keeper, perps-ticks or perps-keeper?"; exit 1 ;;
+  pools-keeper) at=/opt/hk/mochlos/pools-keeper name=mochlos-pools-keeper file=trade-keeper first='install -d -m 700 -o 1000 -g 1000 keys' ;;
+  *) echo "Which one: chat, keeper, ticks, trade-keeper, perps-ticks, perps-keeper or pools-keeper?"; exit 1 ;;
 esac
 shift
 (($#)) || { echo "How do I reach the server?"; exit 1; }

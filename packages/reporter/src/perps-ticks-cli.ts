@@ -1,5 +1,7 @@
 // The ticks of Trade's second version: 40 markets, five reporters, every ten seconds, on http://localhost:5265/perps/ticks/latest
 //   node perps-ticks.mjs                        needs TRADE or deployments/testnet.json, and PERPS_KEYS
+// A tick is signed for one contract. With a second one in deployments/testnet.json, the one with a pool for each market
+// (`trade_pools`), the same prices are signed for that too, and stand under /perps/pools/ticks/. TRADE: only this one.
 //   node perps-ticks.mjs keys                   makes the five keys if there are none, and says their public halves
 //   node perps-ticks.mjs release NVDA 10        after a jump, see jumps.ts
 // STATE: a folder for the guard's memory and the charts' medians.
@@ -49,8 +51,9 @@ if (command === "release") {
   process.exit(0);
 }
 
-const contract = process.env.TRADE || (deployment as Record<string, string>).trade;
+const d = deployment as Record<string, string>, contract = process.env.TRADE || d.trade;
 if (!contract) throw new Error("TRADE isn't set, and there is no trade in deployments/testnet.json.");
+const second = process.env.TRADE ? undefined : d.trade_pools;
 const keys = reporterKeys();
 const guard = new JumpGuard(PERPS, at("jumps.json"), at("told.json"));
 const polite = new Polite({ solana: 3 });
@@ -58,11 +61,13 @@ const pools = new Pools(polite.at(0), say, undefined, undefined, solanaKeys(["GL
 pools.start();
 // 40 markets at five exchanges: now and then a thin one has no good book. Up to four of them are told, not an alarm.
 const book = new TickBook(500, () => ({ raydium: pools.state, trade: contract }), PERPS, 4, at("medians.json"));
-const server = createServer((req, res) => book.answer(req, res));
+// it starts with the same charts, and only the first one writes them down
+const pooled = second && new TickBook(500, () => ({ raydium: pools.state, trade: second }), PERPS, 4, at("medians.json"));
+const server = createServer((req, res) => (pooled && /\/pools\/ticks\//.test(req.url ?? "") ? pooled : book).answer(req, res));
 // Traefik keeps a quiet connection for 90 s. Hanging up before it does gives a visitor a 502.
 server.keepAliveTimeout = server.headersTimeout = 120_000;
 server.listen(Number(process.env.PORT ?? 5265));
-say(`ticks for ${contract}, ${PERPS.length} markets`);
+say(`ticks for ${[contract, second].filter(Boolean).join(" and ")}, ${PERPS.length} markets`);
 
 /** An exchange that needs longer than this signs a tick without prices. */
 const PATIENCE = 4_500;
@@ -77,11 +82,12 @@ async function tick(time: number) {
       .finally(() => clearTimeout(timer));
   }));
   const shares = guard.apply(time, seen);
-  const reports: Tick["reports"] = VENUES.map((v, i) => {
+  VENUES.forEach((v, i) => {
     if (Object.keys(seen[i]!.left).length) left[v] = seen[i]!.left;
-    return signTick(contract, keys[v], v, time, seen[i]!.prices);
   });
-  book.add({ tick: { at: time, shares, reports }, left });
+  const signed = (id: string): Tick["reports"] => VENUES.map((v, i) => signTick(id, keys[v], v, time, seen[i]!.prices));
+  book.add({ tick: { at: time, shares, reports: signed(contract) }, left });
+  if (pooled) pooled.add({ tick: { at: time, shares, reports: signed(second!) }, left });
   if (time % 60 === 0) book.keep();
   // a turn that Solana isn't asked in says nothing new
   if (typeof left.RAYDIUM === "string" && left.RAYDIUM.includes("is asked every")) return;
