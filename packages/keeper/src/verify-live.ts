@@ -1,6 +1,6 @@
 // Read-only checks against the live testnet deployment. No keys needed.
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, MochlosError, Notes, notesContracts, PERP_MARKETS, poolOf, price, PriceFeed, priceIn, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, toUnits, Trade, tradeRoom } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, MochlosError, Notes, notesContracts, PERP_MARKETS, poolOf, price, PriceFeed, priceIn, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, toUnits, Trade, TradePools, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -80,6 +80,12 @@ for (const [id, url, name, many] of [[d.trade, d.ticks, "Trade", PERP_MARKETS.le
   if (!tick) continue;
   const open = markets.filter(({ market: m }) => priceIn(tick, m.ticker, m.tolerance_bps));
   ok(open.length >= markets.length * 0.8, `it has a price for ${open.length} of ${markets.length} markets`);
+}
+if (d.trade_pools) {
+  const trade = await TradePools.connect(TESTNET), [desk, holds] = await Promise.all([trade.desk(), tokenBalance(TESTNET, d.token_USDC, d.trade_pools)]);
+  const inside = desk.reduce((a, { pool: p }) => a + p.usdc + p.stakes + p.waiting, 0n), all = desk.reduce((a, { pool: p }) => a + p.usdc, 0n);
+  ok(holds >= inside && desk.every(({ pool: p }) => p.locked <= p.usdc), `Trade with a pool for each market holds ${fromUnits(holds).toFixed(2)} USDC for its ${desk.length} pools (${fromUnits(all).toFixed(2)}), every stake and every order; no pool has more locked than it has`);
+  ok(desk.length === PERP_MARKETS.length && desk.every(({ pool: p }) => p.usdc > 0n), `each of its ${desk.length} markets has a pool with money in it, the smallest ${fromUnits(desk.reduce((a, { pool: p }) => (p.usdc < a ? p.usdc : a), all)).toFixed(2)} USDC`);
 }
 if (fail) {
   console.log(`${fail} check(s) failed`);
