@@ -50,5 +50,7 @@ export const TESTNET_DEPLOYMENT = {
   "ticks": "https://mochlos-api.201-18-198-162.sslip.io/api/perps/ticks",
   "trade_v1": "CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS",
   "ticks_v1": "https://mochlos-api.201-18-198-162.sslip.io/api/ticks",
-  "reporters": "CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA"
+  "reporters": "CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA",
+  "trade_pools": "CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ",
+  "ticks_pools": "https://mochlos-api.201-18-198-162.sslip.io/api/perps/pools/ticks"
 } as const;
