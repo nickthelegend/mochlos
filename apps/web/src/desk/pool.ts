@@ -1,7 +1,7 @@
 /** The pools' own numbers, each read from the contract. */
 import { useMemo } from "react";
 import { TRADE, type TickerPool } from "@mochlos/sdk";
-import { behind, ONE, poolAt, useDesk, useLp, useMyPools, usePut, type Desk, type Place } from "../lib/desk";
+import { behind, ONE, poolAt, putFor, useDesk, useLp, useMyPools, usePut, type Desk, type Place } from "../lib/desk";
 import { useEarned } from "../lib/fills";
 import { n7 } from "../lib/format";
 import { FRESH, now, POOLS, useTick } from "../lib/ticks";
@@ -25,7 +25,7 @@ export function usePool(place: Place = ONE) {
   const desk = useDesk(place.id);
   const lp = useLp(place, address).data;
   const earned = useEarned(place.id, place.ticker);
-  const put = usePut(place, address).data;
+  const put = putFor(usePut(place, address).data, lp?.shares);
   const { b, worth, price } = value(desk.data, place.ticker, fresh(useTick(place.line)));
   const sum = (side: "long" | "short") => b && b.markets.reduce((t, m) => t + n7(m.book[side].size), 0);
   return {

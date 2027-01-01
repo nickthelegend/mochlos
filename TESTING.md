@@ -13,9 +13,9 @@ On January 1, 2027 we reran the offline suite and Trade's Rust tests, and traded
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 344 | 344 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 345 | 345 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **616** | 615 passed, 1 skipped |
+| **Total** | | **617** | 616 passed, 1 skipped |
 
 These totals combine the runs below. The offline count includes IPv6 port cases when loopback is available.
 The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live reporter tests](packages/reporter/test/live), browser scripts and live reads are outside the total.
@@ -28,7 +28,7 @@ The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live re
 What one pool has locked holds up nobody in another. A hedge cancels the exposure when the price rises and when it falls, to within its fees.
 The random run has three pools instead of one, nine runs of 500 steps instead of six, and checks after every call that at most one pool has changed. [Ten mistakes made on purpose](deployments/pools-mistakes.log): the tests catch all ten.
 
-**Offline.** 344 tests passed: 149 of the SDK, 62 of the keeper, 73 of the reporters, 60 of the page. The code check at 17:12 UTC found all 35 contracts on testnet to be their source, byte for byte.
+**Offline.** 345 tests passed: 149 of the SDK, 62 of the keeper, 73 of the reporters, 61 of the page. The code check at 17:12 UTC found all 35 contracts on testnet to be their source, byte for byte.
 
 **At real prices, on a copy.** Our server didn't sign prices for [the new contract](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) yet when we ran this. So it ran on [a copy](https://stellar.expert/explorer/testnet/contract/CCDZTN2V6UP4NTCPUZ34XWA52BBO3VGQHK6K5VTNIVTBX4ANFLEQRRBF) of the same code with the same 40 pools. Its reporters' keys were made for it on our Mac, and they read
 the same five exchanges. The wallets were throwaway ones of ours ([every step](deployments/pools-proof.jsonl)):

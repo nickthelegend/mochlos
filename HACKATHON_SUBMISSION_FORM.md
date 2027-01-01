@@ -59,7 +59,7 @@ On other chains, Hyperliquid, Ostium and Veranta offer leverage on stocks, ETFs 
 
 ## Working tests
 
-616 tests: 206 of the contracts, 344 offline, and 66 with real transactions on testnet, one of them skipped. They ran in several runs: [TESTING.md](TESTING.md).
+617 tests: 206 of the contracts, 345 offline, and 66 with real transactions on testnet, one of them skipped. They ran in several runs: [TESTING.md](TESTING.md).
 
 ## What is not real yet
 

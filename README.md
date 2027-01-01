@@ -1,5 +1,5 @@
 # Mochlos
-[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml) [![Tests 616](https://img.shields.io/badge/tests-616-blue)](#working-tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/mochlos/actions/workflows/codeql.yml) [![Tests 617](https://img.shields.io/badge/tests-617-blue)](#working-tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-3452ad) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Trade ETFs and stocks with leverage, on Stellar.** 40 markets, long or short, up to 50x, 24/7.
 
@@ -102,7 +102,7 @@ The page has traded this way since January 2, 2027 (18:44 UTC on January 1), in 
 | Watch it | [The film](https://mochlos-stellar-film.vercel.app), 5 minutes. It shows the version before: six markets, up to 20x. |
 | One trade, step by step | 20 USDC long SPY at 50x: [ordered](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4), [opened at the next price](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a), [half closed](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee), [the rest closed](https://stellar.expert/explorer/testnet/tx/e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde). 19.00 USDC came back. The price hadn't moved, and the fees were 1.00. |
 | What is new here | An order takes a price that is signed [after it](contracts/trade/src/math.rs). The largest win is locked before a position opens. Shares and ETFs, long or short, on a contract written for Stellar. Also 3x SPY held as one token, with the loan run in Blend, and capped notes whose whole payout is locked before they are sold. |
-| Working tests | [616 tests](#working-tests), 66 of them with real testnet transactions. [CI](.github/workflows/ci.yml) and a [CodeQL scan](.github/workflows/codeql.yml). |
+| Working tests | [617 tests](#working-tests), 66 of them with real testnet transactions. [CI](.github/workflows/ci.yml) and a [CodeQL scan](.github/workflows/codeql.yml). |
 | Proof | [A transaction for each claim](#proof), and [the full list](docs/TRANSACTIONS.md). |
 | Who needs it | [People who want to act while New York is closed](#who-needs-it). |
 | Not real yet | Testnet, test money, no audit, and we sign the prices. [In full](#what-is-not-real-yet). |
@@ -137,10 +137,10 @@ On January 1, 2027 we opened and closed each of the 40 markets once at its highe
 | Suite | Tests | Command | What it checks |
 |---|---:|---|---|
 | Contracts, in Rust | 206 | `pnpm test:contracts` | Trade and its pools, the 3x tokens on Blend's real contracts, notes, feeds |
-| Offline | 344 | `pnpm test` | The SDK's arithmetic, keeper, server, reporters and page |
+| Offline | 345 | `pnpm test` | The SDK's arithmetic, keeper, server, reporters and page |
 | On Stellar testnet | 66 | `pnpm test:testnet` | Real transactions from fresh accounts. 65 passed and one was skipped, because no note was due |
 
-No single run has all 616. [TESTING.md](TESTING.md) says which ran when, with what else we tried in the browser and what went wrong.
+No single run has all 617. [TESTING.md](TESTING.md) says which ran when, with what else we tried in the browser and what went wrong.
 
 [CI](.github/workflows/ci.yml) runs the Rust and the offline tests on every push to `main`, and GitHub's CodeQL [scans the code](.github/workflows/codeql.yml). That is a scanner, not an audit.
 

@@ -1,7 +1,7 @@
 import { TradeState, unitsOf, worthAt, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
 import { continuous, joined } from "../../src/lib/candles";
-import { behind, mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
+import { behind, mostStake, poolAt, putFor, standing, type Desk } from "../../src/lib/desk";
 import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, liquidationWords, nextBell, orderPlan, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
 const SPY = { spreadBps: 0 };
@@ -208,6 +208,13 @@ describe("the pool", () => {
     expect(behind(d, "NVDA")!.markets.map((m) => m.market.ticker)).toEqual(["NVDA"]);
     expect(behind(d, "QQQ")).toBeUndefined();
     expect(mostStake(d, "NVDA", true, 20)).toBe(25);
+  });
+  it("says what you put in only when it is known for the very shares you have", () => {
+    const before = { usdc: 0n, shares: 0n }, after = { usdc: toUsdc(500), shares: toUsdc(500) };
+    expect(putFor(before, 0n)).toBe(0);
+    expect(putFor(before, after.shares)).toBeNull(); // the shares are there, the deposit isn't yet: not "$500 earned"
+    expect(putFor(after, after.shares)).toBe(500);
+    expect([putFor(undefined, after.shares), putFor(after, undefined)]).toEqual([undefined, undefined]);
   });
   it("says the largest stake it takes, and nothing for a market that isn't there", () => {
     expect(mostStake(desk(), "SPY", true, 20)).toBe(500);

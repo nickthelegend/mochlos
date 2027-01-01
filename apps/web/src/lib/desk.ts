@@ -237,10 +237,10 @@ async function readReceipts(owner: string): Promise<Map<string, Receipt>> {
   found.set(owner, { upto: latest, of });
   return of;
 }
-/** What one account put into the pool, less what it took out, in USDC. Only when the events still tell of every share it has. */
-async function readPut(p: Place, owner: string): Promise<number | null> {
+/** What one account put into the pool, less what it took out, and the shares that came of it, by the contract's events of the last week. */
+async function readPut(p: Place, owner: string): Promise<{ usdc: bigint; shares: bigint }> {
   const server = rpcServer(NET);
-  const [{ latestLedger: latest, oldestLedger: oldest }, lp] = await Promise.all([server.getHealth(), poolCalls(p).then((t) => t.lp(owner))]);
+  const { latestLedger: latest, oldestLedger: oldest } = await server.getHealth();
   const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [p.id!], topics: [[topic("mochlos"), topic("trade_pool"), new Address(owner).toScVal().toXDR("base64")]] }];
   const slices: Promise<rpc.Api.EventResponse[]>[] = [];
   for (let s = Math.max(oldest + 50, latest - 7 * DAY); s <= latest; s += SCAN) slices.push(server.getEvents({ startLedger: s, endLedger: Math.min(s + SCAN, latest + 1), filters, limit: 1000 }).then((r) => r.events));
@@ -252,8 +252,10 @@ async function readPut(p: Place, owner: string): Promise<number | null> {
     usdc += v.usdc;
     shares += v.usdc > 0n ? abs(v.shares) : -abs(v.shares);
   }
-  return shares === lp.shares ? n7(usdc) : null;
+  return { usdc, shares };
 }
+/** In dollars. Null while the events don't tell of exactly the shares it has: some are older, or the newest isn't there yet. */
+export const putFor = (put: { usdc: bigint; shares: bigint } | undefined, shares: bigint | undefined) => (!put || shares === undefined ? undefined : put.shares === shares ? n7(put.usdc) : null);
 export const usePut = (p: Place, owner?: string) => useLive(at(p, "put", owner), () => readPut(p, owner!), 30_000);
 
 /** `when` changes with the positions, so a receipt is looked up as soon as there can be a new one. */
