@@ -19,7 +19,7 @@ try {
       await page.goto(`${process.env.BASE ?? "http://localhost:5260"}/trade/SPY`, { waitUntil: "domcontentloaded" });
       const box = page.locator(paused ? "[data-paused]:visible" : "[data-scaled]:visible").first();
       await box.waitFor({ timeout: 40000 });
-      const text = `${await box.innerText()} ${await box.getAttribute("title")}`;
+      const text = `${await box.innerText()} ${(await box.getAttribute("title")) ?? ""}`;
       if (paused) {
         if (!text.includes("Paused: share count changed") || !text.includes("UTC")) throw new Error(text);
       } else {
