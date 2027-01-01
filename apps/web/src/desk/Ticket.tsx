@@ -57,6 +57,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
   const { lev, long } = draft;
   const [isLimit, setLimit] = useState(!!draft.limit);
   const [exits, setExits] = useState(!!(draft.take || draft.stop));
+  const [fee, setFee] = useState<string>();
   // a line dragged on the chart opens its field
   useEffect(() => void (draft.limit && setLimit(true)), [draft.limit]);
   useEffect(() => void ((draft.take || draft.stop) && setExits(true)), [draft.take, draft.stop]);
@@ -167,7 +168,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
       </div>
 
       <div className={FOOT}>
-        <Act market={market} quote={quote} draft={draft} wrong={wrong} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
+        <Act market={market} quote={quote} draft={draft} wrong={wrong} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} tell={setFee} />
       </div>
 
       <dl className="num flex flex-col gap-1.5 text-[14px] leading-5">
@@ -198,6 +199,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
         {/* one row, whatever the cause: the sum has both in it */}
         {extra && extra.pair + extra.spread > 0 ? <Fact k={extra.pair ? "Price gap" : `Opens ${market.spreadBps / 100}% worse`} v={`≈ ${usd(Math.max(0.01, extra.pair + extra.spread))}`} /> : null}
         <Fact k="Most you can win" v={<span className="text-buy">{usd(p.maxWin)}</span>} />
+        {fee ? <Fact k="Network fee" v={`${fee} XLM`} /> : null}
       </dl>
     </div>
   );
@@ -205,6 +207,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
 
 const MOVES = [-0.1, -0.05, 0.1];
 function Cover({ market, quote, draft, p, set, desk, usdc, acts, sent }: TicketProps) {
+  const [fee, setFee] = useState<string>();
   const shares = Number(draft.shares) || 0;
   const rows = quote.said && shares > 0 ? MOVES.map((move) => ({ move, ...covered(market, shares, draft.lev, quote.said!, move) })) : undefined;
   const c = (v: number) => (v < 0 ? "text-sell" : "text-buy");
@@ -247,13 +250,14 @@ function Cover({ market, quote, draft, p, set, desk, usdc, acts, sent }: TicketP
         </tbody>
       </table>
       <div className={FOOT}>
-        <Act market={market} quote={quote} draft={draft} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} />
+        <Act market={market} quote={quote} draft={draft} desk={desk} usdc={usdc} acts={acts} set={set} sent={sent} tell={setFee} />
       </div>
       <dl className="num flex flex-col gap-1.5 text-[14px] leading-5">
         <Fact k="You put in" v={usd(Number(draft.stake))} />
         <Fact k="Short position" v={usd(p.size)} />
         <Fact k="Liquidation price" v={p.liq > 0 ? <span className="text-sell">{bare(p.liq)}</span> : "--"} />
         <Fact k="Fee, open and close" v={usd(p.fee * 2)} />
+        {fee ? <Fact k="Network fee" v={`${fee} XLM`} /> : null}
       </dl>
       <Past id={market.id} lev={draft.lev} />
     </div>

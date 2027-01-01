@@ -61,7 +61,7 @@ export default function Earn() {
       {p.line && earned ? (
         <section aria-label="Fees earned" className={`${PANEL} mt-4 overflow-hidden`}>
           <Head more={<span className="num text-[15px] text-t1">{usd(earned.fees)}</span>}>Fees earned</Head>
-          <Area points={p.line} label={`Fees earned since ${day(earned.since)}: ${usd(earned.fees)}`} format={(v) => `$${v.toFixed(0)}`} className="h-[240px] px-2 pb-2 max-lg:h-[180px]" />
+          <Area points={p.line} label={`Fees earned since ${day(earned.since)}: ${usd(earned.fees)}`} format={(v) => `$${v.toFixed(v < 100 ? 2 : 0)}`} className="h-[240px] px-2 pb-2 max-lg:h-[180px]" />
         </section>
       ) : null}
       {gone ? <p className="mt-3 text-[14px] text-sell">{gone}</p> : null}

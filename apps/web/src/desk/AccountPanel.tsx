@@ -40,14 +40,14 @@ export function AccountPanel({ mine, rules, className = "" }: { mine?: TradePosi
   const [open, setOpen] = useState(false);
   const usdc = holdings && n7(holdings.usdc);
   return (
-    <section aria-label="Account" className={`shrink-0 rounded-panel bg-panel px-4 pb-4 pt-3 ${w.address ? "" : "lg:[@media(max-height:760px)]:hidden"} ${className}`}>
+    <section aria-label="Account" className={`shrink-0 rounded-panel bg-panel px-4 pb-4 pt-3 lg:[@media(max-height:960px)]:pb-3 lg:[@media(max-height:960px)]:pt-2 ${w.address ? "" : "lg:[@media(max-height:760px)]:hidden"} ${className}`}>
       {w.address ? <Row k="Balance" v={usdc === undefined ? "…" : usd(usdc)} /> : null}
-      {w.address && mine?.some((p) => p.state === TradeState.Open) ? <Row k="Open PnL" v={<span className={tone(stake.result)}>{stake.result === undefined ? "--" : signedUsd(stake.result)}</span>} /> : null}
-      <div className={`grid grid-cols-2 gap-2 ${w.address ? "mt-2.5" : "mt-1"}`}>
-        <button type="button" className="btn-soft h-11 rounded-[14px] text-[15px]" disabled={w.connecting || w.wrongNetwork} onClick={() => void (w.address ? w.getUsdc() : w.startBurner())}>
+      {w.address && mine?.some((p) => p.state === TradeState.Open) ? <div className="lg:[@media(max-height:960px)]:hidden"><Row k="Open PnL" v={<span className={tone(stake.result)}>{stake.result === undefined ? "--" : signedUsd(stake.result)}</span>} /></div> : null}
+      <div className={`grid grid-cols-2 gap-2 ${w.address ? "mt-2.5 lg:[@media(max-height:960px)]:mt-1.5" : "mt-1"}`}>
+        <button type="button" className="btn-soft h-11 rounded-[14px] text-[15px] lg:[@media(max-height:960px)]:h-10" disabled={w.connecting || w.wrongNetwork} onClick={() => void (w.address ? w.getUsdc() : w.startBurner())}>
           {w.connecting ? "Getting it…" : "Get test USDC"}
         </button>
-        <button type="button" className="btn-soft h-11 rounded-[14px] text-[15px]" onClick={() => setOpen(true)}>
+        <button type="button" className="btn-soft h-11 rounded-[14px] text-[15px] lg:[@media(max-height:960px)]:h-10" onClick={() => setOpen(true)}>
           Deposit to pool
         </button>
       </div>

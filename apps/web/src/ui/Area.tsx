@@ -36,6 +36,8 @@ export function Area({ points, label, format, className = "", color = "#8b98ff" 
       while (i + 1 < points.length && points[i + 1][0] <= at + 1) i++;
       return { time: Math.round(at) as UTCTimestamp, value: points[i][1] };
     });
+    // a few days of it: the hours; longer: the dates
+    chart.current?.applyOptions({ timeScale: { timeVisible: to - from < 3 * 86_400, secondsVisible: false } });
     series.current?.setData(rows);
     const fit = () => chart.current?.timeScale().setVisibleLogicalRange({ from: 0, to: n });
     fit();

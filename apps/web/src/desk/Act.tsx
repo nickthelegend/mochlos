@@ -1,5 +1,5 @@
 /** The one button of an order: what is missing, what is going on, or the order itself. And the line under it. */
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Trade, xlm, type TradeOrder } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useCost } from "../lib/cost";
@@ -19,7 +19,7 @@ const Link = ({ onClick, children }: { onClick: () => void; children: ReactNode 
 );
 const cents = (v: number) => Math.floor(v * 100) / 100;
 
-export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent }: { market: Market; quote: Quote; draft: Draft; wrong?: string; desk?: Desk; usdc?: number; acts: Acts; set: (d: Partial<Draft>) => void; sent: (id: bigint) => void }) {
+export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent, tell }: { market: Market; quote: Quote; draft: Draft; wrong?: string; desk?: Desk; usdc?: number; acts: Acts; set: (d: Partial<Draft>) => void; sent: (id: bigint) => void; /** The network fee, once it is known. */ tell?: (fee?: string) => void }) {
   const w = useWallet();
   const { id } = market;
   const { lev } = draft;
@@ -41,6 +41,8 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent }
   const ready = !!TRADE_ID && !!w.signer && !w.wrongNetwork && !!desk && !desk.pool.stopped && market.max >= MIN_LEV && !!quote.price && !wrong && stake >= 1 && usdc !== undefined && stake <= usdc && !full;
   // what it costs doesn't depend on the numbers in it
   const cost = useCost(ready ? `trade:${w.address}:${id}:${!!limit}` : null, async () => (await Trade.connect(NET, w.signer)).openCost(w.address!, order));
+  const fee = cost.cost && xlm(cost.cost.fee);
+  useEffect(() => tell?.(fee), [fee, tell]);
   const err = acts.error?.key === "open" ? acts.error.text : undefined;
 
   const off = (text: ReactNode, why?: ReactNode) => (
@@ -82,7 +84,7 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent }
     return off(`${id} is full right now`, other ? <Link onClick={() => set({ long: !draft.long, limit: "", take: "", stop: "" })}>{draft.long ? "Short" : "Long"} is open</Link> : undefined);
   }
   if (cost.error) return off(name, cost.error);
-  if (cost.busy || !cost.cost) return off(name, "Checking the network fee…");
+  if (cost.busy || !cost.cost) return off(name);
   return on(
     name,
     () =>
@@ -93,6 +95,5 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent }
           set({ limit: "", take: "", stop: "" });
           sent(r.result);
         }),
-    `Network fee about ${xlm(cost.cost.fee)} XLM`,
   );
 }

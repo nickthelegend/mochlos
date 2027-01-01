@@ -70,7 +70,7 @@ function Pool() {
             </div>
           ))}
         </dl>
-        {p.line ? <Area points={p.line} label={`Fees earned: ${usd(p.earned!.fees)}`} format={(v) => `$${v.toFixed(0)}`} className="h-[340px] pr-2 pt-4 max-lg:h-[220px]" /> : null}
+        {p.line ? <Area points={p.line} label={`Fees earned: ${usd(p.earned!.fees)}`} format={(v) => `$${v.toFixed(v < 100 ? 2 : 0)}`} className="h-[340px] pr-2 pt-4 max-lg:h-[220px]" /> : null}
       </div>
     </section>
   );
