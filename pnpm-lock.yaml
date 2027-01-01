@@ -22,13 +22,16 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.0
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
 
   apps/web:
     dependencies:
       '@creit.tech/stellar-wallets-kit':
         specifier: 2.8.0
         version: 2.8.0(@types/react@19.3.4)(bufferutil@4.2.0)(near-api-js@5.1.1)(react@19.3.1)(tslib@2.9.1)(typescript@5.9.3)(utf-8-validate@6.1.0)(zod@4.6.7)
+      '@fontsource-variable/outfit':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/science-gothic':
         specifier: ^5.3.1
         version: 5.3.1
@@ -60,6 +63,9 @@ importers:
         specifier: ^7.9.0
         version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.4
@@ -68,16 +74,19 @@ importers:
         version: 19.3.0(@types/react@19.3.4)
       '@vitejs/plugin-react':
         specifier: ^5.1.0
-        version: 5.2.0(vite@7.3.8(@types/node@25.9.13)(lightningcss@1.33.0)(tsx@4.23.16))
+        version: 5.2.0(vite@7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))
       playwright-core:
         specifier: 1.57.0
         version: 1.57.0
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
       vite:
         specifier: ^7.2.0
-        version: 7.3.8(@types/node@25.9.13)(lightningcss@1.33.0)(tsx@4.23.16)
+        version: 7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)
 
   packages/keeper:
     dependencies:
@@ -421,6 +430,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/outfit@5.3.1':
+    resolution: {integrity: sha512-o4c2iq5H9aqz5Rwq+JIG+HWDWms24n1FBPsAFp8r5a02iez7e6OYfv5bjpopzeDEhm+UC2k4azdkyMyFlLNfxg==}
 
   '@fontsource-variable/science-gothic@5.3.1':
     resolution: {integrity: sha512-Baw8e3FFvQFHNYg4IWB1oXurjKcIllEWd541jf+sv3fayIL9rZ4PocP1IpHKzkZRbIcJk+G3CS8Hr/h9hUEuog==}
@@ -1382,6 +1394,99 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
+  '@tailwindcss/node@4.3.5':
+    resolution: {integrity: sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g==}
+
+  '@tailwindcss/oxide-android-arm64@4.3.5':
+    resolution: {integrity: sha512-Se0z5xMqcSQanJD1IYmO0cGpK3iv0fp3ZsIT7xRJZ1Da5PghvNoc46zz4jIQn+aan3dV9T8AermFNN9QPmsh0Q==}
+    engines: {node: '>= 20'}
+    cpu: [arm64]
+    os: [android]
+
+  '@tailwindcss/oxide-darwin-arm64@4.3.5':
+    resolution: {integrity: sha512-UPrgTDuUbvmqGMZuCnmI3FKee/tYKzKdp00/kuB4oSGB213VYg8QTdF7lVhnPoBXq/mIfJ+ILoBFqNOboWcMwQ==}
+    engines: {node: '>= 20'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tailwindcss/oxide-darwin-x64@4.3.5':
+    resolution: {integrity: sha512-E+p7HEtjI0b8D7kbbWxH067cGui6d4c79COGko9fAPVE3rwc1E7ld2HFCbaG86AOGWS5VKQYqZOaf38ya4uxTQ==}
+    engines: {node: '>= 20'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tailwindcss/oxide-freebsd-x64@4.3.5':
+    resolution: {integrity: sha512-yWEWcWyAG7rWOcTpJTjdhQ3pcaFY2h+0bqTRfgU3G2fz87ZU3AKdvdZKhslD+kyHnjBUWKvNdRYwIYC5dI1tIg==}
+    engines: {node: '>= 20'}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@tailwindcss/oxide-linux-arm-gnueabihf@4.3.5':
+    resolution: {integrity: sha512-WmeVjtJhZlr+smpqcdR2kQkkn6arHIJnUIBxTO2EJcTLGY1ecVXNo2hbSn8xc0IH2aEtys936iMWKGyj0GaKnA==}
+    engines: {node: '>= 20'}
+    cpu: [arm]
+    os: [linux]
+
+  '@tailwindcss/oxide-linux-arm64-gnu@4.3.5':
+    resolution: {integrity: sha512-DTCSyucc6ShMp1QMqV5R94Z7xlgNgUzkGmFF1rL5HH2Qjy4eSmEqy+YLGkqqYvWa4sILtgrBt1JjRKbneQtiFQ==}
+    engines: {node: '>= 20'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tailwindcss/oxide-linux-arm64-musl@4.3.5':
+    resolution: {integrity: sha512-H9lsvO4x9E4nE4Hi8h7NHHw0O/kcVSu+iOyFHNGdYzazGgDjFHZbE6S3hQ8kMcbNXSBlMdNi67LV5EVqtpaJtw==}
+    engines: {node: '>= 20'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tailwindcss/oxide-linux-x64-gnu@4.3.5':
+    resolution: {integrity: sha512-4uxQvtBvPuIdl13WfUBj9xMZHH14PtHZ8OZdtLmdyDtG66sCa1t599NZT+jagkUzRtWhuul1qRZQ1nAJscXN5g==}
+    engines: {node: '>= 20'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tailwindcss/oxide-linux-x64-musl@4.3.5':
+    resolution: {integrity: sha512-0JQAzs7jwbA7O6+z/adU+Jk3AXwsu3npAhtr5escXS7TqEqWcaDV7qHuI+0Vy/KQRuVGnLQREcSJWYauyV3oqg==}
+    engines: {node: '>= 20'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tailwindcss/oxide-wasm32-wasi@4.3.5':
+    resolution: {integrity: sha512-OJhFmlEfdzMr+avACdi40RPtnkW0B6hXyxL/8r+tnEHBWZji36CYRjEXrrvgBmaYsD3oEOBqwYFRKsYvzFe7Bw==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
+    bundledDependencies:
+      - '@napi-rs/wasm-runtime'
+      - '@emnapi/core'
+      - '@emnapi/runtime'
+      - '@tybys/wasm-util'
+      - '@emnapi/wasi-threads'
+      - tslib
+
+  '@tailwindcss/oxide-win32-arm64-msvc@4.3.5':
+    resolution: {integrity: sha512-9o8jgthi+QE5eandnboiJT64VQfnIArfZzSTdgbhEK5aafdiu2jTW9Honi/mwYHxBZuH1vAC57IFyrh+0iK5Gg==}
+    engines: {node: '>= 20'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@tailwindcss/oxide-win32-x64-msvc@4.3.5':
+    resolution: {integrity: sha512-XiKFfIy1RWe7qK4WqByxNW7Oz1/nkOy8o/BWhHminyV1PmpUd8Eedj5v2A8h2kpqeVlz6xRnwk9Fr/ZXNLcZfg==}
+    engines: {node: '>= 20'}
+    cpu: [x64]
+    os: [win32]
+
+  '@tailwindcss/oxide@4.3.5':
+    resolution: {integrity: sha512-PynqGLZsZvwM9tqD/CUxkOIfyd6K5elZ2MooauzJryP/UqXYgi3yYbtt3N0Xe+MHV/eFKPFQCEfIKAqlAS1CBg==}
+    engines: {node: '>= 20'}
+
+  '@tailwindcss/vite@4.3.5':
+    resolution: {integrity: sha512-BCNiY0a1ZjdOHVqw7kyb7U72BwfMF3dfUuN+tQsLWky/J5JOI/r7abibglXfygrZhVO/3u3V+E25kkKTeMkXaQ==}
+    peerDependencies:
+      vite: ^5.2.0 || ^6 || ^7 || ^8
+
   '@trezor/connect-common@10.0.0-beta.1':
     resolution: {integrity: sha512-iRXsc9e84IQsqn/hb4PpFnmt/ozMezmRmN/diAK/KbDCYPPBvzbMQRAs/ZCClO2YbhbxmYUX//4NveX+FCZeAw==}
     peerDependencies:
@@ -1914,6 +2019,10 @@ packages:
   encode-utf8@1.0.3:
     resolution: {integrity: sha512-ucAnuBEhUK4boH2HjVYG5Q2mQyPorvv0u/ocS+zhdw0S8AlHYY+GOFhP1Gio5z4icpP2ivFSvhtFjQi8+T9ppw==}
 
+  enhanced-resolve@5.27.3:
+    resolution: {integrity: sha512-2NjfiEb9rnQdwYRribMsOKy+XV7pCs4tMw3Irqmdfw6re4dHxGdTkrbdXH54kdkOy2SOPN191ORPDpWN4K9zQQ==}
+    engines: {node: '>=10.13.0'}
+
   es-define-property@1.0.1:
     resolution: {integrity: sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g==}
     engines: {node: '>= 0.4'}
@@ -2072,6 +2181,9 @@ packages:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
 
+  graceful-fs@4.2.12:
+    resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
 
@@ -2162,6 +2274,10 @@ packages:
   jayson@4.3.0:
     resolution: {integrity: sha512-AauzHcUcqs8OBnCHOkJY280VaTiCm57AbuO7lqzcw7JapGj50BisE3xhksye4zlTSR1+1tAz67wLTl8tEH1obQ==}
     engines: {node: '>=8'}
+    hasBin: true
+
+  jiti@2.7.0:
+    resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
   jose@6.3.1:
@@ -2302,6 +2418,9 @@ packages:
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
+
+  magic-string@1.5.4:
+    resolution: {integrity: sha512-h3hh94s2g376Fvz58EmyQopu6y+lwzlFt16iMSfhm8WY9NMCxbBszS/n6vrFU8HwZZOc+INayL+kqTi6wcOtPw==}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -2698,6 +2817,13 @@ packages:
   superstruct@2.0.2:
     resolution: {integrity: sha512-uV+TFRZdXsqXTL2pRvujROjdZQ4RAlBUS5BTh9IGm+jTqQntYThciG/qu57Gs69yjnVUSqdxF9YLmSnpupBW9A==}
     engines: {node: '>=14.0.0'}
+
+  tailwindcss@4.3.5:
+    resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
+
+  tapable@2.3.6:
+    resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
+    engines: {node: '>=6'}
 
   text-encoding-utf-8@1.0.2:
     resolution: {integrity: sha512-8bw4MY9WjdsD2aMtO0OzOCY3pXGYNx2d2FfHRVUKkiCPDWjKuOlhLVASS+pD7VkLTVjW268LYJHwsnPFlBpbAg==}
@@ -3461,6 +3587,8 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
     optionalDependencies:
       '@noble/hashes': 2.5.0
+
+  '@fontsource-variable/outfit@5.3.1': {}
 
   '@fontsource-variable/science-gothic@5.3.1': {}
 
@@ -4854,6 +4982,74 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
+  '@tailwindcss/node@4.3.5':
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      enhanced-resolve: 5.27.3
+      jiti: 2.7.0
+      lightningcss: 1.33.0
+      magic-string: 1.5.4
+      source-map-js: 1.3.0
+      tailwindcss: 4.3.5
+
+  '@tailwindcss/oxide-android-arm64@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-darwin-arm64@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-darwin-x64@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-freebsd-x64@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-linux-arm-gnueabihf@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-linux-arm64-gnu@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-linux-arm64-musl@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-linux-x64-gnu@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-linux-x64-musl@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-wasm32-wasi@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-win32-arm64-msvc@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide-win32-x64-msvc@4.3.5':
+    optional: true
+
+  '@tailwindcss/oxide@4.3.5':
+    optionalDependencies:
+      '@tailwindcss/oxide-android-arm64': 4.3.5
+      '@tailwindcss/oxide-darwin-arm64': 4.3.5
+      '@tailwindcss/oxide-darwin-x64': 4.3.5
+      '@tailwindcss/oxide-freebsd-x64': 4.3.5
+      '@tailwindcss/oxide-linux-arm-gnueabihf': 4.3.5
+      '@tailwindcss/oxide-linux-arm64-gnu': 4.3.5
+      '@tailwindcss/oxide-linux-arm64-musl': 4.3.5
+      '@tailwindcss/oxide-linux-x64-gnu': 4.3.5
+      '@tailwindcss/oxide-linux-x64-musl': 4.3.5
+      '@tailwindcss/oxide-wasm32-wasi': 4.3.5
+      '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
+      '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
+
+  '@tailwindcss/vite@4.3.5(vite@7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))':
+    dependencies:
+      '@tailwindcss/node': 4.3.5
+      '@tailwindcss/oxide': 4.3.5
+      tailwindcss: 4.3.5
+      vite: 7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)
+
   '@trezor/connect-common@10.0.0-beta.1(tslib@2.9.1)':
     dependencies:
       '@trezor/crypto-utils': 10.0.0-beta.1(tslib@2.9.1)
@@ -4996,7 +5192,7 @@ snapshots:
     dependencies:
       '@types/node': 25.9.13
 
-  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@25.9.13)(lightningcss@1.33.0)(tsx@4.23.16))':
+  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))':
     dependencies:
       '@babel/core': 7.29.20
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.20)
@@ -5004,7 +5200,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.3.8(@types/node@25.9.13)(lightningcss@1.33.0)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)
     transitivePeerDependencies:
       - supports-color
 
@@ -5017,13 +5213,13 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16))':
+  '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -5783,6 +5979,11 @@ snapshots:
 
   encode-utf8@1.0.3: {}
 
+  enhanced-resolve@5.27.3:
+    dependencies:
+      graceful-fs: 4.2.12
+      tapable: 2.3.6
+
   es-define-property@1.0.1: {}
 
   es-errors@1.3.0: {}
@@ -5938,6 +6139,8 @@ snapshots:
 
   gopd@1.2.0: {}
 
+  graceful-fs@4.2.12: {}
+
   h3@1.15.11:
     dependencies:
       cookie-es: 1.2.3
@@ -6053,6 +6256,8 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  jiti@2.7.0: {}
+
   jose@6.3.1:
     optional: true
 
@@ -6159,6 +6364,10 @@ snapshots:
   lru_map@0.4.1: {}
 
   magic-string@0.30.21:
+    dependencies:
+      '@jridgewell/sourcemap-codec': 1.6.0
+
+  magic-string@1.5.4:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
@@ -6583,6 +6792,10 @@ snapshots:
 
   superstruct@2.0.2: {}
 
+  tailwindcss@4.3.5: {}
+
+  tapable@2.3.6: {}
+
   text-encoding-utf-8@1.0.2: {}
 
   thread-stream@3.2.0:
@@ -6712,7 +6925,7 @@ snapshots:
       - utf-8-validate
       - zod
 
-  vite@7.3.8(@types/node@25.9.13)(lightningcss@1.33.0)(tsx@4.23.16):
+  vite@7.3.8(@types/node@25.9.13)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -6723,10 +6936,11 @@ snapshots:
     optionalDependencies:
       '@types/node': 25.9.13
       fsevents: 2.3.3
+      jiti: 2.7.0
       lightningcss: 1.33.0
       tsx: 4.23.16
 
-  vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16):
+  vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -6737,13 +6951,14 @@ snapshots:
       '@types/node': 25.9.13
       esbuild: 0.28.2
       fsevents: 2.3.3
+      jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
       tsx: 4.23.16
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16))
+      '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -6760,7 +6975,7 @@ snapshots:
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(tsx@4.23.16)
+      vite: 8.4.4(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0

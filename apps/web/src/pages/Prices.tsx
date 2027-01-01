@@ -7,22 +7,21 @@ import { priceStr, signedPct } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { useLive } from "../lib/store";
 import { TICKS, useTick } from "../lib/ticks";
-import { TRADE_MARKETS } from "../lib/trade";
+import { useMarkets } from "../lib/desk";
 import past from "../lib/price-week.json";
 import { Segmented } from "../ui/primitives";
 import { Table } from "../ui/Table";
 
 const repo = "https://github.com/nickthelegend/mochlos/blob/main";
-const markets = TRADE_MARKETS.map(m => m.id);
 type Source = "tick" | "feed" | "week";
 const day = (slot: number) => new Date(slot * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 /** What `pnpm check:prices --history` found: something to look at while there is no live price to compare with. */
-const weekRows = markets.map((id): [string, ...ReactNode[]] => {
+const weekRows = Object.keys(past.week).map((id): [string, ...ReactNode[]] => {
   const w = past.week[id as keyof typeof past.week];
   return [id, w.compared, `${w.median.toFixed(3)}%`,
     <a key={id} className="text-link" href={`https://stellar.expert/explorer/testnet/tx/${w.worst.tx}`} target="_blank" rel="noreferrer">{w.worst.gap.toFixed(3)}%</a>];
 });
-async function readAll(read: (id: string) => Promise<PriceSample | undefined>) {
+async function readAll(markets: string[], read: (id: string) => Promise<PriceSample | undefined>) {
   // Clear a failed market on refresh, even when its previous quote would still be young enough.
   return Object.fromEntries(await Promise.all(markets.map(async id => [id, await read(id).catch(() => undefined)] as const)));
 }
@@ -32,6 +31,8 @@ async function outside(id: string): Promise<PriceSample | undefined> {
 }
 
 export default function Prices() {
+  const markets = (useMarkets() ?? []).map(m => m.id);
+  const all = markets.join();
   const [picked, setSource] = useState<Source>();
   const now = Math.floor(useNow() / 1000);
   const open = exchangeHours(now * 1000) === "open";
@@ -39,8 +40,8 @@ export default function Prices() {
   const settings = useLive("price-settings", () => tradeSettings().catch(() => null), 60_000).data;
   const tick = useTick();
   const valid = useMemo(() => tick && settings && verifiedTick(tick, settings.keys), [tick, settings]);
-  const feed = useLive(source === "feed" ? "price-feed" : null, () => readAll(feedSample), 30_000);
-  const yahoo = useLive(open ? "price-outside" : null, () => readAll(outside), 30_000);
+  const feed = useLive(source === "feed" && all ? `price-feed:${all}` : null, () => readAll(markets, feedSample), 30_000);
+  const yahoo = useLive(open && all ? `price-outside:${all}` : null, () => readAll(markets, outside), 30_000);
   const maxAge = source === "feed" ? FEED_AGE : TRADE.fresh;
   const rows = markets.map((id): [string, ...ReactNode[]] => {
     const signed = valid && tick && settings ? tickSample(tick, id, settings.tolerance[id]) : undefined;

@@ -1,118 +1,23 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { notesContractOf } from "@mochlos/sdk";
 import { NET, useHoldings, useNotesBook } from "../lib/chain";
-import { poolAt, useDesk } from "../lib/desk";
 import { useChainEvents } from "../lib/events";
-import { FRESH, now, TRADE_ID, useTick } from "../lib/ticks";
+import { TRADE_ID } from "../lib/ticks";
 import { n7, signedPct, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { useWallet } from "../lib/wallet";
 import { KeeperLog } from "../ui/KeeperLog";
-import { Num, Segmented, Shimmer } from "../ui/primitives";
+import { Num, Shimmer } from "../ui/primitives";
 import { Sheet } from "../ui/Shell";
 import { ErrorLine } from "../ui/ErrorLine";
-import { OldVault, PoolTicket, VaultTicket } from "../ui/Ticket";
+import { OldVault, VaultTicket } from "../ui/Ticket";
 import { Btn } from "../motion/kit";
 import { NoteBook } from "./Notes";
 
-/** Two pots: the pool that pays traders who win, and the vault behind the notes. */
+/** The vault behind the notes. The pool of the traders has its place on Earn. */
 export default function Vault() {
-  const notes = useParams().of === "notes" || !TRADE_ID;
-  return notes ? <NotesVault /> : <TradePool />;
-}
-
-function Which({ of }: { of: "trade" | "notes" }) {
-  const nav = useNavigate();
-  if (!TRADE_ID) return null;
-  return (
-    <div className="vwhich">
-      <Segmented
-        label="Which money"
-        value={of}
-        onChange={(v) => nav(v === "notes" ? "/vault/notes" : "/vault")}
-        options={[
-          { value: "trade", label: "Trading" },
-          { value: "notes", label: "Notes" },
-        ]}
-      />
-    </div>
-  );
-}
-
-/** The most all open positions could win is locked before they open: the bar shows it against everything there is. */
-function TradePool() {
-  const desk = useDesk();
-  const w = useWallet();
-  const holdings = useHoldings(w.address);
-  const tick = useTick();
-  const [sheet, setSheet] = useState(false);
-  const d = desk.data;
-  const has = d ? n7(d.pool.usdc) : undefined;
-  const locked = d ? n7(d.pool.locked) : undefined;
-  const books = Object.values(d?.markets ?? {}).map((m) => m.book);
-  const held = (side: "long" | "short") => books.reduce((t, b) => t + n7(b[side].size), 0);
-  const fresh = tick && now() - tick.at <= FRESH ? tick : undefined;
-  // while something open has no price, nobody knows what the pool is worth
-  const worth = d && poolAt(d, fresh, true) !== undefined ? n7(poolAt(d, fresh, false)!) : undefined;
-  const ticket = <PoolTicket desk={d} holdings={holdings.data} onDone={desk.reload} />;
-  return (
-    <div className="page wrap vaultp">
-      <div className="vtop">
-        <aside className="vside" aria-label="Deposit or withdraw">
-          {ticket}
-        </aside>
-        <section className="vstage" aria-labelledby="vault-title">
-          <Which of="trade" />
-          <h1 tabIndex={-1} id="vault-title">
-            Every win is locked first.
-          </h1>
-          <img src="/art/scene/vault.webp" alt="" width={1536} height={764} fetchPriority="high" decoding="async" />
-          <Bar has={has} owed={locked} label="Free share of the pool" />
-          <dl className="vread">
-            <div>
-              <dt>Traders can win</dt>
-              <dd>{locked !== undefined ? <Num value={locked} prefix="$" digits={0} /> : desk.error ? "–" : <Shimmer w={90} h={40} />}</dd>
-            </div>
-            <div className="is-free">
-              <dt>Free</dt>
-              <dd>{has !== undefined ? <Num value={has - locked!} prefix="$" digits={0} /> : desk.error ? "–" : <Shimmer w={150} h={40} />}</dd>
-            </div>
-          </dl>
-          <ErrorLine error={desk.error} retry={desk.reload} />
-        </section>
-      </div>
-      {d && (
-        <section className="vearn" aria-label="Open positions and the pool's result">
-          <p>
-            <b>
-              <Num value={held("long")} prefix="$" digits={0} />
-            </b>{" "}
-            long
-          </p>
-          <p>
-            <b>
-              <Num value={held("short")} prefix="$" digits={0} />
-            </b>{" "}
-            short
-          </p>
-          {worth !== undefined && d.pool.shares > 0n && (
-            <p>
-              <b className="num">{signedPct(worth / n7(d.pool.shares) - 1)}</b> since the first deposit
-            </p>
-          )}
-        </section>
-      )}
-      <div className="buybar is-one" role="group" aria-label="Deposit bar">
-        <Btn type="button" className="btn btn-primary btn-lg" onClick={() => setSheet(true)}>
-          Deposit
-        </Btn>
-      </div>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="Trading pool">
-        {ticket}
-      </Sheet>
-    </div>
-  );
+  return useParams().of === "notes" || !TRADE_ID ? <NotesVault /> : <Navigate to="/earn" replace />;
 }
 
 function Bar({ has, owed, label }: { has?: number; owed?: number; label: string }) {
@@ -159,7 +64,6 @@ function NotesVault() {
           {ticket}
         </aside>
         <section className="vstage" aria-labelledby="vault-title">
-          <Which of="notes" />
           <h1 tabIndex={-1} id="vault-title">
             Can it pay everyone?
             {has !== undefined && owed !== undefined && <em>{has >= owed ? " Yes." : " No."}</em>}

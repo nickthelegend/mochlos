@@ -1,29 +1,19 @@
 import "./polyfill";
-import "@fontsource/mozilla-text/400.css";
-import "@fontsource/mozilla-text/500.css";
-import "@fontsource/mozilla-text/600.css";
-import "./styles/tokens.css";
-import "./styles/app.css";
-import "./styles/rig.css";
-import "./styles/bench.css";
-import "./styles/home.css";
-import "./styles/fund.css";
-import "./styles/board.css";
-import "./styles/ticket.css";
-import "./styles/pages.css";
-import "./styles/trade.css";
-import "./styles/cheat.css";
-import "./styles/play.css";
+import "./styles/ui.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useOutlet, useParams } from "react-router-dom";
 import { KeeperProvider } from "./lib/keeper";
 import { WalletProvider } from "./lib/wallet";
-import { BottomTabs, Footer, SignAgain, TopBar, WalletPanel, useRouteFocus } from "./ui/Shell";
+import { Header, StatusBar } from "./ui/Header";
+import { Footer } from "./ui/Footer";
+import { SignAgain, WalletPanel, useRouteFocus } from "./ui/Shell";
 import { Landing } from "./pages/Landing";
 import { MotionRoot, RouteFade } from "./motion/kit";
 
 const Trade = lazy(() => import("./pages/Trade"));
+const Earn = lazy(() => import("./pages/Earn"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
 const Funds = lazy(() => import("./pages/Funds"));
 const FundDetail = lazy(() => import("./pages/FundDetail"));
 const NotesPage = lazy(() => import("./pages/Notes"));
@@ -55,13 +45,13 @@ function Layout() {
   // the element, not <Outlet/>: while the old page fades out it stays the old page. An <Outlet/> would mount the new one in
   // its place and then a second time, and a purchase the first copy had begun would be lost to the second.
   const page = useOutlet();
-  const landing = loc.pathname === "/";
+  const desk = /^\/trade/.test(loc.pathname);
   return (
-    <div className={`app ${landing ? "is-landing" : "is-app"}`}>
+    <div className="app is-app">
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <TopBar />
+      <Header />
       <main id="main">
         <RouteFade id={loc.pathname.replace(/^\/funds\/.+/, "/funds/:key").replace(/^\/(trade|cover).*/, "/trade")} onSwap={settleRoute}>
           <Suspense fallback={<div className="page-wait" aria-busy="true" />}>
@@ -69,8 +59,7 @@ function Layout() {
           </Suspense>
         </RouteFade>
       </main>
-      <Footer big={landing} />
-      {!landing && <BottomTabs />}
+      {desk ? <StatusBar /> : <Footer />}
       <WalletPanel />
       <SignAgain />
     </div>
@@ -88,6 +77,8 @@ createRoot(document.getElementById("root")!).render(
               <Route index element={<Landing />} />
               <Route path="trade/:ticker?" element={<Trade />} />
               <Route path="cover/:ticker?" element={<ToCover />} />
+              <Route path="earn" element={<Earn />} />
+              <Route path="portfolio" element={<Portfolio />} />
               <Route path="funds" element={<Funds />} />
               <Route path="funds/:key" element={<FundDetail />} />
               <Route path="notes" element={<NotesPage />} />

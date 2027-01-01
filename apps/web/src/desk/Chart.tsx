@@ -1,16 +1,18 @@
 /**
- * The price, as big as the page allows. Candles are green and red, as on every exchange. The trader's own floor, where the
- * position would be closed, is a dashed line over a red field, and comes nearer as the lever is pulled. The dotted line tracks the current quote, even on longer Gate candles.
+ * The price over time. The trader's own lines lie over the candles as elements, so that a limit, a take profit and a stop
+ * loss can be dragged; the price where the position would be closed has a red field behind it. The price line is the
+ * newest signed one, also over the longer candles, which come from an exchange.
  */
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { CandlestickSeries, createChart, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
-import type { Candles, Step } from "../lib/candles";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { CandlestickSeries, HistogramSeries, createChart, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { sourceOf, STEPS, type Candles, type Step } from "../lib/candles";
 import { priceStr } from "../lib/format";
 import { awayStr } from "../lib/trade";
 
-const INK = "#565d78";
-const UP = "#12936a";
-const DOWN = "#d6404f";
+const INK = "#949aa3";
+const UP = "#22c98e";
+const DOWN = "#f0616d";
+const FONT = "'Outfit Variable', ui-sans-serif, system-ui";
 
 /** A price that matters to the trader, drawn over the candles. */
 export interface Level {
@@ -29,10 +31,8 @@ export interface Level {
 const CANDLES = 0.62;
 /** A liquidation price too far to be drawn waits in a strip outside the chart, px: no candle and no price of the scale is in it. */
 const STRIP = 32;
-/** Above the chart of a wide window the choice of candles stands in the same strip. */
-const STRIP_UP = 60;
-/** Labels this high stand beside the choice of candles, not under it. */
-const CORNER = 74;
+/** Labels this high stand beside the four numbers of the candle, not under them. */
+const CORNER = 34;
 /** Least distance between two labels, px. */
 const APART = 24;
 
@@ -41,12 +41,14 @@ const TAG = 23;
 const EDGE = 10;
 
 /** Candles shown at first, by the width there is. */
-const shown = (w: number) => Math.round(w / 8.2);
+const shown = (w: number) => Math.round(w / 7);
 
-export function TradeChart({ candles, price, step, levels, label }: { candles: Candles; price?: number; step: Step; levels: Level[]; label: string }) {
+export function PriceChart({ candles, price, step, levels, label, className = "" }: { candles: Candles; price?: number; step: Step; levels: Level[]; label: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi>(undefined);
   const series = useRef<ISeriesApi<"Candlestick">>(undefined);
+  const volume = useRef<ISeriesApi<"Histogram">>(undefined);
+  const [over, setOver] = useState<Ohlc>();
   /** Start of the newest candle that is drawn. */
   const newest = useRef(0);
   const drawn = useRef<string | undefined>(undefined);
@@ -70,12 +72,12 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     let marks: number[] = [];
     const c = createChart(el, {
       autoSize: true,
-      layout: { background: { color: "transparent" }, textColor: INK, fontFamily: '"Mochlos Num", "Mozilla Text", sans-serif', fontSize: 14, attributionLogo: false },
-      grid: { vertLines: { visible: false }, horzLines: { color: "rgba(18,26,54,0.09)", style: LineStyle.Dashed } },
+      layout: { background: { color: "transparent" }, textColor: INK, fontFamily: FONT, fontSize: 12, attributionLogo: false },
+      grid: { vertLines: { color: "rgba(38,40,44,.55)" }, horzLines: { color: "rgba(38,40,44,.55)" } },
       // its prices are written by `follow`, because the chart itself writes them under the price tag and over the edge
-      rightPriceScale: { borderVisible: false, textColor: "transparent", scaleMargins: { top: 0.1, bottom: 0.08 } },
+      rightPriceScale: { borderVisible: false, textColor: "transparent", scaleMargins: { top: 0.1, bottom: 0.2 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6, minBarSpacing: 2 },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "rgba(18,26,54,0.35)", labelBackgroundColor: "#121a36" }, horzLine: { color: "rgba(18,26,54,0.35)", labelBackgroundColor: "#121a36" } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: "#3a3d42", labelBackgroundColor: "#222428" }, horzLine: { color: "#3a3d42", labelBackgroundColor: "#222428" } },
       localization: {
         priceFormatter: bare,
         tickmarksPriceFormatter: (list: number[]) => {
@@ -121,14 +123,17 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
         return { ...a, priceRange: { minValue: lo - room.current.down * tall, maxValue: hi + room.current.up * tall } };
       },
     });
+    const v = c.addSeries(HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+    c.priceScale("vol").applyOptions({ scaleMargins: { top: 0.84, bottom: 0 }, visible: false });
+    c.subscribeCrosshairMove((e) => setOver(e.seriesData.get(s) as Ohlc | undefined));
     chart.current = c;
     series.current = s;
+    volume.current = v;
     // the canvas can't wait for a font by itself
-    void document.fonts.load('500 14px "Mochlos Num"').then(() => c.applyOptions({ layout: { fontSize: 14 } }));
+    void document.fonts.load('12px "Outfit Variable"').then(() => chart.current === c && c.applyOptions({ layout: { fontFamily: FONT } }));
 
     // the levels are elements over the canvas: they follow the price scale, whoever moves it
     let raf = 0;
-    const wide = window.matchMedia("(min-width: 900px)");
     const quick = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0.22;
     let turn = 0;
     /** How each label stands: under its line instead of over it, and without what comes after its price. */
@@ -170,13 +175,12 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
         const tall = el.clientHeight - c.timeScale().height();
         edge = typeof y0 !== "number" ? "" : y0 < slack ? "up" : y0 > tall - slack ? "down" : "";
       }
-      const above = wide.matches ? STRIP_UP : STRIP;
       if (edge !== strip.current) {
         strip.current = edge;
         el.style.bottom = edge === "down" ? `${STRIP}px` : "0";
       }
       // the chart begins below a strip on top
-      const o = edge === "up" ? above : 0;
+      const o = edge === "up" ? STRIP : 0;
       if (el.offsetTop !== o) el.style.top = `${o}px`;
       const h = el.clientHeight - c.timeScale().height();
       // the prices of the scale, behind the chart's own tags
@@ -208,12 +212,11 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
         line.style.opacity = "1";
         line.dataset.out = l.key === "liq" ? waits : out;
         line.style.transform = `translateY(${y.toFixed(1)}px)`;
-        line.style.setProperty("--rest", `${(waits === "up" ? above : waits ? STRIP : l.long ? h - y : y).toFixed(1)}px`);
-        line.style.right = waits ? "calc(-1 * var(--pr))" : side;
+        line.style.setProperty("--rest", `${(waits ? STRIP : l.long ? h - y : y).toFixed(1)}px`);
+        line.style.right = waits ? "0px" : side;
         const name = line.firstElementChild as HTMLElement;
         if (waits) {
-          // beside the choice of candles above, in the middle of the strip below
-          const mid = waits === "down" ? STRIP / 2 : wide.matches ? 22 - above : -above / 2;
+          const mid = waits === "down" ? STRIP / 2 : -STRIP / 2;
           name.style.transform = `translateY(calc(-50% + ${mid}px))`;
           name.classList.toggle("is-top", waits === "up");
           continue;
@@ -249,7 +252,7 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     return () => {
       cancelAnimationFrame(raf);
       c.remove();
-      chart.current = series.current = mark.current = undefined;
+      chart.current = series.current = volume.current = mark.current = undefined;
     };
   }, []);
 
@@ -259,21 +262,24 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
     if (!s || !c) return;
     const reset = drawn.current !== candles.key || !newest.current;
     drawn.current = candles.key;
-    s.setData(candles.rows.map((r) => ({ ...r, time: r.time as UTCTimestamp })));
+    s.setData(candles.rows.map(({ volume: _, ...r }) => ({ ...r, time: r.time as UTCTimestamp })));
+    volume.current?.setData(candles.rows.flatMap((r) => (r.volume === undefined ? [] : [bar(r)])));
     const n = candles.rows.length;
     newest.current = candles.rows.at(-1)?.time ?? 0;
     // Updating our newest candle must not undo the visitor's zoom or pan.
     if (!reset) return;
     room.current = undefined;
     if (n) c.timeScale().setVisibleLogicalRange({ from: n - shown(box.current!.clientWidth), to: n + 5 });
-    c.applyOptions({ timeScale: { timeVisible: step !== "1d" } });
+    c.applyOptions({ timeScale: { timeVisible: step !== "1d" && step !== "1w" } });
     c.priceScale("right").applyOptions({ autoScale: true });
   }, [candles.key, candles.rows, step]);
 
   useEffect(() => {
     if (!newest.current) return;
     for (const r of candles.tail) {
-      series.current?.update({ ...r, time: r.time as UTCTimestamp }, r.time < newest.current);
+      const { volume: traded, ...k } = r;
+      series.current?.update({ ...k, time: r.time as UTCTimestamp }, r.time < newest.current);
+      if (traded !== undefined) volume.current?.update(bar(r), r.time < newest.current);
       newest.current = Math.max(newest.current, r.time);
     }
   }, [candles.tail, candles.rows]);
@@ -286,10 +292,12 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       mark.current = undefined;
       return;
     }
-    if (mark.current) mark.current.applyOptions({ price });
-    else mark.current = s.createPriceLine({ price, color: "#121a36", lineStyle: LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true, axisLabelColor: "#121a36", axisLabelTextColor: "#ffffff" });
+    const open = candles.tail.at(-1)?.open ?? candles.rows.at(-1)?.open ?? price;
+    const color = price >= open ? UP : DOWN;
+    if (mark.current) mark.current.applyOptions({ price, color, axisLabelColor: color });
+    else mark.current = s.createPriceLine({ price, color, lineStyle: LineStyle.Dotted, lineWidth: 1, axisLabelVisible: true, axisLabelColor: color, axisLabelTextColor: "#05070f" });
     s.applyOptions({});
-  }, [price]);
+  }, [price, candles.rows, candles.tail]);
 
   // a moved level changes how much of the scale it needs
   const at = levels.map((l) => l.price.toFixed(2)).join();
@@ -313,29 +321,60 @@ export function TradeChart({ candles, price, step, levels, label }: { candles: C
       onPointerMove: (e: PointerEvent<HTMLElement>) => e.currentTarget.hasPointerCapture(e.pointerId) && to(e),
     };
   };
+  const newestRow = candles.tail.at(-1) ?? candles.rows.at(-1);
+  const k = over ?? newestRow;
   return (
-    <div className="tchart" role="group" aria-label={label}>
-      <div className="tchart-scale num" ref={scale} aria-hidden="true" />
-      <div className="tchart-in" ref={box} />
-      {levels.map((l) => (
-        <div
-          key={l.key}
-          className={`tline is-${l.key} ${l.long ? "is-long" : "is-short"} ${l.move ? "can-move" : ""}`}
-          style={{ opacity: 0 } as CSSProperties}
-          ref={(e) => {
-            if (e) lines.current.set(l.key, e);
-            else lines.current.delete(l.key);
-          }}
-          {...drag(l)}
-        >
-          <span>
-            {l.label} <b className="num">{priceStr(l.price)}</b>
-            {l.more}
-            {l.away === undefined ? null : <i className="tline-far">{awayStr(l.away)} away</i>}
-          </span>
+    <div className={`relative min-h-0 ${className}`}>
+      {k ? (
+        <div className={`num pointer-events-none absolute left-4 top-2 z-10 flex flex-wrap gap-x-3 text-[13px] leading-5 ${k.close >= k.open ? "text-buy" : "text-sell"}`}>
+          {([["O", k.open], ["H", k.high], ["L", k.low], ["C", k.close]] as const).map(([n, v]) => (
+            <span key={n}>
+              <span className="mr-1 text-t3">{n}</span>
+              {priceStr(v).replace("$", "")}
+            </span>
+          ))}
         </div>
+      ) : null}
+      <div className="kchart" role="group" aria-label={label}>
+        <div className="kchart-scale num" ref={scale} aria-hidden="true" />
+        <div className="kchart-in" ref={box} />
+        {levels.map((l) => (
+          <div
+            key={l.key}
+            data-level={l.key}
+            className={`kline is-${l.key} ${l.long ? "is-long" : "is-short"} ${l.move ? "can-move" : ""}`}
+            style={{ opacity: 0 } as CSSProperties}
+            ref={(e) => {
+              if (e) lines.current.set(l.key, e);
+              else lines.current.delete(l.key);
+            }}
+            {...drag(l)}
+          >
+            <span>
+              {l.label} <b className="num">{priceStr(l.price).replace("$", "")}</b>
+              {l.more}
+              {l.away === undefined ? null : <i className="kline-far">{awayStr(l.away)} away</i>}
+            </span>
+          </div>
+        ))}
+      </div>
+      {!candles.rows.length ? <div className={`absolute inset-0 grid place-items-center px-6 text-center text-[14px] ${candles.error ? "text-sell" : "text-t3"}`}>{candles.error ?? "Loading…"}</div> : null}
+    </div>
+  );
+}
+
+type Ohlc = { open: number; high: number; low: number; close: number };
+const bar = (r: { time: number; open: number; close: number; volume?: number }) => ({ time: r.time as UTCTimestamp, value: r.volume ?? 0, color: r.close >= r.open ? "rgba(34,201,142,.35)" : "rgba(240,97,109,.35)" });
+
+const NAMES: Record<Step, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1H", "4h": "4H", "1d": "1D", "1w": "1W" };
+export function IntervalBar({ value, onChange }: { value: Step; onChange: (s: Step) => void }) {
+  return (
+    <div className="flex items-center" role="radiogroup" aria-label="Candle interval">
+      {STEPS.map((s) => (
+        <button key={s} type="button" role="radio" aria-checked={value === s} title={sourceOf(s) === "Ours" ? "Made of our signed prices" : "Trades on Gate"} onClick={() => onChange(s)} className={`h-9 min-w-10 rounded-lg px-2 text-[14px] transition-colors max-lg:h-11 max-lg:min-w-11 ${value === s ? "font-medium text-t1" : "text-t3 hover:text-t1"}`}>
+          {NAMES[s]}
+        </button>
       ))}
-      {!candles.rows.length && <p className="tchart-wait">{candles.error ?? "Reading prices…"}</p>}
     </div>
   );
 }

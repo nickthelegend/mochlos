@@ -3,9 +3,10 @@
  * signed, every ten seconds, the same reports an order fills at. Until then it is Gate's own middle of bid and ask.
  */
 import { useSyncExternalStore } from "react";
-import { assetInfo, priceIn, Ticks, type Tick, type TickHistory, type TickPrice } from "@mochlos/sdk";
+import { priceIn, Ticks, type Tick, type TickHistory, type TickPrice } from "@mochlos/sdk";
 import { NET } from "./chain";
 import { gatePair } from "./history";
+import { assetOf } from "./listing";
 import { useLive } from "./store";
 import type { Market } from "./trade";
 
@@ -139,7 +140,7 @@ export interface Quote {
 export const openAt = (q: Quote, long: boolean) => (q.said ? Number(q.said.toOpen(long)) / 1e14 : q.price);
 
 export function usePrice(m: Pick<Market, "id" | "toleranceBps">): Quote {
-  const pair = gatePair(assetInfo(m.id))!;
+  const pair = gatePair(assetOf(m.id))!;
   const g = useLive(`gate-now:${pair}`, () => gate(pair), TRADE_ID ? 60_000 : 4_000);
   const tick = useSyncExternalStore(listen, snapshot);
   const before = g.data && dayBase(g.data);

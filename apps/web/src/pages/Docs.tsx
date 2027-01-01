@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ASSETS, assetInfo, priceSource } from "@mochlos/sdk";
-import { useDesk, withRules } from "../lib/desk";
-import { daysGone, TRADE_MARKETS } from "../lib/trade";
+import { useDesk, useMarkets, withRules } from "../lib/desk";
+import { daysGone } from "../lib/trade";
 import { Table } from "../ui/Table";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
@@ -80,7 +80,7 @@ const NOT: [string, string][] = [
 
 export default function Docs() {
   const desk = useDesk().data;
-  const markets = TRADE_MARKETS.map((m) => withRules(m, desk));
+  const markets = (useMarkets() ?? []).map((m) => withRules(m, desk));
   const top = (id: string) => markets.find((m) => m.id === id)!.max;
   const gone = (id: string) => daysGone(id, true, top(id));
   const { hash } = useLocation();

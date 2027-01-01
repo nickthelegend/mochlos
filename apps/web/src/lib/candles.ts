@@ -1,8 +1,9 @@
 /** Short candles use the signed continuous price. Longer ones are Gate's own trades. */
 import { useEffect, useMemo, useState } from "react";
-import { assetInfo, HISTORY_SECONDS, priceIn, type Median } from "@mochlos/sdk";
+import { HISTORY_SECONDS, priceIn, type Median } from "@mochlos/sdk";
 import { now, readHistory, recent, type Quote } from "./ticks";
 import type { Market } from "./trade";
+import { assetOf, listing } from "./listing";
 import { gatePair } from "./history";
 
 export interface Candle {
@@ -12,9 +13,12 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
+  /** Dollars traded on the exchange the candle is from. Our own ticks have none. */
+  volume?: number;
 }
-export type Step = "1m" | "5m" | "15m" | "1h" | "1d";
-export const STEPS: Step[] = ["1m", "5m", "15m", "1h", "1d"];
+export type Step = "1m" | "5m" | "15m" | "1h" | "4h" | "1d" | "1w";
+export const STEPS: Step[] = ["1m", "5m", "15m", "1h", "4h", "1d", "1w"];
+const SECONDS: Record<Step, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
 
 const API = "https://api.gateio.ws/api/v4/spot";
 const LIVE = 4_000;
@@ -31,22 +35,37 @@ export const joined = (rows: Candle[]): Candle[] =>
 
 /** Convert before joining, or a split draws a huge false wick. A candle spanning a change mixes units. */
 export function continuous(rows: Candle[], step: Step, changes: [number, number][]): Candle[] {
-  const seconds = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "1d": 86400 }[step];
-  return rows.flatMap(({ time, open, high, low, close }) => {
+  const seconds = SECONDS[step];
+  return rows.flatMap(({ time, open, high, low, close, ...rest }) => {
     if (changes.some(([at]) => time < at && at < time + seconds)) return [];
     const factor = changes.findLast(([at]) => at <= time)?.[1] ?? 1;
-    return [{ time, open: open * factor, high: high * factor, low: low * factor, close: close * factor }];
+    return [{ time, open: open * factor, high: high * factor, low: low * factor, close: close * factor, ...rest }];
   });
 }
 
-/** The newest `limit` candles, joined. One more is read, because the first needs the close before it. */
-async function read(pair: string, step: Step, limit: number, changes: [number, number][]): Promise<Candle[]> {
-  const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step}&limit=${limit + 1}`);
+type Raw = (string | number)[];
+/** Kraken has some tickers that Gate doesn't. */
+async function kraken(id: string, step: Step): Promise<Candle[]> {
+  const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(listing(id).kraken.replace("/", ""))}&interval=${SECONDS[step] / 60}&asset_class=tokenized_asset`);
+  if (!r.ok) throw new Error(`Kraken answered ${r.status}`);
+  const j = (await r.json()) as { error: string[]; result?: Record<string, Raw[] | number> };
+  const rows = Object.values(j.result ?? {}).find(Array.isArray);
+  if (!rows) throw new Error("No candles for this market");
+  return rows.map((x) => ({ time: Number(x[0]), open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5]) * Number(x[6]) }));
+}
+async function gate(pair: string, step: Step, limit: number): Promise<Candle[] | undefined> {
+  const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step === "1w" ? "7d" : step}&limit=${limit}`);
+  if (r.status === 400) return undefined; // not listed there
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
-  const rows = ((await r.json()) as string[][])
-    .map((x) => ({ time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]) }))
-    .filter((c) => c.close > 0);
-  return joined(continuous(rows, step, changes)).slice(-limit);
+  return ((await r.json()) as string[][]).map((x) => ({ time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]), volume: Number(x[1]) }));
+}
+const notOnGate = new Set<string>();
+/** The newest `limit` candles, joined. One more is read, because the first needs the close before it. */
+async function read(id: string, step: Step, limit: number, changes: [number, number][]): Promise<Candle[]> {
+  const rows = notOnGate.has(id) ? undefined : await gate(gatePair(assetOf(id))!, step, limit + 1);
+  if (!rows?.length) notOnGate.add(id);
+  const all = (rows?.length ? rows : (await kraken(id, step)).slice(-limit - 1)).filter((c) => c.close > 0);
+  return joined(continuous(all, step, changes)).slice(-limit);
 }
 
 export interface Candles {
@@ -77,7 +96,8 @@ export function tickCandles(points: Median[], seconds: 60 | 300, end: number): C
   return rows;
 }
 
-export const sourceOf = (step: Step) => step === "1m" || step === "5m" ? "Ours" : "Gate";
+/** Whose prices the candles are. The short ones are made of our own signed ticks. */
+export const sourceOf = (step: Step, id?: string) => (step === "1m" || step === "5m" ? "Ours" : id && notOnGate.has(id) ? "Kraken" : "Gate");
 
 export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quote): Candles {
   const changes = quote.changes ?? [];
@@ -125,16 +145,15 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
   }, [series, short, id, toleranceBps, quote.at]);
   useEffect(() => {
     if (short) return;
-    const pair = gatePair(assetInfo(id))!;
     let gone = false;
     let newest = 0;
     const go = async () => {
       if (document.hidden && newest) return;
       try {
-        const tail = await read(pair, step, newest ? 3 : 500, changes);
+        const tail = await read(id, step, newest ? 3 : 500, changes);
         if (gone || !tail.length) return;
         // after a long time in the background the newest few don't reach back to what is drawn: read them all again
-        const whole = !newest ? tail : tail[0].time > newest ? await read(pair, step, 500, changes) : undefined;
+        const whole = !newest ? tail : tail[0].time > newest ? await read(id, step, 500, changes) : undefined;
         if (gone) return;
         if (whole?.length) set({ key, rows: whole, tail: [], at: Date.now() });
         else set((o) => ({ ...o, tail, at: Date.now(), error: undefined }));
@@ -157,24 +176,4 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
   }, [series, short, step, live, quote.at]);
   if (short) return { key, rows, tail: [], error: quote.error };
   return c.key === key ? c : { key, rows: [], tail: [] };
-}
-
-/** Change over the last 24 hours, as Gate has it. */
-export function useDay(id: string) {
-  const [day, set] = useState<{ id: string; change: number }>();
-  useEffect(() => {
-    let gone = false;
-    const go = () =>
-      fetch(`${API}/tickers?currency_pair=${gatePair(assetInfo(id))}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((x: { change_percentage: string }[]) => !gone && set({ id, change: Number(x[0].change_percentage) / 100 }))
-        .catch(() => undefined);
-    void go();
-    const t = window.setInterval(go, 60_000);
-    return () => {
-      gone = true;
-      window.clearInterval(t);
-    };
-  }, [id]);
-  return day?.id === id ? day.change : undefined;
 }

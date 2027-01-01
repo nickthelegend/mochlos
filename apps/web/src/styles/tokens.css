@@ -1,85 +1,56 @@
-/* Mochlos v2 tokens: design-references/picks/mochlos-v2.md (### Theme).
-   A machined lever on a porcelain-steel bench. Light is the only theme; .paper bands are the navy deck. */
-
-/* Science Gothic is one variable file (wght 100-900, wdth 50-200). Three faces pin its width so `font:`
-   shorthands keep the right cut: Num for figures, Cond for headings, Wide for stamps. */
-@font-face {
-  font-family: "Mochlos Num";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 78%;
-  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
-  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
-}
-@font-face {
-  font-family: "Mochlos Cond";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 70%;
-  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
-  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
-}
-@font-face {
-  font-family: "Mochlos Wide";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 128%;
-  src: url("../../node_modules/@fontsource-variable/science-gothic/files/science-gothic-latin-standard-normal.woff2") format("woff2-variations");
-  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212, U+2215;
-}
+/* The colours and sizes of the older pages (funds, notes, docs, keeper …), on the same black ground as the terminal (ui.css). */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
   /* ground and surfaces */
-  --bg: #e6e9f2;
-  --bg-2: #dde1ec;
-  --surface: #f6f7fc;
-  --surface-2: #eceff6;
-  --surface-3: #e1e5ef;
-  --tray: rgba(18, 26, 54, 0.045);
-  --line: rgba(18, 26, 54, 0.1);
-  --line-2: rgba(18, 26, 54, 0.18);
-  --line-dash: rgba(18, 26, 54, 0.26);
+  --bg: #030405;
+  --bg-2: #08090b;
+  --surface: #0f1012;
+  --surface-2: #191a1d;
+  --surface-3: #222428;
+  --tray: rgba(236, 238, 241, 0.05);
+  --line: #26282c;
+  --line-2: #33363c;
+  --line-dash: #3a3d42;
+  /* shadows and veils that used to be tinted navy */
+  --veil: rgba(0, 0, 0, 0.5);
 
   /* ink */
-  --ink: #090c1a;
-  --ink-2: #444b63;
-  --ink-3: #565d78;
+  --ink: #eceef1;
+  --ink-2: #b4b8bf;
+  --ink-3: #949aa3;
 
-  /* the one accent: ultramarine pivot */
-  --accent: #2e3cf6;
-  --accent-ink: #1f2bd0;
-  --accent-12: rgba(46, 60, 246, 0.1);
-  --accent-24: rgba(46, 60, 246, 0.22);
-  --on-accent: #f6f7fc;
+  /* the one accent: electric blue, light enough to read on black */
+  --accent: #8b98ff;
+  --accent-ink: #a9b3ff;
+  --accent-12: rgba(139, 152, 255, 0.13);
+  --accent-24: rgba(139, 152, 255, 0.26);
+  --on-accent: #05070f;
 
-  /* navy deck (the one dark card / band per screen) */
-  --deck: #121a36;
-  --deck-2: #1b2447;
-  --deck-line: rgba(220, 226, 255, 0.12);
-  --on-deck: #eef0fa;
-  --on-deck-2: #aab2d3;
-  --accent-on-deck: #9aa4ff;
+  /* a raised card */
+  --deck: #0f1012;
+  --deck-2: #191a1d;
+  --deck-line: #26282c;
+  --on-deck: #eceef1;
+  --on-deck-2: #b4b8bf;
+  --accent-on-deck: #8b98ff;
 
   /* semantic only */
-  --up: #0a7550;
-  --down: #c72e3e;
-  --down-ink: #c42d3d;
-  --down-12: rgba(220, 58, 74, 0.1);
-  --gold: #8a6a1f;
-  --warn: #a35f00;
-  --warn-12: rgba(181, 106, 0, 0.12);
-  --slate: #5b6478;
+  --up: #22c98e;
+  --down: #f0616d;
+  --down-ink: #f0616d;
+  --down-12: rgba(240, 97, 109, 0.12);
+  --gold: #f2c46d;
+  --warn: #f2c46d;
+  --warn-12: rgba(242, 196, 109, 0.12);
+  --slate: #949aa3;
 
   --r-chip: 999px;
   --r-input: 14px;
-  --r-well: 16px;
+  --r-well: 14px;
   --r-card: 20px;
-  --r-tray: 26px;
+  --r-tray: 24px;
   --r-pill: 999px;
 
   --s1: 4px;
@@ -106,9 +77,9 @@
   --lh-head: 1.04;
   --lh-body: 1.55;
 
-  --shadow-plate: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(18, 26, 54, 0.06), 0 12px 32px -14px rgba(18, 26, 54, 0.16);
-  --shadow-pop: 0 28px 64px -24px rgba(18, 26, 54, 0.38), 0 0 0 1px var(--line);
-  --ring-accent: 0 0 0 1px rgba(46, 60, 246, 0.5), 0 10px 24px -12px rgba(46, 60, 246, 0.55);
+  --shadow-plate: none;
+  --shadow-pop: 0 0 0 1px var(--line), 0 32px 80px #000c;
+  --ring-accent: 0 0 0 1px rgba(139, 152, 255, 0.5);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   --d1: 140ms;
@@ -121,10 +92,10 @@
   --gutter: 20px;
   --side: 60px;
 
-  --f-ui: "Mozilla Text", system-ui, sans-serif;
-  --f-mono: "Mochlos Num", "Mozilla Text", system-ui, sans-serif;
-  --f-head: "Mochlos Cond", "Mozilla Text", system-ui, sans-serif;
-  --f-stamp: "Mochlos Wide", "Mozilla Text", system-ui, sans-serif;
+  --f-ui: "Outfit Variable", ui-sans-serif, system-ui, sans-serif;
+  --f-mono: var(--f-ui);
+  --f-head: var(--f-ui);
+  --f-stamp: var(--f-ui);
   --f-code: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
