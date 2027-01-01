@@ -15,6 +15,7 @@ pnpm check:trades      # seven calls the live Trade contract has to refuse, each
 pnpm test:checks       # the same seven pressed on /checks in a fresh Chrome, and what the page says without prices
 pnpm test:play         # /play from the first page to the refused price, then on a phone, stopped halfway and taken up again
 pnpm test:cover        # /cover: $1,000 of SPY covered with a real short and closed again, and the note when the exchange is closed
+pnpm test:pools        # on a page with a pool for each market: a deposit, somebody else's trade, the hedge, both closed
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:prices      # our six prices against Yahoo Finance (PRICES.md); exits with 2 while the exchange is closed
 pnpm test:prices       # /prices in Chrome, with the app running
@@ -59,6 +60,23 @@ start and keeps it on that server. `deploy/up.sh` puts either one up, and `deplo
 
 Trade's second version has a price server and a keeper of its own, `deploy/up.sh perps-ticks` and `deploy/up.sh perps-keeper`, next to the first version's `ticks` and `trade-keeper`.
 The contract itself: `scripts/deploy-perps.sh`, its 40 markets: `scripts/perps-markets.sh`.
+
+## A pool for each market
+
+[The contract with 40 pools](HOW.md#pools) is on testnet next to the one the page uses. Putting it online takes three steps, in this order:
+
+```bash
+deploy/up.sh perps-ticks ssh root@server                  # the same reporters, now signing each price for both contracts
+deploy/up.sh pools-keeper ssh root@server                 # a keeper of its own, with its own eight accounts
+VITE_TRADE=pools scripts/deploy-web.sh <vercel project>   # a page that trades there
+```
+
+Without `VITE_TRADE` the page is built as before and trades with the one pool. With it, Earn is a list of pools, positions open in the new contract, and whoever still has shares in
+the one pool finds them under Earn as "First pool". **Positions still open in the old contract aren't shown on that page,** so close them first, or wait until none is open. The chat's trading tools follow
+with `MOCHLOS_TRADE=trade_pools` on its server.
+
+`scripts/deploy-pools.sh` deployed the contract, listed its markets and made the first deposits; run again, it only does what is missing. `scripts/deploy-pools.sh proof` makes a second copy with
+reporters' keys of its own. `packages/keeper/drill/pools.ts` is a run through two pools, a trade and its hedge at real prices.
 
 ## What is where
 

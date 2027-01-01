@@ -42,6 +42,41 @@ The three shares are of the pool. [All 40 markets, their exchanges and why they 
 
 **The first Trade,** six markets up to 20x, still runs with its own pool, prices and keeper: [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS). Positions opened there are closed there.
 
+<a id="pools"></a>
+
+## A pool for each market
+
+A newer contract takes the same trades, but each of its 40 markets has a pool of its own: [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ). It is on testnet with 215,000 test USDC of ours in it.
+**The page doesn't trade there yet.** A page built with `VITE_TRADE=pools` does, once our server signs prices for it ([how](RUN.md#a-pool-for-each-market)).
+
+- **You pick the market you stand behind.** USDC in NVDA's pool takes in what NVDA's traders lose and pay, and pays what they win. No other trade touches it, and a loss there touches no other pool.
+  A pool with one market in it is a narrower bet: nothing from other markets evens out a bad day.
+- **One contract, not forty.** A signed price counts for one contract address only, so forty contracts would need forty sets of signatures every ten seconds. Here one tick serves all.
+  A pool's value needs only its own market's price, so a market without a price holds up its own pool and no other.
+- **The rest is as above:** requests settle at the next eligible tick, shares stay for an hour, 0.1% stays when they leave, and no position opens when more than 75% of its pool would be locked.
+
+Its limits are shares of a smaller pool, so they are larger shares. They stop growing with the pool at the "counted" size.
+
+| | Our first deposit | Counted up to | One position | All together | Longs minus shorts |
+|---|---:|---:|---:|---:|---:|
+| SPY, QQQ, GOLD | 10,000 USDC | 90,000 | 50% | 200% | 100% |
+| IWM, EWJ, XLE, EWY, EWZ, EWT, SMH, TLT, SILVER, GLD, NVDA, AAPL, MSFT, AMZN, GOOGL, META, TSLA, AVGO, TSM, NFLX | 5,000 USDC | 30,000 | 50% | 200% | 100% |
+| URNM, DRAM, TQQQ, SOXL, SOXS, KORU, ORCL, AMD, MU, INTC, PLTR, SPCX, MSTR, COIN, HOOD, CRCL, SNDK | 5,000 USDC | 15,000 | 30% | 200% | 100% |
+
+With these, 100 USDC fits at every market's highest leverage: 5,000 USD on SPY, 2,500 on NVDA, 1,500 on AMD.
+
+### The hedge
+
+Whoever is in a pool is the other side of its traders. With a tenth of NVDA's pool while its traders are 5,000 USD net long, you are short 500 USD of NVDA. The pool's page shows that number, and **Hedge** opens the trade that cancels it.
+
+- **The size.** Here a long of 556 USD, not 500: the hedge is a trade with the same pool, and you are a tenth of that one, too. It is a 5x position, or 2x when 5x would need less than the smallest stake of 1 USDC.
+- **It counts what is open now.** When traders open or close, or you deposit or withdraw, your exposure changes, and the button shows what is missing or too much. It doesn't follow by itself.
+- **It has the usual costs:** 0.05% to open and to close, 0.005% an hour. A part of that comes back to you through your share of the pool.
+- **It can be liquidated,** at 5x after the price has moved about 19% against it. From then on you are not covered.
+- **It cancels the price, not everything.** A trader's loss ends at the stake and a win at its cap. Past those lines the pool's side stops moving and the hedge doesn't.
+  And whoever is hedged no longer gains when traders lose by the price. What is left is the fees, less their own.
+- **Alone in a pool** it does nothing: you would trade with yourself. Above nine tenths of a pool the page says so and opens none.
+
 ## Funds and notes
 
 ```
@@ -79,7 +114,8 @@ What the daily reset costs next to a loan: [YEAR.md](YEAR.md). How the stock pri
 | | Address |
 |---|---|
 | **Trade and its pool**, 40 markets | [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH) |
-| Trade's list of reporters | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) |
+| Trade with a pool for each of the 40 markets, [not on the page yet](#pools) | [`CCWV…6RBQ`](https://stellar.expert/explorer/testnet/contract/CCWVORPVP75WE45CXIRLNWT4NBRKGKBKEL4AN7WJCWHY2S4M4ZIR6RBQ) |
+| Trade's list of reporters, for both | [`CB2X…RHCA`](https://stellar.expert/explorer/testnet/contract/CB2XEE6YUZXG3RXYPDJNZXZY4KE4SYLDTNOOFOBM4Q3UG2BSU6EDRHCA) |
 | The first Trade and its pool, six markets, still running | [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS) |
 | 3x SPY · 3x QQQ · 3x NVDA · −2x QQQ | [`CDDH…PF2V`](https://stellar.expert/explorer/testnet/contract/CDDHB7Q7EEDDNLP22UPHELTA37SQMR2HZSKLNUD44SJJMK2JKEH3PF2V) · [`CBRS…G7RJ`](https://stellar.expert/explorer/testnet/contract/CBRSYK43EVDMYSIBIS3GG72IN5OVO6IZ7B4RDOCOA6JRC44RU4IVG7RJ) · [`CAZC…ANNN`](https://stellar.expert/explorer/testnet/contract/CAZCVEQSXD3QXRFPFETDIFJU7VYH4BXYPQR76QG4F5LWRP5BPQ2IANNN) · [`CD4K…5SIV`](https://stellar.expert/explorer/testnet/contract/CD4KAKO4WL7WC5XQ4B3FU44IWLAZV6LOVTE2WO33F2F3CIFBMFN55SIV) |
 | Stock feed | [`CCQB…OVLT`](https://stellar.expert/explorer/testnet/contract/CCQBOS2HMYCOQ2UUFDTGZAUP4STS4AD6AFSSYQVFGOHDQST373YBOVLT) |

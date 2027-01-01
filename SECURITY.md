@@ -99,7 +99,11 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
   - One open position on a ticker without a price is enough for that, however small it is: all deposits go back, and every withdrawal
     waits for its owner's signature, until the ticker has a price again or the position is gone.
   - Money that open positions could win stays. No position opens when more than three quarters of the pool would be locked. The pool can shrink after that.
-    [The contract](contracts/trade/src/lib.rs#L692) checks that it can cover existing locks and the new win.
+    [The contract](contracts/trade/src/lib.rs#L710) checks that it can cover existing locks and the new win.
+- **A pool for each market.** [The newer contract](docs/HOW.md#pools) has the same rules, reporters and admin powers, and 40 pools. Every stake, lock, share and fee is kept per market, and a position can only be paid from
+  its own market's pool. All of it still lies in one contract, so a mistake in its code could reach every pool. Its limits allow more against a smaller pool: one position up to half of it, longs minus shorts up to all of it.
+  So a jump costs more of one pool: with 100% net and 200% in all, 8% between two ticks costs at most 12% of it, if the losing side has nothing left to pay with. The admin can change limits for new positions, as before.
+- **The hedge is a normal position** of whoever presses it, with its own stake and its own liquidation. The contract doesn't know that it is one, and nothing adjusts it.
 - **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the
   price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
   orders waiting of which only one still fits: they can fill the better one first. A keeper takes these choices away. Ours looks at
@@ -274,7 +278,7 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
 | Fund | switch wind-down on or off. It cannot move user funds or change parameters. |
 | Notes | list or disable markets, and give a market another price feed. It cannot withdraw the vault's USDC, but the feed decides what open notes pay: a false one could send vault money to note owners, up to each note's locked payout, and one without prices would turn payouts into refunds after 7 days. |
 | Stock feed | add a ticker or replace a reporter. No call sets or changes a price, but whoever replaces the reporters decides who signs. |
-| Trade | list tickers, set the limits for new orders, and stop new positions. It can't close, block or change an open position, or move the pool's money. |
+| Trade, both with 40 markets | list tickers, set the limits for new orders, and stop new positions. It can't close, block or change an open position, or move the pool's money. |
 | Desk | add or withdraw inventory. It can't take funds' assets; it only quotes swaps. |
 | Blend pool | Blend's usual admin powers (reserve configs with a 7-day timelock once active, status). |
 

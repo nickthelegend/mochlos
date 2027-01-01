@@ -89,6 +89,11 @@ and 0.01% worse than the price. GLD opens 0.05% worse, because Gate's book for i
 - **A split.** A price that moves by more than 20% between two ticks pauses its market until one of us has looked. Nothing opens, closes or is liquidated in that time.
   A real crash of that size pauses it too.
 
+## When every market has its own pool
+
+[The contract with 40 pools](HOW.md#pools) has the same markets, leverage, exchanges, tolerance and spread. Only the limits per position and per market are others, because they count against a pool of
+5,000 or 10,000 USDC and not 300,000. They are `own` in [`markets.ts`](../packages/sdk/src/markets.ts).
+
 ## What a fill costs
 
 One tick carries five signed reports with 117 prices for all 40 markets. Filling an order with it took 9.2 of the 400 million instructions a transaction may use, and 0.056 XLM, most of it for storing
