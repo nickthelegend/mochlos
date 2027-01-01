@@ -5,6 +5,7 @@ import { useDesk, useMarkets, withRules } from "../lib/desk";
 import { GROUP_NAME, GROUPS, listing } from "../lib/listing";
 import { FEES } from "../desk/pool";
 import { usd } from "../lib/format";
+import { POOLS } from "../lib/ticks";
 import { daysGone } from "../lib/trade";
 import { Table } from "../ui/Table";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
@@ -12,7 +13,7 @@ import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 const SECTIONS: [string, string][] = [
   ["trade", "How trading works"],
   ["fees", "Fees"],
-  ["pool", "The trading pool"],
+  ["pool", POOLS ? "The trading pools" : "The trading pool"],
   ["funds", "How funds work"],
   ["prices", "Where the prices come from"],
   ["year", "A year next to a loan"],
@@ -147,9 +148,9 @@ export default function Docs() {
         <h2 id="fees">Fees</h2>
         <Table label="Fees" head={["", "Of the size", "$100 at 20×"]} rows={FEE_ROWS} />
 
-        <h2 id="pool">The trading pool</h2>
+        <h2 id="pool">{POOLS ? "The trading pools" : "The trading pool"}</h2>
         <p>
-          The other side of every trade. It keeps the fees and what traders lose, and pays what they win, always from money that was locked before. If a price jumps past a liquidation line, the loss beyond the stake is the pool's too. So a share can fall.
+          {POOLS ? "Every market has its own: the other side of that market's trades and of no others, so a loss in one never touches another. A pool keeps" : "The other side of every trade. It keeps"} the fees and what traders lose, and pays what they win, always from money that was locked before. If a price jumps past a liquidation line, the loss beyond the stake is the pool's too. So a share can fall.
         </p>
         <ul>
           <li>
@@ -158,6 +159,11 @@ export default function Docs() {
           <li>
             <strong>Limits</strong> per market, for one position, for all of them, and for longs against shorts, keep one day from emptying it. At most 75% of the pool can be locked at once.
           </li>
+          {POOLS ? (
+            <li>
+              <strong>Hedge.</strong> Whoever is in a pool is short when its traders are long, by their part of the pool. The Hedge button on a pool's page shows how much that is now and opens the trade that cancels it. It counts what is open at that moment: when traders open or close more, it says again what is missing. The trade has the usual fees, and it can be liquidated.
+            </li>
+          ) : null}
         </ul>
 
         <h2 id="funds">How funds work</h2>

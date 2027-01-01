@@ -2,10 +2,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { TradeState, TradeWhy, type TradePosition } from "@mochlos/sdk";
-import type { Acts, Receipt as Tx } from "../lib/desk";
+import { placeOf, type Acts, type Place, type Receipt as Tx } from "../lib/desk";
 import { ago, n7, px, signedUsd, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
-import { usePrice } from "../lib/ticks";
+import { POOLS, usePrice } from "../lib/ticks";
 import { awayStr, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { Close } from "../ui/glyphs";
@@ -15,6 +15,8 @@ import { bare, CloseBtn, closeKey, Doing, Exits, outcome, Pnl, sizeAsked, useSta
 
 export type RecordTab = "positions" | "orders" | "history" | "pool";
 export interface RecordProps {
+  /** The market on screen: its pool is the one in the last tab. */
+  market?: string;
   mine?: TradePosition[];
   past?: TradePosition[];
   receipts?: Map<string, Tx>;
@@ -51,7 +53,7 @@ export function Records({ className = "", only = ["positions", "orders", "histor
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-line">
         <Tabs label="Your trades" variant="line" className="no-scrollbar h-full min-w-0 gap-1 overflow-x-auto overflow-y-hidden px-2 max-lg:flex-1" tabs={only.map((id) => ({ id, label: names[id] }))} value={tab} onChange={setTab} />
         {tab === "pool" ? (
-          <Link to="/earn" className="shrink-0 px-5 text-[14px] font-medium text-accent hover:underline max-lg:leading-[44px]">
+          <Link to={POOLS && d.market ? `/earn/${d.market}` : "/earn"} className="shrink-0 px-5 text-[14px] font-medium text-accent hover:underline max-lg:leading-[44px]">
             Earn
           </Link>
         ) : null}
@@ -60,7 +62,7 @@ export function Records({ className = "", only = ["positions", "orders", "histor
       <Ended p={d.ended} tx={d.ended && d.receipts?.get(String(d.ended.id))} seen={d.seen} />
       <div className="scroll-thin min-h-0 flex-1 overflow-auto" tabIndex={0} role="tabpanel" aria-label={tab}>
         {tab === "pool" ? (
-          <Pool />
+          <Pool place={d.market ? placeOf(d.market) : undefined} />
         ) : !address ? (
           <Note>{tab === "positions" ? "No open positions" : tab === "orders" ? "No open orders" : "Nothing yet"}</Note>
         ) : tab === "history" ? (
@@ -298,13 +300,13 @@ function History({ past, receipts, phone }: RecordProps) {
 
 // ---------------------------------------------------------------- the pool
 
-function Pool() {
-  const p = usePool();
+function Pool({ place }: { place?: Place }) {
+  const p = usePool(place);
   const cells: [string, string | undefined][] = [
     ["Pool value", p.worth === undefined ? undefined : `$${fixed(p.worth, 0)}`],
     ["Share price", p.price === undefined ? undefined : usd(p.price, 4)],
     ["Locked behind trades", p.locked === undefined ? undefined : `$${fixed(p.locked, 0)}`],
-    ["Fees earned", p.earned && usd(p.earned.fees)],
+    ["Fees earned", p.fees === undefined ? undefined : usd(p.fees)],
     ["Open longs", p.longs === undefined ? undefined : `$${compact(p.longs)}`],
     ["Open shorts", p.shorts === undefined ? undefined : `$${compact(p.shorts)}`],
     ["Trades so far", p.earned && fixed(p.earned.count, 0)],

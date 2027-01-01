@@ -193,6 +193,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   );
   const records = (className: string) => (
     <Records
+      market={id}
       mine={t.mine}
       past={t.past}
       receipts={t.receipts}
