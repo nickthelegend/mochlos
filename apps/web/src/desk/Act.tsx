@@ -67,7 +67,7 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent }
   if (!w.address)
     return w.connecting
       ? off("Getting your test money…")
-      : on("Start with test money", () => void w.startBurner(), w.error ?? <Link onClick={() => w.openPanel(true)}>Connect a wallet</Link>);
+      : on("Start with test money", () => void w.startBurner(), w.error ?? <span className="lg:hidden"><Link onClick={() => w.openPanel(true)}>Connect a wallet</Link></span>);
   if (w.wrongNetwork) return off(`Switch ${w.name} to Testnet`);
   if (acts.busy === "open") return off(w.toppingUp ? "Getting more test XLM…" : w.isBurner ? "Sending…" : "Sign it in your wallet");
   if (w.connecting) return off("Getting your test money…");

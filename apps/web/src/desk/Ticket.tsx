@@ -187,8 +187,14 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
             )
           }
         />
-        <Fact k="Fee, open and close" v={usd(p.fee * 2)} />
-        <Fact k="Fee per hour" v={usd(p.hour, p.hour && p.hour < 0.1 ? 4 : 2)} />
+        <Fact
+          k="Fee, open and close"
+          v={
+            <>
+              {usd(p.fee * 2)} <span className="text-t3">+ {usd(p.hour, p.hour && p.hour < 0.1 ? 4 : 2)}/hour</span>
+            </>
+          }
+        />
         {/* one row, whatever the cause: the sum has both in it */}
         {extra && extra.pair + extra.spread > 0 ? <Fact k={extra.pair ? "Price gap" : `Opens ${market.spreadBps / 100}% worse`} v={`≈ ${usd(Math.max(0.01, extra.pair + extra.spread))}`} /> : null}
         <Fact k="Most you can win" v={<span className="text-buy">{usd(p.maxWin)}</span>} />

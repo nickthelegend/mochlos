@@ -163,7 +163,12 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   ) : rest !== "open" && !listing(id).spot ? (
     <button type="button" onClick={() => setHours(true)} className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-raised px-3.5 text-[13px] text-t2 hover:text-t1 max-lg:h-11">
       {shut}
-      {trades ? <b className="font-medium text-buy">trades here 24/7</b> : null}
+      {trades ? (
+        <>
+          <span className="text-t4">·</span>
+          <b className="font-medium text-buy">trades here 24/7</b>
+        </>
+      ) : null}
     </button>
   ) : null;
 

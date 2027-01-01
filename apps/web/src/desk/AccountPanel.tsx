@@ -41,9 +41,9 @@ export function AccountPanel({ mine, rules, className = "" }: { mine?: TradePosi
   const usdc = holdings && n7(holdings.usdc);
   return (
     <section aria-label="Account" className={`shrink-0 rounded-panel bg-panel px-4 pb-4 pt-3 ${className}`}>
-      <Row k="Balance" v={!w.address ? "--" : usdc === undefined ? "…" : `${usd(usdc)}`} />
+      {w.address ? <Row k="Balance" v={usdc === undefined ? "…" : usd(usdc)} /> : null}
       {w.address && mine?.length ? <Row k="Open PnL" v={<span className={tone(stake.result)}>{stake.result === undefined ? "--" : signedUsd(stake.result)}</span>} /> : null}
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
+      <div className={`grid grid-cols-2 gap-2 ${w.address ? "mt-2.5" : "mt-1"}`}>
         <button type="button" className="btn-soft h-11 rounded-[14px] text-[15px]" disabled={w.connecting || w.wrongNetwork} onClick={() => void (w.address ? w.getUsdc() : w.startBurner())}>
           {w.connecting ? "Getting it…" : "Get test USDC"}
         </button>

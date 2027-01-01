@@ -68,8 +68,8 @@ const TABLE: Record<string, Entry> = {
   GDX: etf("Gold miners", VANECK),
   COPX: etf("Copper miners", "#e0531f"),
 
-  GOLD: { ...metal("Gold, one ounce", "#c9a03a", true), spot: true },
-  SILVER: { ...metal("Silver, one ounce", "#8e98a3", true), spot: true },
+  GOLD: { ...metal("Gold, 1 oz", "#c9a03a", true), spot: true },
+  SILVER: { ...metal("Silver, 1 oz", "#8e98a3", true), spot: true },
   GLD: metal("Gold shares", "#b08a26", true),
   IAU: metal("Gold, iShares", "#b08a26"),
   SLV: metal("Silver shares", "#7c8592"),

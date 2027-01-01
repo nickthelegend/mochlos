@@ -65,7 +65,7 @@ try {
   await walk(await visitor(390, 844), "390", 4);
 
   const p = await visitor(1440, 900);
-  await p.route("**/api/ticks/**", (r) => r.abort());
+  await p.route("**/ticks/**", (r) => r.abort());
   await p.goto(`${BASE}/cheat`, { waitUntil: "load" });
   await button(p, "Try it").click();
   await p.locator(".cheat-say .error-line").waitFor({ timeout: 90_000 });

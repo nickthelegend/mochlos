@@ -24,8 +24,9 @@ export interface Row {
   open?: number;
 }
 
-/** Most leverage first, then most traded. */
-export const byLeverage = (a: Row, b: Row) => b.market.max - a.market.max || (b.volume ?? 0) - (a.volume ?? 0);
+/** The market a first visit opens on, then the most leverage, then the most traded. */
+const FIRST = "SPY";
+export const byLeverage = (a: Row, b: Row) => Number(b.id === FIRST) - Number(a.id === FIRST) || b.market.max - a.market.max || (b.volume ?? 0) - (a.volume ?? 0);
 
 export function useBoard(): Row[] {
   const markets = useMarkets();

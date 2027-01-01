@@ -1,7 +1,7 @@
 /** Every market in one list: search, groups, favourites, sorting, and the keyboard (arrows, Enter, Esc, "/"). */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useBoard, type Row } from "../lib/board";
+import { byLeverage, useBoard, type Row } from "../lib/board";
 import { useMarkets } from "../lib/desk";
 import { useFavs } from "../lib/favs";
 import { priceStr, signedPct } from "../lib/format";
@@ -11,7 +11,7 @@ import { Caret, Close, Search, Star } from "../ui/glyphs";
 import { compact, fixed, MarketMark, tone } from "../ui/kit";
 
 type Tab = "all" | "fav" | Group;
-type Sort = "sym" | "price" | "change" | "volume";
+type Sort = "ours" | "sym" | "price" | "change" | "volume";
 
 export const LevChip = ({ max }: { max: number }) => <span className="num rounded bg-raised px-1.5 text-[13px] leading-[20px] text-t2">{max}x</span>;
 
@@ -59,7 +59,7 @@ const COLS = "grid-cols-[minmax(0,1fr)_96px_76px_104px_104px] max-lg:grid-cols-[
 function List({ uid, id, close, shut }: { uid: string; id: string; close: () => void; shut: () => void }) {
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<{ k: Sort; desc: boolean }>({ k: "volume", desc: true });
+  const [sort, setSort] = useState<{ k: Sort; desc: boolean }>({ k: "ours", desc: false });
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -75,7 +75,7 @@ function List({ uid, id, close, shut }: { uid: string; id: string; close: () => 
     return board
       .filter((r) => (tab === "all" || (tab === "fav" ? favs.includes(r.id) : r.about.group === tab)) && (!find || r.id.toLowerCase().includes(find) || r.about.name.toLowerCase().includes(find)))
       .sort((a, b) => {
-        const c = sort.k === "sym" ? a.id.localeCompare(b.id) : val(a) - val(b);
+        const c = sort.k === "ours" ? byLeverage(a, b) : sort.k === "sym" ? a.id.localeCompare(b.id) : val(a) - val(b);
         return sort.desc ? -c : c;
       });
   }, [board, tab, favs, q, sort]);
