@@ -48,7 +48,7 @@ export function Ticket(props: TicketProps & { className?: string }) {
 }
 
 /** On phones the sheet scrolls, not this panel. */
-const BODY = "scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 max-lg:overflow-visible [&>*]:shrink-0";
+const BODY = "scroll-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 max-lg:gap-2.5 max-lg:overflow-visible max-lg:pt-3 [&>*]:shrink-0";
 /** Stays in reach when a limit, a target and a stop make the form taller than the panel. */
 const FOOT = "sticky -bottom-4 z-[1] -mx-4 -mb-1 bg-panel px-4 pb-2 pt-1 max-lg:bottom-0";
 
@@ -134,7 +134,7 @@ function Order({ market, quote, draft, p, set, desk, usdc, acts, explain, sent }
       </div>
 
       <div>
-        <div className="flex items-center justify-between text-[14px] text-t3">
+        <div className="flex items-center justify-between text-[14px] text-t3 max-lg:-mb-1 max-lg:-mt-2.5">
           <span>Leverage</span>
           <button type="button" onClick={explain} className="text-[13px] text-t3 hover:text-t1 max-lg:min-h-11" aria-label={`What ${lev}x means`}>
             What {lev}x means
