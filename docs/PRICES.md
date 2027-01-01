@@ -4,9 +4,9 @@ Run `pnpm check:prices` from the repo after installing dependencies. No wallet o
 It reads Stellar testnet and Yahoo Finance directly. Our newest signed tick comes from our own server. The [page](https://mochlos-stellar.vercel.app/prices) gets Yahoo quotes through our
 ticks server, which caches each response for a minute. Use the command to bypass that server for the outside quote.
 
-We run all three reporters on one server. They read Kraken, Gate and Raydium for xStocks,
-with Coinbase or Kraken for dollar conversion. The command checks all three signatures over the full tick
-using Trade’s current keys and agreement settings on testnet. It also reads the five-minute stock feed.
+We run all the reporters on one server. Trade's five read Kraken, Gate, Hyperliquid, Aster and Raydium, two or three for each market. The five-minute feed's three read Kraken, Gate and Raydium.
+Coinbase or Kraken supplies the dollar conversion. The command checks all five signatures over the full tick
+using Trade’s current keys and agreement settings on testnet. It compares six of the 40 markets. It also reads the five-minute stock feed.
 Yahoo Finance quotes the underlying shares in USD. Our signed prices include share adjustments, so splits,
 reinvested dividends, timing and the token market can all create real gaps.
 
