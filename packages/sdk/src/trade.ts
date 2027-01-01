@@ -726,8 +726,13 @@ export class Trade {
   async markets(): Promise<{ market: TradeMarket; book: TradeBook }[]> {
     return (await this.h.read<[TradeMarket, TradeBook][]>("markets")).map(([market, book]) => ({ market, book }));
   }
-  /** One ticker alone: what it allows, and what is open. */
+  /** One ticker alone: what it allows, and what is open. The first contract has no such call, so there it comes from the whole list. */
   async market(ticker: string): Promise<{ market: TradeMarket; book: TradeBook }> {
+    if (this.h.contractId === (this.h.net.d as Record<string, string>).trade_v1) {
+      const one = (await this.markets()).find((m) => m.market.ticker === ticker);
+      if (!one) throw new Error(`There is no market for ${ticker}`);
+      return one;
+    }
     const [market, book] = await this.h.read<[TradeMarket, TradeBook]>("market", { ticker });
     return { market, book };
   }
