@@ -1820,3 +1820,40 @@
 {"label":"proof copy: HOOD pool: we deposit 5000 USDC","hash":"d7ef6b4666a59c5effdab8021e27e99d86357805602d8ac93d70267324f80730","at":"2027-01-01T17:14:14Z"}
 {"label":"proof copy: CRCL pool: we deposit 5000 USDC","hash":"1e00a54461fad6921c3aa98d1767da90c65309dacecd0cf64c086824c656b454","at":"2027-01-01T17:14:19Z"}
 {"label":"proof copy: SNDK pool: we deposit 5000 USDC","hash":"5ea3038b2dc12700237d6c9c36a3f262a129c9fd1e482c1a810e00375095c742","at":"2027-01-01T17:14:23Z"}
+{"label":"pools, proof copy: NVDA pool: deposit of 1000.0000 USDC, 1000.0000 shares at once because nothing was open on NVDA","hash":"cc4586d5da09f309d1d47fc3854eadc96f9accef7e17d36f0cf0dff3680cfa2f","at":"2027-01-01T17:16:48Z"}
+{"label":"pools, proof copy: SPY pool: deposit of 500.0000 USDC, 500.0000 shares at once because nothing was open on SPY","hash":"7ad8a2b82286b0d722b0027af809716f2dbe5e9609aaa9c24d04321e3e4b7261","at":"2027-01-01T17:16:55Z"}
+{"label":"pools, proof copy: NVDA long at 25x with 100 USDC: ordered, position 1","hash":"62fbf3b9d4da7aa9899b0f7b44bfbe185776e5cf523bc248d0e400d8659425a8","at":"2027-01-01T17:16:58Z"}
+{"label":"pools, proof copy: NVDA long at 25x with 100 USDC: opened at 135.512, size 2500.0000, the exchanges said 135.512, by the keeper 8.7 s after the tick","hash":"14841ba23650f0805a8087c0560acdb77b884dc38522b7159c73e2e517f51e32","at":"2027-01-01T17:17:19Z"}
+{"label":"pools, proof copy: hedge: NVDA long at 5x with 100.0000 USDC: ordered, position 2","hash":"ebfc9d6d09b55cb05d012661a2824b6cbc52b3306e654b85c911036cec2c0ff2","at":"2027-01-01T17:17:23Z"}
+{"label":"pools, proof copy: hedge: NVDA long at 5x with 100.0000 USDC: opened at 135.509, size 500.0000, the exchanges said 135.509, by the keeper 8.8 s after the tick","hash":"830b8e2551498b267352772644765da35d42b3f0b7a2973050a2ac559e8c1252","at":"2027-01-01T17:17:39Z"}
+{"label":"pools, proof copy: NVDA long at 25x: asked to close all of it","hash":"18370bb201c41195db6d415da84dff8b7503a822edd062f1cf512667898fa4b1","at":"2027-01-01T17:24:59Z"}
+{"label":"pools, proof copy: NVDA long at 25x: closed at 135.442, 96.2012 of 100.0000 USDC back, by the keeper 4.5 s after the tick","hash":"861b93350a6fbe77bddc2fcf7717cb647e1b1bdd9998d2643a960f7a2087a4ee","at":"2027-01-01T17:25:15Z"}
+{"label":"pools, proof copy: hedge: asked to close all of it","hash":"072db1108e380a62b0da4419740b948a401f23d0e4be21d43b55d6d82a9f2668","at":"2027-01-01T17:25:19Z"}
+{"label":"pools, proof copy: hedge: closed at 135.448, 99.2734 of 100.0000 USDC back, by the keeper 4.4 s after the tick","hash":"8947362d45b5c5764b049851b7f5a8c557e999b0e567e21fce217c0ffc81f830","at":"2027-01-01T17:25:34Z"}
+{"label":"pools, proof copy: page: 100 USDC into the NVDA pool","hash":"ff56ecdfcc284651fd56cb9baf779686945855b2bcdb74ab8e11d2ea7d29fda6","at":"2027-01-01T17:26:23Z"}
+{"label":"pools, proof copy: page: the hedge on NVDA","hash":"381206fae0f167e47189d09acbc2f83bb7799dab15738a32e71ed66c0d868086","at":"2027-01-01T17:27:13Z"}
+{"label":"pools, proof copy: page: the NVDA long closed","hash":"9e82995902a4738713b5ba1605b2569230f7647aabeaeb56113c5c5bbe8a5c7f","at":"2027-01-01T17:27:43Z"}
+{"label":"pools, proof copy: page: the hedge closed","hash":"2342b3424d95f9de20a7e7beb3d9c25f6c2010ee60e58667601353e2ad528667","at":"2027-01-01T17:27:53Z"}
+{"label":"pools, proof copy: page: 100 USDC into the NVDA pool","hash":"f567083fe365902f7a149aa856a3dce2681dacaf1f4e9c85949a6a56154a3251","at":"2027-01-01T17:34:18Z"}
+{"label":"pools, proof copy: page: the hedge on NVDA","hash":"eb048932bedf2f49d096232bd8c3fdf7d3689916e55dd195bba0f2b6b9a2558a","at":"2027-01-01T17:35:08Z"}
+{"label":"pools, proof copy: page: the NVDA long closed","hash":"b1bf17e27c83b789f2e4f9757ca7945b250f0ffe12dbbaa31c06b7d2418542ec","at":"2027-01-01T17:35:43Z"}
+{"label":"pools, proof copy: page: the hedge closed","hash":"965db46b2e66ba7531abc42e5166df7c372336f048c1b5da2dfd2e0c77546a8d","at":"2027-01-01T17:36:08Z"}
+{"label":"pools, proof copy: /play, SPY long opened","hash":"0bed2d9f2ae90a056782ef685741cbd3fd1a3aca656024cc2db1805f1e9ba165","at":"2027-01-01T17:38:23Z"}
+{"label":"pools, proof copy: NVDA long at 5x with 50 USDC, to stay open: ordered, position 8","hash":"61869e96025aebc9dfbbbb91487307a9c54b9b4d385ebe25198b6de37b403f73","at":"2027-01-01T17:38:25Z"}
+{"label":"pools, proof copy: NVDA long at 5x with 50 USDC, to stay open: opened at 135.396, size 250.0000, the exchanges said 135.396, by the keeper 4.6 s after the tick","hash":"a1b6be4f1d8bb1de189cac6e557428370fbc202e03e72443ecbf2c3176bc3adb","at":"2027-01-01T17:38:36Z"}
+{"label":"pools, proof copy: /play, SPY long closed","hash":"a1013a86845360346150e1cb034a29978538cb21eb6ff873b19bd1a259c573db","at":"2027-01-01T17:38:43Z"}
+{"label":"pools, proof copy: /play, a forged price, on purpose","hash":"06138414e55ccf4630c8e7d915260e7df98c9c586bbf64ca5dd2ccdf6645ef54","at":"2027-01-01T17:38:58Z"}
+{"label":"pools, proof copy: /play on a phone, SPY long opened","hash":"08bbb1cf25c9405a6e3fe1ab1b0456ec528f0a5b78b69c75f329522373d62b44","at":"2027-01-01T17:39:43Z"}
+{"label":"pools, proof copy: /play on a phone, SPY long closed","hash":"5a7a0a3ea4698d001f5a561c750169f0af394b4be44e110346d0ab69f4281367","at":"2027-01-01T17:40:03Z"}
+{"label":"pools, proof copy: NVDA pool: withdrawal of all 1000.0000 shares asked","hash":"eda5cd25a1ad8d522202cea3285b3720261d0dd2eb56ea3817767f521e00fd01","at":"2027-01-01T18:16:59Z"}
+{"label":"pools, proof copy: NVDA pool: withdrawal paid out, 1000.5686 USDC, by the keeper 4.6 s after the tick","hash":"5928c3338ef8660ab1d7824f901964ee541fc66a724dc22dffe91c946cd50171","at":"2027-01-01T18:17:14Z"}
+{"label":"pools, proof copy: SPY pool: withdrawal of all 500.0000 shares, 499.5103 USDC at once","hash":"d04a7d3ef7b992e90bf5156bf1f2e62edbb97f6760902d1709fcb6df8d45360a","at":"2027-01-01T18:19:04Z"}
+{"label":"pools, proof copy: page: 100 USDC into the NVDA pool","hash":"8e25f2153429ecb56d1a346f3800ce189fe6309577c2221fec9bf3a8495a95f0","at":"2027-01-01T18:23:33Z"}
+{"label":"pools, proof copy: page: NVDA long at 25x with 100 USDC, opened","hash":"6b58ce0932c7ff0881668497ca41c733dc303b8d87c4eecbabc7b736458dea7e","at":"2027-01-01T18:24:03Z"}
+{"label":"pools, proof copy: page: a hedge of 4.80 USD on NVDA, pressed before the page had seen the trade","hash":"5aac632a24c0740dd6bea211e65ffd44ce993f53f610e84bfa69c7027e2aacd8","at":"2027-01-01T18:24:23Z"}
+{"label":"pools, proof copy: NVDA long at 5x: asked to close all of it","hash":"8ac9a56311eb56d558d745574a0e5afd2e139657533133d8041257f6ff5e30d2","at":"2027-01-01T18:37:33Z"}
+{"label":"pools, proof copy: NVDA long at 5x: closed at 135.385, 49.7174 of 50.0000 USDC back, by the keeper 4.6 s after the tick","hash":"53e005b9bf2c8280f38056c22b65955414a8db207a2b73be9bd99b063c227fa9","at":"2027-01-01T18:37:44Z"}
+{"label":"pools, proof copy: page: 100 USDC into the AAPL pool","hash":"d0aff8d294c6d10abebaaf394004d4816490a2722f191b033bae01a97d192016","at":"2027-01-01T18:39:48Z"}
+{"label":"pools, proof copy: page: the hedge on AAPL","hash":"78643593128909187e78a9edbec8fd18cea2b31d0740c3d390df7a6b48af76ae","at":"2027-01-01T18:40:38Z"}
+{"label":"pools, proof copy: page: the AAPL long closed","hash":"051c271b0e3d78ff3e28e3146837f8943bb421662d16b828b4f819b5ddd35f30","at":"2027-01-01T18:41:13Z"}
+{"label":"pools, proof copy: page: the hedge closed","hash":"16cd8b3324581ef572beae637ab24720440b09e24c91686516e59605540286a3","at":"2027-01-01T18:41:33Z"}
