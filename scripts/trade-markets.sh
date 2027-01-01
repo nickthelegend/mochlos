@@ -6,7 +6,7 @@
 # what differs from the contract. No change touches an open position. An order that waits keeps the tolerance and the spread it was
 # sent with, and goes back in full when it no longer fits the limits or the most leverage.
 source "$(dirname "$0")/lib.sh"
-trade=$(get trade)
+trade=$(get trade_v1)
 have=$(view "$trade" -- markets | jq -c '[.[][0]]')
 while read -r ticker lev tol spread largest total net; do
   [[ -z "$ticker" || "$ticker" = \#* ]] && continue

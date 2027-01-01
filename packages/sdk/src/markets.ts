@@ -72,7 +72,7 @@ const ROWS: Row[] = [
   ["KORU", "South Korea, 3x (Direxion)", "ETF", 5, "GHA", "small"],
   ["GOLD", "Gold, one ounce", "Metals", 50, "GHA", "wide"],
   ["SILVER", "Silver, one ounce", "Metals", 25, "GHA", "usual"],
-  ["GLD", "Gold shares (SPDR)", "Metals", 20, "KSR", "usual", 5],
+  ["GLD", "Gold shares (SPDR)", "Metals", 10, "KSR", "usual", 5],
   ["NVDA", "Nvidia", "Stock", 25, "KGH", "usual"],
   ["AAPL", "Apple", "Stock", 25, "KGH", "usual"],
   ["MSFT", "Microsoft", "Stock", 25, "GHA", "usual"],
