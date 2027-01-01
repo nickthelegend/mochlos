@@ -1,0 +1,225 @@
+2027-01-01T07:28:39Z drill, made-up price. trade CDRXQIIEAJSFOP5RL4SCAIG5PMJBXGX32ITAGDFYIKVX6RFLMXPH5FXS, feed CAKYZ7UH7SNXLB3GXPQIWUPGIKWH7JVCLAHIW5JPTD3VD423CLFNQMB3
+2027-01-01T07:28:45Z   ok  every USDC in one place after the first deposit: 1500.0000 = pool 1500.0000 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:28:51Z tick 530: 700
+2027-01-01T07:28:51Z 50x. ann long, ben short, 10 USDC each: 500 USDC of SPY
+2027-01-01T07:28:58Z order 1: ann long 50x
+2027-01-01T07:29:18Z       keeper: fill 1 Open 8.7 s after the tick
+2027-01-01T07:29:18Z   ok  it is open at 700 with 500 USDC of size: fee 0.2500, 50.0000 locked for its win, its line at 690.20, 1.40% away
+2027-01-01T07:29:19Z   ok  more than 50x is refused: That leverage isn't offered for this ticker
+2027-01-01T07:29:21Z tick 560: 691
+2027-01-01T07:29:31Z tick 570: 691
+2027-01-01T07:29:31Z   ok  691 is not past its line
+2027-01-01T07:29:32Z   ok  every USDC in one place before the liquidation: 1509.9800 = pool 1500.2300 (50.0000 locked) + stakes 9.7500 + orders 0.0000 + owed 0.0000
+2027-01-01T07:29:41Z tick 580: 689
+2027-01-01T07:29:51Z tick 590: 689
+2027-01-01T07:29:58Z       keeper: liquidate 1 16425793 8.9 s after the tick
+2027-01-01T07:29:59Z   ok  two ticks at 689 liquidated it: 1.6426 of 10 USDC back
+2027-01-01T07:29:59Z   ok  every USDC in one place after it: 1508.3174 = pool 1508.3174 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:29:59Z the pool went from 1500.2300 to 1508.3174 USDC
+2027-01-01T07:30:01Z tick 600: 700
+2027-01-01T07:30:04Z order 2: ben short 50x
+2027-01-01T07:30:18Z       keeper: fill 2 Open 8.7 s after the tick
+2027-01-01T07:30:19Z   ok  every USDC in one place before the jump: 1518.2974 = pool 1508.5474 (50.0000 locked) + stakes 9.7500 + orders 0.0000 + owed 0.0000
+2027-01-01T07:30:21Z tick 620: 721
+2027-01-01T07:30:31Z tick 630: 721
+2027-01-01T07:30:38Z       keeper: liquidate 2 0 8.5 s after the tick
+2027-01-01T07:30:39Z   ok  a jump of 3% between two ticks took ben's stake and nothing more
+2027-01-01T07:30:39Z   ok  every USDC in one place after the jump: 1518.2774 = pool 1518.2774 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:30:39Z   ok  the pool kept the stake: 9.7300 USDC more
+2027-01-01T07:30:41Z tick 640: 700
+2027-01-01T07:30:44Z order 3: ann long 50x again
+2027-01-01T07:30:58Z       keeper: fill 3 Open 8.7 s after the tick
+2027-01-01T07:31:01Z tick 660: 784
+2027-01-01T07:31:08Z       keeper: trigger 3 MaxWin 8.7 s after the tick
+2027-01-01T07:31:09Z   ok  12% up pays five times the stake and no more: 59.4999 USDC for 10
+2027-01-01T07:31:09Z   ok  every USDC in one place after the win: 1468.7375 = pool 1468.7375 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:31:11Z tick 670: 700
+2027-01-01T07:31:11Z 1. long and short at 20x
+2027-01-01T07:31:14Z order 4: ann long 20x
+2027-01-01T07:31:19Z order 5: ben short 20x
+2027-01-01T07:31:28Z       keeper: fill 4 Open 8.6 s after the tick
+2027-01-01T07:31:38Z       keeper: fill 5 Open 8.5 s after the tick
+2027-01-01T07:31:38Z   ok  both opened at the tick's price: sizes 200.0000, 5 times the stake locked: 50.0000
+2027-01-01T07:31:39Z   ok  every USDC in one place with both open: 1488.6975 = pool 1468.8975 (100.0000 locked) + stakes 19.8000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:31:39Z 2. take profit and stop loss
+2027-01-01T07:31:44Z order 6: cem long 10x, take profit 706
+2027-01-01T07:31:49Z order 7: cem short 10x, stop loss 706
+2027-01-01T07:31:58Z       keeper: fill 6 Open 8.5 s after the tick
+2027-01-01T07:32:08Z       keeper: fill 7 Open 8.7 s after the tick
+2027-01-01T07:32:11Z tick 730: 700
+2027-01-01T07:32:18Z   ok  a deposit only waits, with positions open
+2027-01-01T07:32:19Z   ok  its USDC is held apart
+2027-01-01T07:32:38Z       keeper: settle GAWSHIOI4PHI4QVQHQW424E2ZP3SQCUFRYWLNOD3EHMG4P7CINMVGKQJ 1021131975 8.5 s after the tick
+2027-01-01T07:32:39Z   ok  it got what the page would have shown: 102.1132 shares for 100 USDC
+2027-01-01T07:32:39Z   ok  every USDC in one place after the deposit: 1608.6575 = pool 1568.9575 (200.0000 locked) + stakes 39.7000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:32:41Z tick 760: 707
+2027-01-01T07:32:48Z       keeper: trigger 7 Stop 8.7 s after the tick
+2027-01-01T07:32:49Z   ok  take profit paid its own price: 10.7571 USDC back, fees 0.1001
+2027-01-01T07:32:49Z   ok  stop loss closed at the tick: 8.8999 USDC back
+2027-01-01T07:32:49Z 3. half of ann's is closed, and she puts 1 USDC more behind the rest
+2027-01-01T07:32:50Z       keeper: trigger 6 Take 10.1 s after the tick
+2027-01-01T07:33:08Z       keeper: fill 4 Open 9 s after the tick
+2027-01-01T07:33:09Z   ok  half is left: paid 5.8999 at 707
+2027-01-01T07:33:19Z 4. one tick alone past ben's line, then two
+2027-01-01T07:33:21Z tick 800: 711
+2027-01-01T07:33:31Z tick 810: 735
+2027-01-01T07:33:41Z tick 820: 711
+2027-01-01T07:33:42Z   ok  liquidating with the spike twice is refused: The two prices of a liquidation have to be 10 to 60 seconds apart
+2027-01-01T07:33:42Z   ok  liquidating with the spike and the tick before it is refused: The price isn't there yet
+2027-01-01T07:33:51Z tick 830: 711
+2027-01-01T07:34:01Z tick 840: 711
+2027-01-01T07:34:11Z tick 850: 711
+2027-01-01T07:34:21Z tick 860: 711
+2027-01-01T07:34:31Z tick 870: 711
+2027-01-01T07:34:41Z tick 880: 711
+2027-01-01T07:34:41Z   ok  the spike liquidated nobody
+2027-01-01T07:34:51Z tick 890: 735
+2027-01-01T07:35:01Z tick 900: 735
+2027-01-01T07:35:08Z       keeper: liquidate 5 0 8.7 s after the tick
+2027-01-01T07:35:09Z   ok  two ticks did: 0.0000 USDC of the stake left at 735
+2027-01-01T07:35:09Z   ok  every USDC in one place after the liquidation: 1584.0206 = pool 1578.0706 (25.0000 locked) + stakes 5.9500 + orders 0.0000 + owed 0.0000
+2027-01-01T07:35:09Z 5. cem long and short at 20x, then the price falls by 8% between two ticks
+2027-01-01T07:35:11Z tick 910: 711
+2027-01-01T07:35:14Z order 8: cem long 20x
+2027-01-01T07:35:19Z order 9: cem short 20x
+2027-01-01T07:35:28Z       keeper: fill 8 Open 8.7 s after the tick
+2027-01-01T07:35:38Z       keeper: fill 9 Open 8.5 s after the tick
+2027-01-01T07:35:39Z   ok  every USDC in one place before the gap: 1603.9806 = pool 1578.2306 (125.0000 locked) + stakes 25.7500 + orders 0.0000 + owed 0.0000
+2027-01-01T07:35:41Z tick 940: 654.12
+2027-01-01T07:35:51Z tick 950: 654.12
+2027-01-01T07:35:58Z       keeper: liquidate 4 0 8.5 s after the tick
+2027-01-01T07:35:59Z       keeper: liquidate 8 0 9.8 s after the tick
+2027-01-01T07:36:18Z       keeper: fill 9 Closed 8.7 s after the tick
+2027-01-01T07:36:19Z   ok  the long lost its stake and nothing more
+2027-01-01T07:36:19Z   ok  so did ann's rest: 0.0000 USDC left of it
+2027-01-01T07:36:19Z   ok  the short was paid in full: 25.7999 USDC for a stake of 10
+2027-01-01T07:36:19Z   ok  every USDC in one place after the gap: 1578.1207 = pool 1578.1207 (0.0000 locked) + stakes 0.0000 + orders 0.0000 + owed 0.0000
+2027-01-01T07:36:19Z the gap cost the pool 0.1099 USDC
+2027-01-01T07:36:19Z 6. an order and a close while the exchanges show nothing
+2027-01-01T07:36:24Z order 10: ann long 5x, stays open
+2027-01-01T07:36:29Z order 11: ben short 5x, stays open
+2027-01-01T07:36:38Z       keeper: fill 10 Open 8.5 s after the tick
+2027-01-01T07:36:48Z       keeper: fill 11 Open 8.8 s after the tick
+2027-01-01T07:36:51Z tick 10: no price
+2027-01-01T07:36:54Z order 12: cem long 20x, without a price
+2027-01-01T07:37:48Z       keeper: cancel 12 done
+2027-01-01T07:37:49Z   ok  the keeper gave the order back in full
+2027-01-01T07:37:49Z   ok  the close still waits
+2027-01-01T07:37:51Z tick 70: 700
+2027-01-01T07:37:54Z       keeper: ask again 10 done
+2027-01-01T07:38:08Z       keeper: fill 10 Open 8.5 s after the tick
+2027-01-01T07:38:08Z   ok  it closed when there were prices again
+2027-01-01T07:38:08Z 7. an order while no keeper is awake: its owner takes it back
+2027-01-01T07:38:13Z order 13: cem long 20x, nobody fills it
+2027-01-01T07:38:14Z   ok  taking it back while its tick can still come is refused: Its price can still come
+2027-01-01T07:39:05Z   ok  the stake is back in full
+2027-01-01T07:39:05Z 8. a limit order
+2027-01-01T07:39:08Z order 14: cem long 10x at 695 or better
+2027-01-01T07:39:11Z tick 150: 700
+2027-01-01T07:39:21Z tick 160: 700
+2027-01-01T07:39:21Z   ok  it waits
+2027-01-01T07:39:31Z tick 170: 694
+2027-01-01T07:39:38Z       keeper: fill 14 Waiting 8.7 s after the tick
+2027-01-01T07:39:58Z       keeper: fill 14 Open 8.5 s after the tick
+2027-01-01T07:39:58Z   ok  it opened at the tick after the one that reached it
+2027-01-01T07:40:18Z       keeper: fill 14 Closed 8.5 s after the tick
+2027-01-01T07:40:21Z tick 220: 700
+2027-01-01T07:40:21Z   ok  every USDC in one place with two positions left open for the withdrawal: 1595.4444 = pool 1577.4894 (45.0000 locked) + stakes 17.9550 + orders 0.0000 + owed 0.0000
+2027-01-01T07:40:21Z 9. forty small orders are due at one tick, and then a liquidation and a large order
+2027-01-01T07:40:28Z order 15: ann long 20x
+2027-01-01T07:40:44Z       keeper: fill 15 Open 5 s after the tick
+2027-01-01T07:42:10Z orders 16 to 55: long 2x at 670 or better, 1 USDC each
+2027-01-01T07:42:10Z   ok  several people's orders got into the same ledger: 40 orders in 16 ledgers
+2027-01-01T07:42:18Z       keeper: fill 18 Waiting 8.4 s after the tick
+2027-01-01T07:42:18Z       keeper: fill 19 Waiting 8.7 s after the tick
+2027-01-01T07:42:18Z       keeper: fill 20 Waiting 8.9 s after the tick
+2027-01-01T07:42:19Z       keeper: fill 21 Waiting 9.1 s after the tick
+2027-01-01T07:42:21Z tick 340: 665
+2027-01-01T07:42:21Z       keeper: fill 16 Waiting 11.4 s after the tick
+2027-01-01T07:42:21Z       keeper: fill 17 Waiting 11.9 s after the tick
+2027-01-01T07:42:33Z       keeper: fill 23 Waiting 23.6 s after the tick
+2027-01-01T07:42:34Z       keeper: fill 24 Waiting 24.1 s after the tick
+2027-01-01T07:42:34Z       keeper: liquidate 15 0 14.3 s after the tick
+2027-01-01T07:42:34Z       keeper: fill 25 Waiting 24.8 s after the tick
+2027-01-01T07:42:36Z       keeper: fill 22 Waiting 26.3 s after the tick
+2027-01-01T07:42:36Z order 56: ben long 10x, 200 times as large as one of them
+2027-01-01T07:42:36Z       keeper: fill 26 Waiting 26.7 s after the tick
+2027-01-01T07:42:37Z       keeper: fill 27 Waiting 27.5 s after the tick
+2027-01-01T07:42:41Z tick 360: 665
+2027-01-01T07:42:48Z       keeper: fill 19 Open 18.5 s after the tick
+2027-01-01T07:42:49Z       keeper: fill 20 Open 19.3 s after the tick
+2027-01-01T07:42:49Z       keeper: fill 21 Open 19.8 s after the tick
+2027-01-01T07:42:50Z       keeper: fill 16 Open 20.3 s after the tick
+2027-01-01T07:42:50Z       keeper: fill 17 Open 21 s after the tick
+2027-01-01T07:42:51Z       keeper: fill 18 Open 21.2 s after the tick
+2027-01-01T07:42:59Z   ok  the liquidation didn't wait: 14.3 s after its second tick
+2027-01-01T07:42:59Z WRONG the large order didn't either: undefined s after its tick, when 6 of the 40 were open
+2027-01-01T07:43:01Z       keeper: fill 56 Open 21.3 s after the tick
+2027-01-01T07:43:03Z       keeper: fill 23 Open 23.5 s after the tick
+2027-01-01T07:43:03Z       keeper: fill 24 Open 24 s after the tick
+2027-01-01T07:43:04Z       keeper: fill 25 Open 24.2 s after the tick
+2027-01-01T07:43:04Z       keeper: fill 26 Open 24.9 s after the tick
+2027-01-01T07:43:06Z       keeper: fill 22 Open 26.4 s after the tick
+2027-01-01T07:43:14Z       keeper: fill 27 refused: Its price didn't come in time
+2027-01-01T07:43:14Z       keeper: fill 29 Waiting 14.5 s after the tick
+2027-01-01T07:43:14Z       keeper: fill 30 Waiting 14.7 s after the tick
+2027-01-01T07:43:16Z       keeper: fill 28 Waiting 16.7 s after the tick
+2027-01-01T07:43:19Z       keeper: fill 32 Waiting 19.6 s after the tick
+2027-01-01T07:43:21Z       keeper: fill 31 Waiting 21.6 s after the tick
+2027-01-01T07:43:23Z       keeper: fill 33 Waiting 13.8 s after the tick
+2027-01-01T07:43:24Z       keeper: fill 34 Waiting 14 s after the tick
+2027-01-01T07:43:24Z       keeper: fill 35 Waiting 14.3 s after the tick
+2027-01-01T07:43:29Z       keeper: fill 36 Waiting 19.9 s after the tick
+2027-01-01T07:43:33Z       keeper: fill 28 Open 13.9 s after the tick
+2027-01-01T07:43:34Z       keeper: fill 29 Open 14.3 s after the tick
+2027-01-01T07:43:34Z       keeper: fill 38 Waiting 24.8 s after the tick
+2027-01-01T07:43:35Z       keeper: ask again 27 done
+2027-01-01T07:43:36Z       keeper: fill 37 Waiting 26.5 s after the tick
+2027-01-01T07:43:44Z       keeper: fill 31 Open 14.4 s after the tick
+2027-01-01T07:43:44Z       keeper: fill 32 Open 14.6 s after the tick
+2027-01-01T07:43:46Z       keeper: fill 30 Open 26.6 s after the tick
+2027-01-01T07:43:48Z       keeper: fill 34 Open 18.5 s after the tick
+2027-01-01T07:43:49Z       keeper: fill 35 Open 19.5 s after the tick
+2027-01-01T07:43:51Z       keeper: fill 33 Open 21.5 s after the tick
+2027-01-01T07:43:53Z       keeper: fill 27 Waiting 13.9 s after the tick
+2027-01-01T07:43:54Z       keeper: fill 36 Open 14.4 s after the tick
+2027-01-01T07:43:58Z       keeper: fill 38 Open 18.8 s after the tick
+2027-01-01T07:43:59Z       keeper: fill 37 Open 19.5 s after the tick
+2027-01-01T07:44:03Z       keeper: fill 41 Waiting 13.9 s after the tick
+2027-01-01T07:44:04Z       keeper: fill 40 Waiting 24.8 s after the tick
+2027-01-01T07:44:06Z       keeper: fill 39 Waiting 26 s after the tick
+2027-01-01T07:44:08Z       keeper: fill 43 Waiting 18.7 s after the tick
+2027-01-01T07:44:09Z       keeper: fill 44 Waiting 19.2 s after the tick
+2027-01-01T07:44:10Z       keeper: fill 42 Waiting 20.6 s after the tick
+2027-01-01T07:44:14Z       keeper: fill 27 Open 14 s after the tick
+2027-01-01T07:44:19Z       keeper: fill 46 Waiting 19.3 s after the tick
+2027-01-01T07:44:21Z       keeper: fill 45 Waiting 21 s after the tick
+2027-01-01T07:44:21Z       keeper: fill 47 Waiting 21.2 s after the tick
+2027-01-01T07:44:24Z       keeper: fill 48 Waiting 24.6 s after the tick
+2027-01-01T07:44:24Z       keeper: fill 39 Open 14.9 s after the tick
+2027-01-01T07:44:26Z       keeper: fill 49 Waiting 26.8 s after the tick
+2027-01-01T07:44:28Z       keeper: fill 40 Open 19 s after the tick
+2027-01-01T07:44:33Z       keeper: fill 41 Open 23.9 s after the tick
+2027-01-01T07:44:34Z       keeper: fill 42 Open 14.3 s after the tick
+2027-01-01T07:44:34Z       keeper: fill 50 Waiting 24.6 s after the tick
+2027-01-01T07:44:34Z       keeper: fill 43 Open 14.8 s after the tick
+2027-01-01T07:44:38Z       keeper: fill 51 Waiting 18.9 s after the tick
+2027-01-01T07:44:40Z       keeper: fill 44 Open 20.7 s after the tick
+2027-01-01T07:44:48Z       keeper: fill 52 Waiting 18.4 s after the tick
+2027-01-01T07:44:49Z       keeper: fill 49 Open 19.2 s after the tick
+2027-01-01T07:44:49Z       keeper: fill 45 Open 19.4 s after the tick
+2027-01-01T07:44:49Z       keeper: fill 46 Open 19.9 s after the tick
+2027-01-01T07:44:51Z       keeper: fill 47 Open 21.1 s after the tick
+2027-01-01T07:44:51Z       keeper: fill 48 Open 21.6 s after the tick
+2027-01-01T07:44:58Z       keeper: fill 55 Waiting 18.6 s after the tick
+2027-01-01T07:44:58Z       keeper: fill 50 Open 18.9 s after the tick
+2027-01-01T07:45:00Z       keeper: fill 53 Waiting 20.4 s after the tick
+2027-01-01T07:45:00Z       keeper: fill 54 Waiting 20.6 s after the tick
+2027-01-01T07:45:03Z       keeper: fill 51 Open 13.8 s after the tick
+2027-01-01T07:45:08Z       keeper: fill 52 Open 8.5 s after the tick
+2027-01-01T07:45:18Z       keeper: fill 53 Open 8.5 s after the tick
+2027-01-01T07:45:18Z       keeper: fill 54 Open 8.7 s after the tick
+2027-01-01T07:45:19Z       keeper: fill 55 Open 9.2 s after the tick
+2027-01-01T07:45:20Z   ok  all forty opened after that: 1085 s into the drill
+2027-01-01T07:45:21Z   ok  every USDC in one place at the end: 1685.3444 = pool 1587.6294 (285.0000 locked) + stakes 97.7150 + orders 0.0000 + owed 0.0000
+2027-01-01T07:45:31Z 1 went wrong
