@@ -12,17 +12,11 @@ export interface Market {
   spreadBps: number;
   toleranceBps: number;
 }
-/** What the page shows until the contract has answered. */
-export const TRADE_MARKETS: Market[] = [
-  { id: "SPY", max: 20 },
-  { id: "QQQ", max: 20 },
-  { id: "GLD", max: 20 },
-  { id: "NVDA", max: 10 },
-  { id: "AAPL", max: 10 },
-  { id: "TSLA", max: 10 },
-].map((m) => ({ ...m, spreadBps: 0, toleranceBps: HISTORY_BPS }));
+/** A ticker before the contract has answered. Which ones there are, and up to what leverage, only the contract says (`useMarkets`). */
+export const blankMarket = (id: string): Market => ({ id, max: 10, spreadBps: 0, toleranceBps: HISTORY_BPS });
 export const MIN_LEV = 2;
-export const marketOf = (id?: string) => TRADE_MARKETS.find((m) => m.id === id?.toUpperCase());
+/** The marks under the leverage slider, as far as this market goes. */
+export const levMarks = (max: number) => [...[2, 5, 10, 20, 30, 50, 75, 100].filter((x) => x < max), max];
 export const tradePath = (id: string) => `/trade/${id}`;
 
 /** A market order takes the next price if it is at most this much worse than the one on screen. */

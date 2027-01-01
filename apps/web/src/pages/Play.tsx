@@ -16,19 +16,19 @@ import { chooseMarket, ETFS, pendingPlay, PLAY_STAKE as STAKE, rememberPlay, res
 import { useLive } from "../lib/store";
 import { useStranger } from "../lib/stranger";
 import { openAt, readHistory, TRADE_ID, usePrice, useTick, type Quote } from "../lib/ticks";
-import { liquidationWords, marketOf, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
+import { liquidationWords, blankMarket, MIN_LEV, plan, SLIP, toPrice, toUsdc, type Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { AnimatePresence, Btn, BtnLink, EASE, motion } from "../motion/kit";
 import { CheatStage, someTrade } from "../ui/CheatStage";
 import { IconArrow, IconCheck } from "../ui/icons";
 import { Lever } from "../ui/Lever";
-import { closeKey, useStanding } from "../ui/Positions";
+import { PriceChart, type Level } from "../desk/Chart";
+import { closeKey, useStanding } from "../desk/position";
 import { TxLink } from "../ui/primitives";
 import { money } from "../ui/Readings";
 import { TOPPING_UP } from "../ui/Ticket";
-import { TradeChart, type Level } from "../ui/TradeChart";
 
-const STEPS = ["Money", "Long", "Close", "Cheat"] as const;
+const STEPS = ["Money", "Long", "Close", "Check"] as const;
 type At = 0 | 1 | 2 | 3;
 
 /** True for `ms` after this transaction is in, while the pages of Stellar we read may still show the ledger before it. */
@@ -58,7 +58,7 @@ export default function Play() {
   useEffect(() => {
     if (choice || !desk || !tick || history === undefined) return;
     const available = ETFS.filter(id => {
-      const m = withRules(marketOf(id)!, desk);
+      const m = withRules(blankMarket(id), desk);
       return m.max >= 20 && mostStake(desk, id, true, 20) >= STAKE && priceIn(tick, id, m.toleranceBps);
     });
     const prices = Object.fromEntries(available.map(id =>
@@ -77,7 +77,7 @@ function Round({ choice, began, counting }: { choice?: string; began: { current:
   const usdc = useHoldings(w.address).data?.usdc;
   const purse = usdc === undefined ? 0 : n7(usdc);
   const desk = useDesk().data;
-  const market = withRules(marketOf(ticker)!, desk);
+  const market = withRules(blankMarket(ticker), desk);
   const quote = usePrice(market);
   const acts = useActs();
   const positions = useMine(w.address, !!pending);
@@ -229,13 +229,13 @@ function Round({ choice, began, counting }: { choice?: string; began: { current:
           stage: <WatchStage market={market} quote={quote} entry={mine?.entry} standing={standing} />,
         },
     {
-      title: "Now cheat.",
+      title: "Send a false price.",
       act: answer ? (
-        <BtnLink to="/cheat" className="btn btn-primary btn-lg">
-          Six more ways <IconArrow size={20} />
+        <BtnLink to="/checks" className="btn btn-primary btn-lg">
+          Six more checks <IconArrow size={20} />
         </BtnLink>
       ) : (
-        button(me.busy ?? "Forge a price", me.busy ? undefined : () => void forge())
+        button(me.busy ?? "Send it", me.busy ? undefined : () => void forge())
       ),
       under: answer && (
         <>
@@ -355,7 +355,7 @@ function WatchStage({ market, quote, entry, standing: s }: { market: Market; quo
   const result = s?.result;
   const levels = useMemo<Level[]>(() => {
     const out: Level[] = [];
-    if (entry) out.push({ key: "entry", price: px(entry), long: true, label: "Opened", more: result !== undefined && <b className={`num tline-gain ${result >= 0 ? "up" : "down"}`}>{signedUsd(result)}</b> });
+    if (entry) out.push({ key: "entry", price: px(entry), long: true, label: "Opened", more: result !== undefined && <b className={`num ml-2 ${result >= 0 ? "text-buy" : "text-sell"}`}>{signedUsd(result)}</b> });
     if (s) out.push({ key: "liq", price: s.liq, away: s.away, long: true, label: "Liquidated" });
     return out;
   }, [entry, s?.liq, s?.away, result]);
@@ -366,7 +366,7 @@ function WatchStage({ market, quote, entry, standing: s }: { market: Market; quo
         <span className="num">{market.id} {price ? priceStr(price) : quote.error ?? "–"}<small>1m · Ours</small></span>
       </p>
       <section className="trade-chart" aria-label={`${market.id} price`}>
-        <TradeChart candles={candles} price={price} step="1m" levels={levels} label={`${market.id} candles, now ${price ? priceStr(price) : "reading"}`} />
+        <PriceChart className="h-full" candles={candles} price={price} step="1m" levels={levels} label={`${market.id} candles, now ${price ? priceStr(price) : "reading"}`} />
       </section>
     </div>
   );

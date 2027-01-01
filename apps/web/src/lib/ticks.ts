@@ -3,9 +3,9 @@
  * signed, every ten seconds, the same reports an order fills at. Until then it is Gate's own middle of bid and ask.
  */
 import { useSyncExternalStore } from "react";
-import { assetInfo, priceIn, Ticks, type Tick, type TickHistory, type TickPrice } from "@mochlos/sdk";
+import { priceIn, Ticks, type Tick, type TickHistory, type TickPrice } from "@mochlos/sdk";
 import { NET } from "./chain";
-import { gatePair } from "./history";
+import { gateUrl } from "./sources";
 import { useLive } from "./store";
 import type { Market } from "./trade";
 
@@ -107,8 +107,8 @@ interface GateNow {
   change: number;
   last: number;
 }
-async function gate(pair: string): Promise<GateNow> {
-  const r = await fetch(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${pair}`);
+async function gate(id: string): Promise<GateNow> {
+  const r = await fetch(gateUrl(id, "tickers"));
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
   const [x] = (await r.json()) as { last: string; highest_bid: string; lowest_ask: string; change_percentage: string }[];
   const [bid, ask, last] = [Number(x.highest_bid), Number(x.lowest_ask), Number(x.last)];
@@ -139,8 +139,7 @@ export interface Quote {
 export const openAt = (q: Quote, long: boolean) => (q.said ? Number(q.said.toOpen(long)) / 1e14 : q.price);
 
 export function usePrice(m: Pick<Market, "id" | "toleranceBps">): Quote {
-  const pair = gatePair(assetInfo(m.id))!;
-  const g = useLive(`gate-now:${pair}`, () => gate(pair), TRADE_ID ? 60_000 : 4_000);
+  const g = useLive(`gate-now:${m.id}`, () => gate(m.id), TRADE_ID ? 60_000 : 4_000);
   const tick = useSyncExternalStore(listen, snapshot);
   const before = g.data && dayBase(g.data);
   if (!TRADE_ID) return { price: g.data?.mid, day: g.data?.change, error: g.error?.message };

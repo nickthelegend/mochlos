@@ -2,7 +2,7 @@
  * The trading contract as the page sees it: markets and pool, the visitor's own orders and positions, and what they can
  * do with them. Nobody's order depends on our server: when it stays silent the page brings the price itself.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   askJob,
   firstTick,
@@ -32,7 +32,7 @@ import { n7, px } from "./format";
 import { why } from "./net";
 import { invalidate, useLive } from "./store";
 import { fetchTick, now, recent, TRADE_ID } from "./ticks";
-import type { Market } from "./trade";
+import { blankMarket, MIN_LEV, type Market } from "./trade";
 import { useWallet } from "./wallet";
 
 // ---------------------------------------------------------------- markets and pool
@@ -52,6 +52,30 @@ export const useDesk = () => useLive(TRADE_ID ? "trade-desk" : null, readDesk, 2
 export function withRules(m: Market, d?: Desk): Market {
   const c = d?.markets[m.id]?.market;
   return c ? { ...m, read: true, max: Math.floor(c.max_leverage / 100), spreadBps: c.spread_bps, toleranceBps: c.tolerance_bps } : m;
+}
+const SAVED = `mochlos:markets:${TRADE_ID}`;
+/** The list of the last visit, so that a page has its markets before the contract has answered. */
+const saved: Market[] | undefined = (() => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(SAVED) ?? "null");
+    return Array.isArray(v) && v.length && v.every((m) => typeof m?.id === "string" && Number.isFinite(m?.max)) ? (v as Market[]) : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+/** Every market the contract lists, in its order, with its own maximum. Undefined until it has answered for the first time. */
+export function useMarkets(): Market[] | undefined {
+  const d = useDesk().data;
+  return useMemo(() => {
+    if (!d) return saved;
+    const list = Object.keys(d.markets).map((id) => withRules(blankMarket(id), d)).filter((m) => m.max >= MIN_LEV);
+    try {
+      localStorage.setItem(SAVED, JSON.stringify(list));
+    } catch {
+      /* next time it is read again */
+    }
+    return list;
+  }, [d]);
 }
 /** The largest stake the pool takes on a side now, in whole dollars. 0: that side is full. */
 export function mostStake(d: Desk, id: string, long: boolean, lev: number): number {
@@ -170,6 +194,24 @@ async function readReceipts(owner: string): Promise<Map<string, Receipt>> {
   found.set(owner, { upto: latest, of });
   return of;
 }
+/** What one account put into the pool, less what it took out, in USDC. Only when the events still tell of every share it has. */
+async function readPut(owner: string): Promise<number | null> {
+  const server = rpcServer(NET);
+  const [{ latestLedger: latest, oldestLedger: oldest }, lp] = await Promise.all([server.getHealth(), Trade.connect(NET).then((t) => t.lp(owner))]);
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [TRADE_ID!], topics: [[topic("mochlos"), topic("trade_pool"), new Address(owner).toScVal().toXDR("base64")]] }];
+  const slices: Promise<rpc.Api.EventResponse[]>[] = [];
+  for (let s = Math.max(oldest + 50, latest - 7 * DAY); s <= latest; s += SCAN) slices.push(server.getEvents({ startLedger: s, endLedger: Math.min(s + SCAN, latest + 1), filters, limit: 1000 }).then((r) => r.events));
+  const abs = (v: bigint) => (v < 0n ? -v : v);
+  let usdc = 0n, shares = 0n;
+  for (const e of (await Promise.all(slices)).flat()) {
+    const v = scValToNative(e.value) as { usdc: bigint; shares: bigint };
+    usdc += v.usdc;
+    shares += v.usdc > 0n ? abs(v.shares) : -abs(v.shares);
+  }
+  return shares === lp.shares ? n7(usdc) : null;
+}
+export const usePut = (owner?: string) => useLive(TRADE_ID && owner ? `trade-put:${owner}` : null, () => readPut(owner!), 30_000);
+
 /** `when` changes with the positions, so a receipt is looked up as soon as there can be a new one. */
 export function useReceipts(owner: string | undefined, when: string) {
   const live = useLive(TRADE_ID && owner ? `trade-tx:${owner}` : null, () => readReceipts(owner!), 0);

@@ -1,0 +1,182 @@
+/* The older pages in the terminal's manner: its width, its panels, headings of its size. Loaded after them, so that it wins. */
+:root {
+  --max: 1192px;
+  --side: 24px;
+  --fs-display: 44px;
+  --fs-h1: 34px;
+  --fs-h2: 28px;
+}
+.cheat h1,
+.kstage h1,
+.docs-top h1,
+.docs-body h1,
+.price-check h1,
+.nhead h1,
+.ph h1,
+.agent h2,
+.keep h2 {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.try-say h1,
+.play .try-say h1,
+.at-keep .try-say h1,
+.lost h1 {
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.flog h2,
+.shelf h2,
+.written h2,
+.sec-head h2,
+.docs-body h2 {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.kbot-total strong,
+.keep-act .kbot-total strong {
+  font-size: 56px;
+}
+.fchart-now strong,
+.board-now strong {
+  font-size: 48px;
+}
+.bnum-now,
+.is-right .bnum-now {
+  font-size: 84px;
+  font-weight: 500;
+}
+.worse h2 {
+  font-size: 28px;
+}
+.card {
+  border-color: transparent;
+}
+.docs-body > .card {
+  margin: 14px 0 22px;
+}
+.crank + .crank {
+  border-left: 0;
+}
+
+/* an order box is a panel of the terminal */
+.ticket {
+  padding: 20px;
+  border-radius: 20px;
+}
+.ticket-seg {
+  border-radius: 12px;
+  padding: 3px;
+  box-shadow: none;
+}
+.ticket-seg button,
+.ticket-seg button.on,
+.ticket-seg button.on:hover:not(:disabled) {
+  color: var(--ink);
+}
+.ticket-seg button:not(.on) {
+  color: var(--ink-3);
+}
+.ticket-seg button {
+  border-radius: 10px;
+}
+.ticket-seg .ind {
+  background: var(--surface-3);
+}
+.seg .ind {
+  background: var(--surface-3);
+  box-shadow: none;
+}
+
+/* what a fund owns and owes: nothing shines, both can be read */
+.inside-bar {
+  height: 76px;
+}
+.inside-bar b {
+  font-size: 26px;
+  font-weight: 500;
+}
+.inside-own {
+  background: var(--surface-3);
+  color: var(--ink);
+  border-radius: 16px 6px 6px 16px !important;
+}
+.inside-own:only-child {
+  border-radius: 16px !important;
+}
+.inside-debt {
+  background: var(--accent);
+  border-radius: 6px 16px 16px 6px !important;
+}
+.brail {
+  height: 2px;
+  background: var(--line-2);
+  box-shadow: none;
+}
+.bstops a.on,
+.bcoin small:not(.is-short) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.bstops a.on::before {
+  background: var(--line-2);
+}
+.ps-tag {
+  background: var(--surface-3);
+}
+.is-bar .pct-chip .ind {
+  background: var(--surface-3);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --side: 16px;
+  }
+}
+@media (max-width: 767px) {
+  .cheat h1,
+  .kstage h1,
+  .docs-top h1,
+  .docs-body h1,
+  .price-check h1,
+  .nhead h1,
+  .ph h1,
+  .agent h2,
+  .keep h2 {
+    font-size: 30px;
+  }
+  .try-say h1,
+  .play .try-say h1,
+  .at-keep .try-say h1,
+  .lost h1 {
+    font-size: 40px;
+  }
+  .bnum-now,
+  .is-right .bnum-now {
+    font-size: 64px;
+  }
+  .inside-bar b {
+    font-size: 20px;
+  }
+}
+
+/* five choices and the search button stand in one row on a phone */
+@media (max-width: 430px) {
+  .notesp .filters .seg button {
+    padding-inline: 11px;
+  }
+}
+
+/* a link inside the docs' text looks like one */
+.docs-body :is(p, li) > a {
+  color: var(--accent-ink, #8b98ff);
+}
+.docs-body :is(p, li) > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

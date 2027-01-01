@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ASSETS, type AssetKind, type Note } from "@mochlos/sdk";
 import { useNotesBook } from "../lib/chain";
-import { countdown, n7, priceStr, px, usd } from "../lib/format";
+import { countdown, n7, priceStr, px, usd, times } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { STANDARD, useBoard, type BoardRow } from "../lib/quotes";
 import { AssetLogo } from "../ui/FundPlate";
@@ -13,9 +13,9 @@ import { Btn, TapLink } from "../motion/kit";
 type Filter = "all" | AssetKind;
 /** Each shelf has one cap for all its markets, so stocks and ETFs can share one. */
 const SHELVES: { kind: AssetKind; also?: AssetKind; name: string; tab?: string }[] = [
-  { kind: "etf", also: "stock", name: "Stocks and ETFs", tab: "Stocks, ETFs" },
+  { kind: "etf", also: "stock", name: "Stocks and ETFs", tab: "Stocks" },
   { kind: "crypto", name: "Crypto" },
-  { kind: "fx", name: "Currencies" },
+  { kind: "fx", name: "Currencies", tab: "FX" },
   { kind: "metal", name: "Metals" },
 ];
 const shelfOf = (kind: AssetKind) => SHELVES.find((s) => s.kind === kind || s.also === kind)!.kind;
@@ -156,7 +156,7 @@ export function NoteBook({ notes, now, loading, empty }: { notes: Note[]; now: n
                 <small className="num">#{String(n.id)}</small>
               </span>
               <span role="cell" className="num nr-bet">
-                ${n7(n.notional).toFixed(0)} · {(Number(n.leverage) / 1e7).toFixed(0)}× · {n.up ? "+" : "−"}
+                ${n7(n.notional).toFixed(0)} · {times(n.leverage)} · {n.up ? "+" : "−"}
                 {(n.cap_bps / 100).toFixed(0)}%
               </span>
               <span role="cell" className="num" data-label="Paid">

@@ -19,6 +19,8 @@ export function priceStr(v: number) {
 }
 
 export const lev = (v: number) => (Number.isFinite(v) ? `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}×` : "–");
+/** A multiplier as the notes contract keeps it, with 7 decimals: 50_000_000n is "5x". (Trade keeps hundredths, and `Market.max` is already whole.) */
+export const times = (v: bigint) => `${Number(n7(v).toFixed(2))}x`;
 export const pct = (v: number, digits = 2) => (Number.isFinite(v) ? `${(v * 100).toFixed(digits)}%` : "–");
 /** A change: +1.20%, −0.35%. One that rounds to nothing has no sign: 0.00%. */
 export const signedPct = (v: number, digits = 2) => (Number.isFinite(v) ? `${{ up: "+", down: "−", "": "" }[trend(v, digits)]}${Math.abs(v * 100).toFixed(digits)}%` : "–");

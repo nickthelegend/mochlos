@@ -1,5 +1,5 @@
 /**
- * The guided run as a new visitor finds it, from the link on the first screen to the end: test money, an ETF long, the price moving
+ * The guided run as a new visitor finds it, from its address to the end: test money, an ETF long, the price moving
  * under it, the money back and an attempt to cheat. Then a second visitor on a phone, who leaves in the middle and comes back. Real
  * testnet transactions; every hash the page shows is looked up on Horizon.
  *
@@ -74,13 +74,7 @@ const lap = (what) => {
 let failed;
 try {
   const p = await visitor(1440, 900);
-  await p.goto(BASE, { waitUntil: "domcontentloaded" });
-  const link = p.locator(".poster-act a", { hasText: "2 minutes" });
-  await link.waitFor();
-  await p.evaluate(() => document.fonts.ready.then(() => true));
-  const box = await link.boundingBox();
-  await link.click({ position: { x: box.width - 4, y: box.height / 2 }, timeout: 30_000 });
-  await p.waitForURL("**/play");
+  await p.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
   await title(p, "Get test money.");
   await picture(p, "1440-0");
   t = Date.now();
@@ -93,7 +87,7 @@ try {
   await press(p, `Long ${pETF} at 20×`);
   await title(p, "Watch it move.");
   await p.locator(".play-now", { hasText: pETF }).waitFor();
-  await p.getByText("1m · Ours").waitFor();
+  await p.locator(".trade-chart canvas").first().waitFor();
   lap("open");
   await p.locator(".play-now strong.up, .play-now strong.down").waitFor({ timeout: 30_000 });
   await receipts(p, true, 1);
@@ -105,15 +99,15 @@ try {
   await receipts(p, true, 2);
   await picture(p, "1440-3");
   await press(p, "Next");
-  await title(p, "Now cheat.");
+  await title(p, "Send a false price.");
   const again = await p.evaluate(() => window.returned);
   if (again.length) throw new Error(`These buttons came back after they were pressed: ${again.join(", ")}`);
   await picture(p, "1440-4");
-  await press(p, "Forge a price");
+  await press(p, "Send it");
   await p.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
   lap(`refused: ${await p.locator(".cheat-why .num").innerText()}`);
   await receipts(p, false, 1);
-  await p.getByText("Six more ways").waitFor();
+  await p.getByText("Six more checks").waitFor();
   await picture(p, "1440-5");
   console.log(`      the page says: ${await p.locator(".play-under .num").innerText()}`);
   if (Date.now() - t > 150_000) console.log("      NOTE: slower than two and a half minutes");
@@ -145,9 +139,8 @@ try {
   await picture(q, "390-2");
   await q.locator(".play-stop").click();
   await q.waitForURL(`**/trade/${qETF}`, { timeout: 20_000 });
-  await q.locator(".trade-dock", { hasText: "Long 10×" }).waitFor({ timeout: 30_000 });
-  await q.getByText("1m · Ours").waitFor({ timeout: 10_000 }); // a new position opens the chart on its minutes
-  if (await q.locator(".pos-list .pos-row:not(.is-past)").count() !== 1) throw new Error("Expected one open position.");
+  await q.locator("[data-position]", { hasText: "10x" }).waitFor({ timeout: 30_000 });
+  if (await q.locator("[data-position]").count() !== 1) throw new Error("Expected one open position.");
   lap("phone: stopped in the middle, and the position is on the trading page");
   await q.goto(`${BASE}/play`, { waitUntil: "domcontentloaded" });
   await title(q, "Watch it move.");
@@ -157,7 +150,7 @@ try {
   await receipts(q, true, 2);
   await picture(q, "390-3");
   await press(q, "Next");
-  await press(q, "Forge a price");
+  await press(q, "Send it");
   await q.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
   await q.waitForTimeout(1200);
   if (!(await q.locator(".cheat-word").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 72; }))) throw new Error("on a phone the refusal is off the screen");
@@ -172,4 +165,4 @@ if (failed) {
   console.error(failed);
   process.exit(1);
 }
-console.log("the whole run works, from the first screen to the refusal");
+console.log("the whole run works, from the test money to the refusal");

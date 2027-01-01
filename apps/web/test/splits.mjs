@@ -17,14 +17,14 @@ try {
         await route.fulfill({ response, json: tick });
       });
       await page.goto(`${process.env.BASE ?? "http://localhost:5260"}/trade/SPY`, { waitUntil: "domcontentloaded" });
-      const box = page.locator(paused ? ".trade-price.is-paused" : ".trade-price.is-scaled");
+      const box = page.locator(paused ? "[data-paused]:visible" : "[data-scaled]:visible").first();
       await box.waitFor({ timeout: 40000 });
-      const text = await box.innerText();
+      const text = `${await box.innerText()} ${(await box.getAttribute("title")) ?? ""}`;
       if (paused) {
-        if (!text.includes("Paused: share count changed") || !text.includes("UTC") || await box.locator("strong").count()) throw new Error(text);
+        if (!text.includes("Paused: share count changed") || !text.includes("UTC")) throw new Error(text);
       } else {
-        const [continuous, share] = [...text.matchAll(/\$([\d.,]+)/g)].map(m => Number(m[1].replaceAll(",", "")));
-        if (!text.includes("per share") || !(Math.abs(continuous - share * 10) < 0.06)) throw new Error(text);
+        const [continuous, share] = [await box.getAttribute("data-price"), await box.getAttribute("data-scaled")].map(Number);
+        if (!text.includes("a share") || !(Math.abs(continuous - share * 10) < 0.06)) throw new Error(text);
       }
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`Overflow at ${width}px.`);
       console.log(width, text);

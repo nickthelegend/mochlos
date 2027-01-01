@@ -2,7 +2,7 @@
  * The line in the price charts: Gate's public candles, read by the visitor's own browser. The contracts never see them.
  * Our stock feed only began on Dec 23 2026 and Reflector's testnet keeps a day, too little for a week or a year.
  */
-import { isShare, type AssetInfo } from "@mochlos/sdk";
+import type { AssetInfo } from "@mochlos/sdk";
 import type { Pt } from "../ui/LineChart";
 import { useLive } from "./store";
 
@@ -11,7 +11,7 @@ export const RANGES: Range[] = ["1D", "1W", "1M", "1Y"];
 const STEP: Record<Range, [interval: string, limit: number]> = { "1D": ["5m", 288], "1W": ["1h", 168], "1M": ["4h", 180], "1Y": ["1d", 365] };
 
 /** What it is called on Gate. Currencies and gold by the ounce are not there. */
-export const gatePair = (a: AssetInfo) => (isShare(a.id) ? `${a.ticker}X_USDT` : a.kind === "crypto" && a.id !== "EURC" ? `${a.id}_USDT` : undefined);
+export const gatePair = (a: AssetInfo) => (a.kind === "etf" || a.kind === "stock" ? `${a.id}X_USDT` : a.kind === "crypto" && a.id !== "EURC" ? `${a.id}_USDT` : undefined);
 
 async function candles(pair: string, range: Range): Promise<Pt[]> {
   const [interval, limit] = STEP[range];

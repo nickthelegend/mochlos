@@ -207,7 +207,7 @@ describe("the pool", () => {
 describe("the past year", () => {
   it("counts by leverage, from 2x on", () => {
     expect([daysGone("SPY", true, 20), daysGone("SPY", true, 17), daysGone("GLD", true, 20), daysGone("SPY", true, 2)]).toEqual([1, 0, 19, 0]);
-    expect([daysGone("NVDA", true, 10), daysGone("NVDA", true, 20), daysGone("XLM", true, 5)]).toEqual([3, undefined, undefined]);
+    expect([daysGone("NVDA", true, 10), daysGone("NVDA", true, 20), daysGone("NVDA", true, 26), daysGone("XLM", true, 5)]).toEqual([3, 33, undefined, undefined]);
   });
 });
 

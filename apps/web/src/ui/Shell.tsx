@@ -1,154 +1,17 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { accountUrl, ASSETS } from "@mochlos/sdk";
-import { FUNDS, LIVE_FUNDS, NET, useHoldings, useNotesBook } from "../lib/chain";
+import { Link, useLocation } from "react-router-dom";
+import { accountUrl } from "@mochlos/sdk";
+import { FUNDS, NET, useHoldings, useNotesBook } from "../lib/chain";
 import { n7, num, shortAddr } from "../lib/format";
-import { useKeeper } from "../lib/keeper";
 import { useWallet } from "../lib/wallet";
 import { fundTitle } from "./FundPlate";
-import { IconArrow, IconCandles, IconClose, IconExternal, IconGauge, IconLever, IconNote, IconVault, IconWallet } from "./icons";
+import { IconArrow, IconClose, IconExternal } from "./icons";
 import { CopyButton, Shimmer } from "./primitives";
 import { WalletSteps } from "./WalletSteps";
-import { AnimatePresence, Btn, BtnLink, Indicator, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
+import { AnimatePresence, Btn, motion, SPRING, TapButton, useReducedMotion } from "../motion/kit";
 
 /** The sheet comes up from the bottom on phones and in from the right on wider screens (matches the CSS breakpoint). */
 const phone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
-
-/** The name is the logo. The lever mark is for places too small for a word: the browser tab, an app icon. */
-function Brand() {
-  return (
-    <Link to="/" className="brand" aria-label="Mochlos home">
-      MOCHLOS
-    </Link>
-  );
-}
-
-export function TopBar() {
-  const w = useWallet();
-  const k = useKeeper();
-  const tabs: { to: string; label: string; count?: number }[] = [
-    { to: "/trade", label: "Trade" },
-    { to: "/funds", label: "Funds", count: LIVE_FUNDS.length },
-    { to: "/notes", label: "Notes", count: ASSETS.length },
-    { to: "/vault", label: "Vault" },
-    { to: "/keeper", label: "Keeper" },
-    { to: "/docs", label: "Docs" },
-  ];
-  return (
-    <motion.header className="topbar" layoutRoot>
-      <div className="topbar-in">
-        <Brand />
-        <nav className="tabs" aria-label="Main">
-          {tabs.map((t) => (
-            <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? "tab on" : "tab")}>
-              {({ isActive }) => (
-                <>
-                  {isActive && <Indicator group="topbar-tab" />}
-                  {t.label}
-                  {t.count !== undefined && <span className="count">{t.count}</span>}
-                </>
-              )}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="topbar-right">
-          {k.phase !== "off" && (
-            <Link to="/keeper" className="keeper-chip">
-              <span className="dot pulse" aria-hidden="true" />
-              <span className="chip-word">Keeper on</span> <b className="num">{num(k.earned, 4)}</b>
-            </Link>
-          )}
-          <span className="net-chip">
-            <span className="dot" aria-hidden="true" />
-            Testnet
-          </span>
-          <Btn type="button" className={`btn ${w.address ? "btn-ghost" : "btn-primary"} btn-sm connect`} onClick={() => w.openPanel(true)} aria-haspopup="dialog">
-            <IconWallet size={18} />
-            {w.address ? (
-              <>
-                <span className="addr-wide">{shortAddr(w.address)}</span>
-                <span className="addr-phone" aria-hidden="true">
-                  …{w.address.slice(-4)}
-                </span>
-              </>
-            ) : (
-              <span>Connect</span>
-            )}
-          </Btn>
-        </div>
-      </div>
-    </motion.header>
-  );
-}
-
-export function BottomTabs() {
-  const tabs = [
-    { to: "/trade", label: "Trade", icon: IconCandles },
-    { to: "/funds", label: "Funds", icon: IconLever },
-    { to: "/notes", label: "Notes", icon: IconNote },
-    { to: "/vault", label: "Vault", icon: IconVault },
-    { to: "/keeper", label: "Keeper", icon: IconGauge },
-  ];
-  return (
-    <nav className="bottom-tabs" aria-label="Main (phone)">
-      {tabs.map((t) => (
-        <NavLink key={t.to} to={t.to} className={({ isActive }) => (isActive ? "on" : "")}>
-          <t.icon size={22} />
-          <span>{t.label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
-}
-
-/** The name and links. Only the landing gets the big wordmark. */
-export function Footer({ big = false }: { big?: boolean }) {
-  const out = [
-    ["Blend", "https://www.blend.capital"],
-    ["Reflector", "https://reflector.network"],
-    ["Stellar", "https://stellar.org"],
-  ];
-  return (
-    <footer className={`footer ${big ? "is-big" : ""}`}>
-      {big && (
-        <div className="footer-claim">
-          <p>Pick a lever.</p>
-          <BtnLink to="/play" className="btn btn-primary btn-lg">
-            Try it, no wallet <IconArrow size={20} />
-          </BtnLink>
-        </div>
-      )}
-      <div className="footer-in">
-        <Brand />
-        <div className="footer-links">
-          <Link to="/trade">Trade</Link>
-          <Link to="/funds">Funds</Link>
-          <Link to="/notes">Notes</Link>
-          <Link to="/vault">Vault</Link>
-          <Link to="/keeper">Keeper</Link>
-          <Link to="/docs">Docs</Link>
-          <Link to="/prices">Check prices</Link>
-          <Link to="/docs#contracts">On chain</Link>
-          <Link to="/docs#risks">Risks</Link>
-          <Link to="/cheat">Try to cheat</Link>
-        </div>
-        <div className="footer-links is-out">
-          {out.map(([t, href]) => (
-            <a key={t} href={href} target="_blank" rel="noreferrer">
-              {t}
-            </a>
-          ))}
-        </div>
-        <span className="footer-legal">Testnet · MIT · © 2026 Nivesh Gajengi</span>
-      </div>
-      {big && (
-        <div className="footer-ghost" aria-hidden="true">
-          MOCHLOS
-        </div>
-      )}
-    </footer>
-  );
-}
 
 /** Bottom sheet on phone, side dialog on desktop. Focus trapped, Esc closes. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
