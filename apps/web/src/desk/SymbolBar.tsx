@@ -17,7 +17,7 @@ export function statsOf(row: Row): Stat[] {
   return [
     { k: "Open interest", v: row.open === undefined ? "--" : `$${compact(row.open)}`, title: "All open positions in this market, here" },
     { k: "Hourly fee", v: HOURLY, title: "Of the position's size" },
-    { k: "Spot volume", v: row.volume === undefined ? "--" : `$${compact(row.volume)}`, title: `${row.id}x on Kraken and Gate, last 24 hours` },
+    { k: "Market volume", v: row.volume === undefined ? "--" : `$${compact(row.volume)}`, title: "24 hours on Kraken, Hyperliquid and Gate" },
     { k: "High", v: px(row.high), title: "Last 24 hours" },
     { k: "Low", v: px(row.low), title: "Last 24 hours" },
   ];

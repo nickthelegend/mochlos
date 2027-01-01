@@ -164,8 +164,8 @@ function List({ uid, id, close, shut }: { uid: string; id: string; close: () => 
         <span className="text-right max-lg:hidden" title="All open positions here">
           Open interest
         </span>
-        <span className="text-right max-lg:hidden" title="Of the token behind the price, on Kraken and Gate, last 24 hours">
-          {head("volume", "Spot volume")}
+        <span className="text-right max-lg:hidden" title="24 hours on Kraken, Hyperliquid and Gate">
+          {head("volume", "Market volume")}
         </span>
       </div>
 

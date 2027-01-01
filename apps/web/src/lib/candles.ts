@@ -3,8 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { HISTORY_SECONDS, priceIn, type Median } from "@mochlos/sdk";
 import { now, readHistory, recent, type Quote } from "./ticks";
 import type { Market } from "./trade";
-import { assetOf, listing } from "./listing";
-import { gatePair } from "./history";
+import { gateUrl, sourcesOf, type Venue } from "./sources";
 
 export interface Candle {
   /** Start, unix seconds. */
@@ -20,7 +19,6 @@ export type Step = "1m" | "5m" | "15m" | "1h" | "4h" | "1d" | "1w";
 export const STEPS: Step[] = ["1m", "5m", "15m", "1h", "4h", "1d", "1w"];
 const SECONDS: Record<Step, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
 
-const API = "https://api.gateio.ws/api/v4/spot";
 const LIVE = 4_000;
 
 /**
@@ -46,23 +44,30 @@ export function continuous(rows: Candle[], step: Step, changes: [number, number]
 type Raw = (string | number)[];
 /** Kraken has some tickers that Gate doesn't. */
 async function kraken(id: string, step: Step): Promise<Candle[]> {
-  const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(listing(id).kraken.replace("/", ""))}&interval=${SECONDS[step] / 60}&asset_class=tokenized_asset`);
+  const symbol = sourcesOf(id).kraken;
+  if (!symbol) throw new Error("No candles for this market");
+  const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${encodeURIComponent(symbol.replace("/", ""))}&interval=${SECONDS[step] / 60}&asset_class=tokenized_asset`);
   if (!r.ok) throw new Error(`Kraken answered ${r.status}`);
   const j = (await r.json()) as { error: string[]; result?: Record<string, Raw[] | number> };
   const rows = Object.values(j.result ?? {}).find(Array.isArray);
   if (!rows) throw new Error("No candles for this market");
   return rows.map((x) => ({ time: Number(x[0]), open: Number(x[1]), high: Number(x[2]), low: Number(x[3]), close: Number(x[4]), volume: Number(x[5]) * Number(x[6]) }));
 }
-async function gate(pair: string, step: Step, limit: number): Promise<Candle[] | undefined> {
-  const r = await fetch(`${API}/candlesticks?currency_pair=${pair}&interval=${step === "1w" ? "7d" : step}&limit=${limit}`);
+type Perp = { t: number; o: string; h: string; l: string; c: string; sum: string };
+async function gate(id: string, step: Step, limit: number): Promise<Candle[] | undefined> {
+  const r = await fetch(gateUrl(id, "candlesticks", { interval: step === "1w" ? "7d" : step, limit }));
   if (r.status === 400) return undefined; // not listed there
   if (!r.ok) throw new Error(`Gate answered ${r.status}`);
-  return ((await r.json()) as string[][]).map((x) => ({ time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]), volume: Number(x[1]) }));
+  return ((await r.json()) as (string[] | Perp)[]).map((x) =>
+    Array.isArray(x)
+      ? { time: Number(x[0]), close: Number(x[2]), high: Number(x[3]), low: Number(x[4]), open: Number(x[5]), volume: Number(x[1]) }
+      : { time: x.t, close: Number(x.c), high: Number(x.h), low: Number(x.l), open: Number(x.o), volume: Number(x.sum) },
+  );
 }
 const notOnGate = new Set<string>();
 /** The newest `limit` candles, joined. One more is read, because the first needs the close before it. */
 async function read(id: string, step: Step, limit: number, changes: [number, number][]): Promise<Candle[]> {
-  const rows = notOnGate.has(id) ? undefined : await gate(gatePair(assetOf(id))!, step, limit + 1);
+  const rows = notOnGate.has(id) ? undefined : await gate(id, step, limit + 1);
   if (!rows?.length) notOnGate.add(id);
   const all = (rows?.length ? rows : (await kraken(id, step)).slice(-limit - 1)).filter((c) => c.close > 0);
   return joined(continuous(all, step, changes)).slice(-limit);
@@ -96,13 +101,16 @@ export function tickCandles(points: Median[], seconds: 60 | 300, end: number): C
   return rows;
 }
 
-/** Whose prices the candles are. The short ones are made of our own signed ticks. */
-export const sourceOf = (step: Step, id?: string) => (step === "1m" || step === "5m" ? "Ours" : id && notOnGate.has(id) ? "Kraken" : "Gate");
+/** The short candles are made of our own signed ticks, as far back as those go. What is before them is the exchange's. */
+export const signed = (step: Step) => step === "1m" || step === "5m";
+export const candlesOf = (id: string): Venue => (notOnGate.has(id) ? "Kraken" : "Gate");
+/** The exchange's candles up to our first one, and ours from there on. */
+export const before = (theirs: Candle[], ours: Candle[]) => (ours.length ? [...theirs.filter((c) => c.time < ours[0].time), ...ours] : theirs);
 
 export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quote): Candles {
   const changes = quote.changes ?? [];
-  const short = sourceOf(step) === "Ours";
-  const key = `${id}:${step}:${short ? toleranceBps : JSON.stringify(changes)}`;
+  const short = signed(step);
+  const key = `${id}:${step}:${JSON.stringify(changes)}`;
   const [c, set] = useState<Candles>({ key, rows: [], tail: [] });
   // Share observations across the two short intervals, including on an older server.
   const series = `${id}:${toleranceBps}`;
@@ -144,7 +152,6 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
     });
   }, [series, short, id, toleranceBps, quote.at]);
   useEffect(() => {
-    if (short) return;
     let gone = false;
     let newest = 0;
     const go = async () => {
@@ -163,6 +170,8 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
       }
     };
     void go();
+    // behind our own candles theirs only have to be there once
+    if (short) return () => void (gone = true);
     const t = window.setInterval(go, LIVE);
     return () => {
       gone = true;
@@ -172,8 +181,8 @@ export function useCandles({ id, toleranceBps }: Market, step: Step, quote: Quot
   const rows = useMemo(() => {
     if (!short) return [];
     const points = live.series === series ? live.points : [];
-    return tickCandles(points, step === "1m" ? 60 : 300, quote.at ?? Math.floor(now()));
-  }, [series, short, step, live, quote.at]);
+    return before(c.key === key ? c.rows : [], tickCandles(points, step === "1m" ? 60 : 300, quote.at ?? Math.floor(now())));
+  }, [series, short, step, live, quote.at, c, key]);
   if (short) return { key, rows, tail: [], error: quote.error };
   return c.key === key ? c : { key, rows: [], tail: [] };
 }

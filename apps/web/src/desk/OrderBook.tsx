@@ -1,9 +1,10 @@
-/** The public order book of the exchange where the token behind the price trades, under that exchange's name, and the real fills of our own contract. */
+/** The public order book of an exchange the price is from, under that exchange's name, and the real fills of our own contract. */
 import { useEffect, useRef, useState } from "react";
 import { txUrl } from "@mochlos/sdk";
 import { NET } from "../lib/chain";
 import { useFills } from "../lib/fills";
 import { priceStr } from "../lib/format";
+import { tradedOn } from "../lib/sources";
 import { useBook } from "../lib/venues";
 import { compact, Note } from "../ui/kit";
 
@@ -75,7 +76,7 @@ export function OrderBook({ id, rows: fixed }: { id: string; rows?: number }) {
         </>
       )}
       <div className="mt-auto flex shrink-0 items-center px-4 text-[13px] text-t3" style={{ height: HEAD }}>
-        {book ? `${id}x on ${book.venue}` : ""}
+        {book ? tradedOn(id, book.venue) : ""}
       </div>
     </div>
   );

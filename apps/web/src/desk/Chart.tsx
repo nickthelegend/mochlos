@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { CandlestickSeries, HistogramSeries, createChart, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type IPriceLine, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
-import { sourceOf, STEPS, type Candles, type Step } from "../lib/candles";
+import { signed, STEPS, type Candles, type Step } from "../lib/candles";
 import { priceStr } from "../lib/format";
 import { awayStr } from "../lib/trade";
 
@@ -371,7 +371,7 @@ export function IntervalBar({ value, onChange }: { value: Step; onChange: (s: St
   return (
     <div className="flex items-center" role="radiogroup" aria-label="Candle interval">
       {STEPS.map((s) => (
-        <button key={s} type="button" role="radio" aria-checked={value === s} title={sourceOf(s) === "Ours" ? "Made of our signed prices" : "Trades on Gate"} onClick={() => onChange(s)} className={`h-9 min-w-10 rounded-lg px-2 text-[14px] transition-colors max-lg:h-11 max-lg:min-w-11 ${value === s ? "font-medium text-t1" : "text-t3 hover:text-t1"}`}>
+        <button key={s} type="button" role="radio" aria-checked={value === s} title={signed(s) ? "Made of our signed prices" : "Trades on Gate"} onClick={() => onChange(s)} className={`h-9 min-w-10 rounded-lg px-2 text-[14px] transition-colors max-lg:h-11 max-lg:min-w-11 ${value === s ? "font-medium text-t1" : "text-t3 hover:text-t1"}`}>
           {NAMES[s]}
         </button>
       ))}

@@ -12,12 +12,13 @@ import { Records } from "../desk/Records";
 import { PriceNow, statsOf, SymbolBar } from "../desk/SymbolBar";
 import { Ticket } from "../desk/Ticket";
 import { useTrading } from "../desk/useTrading";
-import { sourceOf, useCandles, type Step } from "../lib/candles";
+import { candlesOf, signed, useCandles, type Step } from "../lib/candles";
 import { useBoard } from "../lib/board";
 import { useNewKeys } from "../lib/desk";
 import { EMPTY, orderOf, type Draft } from "../lib/draft";
 import { priceStr, px, signedUsd, utc } from "../lib/format";
 import { listing } from "../lib/listing";
+import { sourcesOf, tradedOn } from "../lib/sources";
 import { useMedia, useNow } from "../lib/motion";
 import { now, openAt, usePrice, type Quote } from "../lib/ticks";
 import { awayStr, daysGone, exchangeHours, exchangeOf, nextBell, orderPlan, SLIP, tradePath } from "../lib/trade";
@@ -45,7 +46,7 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "trades", label: "Trades" },
 ];
 /** An order book is not ours: it carries the name of the exchange it comes from. */
-const NAMED = VIEWS.map((v) => (v.id === "book" ? { ...v, label: "Kraken book" } : v));
+const named = (id: string) => VIEWS.map((v) => (v.id === "book" ? { ...v, label: `${sourcesOf(id).book} book` } : v));
 
 function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   const nav = useNavigate();
@@ -222,7 +223,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
                 ))}
             </dl>
             {note ? <div className="px-4 pb-3">{note}</div> : null}
-            <Tabs label="Chart views" variant="block" className="h-12 border-y border-line" tabs={NAMED} value={view} onChange={setView} />
+            <Tabs label="Chart views" variant="block" className="h-12 border-y border-line" tabs={named(id)} value={view} onChange={setView} />
             {view === "chart" ? (
               <>
                 {chart("h-[280px]")}
@@ -263,13 +264,13 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
           <section aria-label="Chart" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel bg-panel">
             <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-2">
               <IntervalBar value={step} onChange={setStep} />
-              {slim ? <Tabs label="Chart views" tabs={NAMED} value={view} onChange={setView} /> : <span className="pr-3 text-[13px] text-t3">{sourceOf(step, id) === "Ours" ? "Signed prices" : `${id}x on ${sourceOf(step, id)}`}</span>}
+              {slim ? <Tabs label="Chart views" tabs={named(id)} value={view} onChange={setView} /> : <span className="pr-3 text-[13px] text-t3">{signed(step) ? "Signed prices" : tradedOn(id, candlesOf(id))}</span>}
             </div>
             {!slim || view === "chart" ? chart("flex-1") : view === "book" ? <OrderBook id={id} /> : <TradesList id={id} />}
           </section>
           {slim ? null : (
             <section aria-label="Order book" className="flex min-h-0 flex-col overflow-hidden rounded-panel bg-panel">
-              <Tabs label="Book" variant="block" className="h-11 shrink-0 border-b border-line" tabs={NAMED.slice(1) as { id: "book" | "trades"; label: string }[]} value={side} onChange={setSide} />
+              <Tabs label="Book" variant="block" className="h-11 shrink-0 border-b border-line" tabs={named(id).slice(1) as { id: "book" | "trades"; label: string }[]} value={side} onChange={setSide} />
               {side === "book" ? <OrderBook id={id} /> : <TradesList id={id} />}
             </section>
           )}

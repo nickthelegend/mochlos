@@ -15,7 +15,7 @@ export function compact(v: number | undefined, dp = 2) {
 export const fixed = (v: number | undefined, dp = 2) => (v === undefined || !Number.isFinite(v) ? "--" : v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp }));
 
 /** Not markets, but held here: their files are in /logos too. */
-const OTHERS = { USDC: 1, XLM: 1, BTC: 1, ETH: 1, GOLD: 1 };
+const OTHERS = { USDC: 1, XLM: 1, BTC: 1, ETH: 1 };
 /** A company's own logo, or the ticker in the issuer's colour. */
 export function MarketMark({ id, size = 20 }: { id: string; size?: number }) {
   const l = listing(id);

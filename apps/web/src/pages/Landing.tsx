@@ -62,7 +62,7 @@ function Markets({ rows, on, show }: { rows: Row[]; on?: string; show: (id: stri
         <span className="text-left">Market</span>
         <span>Price</span>
         <span>24h</span>
-        <span className="max-lg:hidden">Spot volume</span>
+        <span className="max-lg:hidden" title="24 hours on Kraken, Hyperliquid and Gate">Market volume</span>
         <span className="max-lg:hidden">Open interest</span>
         <span className="max-lg:hidden" />
       </div>

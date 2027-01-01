@@ -2,7 +2,7 @@
  * What a ticker is called, which group it is in and how it is drawn. This is the one table to extend: a market the contract
  * lists works without an entry too, with its letters in a disc.
  */
-import { ASSETS, type AssetInfo } from "@mochlos/sdk";
+import { perpMarket } from "@mochlos/sdk";
 
 export type Group = "ETF" | "Stock" | "Metals";
 export const GROUPS: Group[] = ["ETF", "Stock", "Metals"];
@@ -36,6 +36,8 @@ const TABLE: Record<string, Entry> = {
   SMH: etf("Chip makers", VANECK),
   SOXX: etf("Chip makers, iShares", ISHARES),
   SOXL: etf("Chip makers, 3x", DIREXION),
+  SOXS: etf("Chip makers, −3x", DIREXION),
+  DRAM: etf("Memory chips", "#0d7a5f"),
   XLE: etf("US energy", SPDR),
   XOP: etf("Oil & gas", SPDR),
   XLF: etf("US banks", SPDR),
@@ -53,20 +55,27 @@ const TABLE: Record<string, Entry> = {
   VGK: etf("Europe", VANGUARD),
   FEZ: etf("Euro zone 50", SPDR),
   EWY: etf("South Korea", ISHARES),
+  KORU: etf("South Korea, 3x", DIREXION),
+  EWT: etf("Taiwan", ISHARES),
+  EWZ: etf("Brazil", ISHARES),
   EWG: etf("Germany", ISHARES),
   EWJ: etf("Japan", ISHARES),
   KWEB: etf("China internet", "#8a1c2b"),
   URA: etf("Uranium", "#e0531f"),
+  URNM: etf("Uranium miners", "#6c7a1f"),
   GDX: etf("Gold miners", VANECK),
   COPX: etf("Copper miners", "#e0531f"),
 
-  GLD: metal("Gold", "#b08a26", true),
+  GOLD: metal("Gold, one ounce", "#c9a03a", true),
+  SILVER: metal("Silver, one ounce", "#8e98a3", true),
+  GLD: metal("Gold shares", "#b08a26", true),
   IAU: metal("Gold, iShares", "#b08a26"),
-  SLV: metal("Silver", "#7c8592"),
+  SLV: metal("Silver shares", "#7c8592"),
   PPLT: metal("Platinum", "#56707a"),
   PALL: metal("Palladium", "#7a6a56"),
 
   NVDA: stock("Nvidia", true),
+  SPCX: stock("SpaceX", true),
   AAPL: stock("Apple", true),
   TSLA: stock("Tesla", true),
   MSFT: stock("Microsoft", true),
@@ -124,23 +133,14 @@ const TABLE: Record<string, Entry> = {
 
 export interface Listing extends Entry {
   id: string;
-  /** What the token that tracks it is called on Kraken and on Gate. */
-  kraken: string;
-  gate: string;
 }
-const KIND: Partial<Record<AssetInfo["kind"], Group>> = { etf: "ETF", stock: "Stock", metal: "Metals" };
 const made = new Map<string, Listing>();
 export function listing(id: string): Listing {
   let l = made.get(id);
   if (!l) {
-    const known = ASSETS.find((a) => a.id === id);
-    const e = TABLE[id] ?? { name: known?.name ?? id, group: (known && KIND[known.kind]) ?? "Stock" };
-    l = { ...e, id, kraken: `${id}x/USD`, gate: `${id.replace(".", "")}X_USDT` };
+    const known = perpMarket(id);
+    l = { ...(TABLE[id] ?? { name: known?.name ?? id, group: known?.group ?? "Stock" }), id };
     made.set(id, l);
   }
   return l;
 }
-
-/** The SDK's entry for a market, or one made from this table for a ticker the SDK doesn't know yet. */
-export const assetOf = (id: string): AssetInfo =>
-  ASSETS.find((a) => a.id === id) ?? { id, label: id, name: listing(id).name, kind: listing(id).group === "Stock" ? "stock" : "etf", feed: "stocks", ticker: id, volFloorBps: 0 };

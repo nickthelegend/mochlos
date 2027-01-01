@@ -18,7 +18,7 @@ export interface Row {
   change?: number;
   high?: number;
   low?: number;
-  /** Dollars traded in the token on Kraken and Gate in 24 hours. */
+  /** Dollars traded in 24 hours on the exchanges the price is from. */
   volume?: number;
   /** Dollars of open positions in our contract. */
   open?: number;
@@ -45,8 +45,8 @@ export function useBoard(): Row[] {
           about: listing(id),
           price,
           change: d && (price ?? d.last * scale) / (d.before * scale) - 1,
-          high: d && Math.max(d.high * scale, price ?? 0),
-          low: d && Math.min(d.low * scale, price ?? Infinity),
+          high: d?.high && Math.max(d.high * scale, price ?? 0),
+          low: d?.low && Math.min(d.low * scale, price ?? Infinity),
           volume: d?.volume,
           open: book && n7(book.long.size + book.short.size),
         };
