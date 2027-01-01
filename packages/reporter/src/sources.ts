@@ -66,14 +66,14 @@ export function middle(bid: string | undefined, ask: string | undefined, widest 
   return (a + b) / 2n;
 }
 
-const times = (a: bigint, b: bigint) => (a * b) / ONE;
+export const times = (a: bigint, b: bigint) => (a * b) / ONE;
 const over = (a: bigint, b: bigint) => (a * ONE) / b;
 
 /** One price for each ticker; the ones that fail are left out with the reason. */
-async function each(price: (t: Ticker) => Promise<bigint> | bigint): Promise<Pick<Shown, "prices" | "left">> {
+async function each(price: (t: Ticker) => Promise<bigint> | bigint, tickers: readonly Ticker[] = TICKERS): Promise<Pick<Shown, "prices" | "left">> {
   const out: Pick<Shown, "prices" | "left"> = { prices: {}, left: {} };
   await Promise.all(
-    TICKERS.map(async (t) => {
+    tickers.map(async (t) => {
       try {
         out.prices[t] = await price(t);
       } catch (e) {
@@ -81,7 +81,7 @@ async function each(price: (t: Ticker) => Promise<bigint> | bigint): Promise<Pic
       }
     }),
   );
-  if (!Object.keys(out.prices).length) throw new Error(out.left[TICKERS[0]]);
+  if (!Object.keys(out.prices).length) throw new Error(out.left[tickers[0]!]);
   return out;
 }
 
@@ -155,7 +155,8 @@ const SOLANA = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publi
 
 export interface Account { owner: string; data: [string, string] }
 /** All that is read from Solana: each ticker's pool and token, and the clock at the end. */
-export const SOLANA_KEYS = [...TICKERS.flatMap((t) => [POOLS[t].pool, POOLS[t].mint]), CLOCK];
+export const solanaKeys = (tickers: readonly Ticker[]) => [...tickers.flatMap((t) => [POOLS[t].pool, POOLS[t].mint]), CLOCK];
+export const SOLANA_KEYS = solanaKeys(TICKERS);
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 /** A Solana address as the 32 bytes that stand in an account. */
@@ -194,9 +195,9 @@ export function scaleOf(mint: Buffer): Scale {
 
 export const sharesPerToken = (mint: Buffer, now: number) => active(scaleOf(mint), now);
 
-async function raydium(ask: Ask): Promise<Shown> {
+export async function raydium(ask: Ask, _widest?: number, tickers: readonly Ticker[] = TICKERS): Promise<Shown> {
   const usdc = await dollars("USDC", ask);
-  const keys = SOLANA_KEYS;
+  const keys = solanaKeys(tickers);
   const accounts = async (server: string) => {
     const { data } = await ask<{ error?: { message: string }; result?: { value: (Account | null)[] } }>(server, {
       jsonrpc: "2.0", id: 1, method: "getMultipleAccounts", params: [keys, { encoding: "base64", commitment: "confirmed" }],
@@ -215,7 +216,7 @@ async function raydium(ask: Ask): Promise<Shown> {
   const shown = await each((t) => {
     const scale = scales[t] = scaleOf(read(POOLS[t].mint, TOKEN_2022));
     return times(over(poolPrice(read(POOLS[t].pool, RAYDIUM), POOLS[t].mint), active(scale, at)), usdc);
-  });
+  }, tickers);
   return { at, scales, ...shown };
 }
 
