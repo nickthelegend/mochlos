@@ -3,7 +3,7 @@
  * read back from the ledger. This tests Freighter's protocol, not the Freighter extension.
  *
  *   pnpm start                  in one terminal
- *   pnpm test:wallet [part…]    in another: connect trade note vault firstvault network accounts locked feebump stock payout.
+ *   pnpm test:wallet [part…]    in another: connect perps trade note vault firstvault network accounts locked feebump stock payout.
  *                               Needs Google Chrome. `payout` waits for the note that `note` bought: up to 20 minutes.
  *
  * BASE  the app's address (default http://localhost:5260).
@@ -18,10 +18,12 @@ import { chromium } from "playwright-core";
 import { TestFreighter } from "./freighter.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5260";
-const PARTS = ["connect", "trade", "note", "vault", "firstvault", "network", "accounts", "locked", "feebump", "stock", "payout"];
+const PARTS = ["connect", "perps", "trade", "note", "vault", "firstvault", "network", "accounts", "locked", "feebump", "stock", "payout"];
 const only = process.argv.slice(2).filter((x) => PARTS.includes(x));
 const horizon = new Horizon.Server("https://horizon-testnet.stellar.org");
 const CANCELLED = "Cancelled in the wallet. Nothing was sent.";
+/** The wallet's button in the header: "Connect wallet", then the address. */
+const HEADER = "header [data-wallet]";
 
 const file = process.env.KEYS;
 const saved = file && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [Keypair.random().secret(), Keypair.random().secret()];
@@ -113,7 +115,7 @@ async function visitor(options) {
   page.on("pageerror", (e) => errors.push(e.message));
   const open = (route) => page.goto(BASE + route, { waitUntil: "domcontentloaded" });
   const sheet = async () => {
-    if (!(await page.locator(".wopts, .winfo").first().isVisible())) await page.locator("button.connect").click();
+    if (!(await page.locator(".wopts, .winfo").first().isVisible())) await page.locator(HEADER).click();
   };
   const pick = async () => {
     await sheet();
@@ -180,6 +182,52 @@ const parts = {
     await v.close();
   },
 
+  /** The terminal: a long at 20x said no to, then signed, closed again, and the wallet on another network in between. */
+  async perps() {
+    const v = await visitor();
+    await v.open("/trade/SPY");
+    await v.connect();
+    const act = v.page.locator("[data-act]");
+    const long = v.page.locator("[data-act]:not([disabled])", { hasText: "Long SPY 20x" });
+    await v.page.locator("#tt-stake").fill("10");
+    await long.waitFor({ timeout: 45_000 });
+    v.wallet.answer = "reject";
+    const before = await sequence(first.publicKey());
+    await long.click();
+    const no = v.page.getByText(CANCELLED).first();
+    await no.waitFor({ timeout: 30_000 });
+    check((await sequence(first.publicKey())) === before, `long, person says no: "${await no.innerText()}"`);
+
+    v.wallet.network = "PUBLIC";
+    await v.focus();
+    const wrong = v.page.locator("button:disabled", { hasText: "Switch Varial to Testnet" }).first();
+    await wrong.waitFor();
+    check(!(await act.count()), `wallet on mainnet: button says "${await wrong.innerText()}"`);
+    v.wallet.network = "TESTNET";
+    v.wallet.answer = "approve";
+    await v.focus();
+
+    const row = v.page.locator("dl > div", { hasText: "Network fee" }).filter({ visible: true }).first();
+    await long.waitFor({ timeout: 45_000 });
+    await row.waitFor();
+    const said = (await row.innerText()).replace(/\s+/g, " ");
+    await long.click();
+    await v.page.locator("[data-pnl]").first().waitFor({ timeout: 90_000 });
+    const hashIn = async (at) => (await at.locator('a[href*="/tx/"]').first().getAttribute("href", { timeout: 60_000 })).match(/[0-9a-f]{64}/)[0];
+    const opened = await hashIn(v.page.getByRole("region", { name: "Position", exact: true }));
+    const tx = await ledger(opened);
+    check(tx.successful && tx.source_account === first.publicKey() && /Long\s*20x/.test(await v.page.locator("[data-position]").first().innerText()), "opened a long on SPY at 20x", opened);
+    charged({ said, xlm: Number(said.match(/([\d.,]+) XLM/)[1].replace(/,/g, "")) }, tx);
+    await picture(v.page, "perps-open");
+    await v.page.setViewportSize({ width: 1440, height: 900 });
+    await v.page.locator('[data-close="100"]').click();
+    const end = v.page.locator("[data-ended]");
+    await end.waitFor({ timeout: 90_000 });
+    const closed = await hashIn(end);
+    check((await ledger(closed)).successful, `and closed it: "${(await end.innerText()).replace(/\s+/g, " ").trim()}"`, closed);
+    await v.close();
+  },
+
   /** 3x SPY and, through the switch on its page, 2x short QQQ: bought, then sold again. */
   async trade() {
     const v = await visitor();
@@ -225,7 +273,7 @@ const parts = {
     const v = await visitor();
     await v.open("/notes/SPY");
     await v.connect();
-    await v.page.locator("button.connect").click();
+    await v.page.locator(HEADER).click();
     await v.page.locator('.sheet a[href*="/notes/SPY?note="], [role=dialog] a[href*="/notes/SPY?note="]').first().click();
     const paid = v.page.locator(".ticket.is-done p", { hasText: "Settled, paid" });
     const press = v.page.locator(".ticket.is-done .btn:not([disabled])", { hasText: "Settle it" });
@@ -310,15 +358,15 @@ const parts = {
     v.wallet.remove(first.publicKey());
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     await v.refused("the app's account is gone from the wallet", "Buy", "The wallet signed with another account");
-    await v.page.locator("button.connect").click();
+    await v.page.locator(HEADER).click();
     await v.page.locator(".winfo-out .btn", { hasText: "Disconnect" }).click();
     await v.connect();
     v.wallet.add(first);
     const tail = second.publicKey().slice(-4);
-    check((await v.page.locator("button.connect").innerText()).includes(tail), "connected again: the app shows the second account");
+    check((await v.page.locator(HEADER).innerText()).includes(tail), "connected again: the app shows the second account");
     v.wallet.active = first.publicKey();
     await v.focus();
-    await v.page.locator("button.connect", { hasText: first.publicKey().slice(-4) }).waitFor({ timeout: 6000 }).then(
+    await v.page.locator(HEADER, { hasText: first.publicKey().slice(-4) }).waitFor({ timeout: 6000 }).then(
       () => check(true, "changed back in the wallet: the app follows"),
       () => check(false, "changed back in the wallet: the app did not follow"),
     );
@@ -340,7 +388,7 @@ const parts = {
     await v.page.reload({ waitUntil: "domcontentloaded" });
     await v.page.locator(".ticket-cta").first().waitFor();
     await v.page.waitForTimeout(3500);
-    check(v.wallet.windows.length === before && /Connect/.test(await v.page.locator("button.connect").innerText()), "page opened again with the wallet locked: no window, just Connect");
+    check(v.wallet.windows.length === before && /Connect/.test(await v.page.locator(HEADER).innerText()), "page opened again with the wallet locked: no window, just Connect");
     await v.connect();
     await v.page.locator(".ticket .pct-chip", { hasText: "$25" }).first().click();
     await v.button("Buy").waitFor();

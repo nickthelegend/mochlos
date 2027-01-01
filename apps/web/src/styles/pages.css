@@ -1535,8 +1535,17 @@
 
 /* ------------------------------------------------------------------ tablets */
 @media (max-width: 1180px) {
+  .nr-name {
+    gap: 10px;
+  }
+  .nr-name strong {
+    font-size: 20px;
+  }
+  .nr-name small {
+    font-size: 14px;
+  }
   .frow {
-    grid-template-columns: 172px 196px minmax(0, 1fr) 100px;
+    grid-template-columns: 188px 196px minmax(0, 1fr) 100px;
     gap: 0 20px;
   }
   .frow.is-head span:nth-child(5),
