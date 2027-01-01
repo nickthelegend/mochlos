@@ -12,6 +12,8 @@ services:
     # a transaction on its way is waited for
     stop_grace_period: 30s
     environment:
+      # the first version of Trade (trade_v1 in deployments/testnet.json)
+      TRADE: CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS
       COMMIT: ${COMMIT}
     volumes: [../keys:/keys]
     read_only: true

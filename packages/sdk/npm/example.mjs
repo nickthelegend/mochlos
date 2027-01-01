@@ -1,4 +1,4 @@
-// node example.mjs           what 100 USDC on SPY at 20x looks like now
+// node example.mjs           what 100 USDC on SPY at 50x looks like now
 // node example.mjs trade     open it for real on testnet and close it, with a new test wallet (about a minute)
 import { Keypair } from "@stellar/stellar-sdk";
 import { buyUsdc, friendbot, keypairSigner, priceIn, quoteTrade, TESTNET, Ticks, Trade, TradeState } from "mochlos-sdk";
@@ -7,9 +7,9 @@ const U = 10_000_000n, usd = (x) => (Number(x) / 1e7).toFixed(2), price = (x) =>
 const reader = await Trade.connect(TESTNET); // no key needed to read
 const { market } = (await reader.markets()).find((m) => m.market.ticker === "SPY");
 const tick = await new Ticks(TESTNET.d.ticks).latest(), now = tick && priceIn(tick, "SPY", market.tolerance_bps);
-if (!now) throw new Error("SPY has no price that two of the three sources agree on right now.");
-const quote = quoteTrade({ stake: 100n * U, leverage: 2_000, long: true, price: now.toOpen(true), spreadBps: market.spread_bps });
-console.log(`SPY ${price(now.price)}. 100 USDC long at 20x: size ${usd(quote.size)}, opens at ${price(quote.entry)}, liquidation from ${price(quote.line)}`);
+if (!now) throw new Error("SPY has no price that two of its exchanges agree on right now.");
+const quote = quoteTrade({ stake: 100n * U, leverage: 5_000, long: true, price: now.toOpen(true), spreadBps: market.spread_bps });
+console.log(`SPY ${price(now.price)}. 100 USDC long at 50x: size ${usd(quote.size)}, opens at ${price(quote.entry)}, liquidation from ${price(quote.line)}`);
 
 if (process.argv[2] === "trade") {
   const me = Keypair.random(), signer = keypairSigner(me, TESTNET.passphrase);
@@ -23,7 +23,7 @@ if (process.argv[2] === "trade") {
     }
     throw new Error(`position ${id} did not get there in 90 seconds`);
   };
-  const opened = await trade.open(me.publicKey(), { ticker: "SPY", long: true, stake: 10n * U, leverage: 2_000 });
+  const opened = await trade.open(me.publicKey(), { ticker: "SPY", long: true, stake: 10n * U, leverage: 5_000 });
   const p = await until(opened.result, TradeState.Open); // at the first signed price after your transaction
   console.log(`position ${opened.result} open at ${price(p.entry)}: https://stellar.expert/explorer/testnet/tx/${opened.txHash}`);
   const closing = await trade.close(opened.result);

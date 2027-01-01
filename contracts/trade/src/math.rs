@@ -12,7 +12,7 @@ pub const WINDOW: u64 = 30;
 pub const FRESH: u64 = 30;
 /// A tick may be this much later than the ledger's time, which is that of the last ledger and always some seconds behind.
 pub const AHEAD: u64 = 10;
-/// Two reports count only this many seconds after their tick; until then all three have to be there.
+/// A tick without one of its reports counts only this many seconds later; until then all of them have to be there.
 pub const ALL_THREE: u64 = 15;
 
 /// A close that has waited this long takes prices that lie up to `WIDE_BPS` apart. Nothing else ever does.

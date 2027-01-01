@@ -11,6 +11,7 @@ import { HISTORY_BPS, HISTORY_SECONDS, priceIn, tickMessage, type Median, type T
 import { ask as plain, EXCHANGES, look, TICKERS, type Ask, type Shown, type Exchange, type Ticker } from "./sources.js";
 import { SplitGuard } from "./splits.js";
 import type { Prices } from "./feed.js";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 export const TICK = 10;
 /** An exchange that needs longer than this signs a tick without prices. */
@@ -24,8 +25,8 @@ const KEPT = 600;
 
 export { tickMessage };
 
-export type Signed = { by: Exchange; prices: Prices; sig: string };
-export const signTick = (contract: string, key: Keypair, by: Exchange, at: number, prices: Prices): Signed => ({ by, prices, sig: Buffer.from(key.sign(tickMessage(contract, at, prices))).toString("hex") });
+export type Signed = { by: string; prices: Prices; sig: string };
+export const signTick = (contract: string, key: Keypair, by: string, at: number, prices: Prices): Signed => ({ by, prices, sig: Buffer.from(key.sign(tickMessage(contract, at, prices))).toString("hex") });
 
 /** Two reporters want to know what a dollar coin costs at the same moment: that is asked once. */
 export function once(ask: Ask): Ask {
@@ -73,7 +74,7 @@ export class Polite {
 export interface Made {
   tick: Tick;
   /** Why an exchange or one of its tickers has no price. */
-  left: Partial<Record<Exchange, string | Partial<Record<Ticker, string>>>>;
+  left: Record<string, string | Record<string, string>>;
 }
 
 /** Asks the three exchanges now and signs what they show, as the tick `at`. */
@@ -106,10 +107,22 @@ export class TickBook {
   private readonly made = new Map<number, Made>();
   private newest?: Made;
   // Full reports still expire after ten minutes. Six hours of 10s medians give 72 five-minute bars.
-  private readonly prices = new Map<Ticker, Median[]>(TICKERS.map(t => [t, []]));
+  private readonly prices: Map<string, Median[]>;
   private readonly listeners = new Set<ServerResponse>();
-  /** `more`: what else the health answer says. */
-  constructor(private readonly most = 500, private readonly more: () => object = () => ({})) {}
+  /**
+   * `more`: what else the health answer says. `tickers`: all there are. `mayMiss`: so many of them may be without a price before
+   * the health answer is bad. `file`: where the medians of the charts are kept, so that a new start doesn't empty them.
+   */
+  constructor(private readonly most = 500, private readonly more: () => object = () => ({}), private readonly tickers: readonly string[] = TICKERS, private readonly mayMiss = 0, private readonly file?: string) {
+    const had = file && existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, Median[]>) : {};
+    this.prices = new Map(tickers.map((t) => [t, had[t] ?? []]));
+  }
+  /** Writes the medians of the charts down. */
+  keep() {
+    if (!this.file) return;
+    writeFileSync(this.file + ".next", JSON.stringify(Object.fromEntries(this.prices)));
+    renameSync(this.file + ".next", this.file);
+  }
 
   add(m: Made) {
     const { tick } = m;
@@ -135,17 +148,17 @@ export class TickBook {
     return this.newest;
   }
   /** Time of the newest tick in which at least two exchanges had this ticker. */
-  last(t: Ticker): number | undefined {
+  last(t: string): number | undefined {
     const good = [...this.made.values()].filter(m => m.tick.reports.filter(r => r.prices[t] !== undefined).length > 1);
     return good.length ? Math.max(...good.map(m => m.tick.at)) : undefined;
   }
   health(now = Date.now() / 1000) {
-    const ages = Object.fromEntries(TICKERS.map((t) => [t, this.last(t)])) as Partial<Record<Ticker, number>>;
-    const old = TICKERS.filter((t) => now - (ages[t] ?? 0) > 60);
-    const why = old.length ? `no tick with two exchanges for ${old.join(", ")} in the last minute` : undefined;
+    const ages = Object.fromEntries(this.tickers.map((t) => [t, this.last(t)])) as Record<string, number | undefined>;
+    const old = this.tickers.filter((t) => now - (ages[t] ?? 0) > 60);
+    const why = old.length > this.mayMiss ? `no tick with two exchanges for ${old.join(", ")} in the last minute` : undefined;
     return {
       code: why ? 503 : 200,
-      body: { ok: !why, why, commit: process.env.COMMIT, latest: this.latest?.tick.at, lastGood: ages, shares: this.latest?.tick.shares, left: this.latest?.left, listening: this.listeners.size, ...this.more() },
+      body: { ok: !why, why, missing: this.mayMiss ? old : undefined, commit: process.env.COMMIT, latest: this.latest?.tick.at, lastGood: ages, shares: this.latest?.tick.shares, left: this.latest?.left, listening: this.listeners.size, ...this.more() },
     };
   }
 

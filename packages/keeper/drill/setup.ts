@@ -1,8 +1,9 @@
-// Puts the drill on testnet: a second stock feed whose three reporters are test keys, and a second copy of the trade
+// Puts the drill on testnet: a second list of reporters whose three keys are test keys, and a second copy of the trade
 // contract that listens to it. The code is the same; the prices are made up. Nothing here touches the real contracts, and
-// nothing goes into deployments/testnet.json: the drill has deployments/trade-drill.json and keys of its own.
-//   npx tsx drill/setup.ts <mochlos_trade.wasm>          other code than before gets a new copy
-//   npx tsx drill/setup.ts <mochlos_trade.wasm> again    a fresh copy of the same code
+// nothing goes into deployments/testnet.json: the drill has deployments/perps-drill.json and keys of its own.
+// The drill of the first version, up to 20x, is in deployments/trade-drill.json and its logs.
+//   npx tsx drill/setup.ts <folder with both wasm files>          other code than before gets a new copy
+//   npx tsx drill/setup.ts <folder with both wasm files> again    a fresh copy of the same code
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
@@ -11,10 +12,10 @@ import { buyUsdc, friendbot, hasUsdcTrustline, keypairSigner, networkCost, payWi
 import { REPO } from "../src/env.js";
 
 export const NAME = "drill, made-up price";
-const KEYS = resolve(REPO, ".keeper/trade-drill.json");
-const FILE = resolve(REPO, "deployments/trade-drill.json");
-const LOG = resolve(REPO, "deployments/trade-drill-txs.jsonl");
-/** The drill's reporters are called what they are. They sit in the places of KRAKEN, GATE and RAYDIUM. */
+const KEYS = resolve(REPO, ".keeper/perps-drill.json");
+const FILE = resolve(REPO, "deployments/perps-drill.json");
+const LOG = resolve(REPO, "deployments/perps-drill-txs.jsonl");
+/** The drill's reporters are called what they are. The real contract has five of them. */
 export const REPORTERS = ["DRILL_A", "DRILL_B", "DRILL_C"] as const;
 /** Forty small orders at once come from these four: ten is the most one account can have. */
 export const CROWD = ["dan", "eve", "fay", "gus"] as const;
@@ -92,7 +93,7 @@ const wasmOf = async (id: string) => {
 };
 
 if (/setup\.(ts|js)$/.test(process.argv[1] ?? "")) {
-  const wasm = readFileSync(process.argv[2]!), hash = createHash("sha256").update(wasm).digest();
+  const wasm = readFileSync(resolve(process.argv[2]!, "mochlos_trade.wasm")), hash = createHash("sha256").update(wasm).digest();
   const k = keys(), me = k.admin.publicKey();
   for (const p of ["admin", "lp", "ann", "ben", "cem", ...CROWD] as const) if ((await fetch(`${TESTNET.horizonUrl}/accounts/${k[p].publicKey()}`)).status === 404) await friendbot(TESTNET, k[p].publicKey());
   for (const [p, xlm] of [["lp", "3000"], ["ann", "300"], ["ben", "300"], ["cem", "300"], ...CROWD.map((p) => [p, "100"] as const)] as const)
@@ -101,9 +102,10 @@ if (/setup\.(ts|js)$/.test(process.argv[1] ?? "")) {
     const args = [
       new Address(me).toScVal(),
       xdr.ScVal.scvVec(REPORTERS.map((r) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(r), xdr.ScVal.scvBytes(k[r].rawPublicKey())]))),
-      xdr.ScVal.scvVec(["SPY", "QQQ"].map((t) => xdr.ScVal.scvSymbol(t))),
     ];
-    note({ feed: created(await send(`deploy the feed (${NAME})`, k.admin, Operation.createCustomContract({ address: new Address(me), wasmHash: await wasmOf(TESTNET.d.stockFeed), constructorArgs: args }))) });
+    const list = readFileSync(resolve(process.argv[2]!, "mochlos_reporters.wasm"));
+    await send(`upload the list of reporters' code (${NAME})`, k.admin, Operation.uploadContractWasm({ wasm: list }));
+    note({ feed: created(await send(`deploy the list of reporters (${NAME})`, k.admin, Operation.createCustomContract({ address: new Address(me), wasmHash: createHash("sha256").update(list).digest(), constructorArgs: args }))) });
   }
   const same = drill().wasm === hash.toString("hex");
   if (!same || process.argv[3] === "again") {
@@ -115,7 +117,7 @@ if (/setup\.(ts|js)$/.test(process.argv[1] ?? "")) {
     note({ trade, wasm: hash.toString("hex") });
     const market = (ticker: string) =>
       xdr.ScVal.scvMap(
-        Object.entries({ largest_bps: 5_000, max_leverage: 2_000, net_bps: 10_000, spread_bps: 0, ticker, tolerance_bps: 30, total_bps: 20_000 }).map(
+        Object.entries({ largest_bps: 5_000, max_leverage: 5_000, net_bps: 10_000, spread_bps: 0, ticker, tolerance_bps: 30, total_bps: 20_000 }).map(
           ([key, v]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val: typeof v === "string" ? xdr.ScVal.scvSymbol(v) : nativeToScVal(v, { type: "u32" }) }),
         ),
       );

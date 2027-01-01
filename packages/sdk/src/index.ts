@@ -15,6 +15,7 @@ export * from "./fund.js";
 export * from "./room.js";
 export * from "./notes.js";
 export * from "./trade.js";
+export * from "./markets.js";
 export * from "./both-notes.js";
 export * from "./cheat.js";
 export * from "./stress.js";

@@ -36,7 +36,7 @@ struct Run {
 const TICKERS: [Symbol; 2] = [SPY, NVDA];
 
 fn open_market(k: usize) -> Market {
-    Market { largest_bps: 4_000, total_bps: 30_000, net_bps: 15_000, spread_bps: 2, ..market_of(TICKERS[k].clone()) }
+    Market { max_leverage: 5_000, largest_bps: 4_000, total_bps: 30_000, net_bps: 15_000, spread_bps: 2, ..market_of(TICKERS[k].clone()) }
 }
 
 fn which(p: &Position) -> usize {
@@ -204,8 +204,9 @@ impl Run {
         match self.r.gen_range(0..100) {
             0..=19 => {
                 let long = self.r.gen_bool(0.5);
-                let stake = self.r.gen_range(1..300) * U + self.r.gen_range(0..U);
-                let leverage = self.r.gen_range(200..=2_000);
+                let leverage = if self.r.gen_bool(0.3) { 5_000 } else { self.r.gen_range(200..=5_000) };
+                // as much on the market as with 300 at 20x, so that there is room for many at a time
+                let stake = self.r.gen_range(U..300 * U * 2_000 / (leverage as i128).max(2_000));
                 let take = if self.r.gen_bool(0.3) { self.level(k, long) } else { 0 };
                 let stop = if self.r.gen_bool(0.3) { self.level(k, !long) } else { 0 };
                 let (rest, above) = (self.r.gen_bool(0.2), self.r.gen_bool(0.5));
@@ -316,6 +317,9 @@ impl Run {
             let price = fair(&said, 30.0, p.long).unwrap() * (1.0 + long_or_short(&p) * 0.0002);
             if s == State::Open {
                 assert!(same(q.entry as f64, price), "{} {price} {said:?} {p:?}", q.entry);
+                let pool = self.w.t.pool();
+                assert!(pool.locked * BPS <= pool.usdc * LOCK_BPS, "more than three quarters are locked: {pool:?}");
+                self.count(if p.leverage > 4_000 { "opened above 40x" } else { "opened below" });
                 assert!(p.limit == 0 || long_or_short(&p) * (price - p.limit as f64) <= 1.0, "{q:?}");
             }
         }
@@ -333,8 +337,8 @@ impl Run {
             let q = self.w.t.position(&id);
             let market = fair(&Self::heard(&t, which(&p)), 30.0, !p.long).unwrap();
             let price = match why {
-                Why::Take if p.long => (p.take as f64).max(market * 0.99),
-                Why::Take => (p.take as f64).min(market * 1.01),
+                Why::Take if p.long => (p.take as f64).max(market * 0.9975),
+                Why::Take => (p.take as f64).min(market * 1.0025),
                 _ => market,
             };
             if why == Why::Take && price != p.take as f64 {
@@ -366,6 +370,9 @@ impl Run {
             assert!((want - paid as f64).abs() < 10.0, "{want} {q:?}");
             if paid == 0 {
                 self.count("liquidated with nothing left");
+            }
+            if p.leverage > 4_000 {
+                self.count("liquidated above 40x");
             }
         }
     }
@@ -454,7 +461,7 @@ impl Run {
         self.want_out(0.8);
     }
 
-    /// The traders lock up nearly all of the pool, and then whoever has the most in it wants everything out.
+    /// The traders lock up as much of the pool as they can, and then whoever has the most in it wants everything out.
     fn lock_up(&mut self) {
         self.w.t.stop_new(&false);
         for k in 0..2 {
@@ -657,7 +664,7 @@ impl Run {
 #[test]
 fn thousands_of_random_calls_keep_every_usdc_in_one_place() {
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-    for seed in 0..4 {
+    for seed in 0..6 {
         let mut run = Run::new(seed);
         for i in 0..500 {
             run.step();
@@ -683,7 +690,7 @@ fn thousands_of_random_calls_keep_every_usdc_in_one_place() {
         "open", "Open Running", "closed", "closed in part", "Back Limit", "Back Exits", "Back Full", "Back Stopped", "Waiting Running", "Take", "Stop", "liquidate", "liquidated with nothing left", "gap",
         "closed on prices far apart", "refund", "cancel or ask again", "claim", "add", "new keys", "a take on the wrong side", "put in", "taken out",
         "taken out without a tick", "a deposit goes back without a tick", "less than they wanted", "locked money stays",
-        "a stranger can't take the lowest value",
+        "a stranger can't take the lowest value", "opened above 40x", "liquidated above 40x",
     ] {
         assert!(seen.get(what).copied().unwrap_or(0) > 0, "never happened: {what} in {seen:?}");
     }

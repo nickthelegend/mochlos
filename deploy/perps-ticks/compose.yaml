@@ -1,0 +1,39 @@
+# A price for each of Trade's 40 markets every ten seconds, signed by five reporters: https://…/api/perps/ticks/latest,
+# /api/perps/ticks/<time>, /stream, /history and /health. `deploy/up.sh perps-ticks` builds it and puts it there, next to
+# mochlos-ticks, which goes on signing for the first version of the contract.
+# It makes the reporters' keys at the first start, in /opt/hk/mochlos/perps-ticks/keys (mode 600). No setting and no log holds one.
+#   docker exec mochlos-perps-ticks node /app/perps-ticks.mjs keys                  their public halves
+#   docker exec mochlos-perps-ticks node /app/perps-ticks.mjs release NVDA 10       after a split (packages/reporter/src/jumps.ts)
+name: mochlos-perps-ticks
+services:
+  ticks:
+    build: .
+    image: hk-mochlos-perps-ticks
+    container_name: mochlos-perps-ticks
+    init: true
+    restart: unless-stopped
+    environment:
+      COMMIT: ${COMMIT}
+    volumes: [../state:/state, ../keys:/keys]
+    read_only: true
+    tmpfs: [/tmp:size=4m]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    memswap_limit: 160m
+    cpus: 0.5
+    pids_limit: 64
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-mochlos-perps-ticks.rule=Host(`mochlos-api.201-18-198-162.sslip.io`) && PathPrefix(`/api/perps/ticks/`)
+      - traefik.http.routers.hk-mochlos-perps-ticks.entrypoints=https
+      - traefik.http.routers.hk-mochlos-perps-ticks.tls=true
+      - traefik.http.routers.hk-mochlos-perps-ticks.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-mochlos-perps-ticks.service=hk-mochlos-perps-ticks
+      - traefik.http.services.hk-mochlos-perps-ticks.loadbalancer.server.port=5265
+networks:
+  coolify:
+    external: true

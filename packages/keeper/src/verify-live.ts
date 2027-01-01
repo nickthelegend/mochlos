@@ -1,6 +1,6 @@
 // Read-only checks against the live testnet deployment. No keys needed.
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, MochlosError, Notes, notesContracts, poolOf, price, PriceFeed, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, toUnits, Trade, tradeRoom } from "@mochlos/sdk";
+import { adapterOf, agrees, ContractHandle, Fund, funds, fromUnits, isShare, MochlosError, Notes, notesContracts, PERP_MARKETS, poolOf, price, PriceFeed, priceIn, RESTOCK_BELOW, StressLens, TESTNET, Ticks, tokenBalance, toUnits, Trade, tradeRoom } from "@mochlos/sdk";
 
 let fail = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -62,20 +62,25 @@ for (const id of notesContracts(TESTNET)) {
   const [v, owed] = await Promise.all([n.vault(), n.owedTotal()]);
   ok(v.assets >= v.locked, `${id === TESTNET.d.notes ? "writer vault" : "first writer vault"} solvent: holds ${fromUnits(v.assets)} USDC, locked ${fromUnits(v.locked)} for ${v.open_notes} open notes${owed ? `, and ${fromUnits(owed)} it owes to owners` : ""}`);
 }
-const trade = await Trade.connect(TESTNET);
-const [p, markets, keys] = await Promise.all([trade.pool(), trade.markets(), trade.keys()]);
-const holds = await tokenBalance(TESTNET, d.token_USDC, d.trade);
-ok(holds >= p.usdc + p.stakes + p.waiting + p.owed && p.locked <= p.usdc, `Trade holds ${fromUnits(holds).toFixed(2)} USDC for its pool, every stake and every order; ${fromUnits(p.locked).toFixed(2)} of the pool's ${fromUnits(p.usdc).toFixed(2)} is locked for wins`);
-ok(markets.length === 6, `it takes ${markets.map(({ market: m }) => `${m.ticker} up to ${m.max_leverage / 100}x`).join(", ")}`);
-const tick = await new Ticks(d.ticks).latest();
-// the contract says which bytes were signed and by which keys, so nothing here has to be believed
-const signed: string[] = [];
-for (const r of tick?.reports ?? []) {
-  const bytes = await trade.h.read<Uint8Array>("message", { at: BigInt(tick!.at), prices: Object.keys(r.prices).sort().map((t) => [t, r.prices[t]]) });
-  const by = keys.now.find((k) => k.name === r.by);
-  if (by && Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(Buffer.from(by.key))).verify(Buffer.from(bytes), Buffer.from(r.sig, "hex"))) signed.push(r.by);
+for (const [id, url, name, many] of [[d.trade, d.ticks, "Trade", PERP_MARKETS.length], [d.trade_v1, d.ticks_v1, "the first Trade", 6]] as const) {
+  const trade = await Trade.connect(TESTNET, undefined, id);
+  const [p, markets, keys] = await Promise.all([trade.pool(), trade.markets(), trade.keys()]);
+  const holds = await tokenBalance(TESTNET, d.token_USDC, id);
+  ok(holds >= p.usdc + p.stakes + p.waiting + p.owed && p.locked <= p.usdc, `${name} holds ${fromUnits(holds).toFixed(2)} USDC for its pool, every stake and every order; ${fromUnits(p.locked).toFixed(2)} of the pool's ${fromUnits(p.usdc).toFixed(2)} is locked for wins`);
+  ok(markets.length === many, `it takes ${markets.map(({ market: m }) => `${m.ticker} ${m.max_leverage / 100}x`).join(", ")}`);
+  const tick = await new Ticks(url).latest();
+  // the contract says which bytes were signed and by which keys, so nothing here has to be believed
+  const signed: string[] = [];
+  for (const r of tick?.reports ?? []) {
+    const bytes = await trade.h.read<Uint8Array>("message", { at: BigInt(tick!.at), prices: Object.keys(r.prices).sort().map((t) => [t, r.prices[t]]) });
+    const by = keys.now.find((k) => k.name === r.by);
+    if (by && Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(Buffer.from(by.key))).verify(Buffer.from(bytes), Buffer.from(r.sig, "hex"))) signed.push(r.by);
+  }
+  ok(signed.length === keys.now.length, tick ? `its newest tick is ${Math.round(Date.now() / 1000 - tick.at)} s old, signed by ${signed.join(", ") || "nobody the contract knows"}` : "no tick in the last 30 seconds: nothing opens, closes or is liquidated");
+  if (!tick) continue;
+  const open = markets.filter(({ market: m }) => priceIn(tick, m.ticker, m.tolerance_bps));
+  ok(open.length >= markets.length * 0.8, `it has a price for ${open.length} of ${markets.length} markets`);
 }
-ok(signed.length === 3, tick ? `the newest tick is ${Math.round(Date.now() / 1000 - tick.at)} s old, signed by ${signed.join(", ") || "nobody the contract knows"}` : "no tick in the last 30 seconds: nothing opens, closes or is liquidated");
 if (fail) {
   console.log(`${fail} check(s) failed`);
   process.exit(1);

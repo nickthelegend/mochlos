@@ -86,6 +86,7 @@ macro_rules! refused {
         assert_eq!($call.err().expect("this should be refused").unwrap(), err($e))
     };
 }
+pub(crate) use refused;
 
 impl W {
     pub fn sac(&self) -> StellarAssetClient<'static> {
@@ -314,20 +315,20 @@ fn every_win_is_locked_before_it_opens() {
     let w = world();
     let a = w.trader(10_000 * U);
     w.t.set_market(&Market { largest_bps: 50_000, total_bps: 50_000, net_bps: 50_000, ..market_of(SPY) });
-    // each could win 5,000: two fit into a pool of 10,000, asked for at the same time or not
-    let ids = [0, 1, 2].map(|_| w.order(&a, true, 1_000 * U, 2_000));
+    // each could win 3,750: two fit into three quarters of a pool of 10,000, asked for at the same time or not
+    let ids = [0, 1, 2].map(|_| w.order(&a, true, 750 * U, 2_000));
     let t = w.tick(T0 + 10, 700 * D);
     w.at(T0 + 12);
     assert_eq!(ids.map(|id| w.t.fill(&id, &t, &w.keeper)), [State::Open, State::Open, State::Back]);
     assert_eq!(w.t.position(&ids[2]).why, Why::Full);
-    assert_eq!(w.t.pool().locked, 10_000 * U);
+    assert_eq!(w.t.pool().locked, 7_500 * U);
     refused!(w.t.try_open(&a, &SPY, &true, &(10 * U), &2_000, &0, &false, &0, &0), Error::Full);
     w.check();
     // both win all they can, and are paid in full
     for id in &ids[..2] {
         let p = w.t.position(id);
         let got = w.closed(*id, 1_400 * D);
-        assert_eq!(got, p.stake + 5_000 * U - 10 * U - hold_fee(p.size, w.t.position(id).ended - p.opened));
+        assert_eq!(got, p.stake + 3_750 * U - 75 * U / 10 - hold_fee(p.size, w.t.position(id).ended - p.opened));
     }
     w.check();
 }
@@ -528,7 +529,8 @@ fn only_a_close_ever_takes_a_price_that_far_apart() {
 fn the_times_and_shares_people_are_told() {
     assert_eq!((TICK, LEAD, WINDOW, FRESH, AHEAD, ALL_THREE), (10, 2, 30, 30, 10, 15));
     assert_eq!((WIDE_AFTER, REFUND_AFTER, NOTICE, REST, LP_WAIT), (600, 604_800, 86_400, 604_800, 3_600));
-    assert_eq!((FEE_BPS, HOUR_PPM, LINE_BPS, MAX_WIN, LEAVING_BPS, TAKE_BPS, WIDE_BPS), (5, 50, 50, 5, 10, 100, 100));
+    assert_eq!((FEE_BPS, HOUR_PPM, LINE_BPS, MAX_WIN, LEAVING_BPS, TAKE_BPS, WIDE_BPS), (5, 50, 50, 5, 10, 25, 100));
+    assert_eq!((MIN_LEVERAGE, MAX_LEVERAGE, LOCK_BPS, MAX_TICKERS), (200, 5_000, 7_500, 48));
 }
 
 #[test]
@@ -629,10 +631,10 @@ fn more_stake_moves_the_line_away() {
 #[test]
 fn take_profit_pays_its_price_and_stop_loss_the_ticks() {
     for (long, take, stop, at, why, exit) in [
-        (true, 710, 690, 712, Why::Take, 710),
+        (true, 710, 690, 711, Why::Take, 710),
         (true, 710, 690, 710, Why::Take, 710),
         (true, 710, 690, 688, Why::Stop, 688),
-        (false, 690, 710, 688, Why::Take, 690),
+        (false, 690, 710, 689, Why::Take, 690),
         (false, 690, 710, 712, Why::Stop, 712),
     ] {
         let w = world();
@@ -649,10 +651,10 @@ fn take_profit_pays_its_price_and_stop_loss_the_ticks() {
     }
 }
 
-/// A take profit below the market for a long, by mistake: it is reached at once, and pays 1% less than the tick at the worst.
+/// A take profit below the market for a long, by mistake: it is reached at once, and pays 0.25% less than the tick at the worst.
 #[test]
 fn a_take_profit_on_the_wrong_side_gives_nothing_away() {
-    for (long, take, at, exit) in [(true, 665, 720, 7_128), (true, 715, 720, 7_150), (false, 735, 680, 6_868), (false, 685, 680, 6_850)] {
+    for (long, take, at, exit) in [(true, 665, 720, 7_182), (true, 719, 720, 7_190), (false, 735, 680, 6_817), (false, 681, 680, 6_810)] {
         let w = world();
         let a = w.trader(100 * U);
         let id = w.opened(&a, long, 100 * U, 1_000, 700 * D);
@@ -1339,7 +1341,7 @@ fn settings_have_bounds() {
     let w = world();
     let m = market_of(SPY);
     for bad in [
-        Market { max_leverage: 2_001, ..m.clone() },
+        Market { max_leverage: 5_001, ..m.clone() },
         Market { max_leverage: 199, ..m.clone() },
         Market { tolerance_bps: 4, ..m.clone() },
         Market { tolerance_bps: 101, ..m.clone() },

@@ -1236,6 +1236,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mochlos-reporters"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "mochlos-stock-feed"
 version = "0.1.0"
 dependencies = [
@@ -1263,6 +1270,7 @@ name = "mochlos-trade"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
+ "mochlos-reporters",
  "mochlos-stock-feed",
  "rand",
  "soroban-sdk",

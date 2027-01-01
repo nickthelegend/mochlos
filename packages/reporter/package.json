@@ -9,8 +9,9 @@
     "splits": "tsx src/splits-cli.ts",
     "start": "tsx src/cli.ts",
     "ticks": "tsx src/ticks-cli.ts",
+    "perps-ticks": "tsx src/perps-ticks-cli.ts",
     "check": "tsx src/check.ts",
-    "bundle": "esbuild reporter=src/cli.ts ticks=src/ticks-cli.ts --bundle --platform=node --format=esm --target=node24 --minify-whitespace --legal-comments=none --log-level=warning --banner:js=\"import{createRequire as __r}from'node:module';const require=__r(import.meta.url);\" --outdir=dist --out-extension:.js=.mjs",
+    "bundle": "esbuild reporter=src/cli.ts ticks=src/ticks-cli.ts perps-ticks=src/perps-ticks-cli.ts --bundle --platform=node --format=esm --target=node24 --minify-whitespace --legal-comments=none --log-level=warning --banner:js=\"import{createRequire as __r}from'node:module';const require=__r(import.meta.url);\" --outdir=dist --out-extension:.js=.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run test/unit",
     "test:live": "vitest run test/live --testTimeout 60000"

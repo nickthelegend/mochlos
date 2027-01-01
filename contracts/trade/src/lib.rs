@@ -1,4 +1,4 @@
-//! Mochlos Trade: long or short, up to 20x, on tokenized ETFs and stocks.
+//! Mochlos Trade: long or short, up to 50x, on ETFs, stocks and metals.
 //!
 //! A trader puts USDC behind a position and can lose that stake, nothing more.
 //! The other side is a pool that anybody can put USDC into: it keeps what
@@ -6,11 +6,11 @@
 //! in the pool before it opens, so a winner is always paid in full. A loss
 //! beyond the stake (the price jumped past the line) is the pool's.
 //!
-//! Prices are ticks: three reporters sign what their exchanges show every ten
+//! Prices are ticks: one reporter per exchange signs what it shows every ten
 //! seconds, and whoever calls brings the signed reports along. This contract
-//! has the reporters' keys and wants two that agree. Three give the middle one.
-//! Where only two have a price, everybody gets the one that is worse for them.
-//! Nothing is stored per tick.
+//! has the reporters' keys. Up to three exchanges are read for a ticker, and
+//! two have to agree. Three give the middle one. Where only two have a price,
+//! everybody gets the one that is worse for them. Nothing is stored per tick.
 //!
 //! Nothing happens at a price somebody could know when they sent it. `open`,
 //! `close`, `ask_deposit` and `ask_withdraw` only ask; the price is the first
@@ -22,9 +22,9 @@
 //!
 //! The admin sets what new positions may look like and can stop new ones.
 //! There is no call that closes a position, touches a stake or a payout, moves
-//! the pool's money, holds up a close or swaps this code. If the stock feed's
-//! admin replaces a reporter there, its key counts here a day after it was
-//! announced at the earliest, and only if the feed still names it then.
+//! the pool's money, holds up a close or swaps this code. If the admin replaces
+//! a reporter in the list of reporters, its key counts here a day after it was
+//! announced at the earliest, and only if the list still names it then.
 #![no_std]
 
 pub mod math;
@@ -46,7 +46,7 @@ const MIN_ADD: i128 = USDC / 10;
 /// What has to stay behind a position that is closed in part.
 const MIN_LEFT: i128 = USDC / 2;
 const MIN_LEVERAGE: u32 = 200;
-const MAX_LEVERAGE: u32 = 2_000;
+const MAX_LEVERAGE: u32 = 5_000;
 /// Orders and open positions of one trader.
 const MOST: u32 = 10;
 /// Ended positions that stay listed per trader.
@@ -64,9 +64,11 @@ const NOBODYS: i128 = USDC;
 /// Shares stay this long after a deposit, and 0.1% stays with the others when they leave: the pool is no place for a few seconds.
 const LP_WAIT: u64 = 3_600;
 const LEAVING_BPS: i128 = 10;
-/// A take profit pays its price, but never this much less than the tick is worth: 1%.
-const TAKE_BPS: i128 = 100;
-const MAX_TICKERS: u32 = 12;
+/// A take profit pays its price, but never this much less than the tick is worth: 0.25%, an eighth of the stake at 50x.
+const TAKE_BPS: i128 = 25;
+/// New positions may lock this much of the pool, all tickers together: 75%. So the people behind it can always get something out.
+const LOCK_BPS: i128 = 7_500;
+const MAX_TICKERS: u32 = 48;
 const DAY: u32 = 17_280;
 
 #[contract]
@@ -381,8 +383,8 @@ impl Trade {
     }
 
     /// Closes a position whose take profit or stop loss is reached, or that has won the most it can. A stop loss pays the tick's
-    /// price. A take profit pays its own, but never more than 1% less than the tick is worth: one that was set on the wrong side
-    /// by mistake gives nothing away.
+    /// price. A take profit pays its own, but never more than 0.25% less than the tick is worth: one that was set on the wrong
+    /// side by mistake gives little away.
     pub fn trigger(env: Env, id: u64, tick: Tick, to: Address) -> Why {
         let p = load(&env, id);
         let now = env.ledger().timestamp();
@@ -523,8 +525,8 @@ impl Trade {
 
     // ------------------------------------------------------------ the reporters' keys: anybody
 
-    /// Looks at the reporters in the stock feed. Others than here: they are announced, and can take over a day later. The same
-    /// again changes nothing, others start a new day. If the feed is back to the ones that count here, the announcement is
+    /// Looks at the list of reporters. Others than here: they are announced, and can take over a day later. The same
+    /// again changes nothing, others start a new day. If the list is back to the ones that count here, the announcement is
     /// dropped.
     pub fn announce(env: Env) {
         let mut k = keys(&env);
@@ -538,7 +540,7 @@ impl Trade {
         KeysAnnounced { next: k.next, from: k.from }.publish(&env);
     }
 
-    /// The keys that were announced a day ago take over, if the feed still names exactly those.
+    /// The keys that were announced a day ago take over, if the list still names exactly those.
     pub fn change_keys(env: Env) {
         let k = keys(&env);
         if k.from == 0 || signers(&env, &config(&env).feed) != k.next {
@@ -571,7 +573,7 @@ impl Trade {
         if !good || all.len() > MAX_TICKERS {
             panic_with_error!(&env, Error::BadMarket);
         }
-        env.storage().instance().set(&Key::Market(m.ticker.clone()), &market);
+        keep(&env, &Key::Market(m.ticker.clone()), &market);
         MarketSet { ticker: m.ticker.clone(), market }.publish(&env);
     }
 
@@ -602,6 +604,11 @@ impl Trade {
     }
 
     /// Every ticker with what it allows and what is open on it.
+    /// One ticker: what it allows, and what is open.
+    pub fn market(env: Env, ticker: Symbol) -> (Market, Book) {
+        (market(&env, &ticker), book(&env, &ticker))
+    }
+
     pub fn markets(env: Env) -> Vec<(Market, Book)> {
         let mut out = Vec::new(&env);
         for t in tickers(&env).iter() {
@@ -680,7 +687,7 @@ fn can_end(env: &Env, p: &Position, now: u64) {
 }
 
 /// Whether the pool can take a position of this size: the largest one, all of the ticker, longs minus shorts, and the win
-/// that has to be locked. One that brings longs and shorts closer together, without turning them around, is always fine for the
+/// that has to be locked next to all others. One that brings longs and shorts closer together, without turning them around, is always fine for the
 /// third.
 fn room(pool: &Pool, m: &Market, b: &Book, size: i128, long: bool, win: i128) -> bool {
     let part = |bps: u32| floor(pool.usdc, bps as i128, BPS);
@@ -689,7 +696,7 @@ fn room(pool: &Pool, m: &Market, b: &Book, size: i128, long: bool, win: i128) ->
     size <= part(m.largest_bps)
         && b.long.size + b.short.size + size <= part(m.total_bps)
         && (after.abs() <= part(m.net_bps) || size <= net.abs() && after.abs() < net.abs())
-        && pool.locked + win <= pool.usdc
+        && (pool.locked + win) * BPS <= pool.usdc * LOCK_BPS
 }
 
 /// Profit of a part of a position, at most what it can win. Beyond ten times the opening price nothing changes any more, and
@@ -952,18 +959,22 @@ fn tickers(env: &Env) -> Vec<Symbol> {
 }
 
 fn market(env: &Env, ticker: &Symbol) -> Market {
-    match env.storage().instance().get(&Key::Market(ticker.clone())) {
-        Some(m) => m,
+    let key = Key::Market(ticker.clone());
+    match env.storage().persistent().get(&key) {
+        Some(m) => {
+            env.storage().persistent().extend_ttl(&key, 15 * DAY, 31 * DAY);
+            m
+        }
         None => panic_with_error!(env, Error::UnknownMarket),
     }
 }
 
 fn book(env: &Env, ticker: &Symbol) -> Book {
-    env.storage().instance().get(&Key::Book(ticker.clone())).unwrap_or_default()
+    env.storage().persistent().get(&Key::Book(ticker.clone())).unwrap_or_default()
 }
 
 fn set_book(env: &Env, ticker: &Symbol, b: &Book) {
-    env.storage().instance().set(&Key::Book(ticker.clone()), b);
+    keep(env, &Key::Book(ticker.clone()), b);
 }
 
 fn keep<V: IntoVal<Env, Val>>(env: &Env, key: &Key, value: &V) {
@@ -1020,3 +1031,5 @@ mod random_test;
 mod cases_test;
 #[cfg(test)]
 mod message_test;
+#[cfg(test)]
+mod many_test;

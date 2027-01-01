@@ -23,7 +23,7 @@ function cases(): string {
   const between = (a: number, b: number) => a + next() * (b - a);
   const lines = ["# long stake leverage price spread_bps exit seconds | size fee entry units max_win | profit fees left past line"];
   for (let i = 0; i < 600; i++) {
-    const long = next() < 0.5, leverage = Math.floor(between(200, 2001)), spread = Math.floor(between(0, 12));
+    const long = next() < 0.5, leverage = Math.floor(between(200, 5001)), spread = Math.floor(between(0, 12));
     const stake = i % 10 === 0 ? U : BigInt(Math.floor(between(1, 100_000) * 1e7));
     const price = BigInt(Math.floor(between(3, 800) * 1e8)) * 1_000_000n + BigInt(Math.floor(next() * 1e6));
     const far = i % 7 === 0 ? between(0.05, 12) : between(0.9, 1.1);
@@ -211,10 +211,10 @@ describe("what there is to do for a position", () => {
     expect(job(rests, 52, two(50, 689.5, 690.1))).toBeUndefined();
   });
 
-  it("pays a take profit its price, and one on the wrong side 1% less than the tick at the worst", () => {
-    expect(takeAt({ long: true, take: 715n * D }, 720n * D)).toBe(715n * D);
-    expect(takeAt({ long: true, take: 665n * D }, 720n * D)).toBe((7128n * D) / 10n);
-    expect(takeAt({ long: false, take: 735n * D }, 680n * D)).toBe((6868n * D) / 10n);
+  it("pays a take profit its price, and one on the wrong side 0.25% less than the tick at the worst", () => {
+    expect(takeAt({ long: true, take: 719n * D }, 720n * D)).toBe(719n * D);
+    expect(takeAt({ long: true, take: 665n * D }, 720n * D)).toBe((7182n * D) / 10n);
+    expect(takeAt({ long: false, take: 735n * D }, 680n * D)).toBe((6817n * D) / 10n);
   });
 
   it("settles a request to the pool at its own tick, and without one when that was missed", () => {
@@ -322,8 +322,8 @@ describe("what fits right now", () => {
     expect(usdc(now(50_000, 0, false).stake)).toBe(1_000);
     // both sides full
     expect(now(45_000, 45_000, true)).toEqual({ stake: 0n, size: 0n, why: "total" });
-    // almost everything locked: at 20x five stakes, at 2x half the size
-    const tight = (lev: number) => mostNow(pool(200_000, 199_900), spy, { long: side(0), short: side(0) } as TradeBook, true, lev);
+    // almost the three quarters locked that may be: at 20x five stakes, at 2x half the size
+    const tight = (lev: number) => mostNow(pool(200_000, 149_900), spy, { long: side(0), short: side(0) } as TradeBook, true, lev);
     expect([usdc(tight(2_000).stake), usdc(tight(200).stake), tight(200).why]).toEqual([20, 100, "locked"]);
   });
 

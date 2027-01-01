@@ -47,16 +47,18 @@ position that is furthest from its line. So that there is one, we opened #125, a
 
 ## Trade, up to 20x
 
-- **Whoever has our server decides the price.** The three reporters sign a price every ten seconds, and all three keys are on our
+- **Two contracts.** What follows is about the one the page uses, with 40 markets up to 50x. The first one, six markets up to 20x, still runs with its
+  own pool and three reporters. It differs in three points: all of the pool may be locked, a take profit on the wrong side pays up to 1% less than the tick, and its reporters come from the stock feed.
+- **Whoever has our server decides the price.** Five reporters sign a price every ten seconds, and all five keys are on our
   server. With two of them somebody could open, close and liquidate at any price. Pyth Pro is not connected.
-- **Our admin key alone can't.** The contract keeps the three keys itself. When the feed's admin replaces a reporter, that has to be
+- **Our admin key alone can't.** The contract keeps the five keys itself. When the admin of the [list of reporters](contracts/reporters/src/lib.rs) replaces one, that has to be
   announced here first (`announce`, anybody can), and the new key counts a day later at the earliest (`change_keys`), only if the
   feed still names it then. `keys` shows what is announced and from when. Everybody can close before that as long as the old
   reporters still sign. Around such a change our reporters therefore have to sign with both sets of keys: with the old ones until
   `change_keys`, with the new ones after it.
 - **Exactly one instance of the reporters may run.** Two would sign two slightly different prices for the same tick, and whoever
   brings a tick could choose.
-- **Chart history is for display.** The ticks server keeps up to 2,160 medians per ticker in memory. The history response
+- **Chart history is for display.** The ticks server keeps up to 2,160 medians per ticker, and a copy on disk once a minute. The history response
   itself is unsigned. It guides the ETF choice and draws the short candles. Orders still require signed reports. The page
   hides quotes at 30 seconds and never treats chart history as a fresh quote.
 - **Reloading Play.** The browser stores the ETF, leverage and an expiry under the wallet and contract addresses while a
@@ -69,8 +71,11 @@ position that is furthest from its line. So that there is one, we opened #125, a
   pool's value never depends on a setting: it always takes prices up to 1% apart.
 - **A trader loses the stake at most.** If the price jumps past a position's line between two ticks, the rest of that loss is the
   pool's. Liquidation needs two qualifying ticks 10–60 seconds apart. Each must leave at most 0.5% of position size after
-  fees. Settlement uses the better price and charges holding costs through the later tick. At 20x that returns $0–$10 per
-  $100 staked. Every other winner is still paid in full, because the most a position can win is locked before it opens.
+  fees. Settlement uses the better price and charges holding costs through the later tick. At 50x that returns $0–$25 per
+  $100 staked, at 20x $0–$10. Every other winner is still paid in full, because the most a position can win is locked before it opens.
+- **50x is short.** The line is about 1.4% from the opening price, and opening and closing cost 5% of the stake. When the price jumps by more than about 1.9%
+  between two ticks, the stake doesn't cover the loss and the pool pays the rest: 1,000 USDC staked at 50x and a jump of 5% cost it about 1,500. So only the three calmest markets have 50x, and one position
+  there can be a fifth of the pool at the most. [How each market's maximum was chosen](docs/MARKETS.md).
 - **Long and short before a gap.** One person can hold both at 20x: when the price jumps by 8%, one side loses its stake (5% of its
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
   most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
@@ -85,7 +90,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
     in, and nobody else can choose that value for them by coming late or by leaving reports out.
   - One open position on a ticker without a price is enough for that, however small it is: all deposits go back, and every withdrawal
     waits for its owner's signature, until the ticker has a price again or the position is gone.
-  - Money that open positions could win stays. The listed market limits aim to leave a quarter of the pool free. The pool can shrink.
+  - Money that open positions could win stays. No position opens when more than three quarters of the pool would be locked. The pool can shrink after that.
     [The contract](contracts/trade/src/lib.rs#L685) checks that it can cover existing locks and the new win.
 - **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the
   price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
@@ -102,22 +107,22 @@ position that is furthest from its line. So that there is one, we opened #125, a
   open, when they close, and in the pool. So whoever pushes one thin book gains nothing with it. It costs at most the tolerance.
   15 seconds after a tick two reports are enough, so that a dead reporter stops nobody. Whoever brings only two of three from then on
   gets everybody the worse price, never a better one. Leaving one out never helps a trader, but somebody else could do it to
-  another trader's close when no keeper filled it for 15 seconds. The effect grows with leverage. The [configured tolerance](scripts/trade-markets.sh) is 0.25%.
-  At that setting 700 and 698 alone are too far apart to close. The following example assumes a wider 0.30% tolerance. At 20x that can cost 6% of the stake, rising to 20% at the 1% tolerance after ten minutes.
+  another trader's close when no keeper filled it for 15 seconds. The effect grows with leverage. The [configured tolerance](packages/sdk/src/markets.ts) is 0.25%.
+  At that setting 700 and 698 alone are too far apart to close. The following example assumes a wider 0.30% tolerance. At 20x that can cost 6% of the stake, rising to 20% at the 1% tolerance after ten minutes, and at 50x 15% and 50%.
   A 100 USDC long at 20x with nothing won or lost pays 98.00 with all three reports. When the one left out was one of two that said 700 and the third said 698, it is
   92.28. After ten minutes, with 693.50 as the third, it is 97.98 and 79.41.
 - **The exchanges are thin, and whoever has a few thousand dollars can push them.** In the night to Dec 25 2026 it took about 1,200
   USDC to move Raydium's GLD pool by 0.1%, and 2,400 to 2,600 for 0.2%. Selling again brings that back, less about 0.2% in fees.
   - **One pushed:** as long as the other two agree, our price stays between them. Where only two count, everybody gets the worse one. A
-    trader wins nothing with that, but others pay up to 0.25% more to the pool for opening and closing, 5% of the stake at 20x.
+    trader wins nothing with that, but others pay up to 0.25% more to the pool for opening and closing, 5% of the stake at 20x and 12.5% at 50x.
   - **One pushed so far that no two agree:** there is no price for as long as that lasts. Nothing opens, stops and liquidations don't
     run, and closes wait, after ten minutes for prices up to 1% apart. So somebody can hold off their own liquidation. For GLD
     about 3,000 to 3,400 USDC were enough that night, because Gate's price didn't count in nine of ten ticks.
   - **Two pushed together are the price,** and no rule in the contract can tell. It is easiest for GLD, where Gate's book was nearly
     empty at night: 0.5% took up to 7,300 USDC, of which about $15 went in fees, and could have won $120 each time at our limits.
-    Here that would be real money spent to win test USDC. With real money in the pool these three exchanges are not enough: Pyth Pro.
+    Here that would be real money spent to win test USDC. With real money in the pool these exchanges are not enough: Pyth Pro.
 - **Stop loss and take profit.** Whoever brings the tick can choose among those of the last 30 seconds that reached the level, so a stop
-  can fill at any of them. Our keeper takes the first. A take profit pays its own price, and at most 1% less than the tick when it was
+  can fill at any of them. Our keeper takes the first. A take profit pays its own price, and at most 0.25% less than the tick when it was
   set on the wrong side.
 - **A close can require retries.** Without a price it waits, and it is asked for again about 40 seconds after a tick that all three signed
   without a price. After ten minutes it takes prices up to 1% apart. When nobody brings a price for a request made after seven days,

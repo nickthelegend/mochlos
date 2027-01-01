@@ -5,9 +5,10 @@ use soroban_sdk::{contracterror, contractevent, contracttype, Address, BytesN, M
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Report {
-    /// Name of the reporter in the stock feed.
+    /// Name of the reporter: the exchange it reads.
     pub by: Symbol,
-    /// USD, 14 decimals. A ticker its exchange had no good price for is left out, so a reporter always has something to sign.
+    /// USD, 14 decimals. A ticker that isn't read there, or had no good price, is left out, so a reporter always has something to
+    /// sign.
     pub prices: Map<Symbol, i128>,
     /// Over `message(at, prices)`.
     pub sig: BytesN<64>,
@@ -27,7 +28,7 @@ pub struct Tick {
 pub struct Config {
     pub admin: Address,
     pub usdc: Address,
-    /// The stock feed: new reporters' keys are announced from there.
+    /// The list of reporters: new keys are announced from there.
     pub feed: Address,
 }
 
@@ -39,7 +40,7 @@ pub struct Signer {
     pub key: BytesN<32>,
 }
 
-/// The three whose words count now, and the three that were announced to follow them.
+/// Those whose words count now, and those that were announced to follow them.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Keys {
@@ -56,7 +57,7 @@ pub struct Keys {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Market {
     pub ticker: Symbol,
-    /// Hundredths: 2000 is 20x. 0: no new positions.
+    /// Hundredths: 5000 is 50x. 0: no new positions.
     pub max_leverage: u32,
     /// Two exchanges count as agreeing up to this distance, in hundredths of a percent.
     pub tolerance_bps: u32,
@@ -275,7 +276,7 @@ pub enum Error {
     UnknownReporter = 16,
     /// The same reporter twice in one tick.
     Repeat = 17,
-    /// Two reports are enough only when the third is 15 s late.
+    /// Until 15 s after a tick all reports have to be there.
     TwoTooEarly = 18,
     /// No two exchanges agree on this ticker.
     NoPrice = 19,
@@ -293,7 +294,7 @@ pub enum Error {
     NothingOwed = 26,
     CannotReceive = 27,
     BadMarket = 28,
-    /// No new keys are announced, or the stock feed names others by now.
+    /// No new keys are announced, or the list names others by now.
     NothingNew = 29,
 }
 

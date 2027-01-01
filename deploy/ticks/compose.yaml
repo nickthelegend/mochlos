@@ -10,6 +10,8 @@ services:
     init: true
     restart: unless-stopped
     environment:
+      # the first version of Trade (trade_v1 in deployments/testnet.json), whose ticks these stay
+      TRADE: CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS
       SPLIT_STATE: /state/splits.json
       COMMIT: ${COMMIT}
     volumes: [../state:/state, /opt/hk/mochlos/stock-reporter/keys:/keys:ro]

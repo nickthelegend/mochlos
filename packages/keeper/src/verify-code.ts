@@ -4,7 +4,7 @@
  *
  * The bytes depend on the compiler, so it only builds with the Rust and the Stellar CLI that the deployed files name in their
  * own metadata. Without them it says that nothing was compared. The three funds of the first version, their desk, their
- * adapter and the first notes contract are built from the commit they were deployed from.
+ * adapter, the first notes contract and the first Trade are built from the commits they were deployed from.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -17,6 +17,8 @@ import { REPO } from "./env.js";
 
 /** The last commit before the second version changed the contracts. */
 const FIRST = "91921b2";
+/** The last commit before Trade went from 20x to 50x and from 12 markets to 48. */
+const TRADE_V1 = "3320324";
 const d = TESTNET.d as unknown as Record<string, string>;
 const NOW: [name: string, id: string, file: string][] = [
   ...["XLM3L", "BTC3L", "ETH3L", "XLM2S", "BTC2S", "GOLD2L"].map((k): [string, string, string] => [`fund ${k}`, d[`v2_fund_${k}`], "mochlos_fund"]),
@@ -26,6 +28,7 @@ const NOW: [name: string, id: string, file: string][] = [
   ["stock feed", d.stockFeed, "mochlos_stock_feed"],
   ["notes and vault", d.notes, "mochlos_notes"],
   ["trade", d.trade, "mochlos_trade"],
+  ["trade's reporters", d.reporters, "mochlos_reporters"],
   ["swap desk", d.v2_desk, "mochlos_desk"],
   ["stress replay", d.stress, "mochlos_stress"],
   ["batch reader", d.lens, "mochlos_lens"],
@@ -38,6 +41,7 @@ const THEN: typeof NOW = [
   // from Dec 17 to Dec 23; its source did not change in that time
   ...(d.notes_old ? [["first notes and vault", d.notes_old, "mochlos_notes"] as [string, string, string]] : []),
 ];
+const TRADE_FIRST: typeof NOW = [["first trade", d.trade_v1, "mochlos_trade"]];
 const BLEND: typeof NOW = [
   ["Blend stock pool", d.stock_pool, "lendingPoolV2"],
   ["Blend pool", d.v2_pool, "lendingPoolV2"],
@@ -60,13 +64,13 @@ const compare = (name: string, id: string, theirs: string, mine: string | undefi
 };
 
 const deployed = new Map<string, Buffer>();
-await Promise.all([...NOW, ...THEN, ...BLEND].map(async ([, id]) => deployed.set(id, Buffer.from(await server.getContractWasmByContractId(id)))));
+await Promise.all([...NOW, ...THEN, ...TRADE_FIRST, ...BLEND].map(async ([, id]) => deployed.set(id, Buffer.from(await server.getContractWasmByContractId(id)))));
 
 const published = new Map(readFileSync(resolve(REPO, "contracts/vendor/blend/SHA256SUMS"), "utf8").trim().split("\n").map((l) => [l.split(/\s+/)[1].replace(".wasm", ""), l.split(/\s+/)[0]]));
 for (const [name, id, file] of BLEND) compare(name, id, sha(deployed.get(id)!), published.get(file));
 
 /** What the deployed files say they were built with. */
-const says = (key: string) => [...new Set([...NOW, ...THEN].map(([, id]) => deployed.get(id)!.toString("latin1").match(new RegExp(`${key}[^0-9]*([0-9.]+)`))?.[1]))].join(" and ");
+const says = (key: string) => [...new Set([...NOW, ...THEN, ...TRADE_FIRST].map(([, id]) => deployed.get(id)!.toString("latin1").match(new RegExp(`${key}[^0-9]*([0-9.]+)`))?.[1]))].join(" and ");
 const [rust, cli] = [says("rsver"), says("cliver")];
 const run = (cmd: string, args: string[], cwd = REPO, env = {}) => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...env }, maxBuffer: 1 << 26 });
 const tried = (cmd: string, args: string[]) => {
@@ -85,7 +89,7 @@ const need = [
 ].filter(Boolean);
 
 if (need.length) {
-  console.log(`\nNOT COMPARED: our own ${NOW.length + THEN.length} contracts with this source. The same bytes need the same tools. Missing here:\n  ${need.join("\n  ")}`);
+  console.log(`\nNOT COMPARED: our own ${NOW.length + THEN.length + TRADE_FIRST.length} contracts with this source. The same bytes need the same tools. Missing here:\n  ${need.join("\n  ")}`);
 } else {
   const out = resolve(REPO, "target/verify");
   /** One build of a contracts folder, in a target folder of its own so that nothing it leaves is deployed by mistake. */
@@ -104,15 +108,18 @@ if (need.length) {
   };
   const now = build(resolve(REPO, "contracts"), "now");
   for (const [name, id, file] of NOW) compare(name, id, sha(deployed.get(id)!), now(file));
-  if (tried("git", ["cat-file", "-t", FIRST]).trim() !== "commit") console.log(`\nNOT COMPARED: the first version. This copy has no history; its source is commit ${FIRST}.`);
-  else {
-    const src = resolve(out, "source-first");
+  for (const [commit, label, list] of [[FIRST, "first", THEN], [TRADE_V1, "trade-first", TRADE_FIRST]] as const) {
+    if (tried("git", ["cat-file", "-t", commit]).trim() !== "commit") {
+      console.log(`\nNOT COMPARED: ${list.map(([name]) => name).join(", ")}. This copy has no history; the source is commit ${commit}.`);
+      continue;
+    }
+    const src = resolve(out, `source-${label}`);
     rmSync(src, { recursive: true, force: true });
     mkdirSync(src, { recursive: true });
-    run("git", ["archive", "-o", resolve(src, "contracts.tar"), FIRST, "contracts"]);
+    run("git", ["archive", "-o", resolve(src, "contracts.tar"), commit, "contracts"]);
     run("tar", ["-xf", "contracts.tar"], src);
-    const then = build(resolve(src, "contracts"), "first");
-    for (const [name, id, file] of THEN) compare(`${name}`, id, sha(deployed.get(id)!), then(file));
+    const then = build(resolve(src, "contracts"), label);
+    for (const [name, id, file] of list) compare(name, id, sha(deployed.get(id)!), then(file));
   }
 }
 console.log(`\n${same} deployed contracts are the published files or this source, byte for byte. Rust ${here ?? "none"}, Stellar CLI ${cliHere ?? "none"}, ${platform()} ${arch()}.`);

@@ -1,10 +1,10 @@
 /**
- * Mochlos Trade: up to 20x on ETFs and stocks. Three things live here:
+ * Mochlos Trade: up to 50x on ETFs, stocks and metals. Three things live here:
  * - the arithmetic of a position, the same as in contracts/trade/src/math.rs, for the numbers a page shows before anything is sent;
  * - the reporters' signed ticks, as our server hands them out;
  * - the calls of the contract.
  *
- * Money has 7 decimals, prices 14, leverage is in hundredths (2000 = 20x), times are unix seconds. All of it is bigint until it
+ * Money has 7 decimals, prices 14, leverage is in hundredths (5000 = 50x), times are unix seconds. All of it is bigint until it
  * is shown.
  */
 import { Address, nativeToScVal, type rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
@@ -115,7 +115,7 @@ export interface TradeKeys {
 /** What one ticker allows. Changes count for new orders only. */
 export interface TradeMarket {
   ticker: string;
-  /** Hundredths: 2000 is 20x. 0: no new positions. */
+  /** Hundredths: 5000 is 50x. 0: no new positions. */
   max_leverage: number;
   tolerance_bps: number;
   /** How much worse than the tick a position opens. Closing has none. */
@@ -171,7 +171,7 @@ export const TRADE = {
   window: 30,
   /** Oldest tick for exits and liquidations. */
   fresh: 30,
-  /** Two reports count only this many seconds after their tick; until then all three have to be there. */
+  /** A tick without one of its reports counts only this many seconds later; until then all of them have to be there. */
   allThree: 15,
   /** Opening and closing, each: 0.05% of the size. */
   feeBps: 5n,
@@ -192,7 +192,9 @@ export const TRADE = {
   /** A close without any price for so long, and for one more request after that, gets its stake back as it is. */
   refundAfter: 7 * 86_400,
   /** A take profit on the wrong side pays at the worst so much less than the tick. */
-  takeBps: 100n,
+  takeBps: 25n,
+  /** New positions lock this much of the pool at the most, all tickers together. */
+  lockBps: 7_500n,
   /** Pool shares stay so many seconds after a deposit, and this much stays with the others when they leave. */
   lpWait: 3_600,
   leavingBps: 10n,
@@ -278,7 +280,7 @@ export function quoteTrade(o: { stake: bigint; leverage: number; long: boolean; 
   return { size, fee, perHour: holdFee(size, 3600), entry, line: lineOf(held, 0), maxWin: held.max_win, stake: held.stake };
 }
 
-/** What a take profit pays when the tick is `price` for this trader: its own price, but never more than 1% less than the tick. */
+/** What a take profit pays when the tick is `price` for this trader: its own price, but never more than 0.25% less than the tick. */
 export function takeAt(p: Pick<TradePosition, "long" | "take">, price: bigint): bigint {
   const slack = divFloor(price, TRADE.takeBps, BPS);
   return p.long ? most(p.take, price - slack) : least(p.take, price + slack);
@@ -330,7 +332,7 @@ export function poolRoom(pool: TradePool, m: TradeMarket, b: TradeBook, o: { siz
   if (b.long.size + b.short.size + o.size > part(m.total_bps)) return "total";
   // over the limit only what brings longs and shorts closer together, without turning them around
   if (abs(after) > part(m.net_bps) && !(o.size <= abs(net) && abs(after) < abs(net))) return "net";
-  if (pool.locked + o.maxWin > pool.usdc) return "locked";
+  if ((pool.locked + o.maxWin) * BPS > pool.usdc * TRADE.lockBps) return "locked";
   return undefined;
 }
 
@@ -340,7 +342,7 @@ export function poolRoom(pool: TradePool, m: TradeMarket, b: TradeBook, o: { siz
  * open." Orders of others that still wait aren't in it, so the order can come back in full all the same.
  */
 export function mostNow(pool: TradePool, m: TradeMarket, b: TradeBook, long: boolean, leverage: number): { stake: bigint; size: bigint; why?: NoRoom } {
-  const part = (bps: number) => (pool.usdc * BigInt(bps)) / BPS, lev = BigInt(leverage), free = pool.usdc - pool.locked;
+  const part = (bps: number) => (pool.usdc * BigInt(bps)) / BPS, lev = BigInt(leverage), free = most(divFloor(pool.usdc, TRADE.lockBps, BPS) - pool.locked, 0n);
   const side = long ? b.long.size - b.short.size : b.short.size - b.long.size;
   // the most to win is five stakes or half the size, whichever is less
   const byStake = (stake: bigint) => (stake * lev) / 100n;
@@ -388,7 +390,7 @@ export const tickFrom = (j: TickJson): Tick => ({
 
 const near = (a: bigint, b: bigint, bps: number) => (a > b ? a - b : b - a) * BPS <= least(a, b) * BigInt(bps);
 
-/** Display history uses the settings in scripts/trade-markets.sh. Never submitted with an order. */
+/** Display history uses the tolerance in markets.ts. Never submitted with an order. */
 export const HISTORY_BPS = 25;
 export const HISTORY_SECONDS = 6 * 3600;
 export type Median = [at: number, usd: number];
@@ -408,12 +410,15 @@ export interface TickPrice {
   toClose(long: boolean): bigint;
 }
 
-/** What the reports agree on for one ticker. Undefined: no good price, so no order either. */
+/** Whether all reporters signed it, each with what its exchange had. Two exchanges are enough for a price, but the contract wants the others' words too until 15 s after the tick. */
+const whole = (t: Tick) => t.reports.length >= 3;
+
+/** What the reports agree on for one ticker. Undefined: no good price, so no order either. At most three exchanges are read for a ticker; more prices than that are none. */
 export function priceIn(tick: Tick, ticker: string, toleranceBps: number): TickPrice | undefined {
   const said = tick.reports.flatMap((r) => (r.prices[ticker] === undefined ? [] : [r.prices[ticker]])).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const pair = (low: bigint, high: bigint): TickPrice => ({ low, high, price: low + (high - low) / 2n, toOpen: (long) => (long ? high : low), toClose: (long) => (long ? low : high) });
   const [a, b, c] = said;
-  if (a === undefined || b === undefined) return undefined;
+  if (a === undefined || b === undefined || said.length > 3) return undefined;
   if (c === undefined) return near(a, b, toleranceBps) ? pair(a, b) : undefined;
   const lower = near(a, b, toleranceBps), upper = near(b, c, toleranceBps);
   if (lower && upper) return pair(b, b);
@@ -461,10 +466,10 @@ const LEDGERS = 10;
  * tick, and a page can do the same when our keeper is silent. `ticks` are the last ones, in any order.
  */
 export function tradeJob(p: TradePosition, ticks: Tick[], now: number): TradeJob | undefined {
-  // two reports are for when the third stays away for good; ours are always three
+  // fewer reports are for when one stays away for good; our server always has all of them
   // A pause discards earlier candidates, including a liquidation pair straddling the gap.
   const barrier = ticks.reduce((at, t) => t.shares?.[p.ticker]?.pausedSince !== undefined ? Math.max(at, t.at) : at, -1);
-  const good = ticks.filter((t) => t.at > barrier && t.reports.length === 3).sort((a, b) => b.at - a.at);
+  const good = ticks.filter((t) => t.at > barrier && whole(t)).sort((a, b) => b.at - a.at);
   const price = (t: Tick, bps = p.tolerance_bps) => priceIn(t, p.ticker, bps);
   const fresh = good.filter((t) => t.at + TRADE.fresh >= now);
   const first = firstTick(Number(p.asked)), missed = now > first + TRADE.window, until = Number(p.until);
@@ -520,7 +525,7 @@ export const askMissed = (a: TradeAsk, now: number) => now > firstTick(Number(a.
 export function askJob(a: TradeAsk, open: string[], ticks: Tick[], now: number): { do: "settle"; tick?: Tick } | undefined {
   // a missed deposit goes back, and without anything open nothing needs a price
   if (askMissed(a, now)) return a.usdc > 0n || !open.length ? { do: "settle" } : undefined;
-  const tick = ticks.find((t) => t.at === firstTick(Number(a.asked)) && t.reports.length === 3);
+  const tick = ticks.find((t) => t.at === firstTick(Number(a.asked)) && whole(t));
   return tick && open.every((t) => priceIn(tick, t, TRADE.wideBps)) ? { do: "settle", tick } : undefined;
 }
 
@@ -531,7 +536,7 @@ export interface TradeOrder {
   long: boolean;
   /** USDC, 7 decimals. */
   stake: bigint;
-  /** Hundredths: 2000 = 20x. */
+  /** Hundredths: 5000 = 50x. */
   leverage: number;
   /** The worst opening price accepted, 14 decimals. 0 or left out: any. A limit order (`rest`) needs one. */
   limit?: bigint;
@@ -551,6 +556,12 @@ const orderArgs = (trader: string, o: TradeOrder) => ({ trader, ticker: o.ticker
 
 /** Whoever wants out goes before new orders when a ledger is full, for 0.001 XLM at the most. */
 export const tradeBid = (call: string) => (call === "open" ? 100n : 10_000n);
+
+/** The tick server of a Trade contract. Ticks are signed for one contract, so the first version (`trade_v1`) has its own. */
+export function ticksOf(net: MochlosNetwork, trade?: string): string | undefined {
+  const d = net.d as Record<string, string | undefined>;
+  return trade && trade === d.trade_v1 ? d.ticks_v1 : d.ticks;
+}
 
 export class Trade {
   private constructor(readonly h: ContractHandle) {
@@ -612,7 +623,7 @@ export class Trade {
   refund(id: bigint): Promise<Sent<bigint>> {
     return this.pays("refund", id, { id });
   }
-  /** Looks for other reporters in the stock feed and announces them, or drops an announcement. */
+  /** Looks for other keys in the list of reporters and announces them, or drops an announcement. */
   announce(): Promise<Sent<void>> {
     return this.h.write("announce", {});
   }
@@ -646,7 +657,7 @@ export class Trade {
   async leastOut(shares: bigint, least?: bigint, slackBps = 100): Promise<bigint> {
     if (least === undefined) {
       const [pool, markets] = await Promise.all([this.pool(), this.markets()]);
-      const url = (this.h.net.d as Record<string, string>).ticks;
+      const url = ticksOf(this.h.net, this.h.contractId);
       if (pool.locked > 0n && !url) throw new Error("No tick server is known, so say the least you accept.");
       const tick = pool.locked > 0n ? await new Ticks(url!).latest() : undefined;
       least = leastOut(shares, pool, markets, tick, Date.now() / 1000, slackBps);
@@ -714,6 +725,11 @@ export class Trade {
   }
   async markets(): Promise<{ market: TradeMarket; book: TradeBook }[]> {
     return (await this.h.read<[TradeMarket, TradeBook][]>("markets")).map(([market, book]) => ({ market, book }));
+  }
+  /** One ticker alone: what it allows, and what is open. */
+  async market(ticker: string): Promise<{ market: TradeMarket; book: TradeBook }> {
+    const [market, book] = await this.h.read<[TradeMarket, TradeBook]>("market", { ticker });
+    return { market, book };
   }
   pool() {
     return this.h.read<TradePool>("pool");

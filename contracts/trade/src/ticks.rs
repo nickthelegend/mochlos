@@ -7,7 +7,7 @@ use soroban_sdk::{contractclient, contracttype, xdr::ToXdr, Address, Bytes, Byte
 pub const MIN_PRICE: i128 = 1_000_000_000_000;
 pub const MAX_PRICE: i128 = 100_000_000_000_000_000_000;
 
-/// As the stock feed keeps them (contracts/stock-feed).
+/// As the list of reporters keeps them (contracts/reporters). The stock feed's look the same.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Reporter {
@@ -22,7 +22,7 @@ pub trait Feed {
 }
 
 /// The bytes a reporter signs for a tick. The first word and the contract's address keep it apart from the stock feed's
-/// five-minute reports, and from every other copy of this contract.
+/// five-minute reports, and from every other copy of this contract, the first version among them.
 pub fn message(env: &Env, at: u64, prices: &Map<Symbol, i128>) -> Bytes {
     (Symbol::new(env, "mochlos_tick"), env.ledger().network_id(), env.current_contract_address(), at, prices.clone())
         .to_xdr(env)
@@ -51,7 +51,7 @@ impl Price {
     }
 }
 
-/// The feed's reporters as they are now.
+/// The reporters as the list names them now.
 pub fn signers(env: &Env, feed: &Address) -> Vec<Signer> {
     let mut out = Vec::new(env);
     for r in FeedClient::new(env, feed).reporters().iter() {
@@ -89,12 +89,16 @@ pub fn hear(env: &Env, known: &Vec<Signer>, tick: &Tick) -> Heard {
 }
 
 impl Heard {
+    /// Three exchanges are read for a ticker at the most. More prices than that are nobody's choice to pick from: then none counts.
     pub fn price(&self, ticker: &Symbol, tolerance_bps: u32) -> Option<Price> {
         let mut prices = [0i128; 3];
         let mut n = 0;
         for one in self.said.iter() {
             match one.get(ticker.clone()) {
-                Some(p) if (MIN_PRICE..=MAX_PRICE).contains(&p) && n < 3 => {
+                Some(p) if (MIN_PRICE..=MAX_PRICE).contains(&p) => {
+                    if n == prices.len() {
+                        return None;
+                    }
                     prices[n] = p;
                     n += 1;
                 }

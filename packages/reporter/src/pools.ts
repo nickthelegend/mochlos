@@ -45,7 +45,8 @@ export class Pools {
   /** Which way the last price came: told over the line, or asked for. */
   private way?: "line" | "question";
 
-  constructor(private readonly ask: Ask, private readonly say: (text: string) => void, private readonly connect: () => Line = () => new WebSocket(LINE) as unknown as Line, private readonly now = () => Date.now()) {}
+  /** `keys`: the accounts to follow, Solana's clock last. */
+  constructor(private readonly ask: Ask, private readonly say: (text: string) => void, private readonly connect: () => Line = () => new WebSocket(LINE) as unknown as Line, private readonly now = () => Date.now(), private readonly keys = SOLANA_KEYS) {}
 
   start() {
     const subs = new Map<number, string>(), line = (this.line = this.connect());
@@ -68,20 +69,20 @@ export class Pools {
     this.watch = setInterval(() => this.now() - Math.max(began, this.heard) > DEAD && end("silent"), 5_000);
     line.onopen = () => {
       opened = this.now();
-      SOLANA_KEYS.forEach((key, id) => line.send(JSON.stringify({ jsonrpc: "2.0", id, method: "accountSubscribe", params: [key, { encoding: "base64", commitment: "confirmed" }] })));
+      this.keys.forEach((key, id) => line.send(JSON.stringify({ jsonrpc: "2.0", id, method: "accountSubscribe", params: [key, { encoding: "base64", commitment: "confirmed" }] })));
     };
     line.onmessage = ({ data }) => {
       const m = JSON.parse(data) as Message;
       if (m.id !== undefined) {
         if (m.result === undefined) return end(m.error?.message ?? "no answer");
-        subs.set(m.result, SOLANA_KEYS[m.id]!);
+        subs.set(m.result, this.keys[m.id]!);
         // from here on no change can slip through, so what the accounts hold now is asked once
-        if (subs.size === SOLANA_KEYS.length) void this.read(end);
+        if (subs.size === this.keys.length) void this.read(end);
         return;
       }
       const key = m.params && subs.get(m.params.subscription);
       if (!key) return;
-      if (key === SOLANA_KEYS.at(-1)) this.heard = this.now();
+      if (key === this.keys.at(-1)) this.heard = this.now();
       this.keep(key, m.params!.result.context.slot, m.params!.result.value);
     };
     line.onerror = () => {};
@@ -105,14 +106,14 @@ export class Pools {
     const line = this.line, first = !this.checked;
     this.checked = this.now();
     try {
-      const { data } = await this.ask<{ result?: { context: { slot: number }; value: Account[] } }>(HTTP, { jsonrpc: "2.0", id: 1, method: "getMultipleAccounts", params: [SOLANA_KEYS, { encoding: "base64", commitment: "confirmed" }] });
+      const { data } = await this.ask<{ result?: { context: { slot: number }; value: Account[] } }>(HTTP, { jsonrpc: "2.0", id: 1, method: "getMultipleAccounts", params: [this.keys, { encoding: "base64", commitment: "confirmed" }] });
       if (line !== this.line || !data.result) return;
       const { context, value } = data.result;
-      const lost = SOLANA_KEYS.slice(0, -1).find((key, i) => {
+      const lost = this.keys.slice(0, -1).find((key, i) => {
         const h = this.have.get(key);
         return h && h.slot < context.slot - 50 && h.account.data[0] !== value[i]!.data[0];
       });
-      SOLANA_KEYS.forEach((key, i) => this.keep(key, context.slot, value[i]!));
+      this.keys.forEach((key, i) => this.keep(key, context.slot, value[i]!));
       if (first) this.say("Solana's line is up");
       else if (lost) end(`a change of ${lost} was never told`);
     } catch (e) {
@@ -123,7 +124,7 @@ export class Pools {
   }
 
   get alive() {
-    return this.now() - this.heard < SILENCE && SOLANA_KEYS.every((key) => this.have.has(key));
+    return this.now() - this.heard < SILENCE && this.keys.every((key) => this.have.has(key));
   }
 
   /** For the health answer: which way Raydium's price came last, and what the line does. */
