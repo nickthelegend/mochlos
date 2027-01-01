@@ -37,7 +37,8 @@ async function person(name: string, least: bigint, xlm: string): Promise<Who> {
   say(`${name} ${me} has ${usd(await tokenBalance(TESTNET, d.token_USDC!, me))} USDC`);
   return { t: await TradePools.connect(TESTNET, signer, contract), me };
 }
-const told = new Set<string>();
+// what the keeper had sent before this run is no news
+const told = new Set(health ? ((await (await fetch(health)).json()) as { last: { tx?: string }[] }).last.flatMap((x) => x.tx ?? []) : []);
 /** What the keeper sent for this position, or for this person's request to a pool, since then. */
 async function byKeeper(id: string, what: string, label: string, ticker?: string) {
   for (let i = 0; i < 15; i++, await nap(2)) {

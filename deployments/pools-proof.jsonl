@@ -22,3 +22,5 @@
 {"at":"2027-01-01T18:16:59Z","what":"NVDA pool: withdrawal of all 1000.0000 shares asked","hash":"eda5cd25a1ad8d522202cea3285b3720261d0dd2eb56ea3817767f521e00fd01"}
 {"at":"2027-01-01T18:17:14Z","what":"NVDA pool: withdrawal paid out, 1000.5686 USDC, by the keeper 4.6 s after the tick","hash":"5928c3338ef8660ab1d7824f901964ee541fc66a724dc22dffe91c946cd50171"}
 {"at":"2027-01-01T18:19:04Z","what":"SPY pool: withdrawal of all 500.0000 shares, 499.5103 USDC at once","hash":"d04a7d3ef7b992e90bf5156bf1f2e62edbb97f6760902d1709fcb6df8d45360a"}
+{"at":"2027-01-01T18:37:33Z","what":"NVDA long at 5x: asked to close all of it","hash":"8ac9a56311eb56d558d745574a0e5afd2e139657533133d8041257f6ff5e30d2"}
+{"at":"2027-01-01T18:37:44Z","what":"NVDA long at 5x: closed at 135.385, 49.7174 of 50.0000 USDC back, by the keeper 4.6 s after the tick","hash":"53e005b9bf2c8280f38056c22b65955414a8db207a2b73be9bd99b063c227fa9"}
