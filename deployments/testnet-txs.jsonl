@@ -1857,3 +1857,8 @@
 {"label":"pools, proof copy: page: the hedge on AAPL","hash":"78643593128909187e78a9edbec8fd18cea2b31d0740c3d390df7a6b48af76ae","at":"2027-01-01T18:40:38Z"}
 {"label":"pools, proof copy: page: the AAPL long closed","hash":"051c271b0e3d78ff3e28e3146837f8943bb421662d16b828b4f819b5ddd35f30","at":"2027-01-01T18:41:13Z"}
 {"label":"pools, proof copy: page: the hedge closed","hash":"16cd8b3324581ef572beae637ab24720440b09e24c91686516e59605540286a3","at":"2027-01-01T18:41:33Z"}
+{"label":"the page online, pools: 500 USDC into the NVDA pool","hash":"9fd093a1df9417a3fbea4706304f19aaab6d955d8fd802e0f1185aa414c7d101","at":"2027-01-01T18:47:43Z"}
+{"label":"the page online, pools: NVDA long at 25x with 100 USDC opened","hash":"fe8e10d958732c14873db7db3e45449edc90fe27bbf73d27f831fef58b8a0fe7","at":"2027-01-01T18:48:13Z"}
+{"label":"the page online, pools: the hedge ordered, NVDA long at 5x with 50 USDC","hash":"affed1a57f63ca7c0689b4b1fcee505dbcd71e6ab5c5e4dcfe1b74801bc564de","at":"2027-01-01T18:48:43Z"}
+{"label":"the page online, pools: the hedge opened","hash":"61b88b6b291fc8d87ffdff58f2af79f83617e4cc095d87313f802464df01a3e7","at":"2027-01-01T18:48:53Z"}
+{"label":"the page online, pools: the NVDA long closed, 97.8578 USDC back","hash":"71be1082996fd7eb50a428c4c586c2ef02c718709d2adf5f08e0bfac7bcbcd0e","at":"2027-01-01T18:49:23Z"}
