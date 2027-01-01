@@ -1,15 +1,17 @@
 // pnpm trade:keeper             fills orders, closes at take profit and stop loss, liquidates, until it is stopped
-// TRADE: the contract, else deployments/testnet.json. TICKS: where the signed ticks come from.
+// TRADE: the contract, or its name in deployments/testnet.json (trade_pools: the one with a pool for each market), else `trade`.
+// TICKS: where the ticks come from that are signed for it.
 // TRADE_KEEPER_KEYS: its accounts' key file, else .keeper/trade-keeper.json. PORT: answers on http://localhost:PORT/health
 import { createServer } from "node:http";
-import { rpcServer, spendable, TESTNET } from "@mochlos/sdk";
+import { rpcServer, spendable, TESTNET, ticksOf } from "@mochlos/sdk";
 import { setting } from "./env.js";
 import { follow, keeperAccounts, TradeKeeper } from "./trade-keeper.js";
 
-const contract = setting("TRADE") || (TESTNET.d as Record<string, string>).trade;
-const ticks = setting("TICKS") || (TESTNET.d as Record<string, string>).ticks;
-if (!contract || !ticks) {
-  console.error("Set TRADE and TICKS, or put trade and ticks into deployments/testnet.json.");
+const d = TESTNET.d as Record<string, string>, asked = setting("TRADE") || "trade";
+const contract = d[asked] ?? asked;
+const ticks = setting("TICKS") || ticksOf(TESTNET, contract);
+if (!/^C[A-Z2-7]{55}$/.test(contract) || !ticks) {
+  console.error(`${contract} is no contract that deployments/testnet.json knows, or it has no ticks there. Set TRADE and TICKS.`);
   process.exit(1);
 }
 const say = (text: string) => console.log(`${new Date().toISOString().slice(0, 19)}Z ${text}`);

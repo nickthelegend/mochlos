@@ -1,7 +1,8 @@
 /**
  * The keeper of Mochlos Trade. At every tick it looks at all orders and open positions, straight from the ledger, and does
  * what the rules allow anybody to do: fill at the tick that was waited for, close at a take profit or stop loss, liquidate
- * past the line at two ticks, ask again or give back when a tick never came, and settle what somebody asked of the pool. The
+ * past the line at two ticks, ask again or give back when a tick never came, and settle what somebody asked of a pool. It serves
+ * either contract, the one with one pool for all tickers and the one with a pool for each. The
  * rules are `tradeJob` and `askJob` in the SDK, and the contract checks every step again: this keeper has no rights, and it can't choose a price.
  *
  * It has several accounts, because one account gets one transaction into a ledger. What waits for a free one is sorted:
@@ -11,7 +12,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { askJob, askMissed, friendbot, keypairSigner, TESTNET, Trade, tradeJob, TradeState, tickFrom, trustUsdc, type Tick, type TradeJob, type TradePosition } from "@mochlos/sdk";
+import { askJob, askMissed, connectTrade, friendbot, keypairSigner, TESTNET, tradeJob, TradeState, tickFrom, trustUsdc, type Asker, type Tick, type TradeCalls, type TradeJob, type TradePosition } from "@mochlos/sdk";
 import { REPO, setting } from "./env.js";
 
 const FILE = setting("TRADE_KEEPER_KEYS") || resolve(REPO, ".keeper/trade-keeper.json");
@@ -55,7 +56,7 @@ interface Todo {
   id: bigint | string;
   turn: number;
   size: bigint;
-  work: (t: Trade) => Promise<void>;
+  work: (t: TradeCalls) => Promise<void>;
 }
 /** Liquidations and exits stop a loss, a close is somebody's money. Orders and the rest can wait for a ledger or two. */
 export function turnOf(p: TradePosition, job: TradeJob): number {
@@ -63,6 +64,8 @@ export function turnOf(p: TradePosition, job: TradeJob): number {
   return p.state === TradeState.Open ? 1 : 3;
 }
 const POOL_TURN = 2;
+/** One request at a time per person and pool. */
+const askId = ({ lp, ticker }: Asker) => (ticker ? `${lp} ${ticker}` : lp);
 /** With eight accounts two are never busy with orders: a liquidation, an exit or a close always finds one. */
 const kept = (accounts: number) => Math.min(2, Math.floor(accounts / 4));
 
@@ -79,10 +82,10 @@ export class TradeKeeper {
   private live = new Set<bigint>();
   private next = 1n;
   private readonly busy = new Set<bigint | string>();
-  /** Who asked something of the pool, and since when we know. */
-  private readonly asking = new Map<string, number>();
+  /** Who asked something of which pool, and since when we know. */
+  private readonly asking = new Map<string, { who: Asker; since: number }>();
   private asked?: string;
-  private readonly free: Trade[];
+  private readonly free: TradeCalls[];
   private todo: Todo[] = [];
   private looks = 0;
   looked?: number;
@@ -92,13 +95,13 @@ export class TradeKeeper {
   private announced = 0;
   readonly done: Done[] = [];
 
-  private constructor(private readonly reader: Trade, private readonly hands: Trade[], private readonly say: (d: Done) => void) {
+  private constructor(private readonly reader: TradeCalls, private readonly hands: TradeCalls[], private readonly say: (d: Done) => void) {
     this.free = [...hands];
   }
 
   static async start(contract: string, keys: Keypair[], say: (d: Done) => void) {
-    const hands = await Promise.all(keys.map((k) => Trade.connect(TESTNET, keypairSigner(k, TESTNET.passphrase), contract)));
-    return new TradeKeeper(await Trade.connect(TESTNET, undefined, contract), hands, say);
+    const hands = await Promise.all(keys.map((k) => connectTrade(TESTNET, keypairSigner(k, TESTNET.passphrase), contract)));
+    return new TradeKeeper(await connectTrade(TESTNET, undefined, contract), hands, say);
   }
 
   get open() {
@@ -186,25 +189,27 @@ export class TradeKeeper {
     }
   }
 
-  /** Deposits into the pool and withdrawals from it. */
+  /** Deposits into the pools and withdrawals from them. */
   private async asks(): Promise<Todo[]> {
-    const { lps, cursor } = await this.reader.askedSince(this.asked);
+    const { who, cursor } = await this.reader.askedSince(this.asked);
     this.asked = cursor;
-    for (const lp of lps) this.asking.set(lp, Date.now());
+    for (const w of who) this.asking.set(askId(w), { who: w, since: Date.now() });
     if (!this.asking.size) return [];
     const todo: Todo[] = [], now = Date.now() / 1000 - LEDGER_BEHIND;
-    const [pool, markets, all] = await Promise.all([this.reader.pool(), this.reader.markets(), Promise.all([...this.asking].map(async ([lp, since]) => ({ lp, since, a: await this.reader.ask(lp) })))]);
-    const open = markets.filter((m) => m.book.long.size + m.book.short.size > 0n).map((m) => m.market.ticker);
-    for (const { lp, since, a } of all) {
-      if (this.busy.has(lp)) continue;
+    const [markets, all] = await Promise.all([this.reader.desk(), Promise.all([...this.asking].map(async ([id, { who, since }]) => ({ id, who, since, a: await this.reader.askOf(who) })))]);
+    for (const { id, who, since, a } of all) {
+      if (this.busy.has(id)) continue;
+      // a ticker's pool needs the price of that ticker, the one for all tickers needs them all
+      const behind = markets.filter((m) => !who.ticker || m.market.ticker === who.ticker), pool = behind[0]!.pool;
+      const open = behind.filter((m) => m.book.long.size + m.book.short.size > 0n).map((m) => m.market.ticker);
       // settled, or a missed withdrawal: that one is up to its owner
       if (!a || (askMissed(a, now) && a.shares > 0n && open.length)) {
-        if (Date.now() - since > REMEMBERED) this.asking.delete(lp);
+        if (Date.now() - since > REMEMBERED) this.asking.delete(id);
         continue;
       }
       const job = askJob(a, open, [...this.ticks.values()], now);
       const size = a.usdc || (a.shares * pool.usdc) / (pool.shares || 1n);
-      if (job) todo.push({ id: lp, turn: POOL_TURN, size, work: (t) => this.settle(t, lp, job.tick) });
+      if (job) todo.push({ id, turn: POOL_TURN, size, work: (t) => this.settle(t, who, job.tick) });
     }
     return todo;
   }
@@ -232,10 +237,10 @@ export class TradeKeeper {
     }
   }
 
-  private async settle(t: Trade, lp: string, tick: Tick | undefined) {
-    const d: Done = { at: new Date().toISOString(), id: lp, what: "settle", ticker: "" };
+  private async settle(t: TradeCalls, who: Asker, tick: Tick | undefined) {
+    const d: Done = { at: new Date().toISOString(), id: who.lp, what: "settle", ticker: who.ticker ?? "" };
     try {
-      const sent = await t.settleAsk(lp, tick);
+      const sent = await t.settleOf(who, tick);
       d.tx = sent.txHash;
       d.outcome = String(sent.result);
       if (tick) d.took = Math.round(Date.now() / 100 - tick.at * 10) / 10;
@@ -245,7 +250,7 @@ export class TradeKeeper {
     this.tell(d);
   }
 
-  private async work(t: Trade, p: TradePosition, job: TradeJob) {
+  private async work(t: TradeCalls, p: TradePosition, job: TradeJob) {
     const d: Done = { at: new Date().toISOString(), id: String(p.id), what: job.do, ticker: p.ticker };
     const to = t.h.signerKey!;
     try {

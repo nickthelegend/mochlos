@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { TradeState, TradeWhy, type Tick, type TradeAsk, type TradePosition } from "@mochlos/sdk";
+import { TradeState, TradeWhy, type Asker, type Tick, type TradeAsk, type TradePosition } from "@mochlos/sdk";
 import { TradeKeeper, type Done } from "../../src/trade-keeper.js";
 
 afterEach(() => void vi.useRealTimers());
@@ -56,7 +56,8 @@ it("tries again five minutes after a failure", async () => {
 const U = 10_000_000n, D = 10n ** 14n, T0 = 1_800_000_000;
 const LEDGER = 5_500;
 
-function crowd(accounts: number) {
+/** `pools`: a pool for each ticker, and nothing is open on NVDA. */
+function crowd(accounts: number, pools = false) {
   vi.useFakeTimers({ now: (T0 + 100) * 1000 });
   const all: TradePosition[] = [], asks = new Map<string, TradeAsk>();
   const began: { what: string; id: string; at: number }[] = [], through = new Map<string, number>();
@@ -69,15 +70,15 @@ function crowd(accounts: number) {
     return { txHash: "tx", result: undefined };
   };
   const state = (s: TradeState) => (id: bigint | string) => void Object.assign(all.find((p) => p.id === id)!, { state: s });
-  const hand = () => ({ h: { signerKey: "G" }, announce: does("announce", () => {}), fill: does("fill", state(TradeState.Open)), liquidate: does("liquidate", state(TradeState.Liquidated)), settleAsk: does("settle", (lp) => void asks.delete(lp as string)) });
+  const key = (who: Asker) => (pools ? `${who.lp} ${who.ticker}` : who.lp);
+  const hand = () => ({ h: { signerKey: "G" }, announce: does("announce", () => {}), fill: does("fill", state(TradeState.Open)), liquidate: does("liquidate", state(TradeState.Liquidated)), settleOf: (who: Asker) => does("settle", (id) => void asks.delete(id as string))(key(who)) });
   const side = (size: bigint) => ({ size, units: 0n, stake: 0n, max_win: 0n, size_time: 0n });
   const reader = {
     keys: async () => ({ now: [], next: [], from: 0n }),
     positionsAt: async (ids: bigint[]) => all.filter((p) => ids.includes(p.id)).map((p) => ({ ...p })),
-    askedSince: async () => ({ lps: [...asks.keys()], cursor: "" }),
-    ask: async (lp: string) => asks.get(lp),
-    pool: async () => ({ usdc: 10_000n * U, shares: 10_000n * U }),
-    markets: async () => [{ market: { ticker: "SPY" }, book: { long: side(U), short: side(0n) } }],
+    askedSince: async () => ({ who: [...asks.keys()].map((k) => ({ lp: k.split(" ")[0]!, ticker: k.split(" ")[1] })), cursor: "" }),
+    askOf: async (who: Asker) => asks.get(key(who)),
+    desk: async () => [U, 0n].map((open, i) => ({ market: { ticker: ["SPY", "NVDA"][i] }, book: { long: side(open), short: side(0n) }, pool: { usdc: 10_000n * U, shares: 10_000n * U } })),
   };
   const k = Reflect.construct(TradeKeeper, [reader, Array.from({ length: accounts }, hand), () => {}]) as TradeKeeper;
   const add = (more: Partial<TradePosition>) => {
@@ -140,4 +141,19 @@ it("leaves a missed withdrawal to its owner and gives a missed deposit back", as
   c.asks.set("IN", { asked: BigInt(T0 + 50), usdc: 100n * U, shares: 0n, least: 1n });
   await c.tick(700, 9);
   expect(c.began.filter((b) => b.what === "settle").map((b) => b.id)).toEqual(["IN"]);
+});
+
+it("settles each pool by its own ticker, and two requests of one person in two pools at once", async () => {
+  const c = crowd(8, true);
+  await c.tick(700, 8); // so that the next one is the first after their requests
+  const asked = BigInt(T0 + 115), out = { asked, usdc: 0n, shares: 100n * U, least: 1n };
+  c.asks.set("ANN SPY", out);
+  c.asks.set("ANN NVDA", out);
+  // missed long ago: nothing is open on NVDA, so that one needs no price and no word of its owner. SPY's does
+  c.asks.set("BEN SPY", { ...out, asked: BigInt(T0 + 50) });
+  c.asks.set("BEN NVDA", { ...out, asked: BigInt(T0 + 50) });
+  const at = await c.tick(700, 9);
+  const settled = c.began.filter((b) => b.what === "settle");
+  expect(settled.map((b) => b.id).sort()).toEqual(["ANN NVDA", "ANN SPY", "BEN NVDA"]);
+  for (const b of settled) expect(b.at - at, b.id).toBeLessThan(1.5);
 });
