@@ -10,9 +10,12 @@ import { Footer } from "./ui/Footer";
 import { SignAgain, WalletPanel, useRouteFocus } from "./ui/Shell";
 import { Landing } from "./pages/Landing";
 import { MotionRoot, RouteFade } from "./motion/kit";
+import { POOLS } from "./lib/ticks";
 
 const Trade = lazy(() => import("./pages/Trade"));
-const Earn = lazy(() => import("./pages/Earn"));
+// one pool for all markets, or a pool for each: which contract this page was built for
+const Earn = lazy(() => (POOLS ? import("./pages/Pools") : import("./pages/Earn")));
+const Pool = lazy(() => import("./pages/Pool"));
 const Portfolio = lazy(() => import("./pages/Portfolio"));
 const Funds = lazy(() => import("./pages/Funds"));
 const FundDetail = lazy(() => import("./pages/FundDetail"));
@@ -79,6 +82,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="trade/:ticker?" element={<Trade />} />
               <Route path="cover/:ticker?" element={<ToCover />} />
               <Route path="earn" element={<Earn />} />
+              {POOLS ? <Route path="earn/:ticker" element={<Pool />} /> : null}
               <Route path="portfolio" element={<Portfolio />} />
               <Route path="funds" element={<Funds />} />
               <Route path="funds/:key" element={<FundDetail />} />

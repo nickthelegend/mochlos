@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { priceIn, TradeState, type TradePosition } from "@mochlos/sdk";
 import { useHoldings } from "../lib/chain";
-import { standing } from "../lib/desk";
+import { placeOf, standing } from "../lib/desk";
 import { n7, signedUsd, usd } from "../lib/format";
-import { useTick } from "../lib/ticks";
+import { POOLS, useTick } from "../lib/ticks";
 import type { Market } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { Dialog } from "../ui/Dialog";
@@ -32,11 +32,11 @@ export function useStake(mine: TradePosition[] | undefined, rules: (id: string) 
   return { inside, result, left: result === undefined ? undefined : left };
 }
 
-export function AccountPanel({ mine, rules, className = "" }: { mine?: TradePosition[]; rules: (id: string) => Market; className?: string }) {
+export function AccountPanel({ id, mine, rules, className = "" }: { /** The market on screen: its pool takes the deposit. */ id: string; mine?: TradePosition[]; rules: (id: string) => Market; className?: string }) {
   const w = useWallet();
   const holdings = useHoldings(w.address).data;
   const stake = useStake(mine, rules);
-  const pool = usePool();
+  const place = placeOf(id), pool = usePool(place);
   const [open, setOpen] = useState(false);
   const usdc = holdings && n7(holdings.usdc);
   return (
@@ -51,9 +51,9 @@ export function AccountPanel({ mine, rules, className = "" }: { mine?: TradePosi
           Deposit to pool
         </button>
       </div>
-      <Dialog open={open} onClose={() => setOpen(false)} label="Liquidity pool">
+      <Dialog open={open} onClose={() => setOpen(false)} label={POOLS ? `${id} pool` : "Liquidity pool"}>
         <div className="px-5 pb-5 pt-1">
-          <PoolForm desk={pool.desk} holdings={holdings} onDone={pool.reload} />
+          <PoolForm place={place} desk={pool.desk} holdings={holdings} onDone={pool.reload} />
         </div>
       </Dialog>
     </section>

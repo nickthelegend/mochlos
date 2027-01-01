@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   askJob,
+  connectTrade,
   firstTick,
   lineOf,
   mostNow,
@@ -14,16 +15,20 @@ import {
   TRADE,
   tradeJob,
   TradeState,
+  TradePools,
   TradeWhy,
   worthAt,
+  type DeskMarket,
+  type MyPool,
+  type NetworkCost,
+  type PoolMoney,
   type Sent,
+  type Signer,
   type Tick,
   type TickPrice,
   type TradeAsk,
-  type TradeBook,
   type TradeJob,
-  type TradeMarket,
-  type TradePool,
+  type TradeCalls,
   type TradePosition,
 } from "@mochlos/sdk";
 import { Address, scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
@@ -31,22 +36,50 @@ import { NET } from "./chain";
 import { n7, px } from "./format";
 import { why } from "./net";
 import { invalidate, useLive } from "./store";
-import { fetchTick, now, recent, TRADE_ID } from "./ticks";
+import { LINE, now, ONE_LINE, POOLS, TRADE_ID, type TickLine } from "./ticks";
 import { blankMarket, MIN_LEV, type Market } from "./trade";
 import { useWallet } from "./wallet";
 
 // ---------------------------------------------------------------- markets and pool
 
+/** The contract this page trades in, whichever of the two it is. */
+export const connect = (signer?: Signer, id = TRADE_ID) => connectTrade(NET, signer, id);
+
 export interface Desk {
-  pool: TradePool;
-  markets: Record<string, { market: TradeMarket; book: TradeBook }>;
+  /** Nobody can open a position now. */
+  stopped: boolean;
+  /** Each market with what is open on it, and the pool behind it: its own, or the one of all markets. */
+  markets: Record<string, DeskMarket>;
 }
-async function readDesk(): Promise<Desk> {
-  const t = await Trade.connect(NET);
-  const [pool, markets] = await Promise.all([t.pool(), t.markets()]);
-  return { pool, markets: Object.fromEntries(markets.map((m) => [m.market.ticker, m])) };
+async function readDesk(id: string): Promise<Desk> {
+  const t = await connect(undefined, id);
+  const [markets, stopped] = await Promise.all([t.desk(), t.stopped()]);
+  return { stopped, markets: Object.fromEntries(markets.map((m) => [m.market.ticker, m])) };
 }
-export const useDesk = () => useLive(TRADE_ID ? "trade-desk" : null, readDesk, 20_000);
+export const useDesk = (id = TRADE_ID) => useLive(id ? `trade-desk:${id}` : null, () => readDesk(id!), 20_000);
+
+/** One pool: the contract it is in, the ticks that are signed for that, and its market. Without a market it is behind all of them. */
+export interface Place {
+  id?: string;
+  line: TickLine;
+  ticker?: string;
+}
+/** The pool behind all markets. */
+export const ONE: Place = { id: NET.d.trade, line: ONE_LINE };
+/** The pool behind this market, on this page. */
+export const placeOf = (ticker: string): Place => (POOLS ? { id: TRADE_ID, line: LINE, ticker } : ONE);
+/** Names what is read of a pool for somebody. */
+const at = (p: Place, what: string, who?: string) => (p.id && who ? `trade-${what}:${p.id}:${p.ticker ?? ""}:${who}` : null);
+
+/** A pool's money and the markets it is behind. */
+export interface Behind {
+  pool: PoolMoney;
+  markets: DeskMarket[];
+}
+export function behind(d: Desk | undefined, ticker?: string): Behind | undefined {
+  const all = Object.values(d?.markets ?? {}), markets = ticker ? all.filter((m) => m.market.ticker === ticker) : all;
+  return markets[0] && { pool: markets[0].pool, markets };
+}
 
 /** The market with the contract's settings, once they are known. */
 export function withRules(m: Market, d?: Desk): Market {
@@ -80,16 +113,26 @@ export function useMarkets(): Market[] | undefined {
 /** The largest stake the pool takes on a side now, in whole dollars. 0: that side is full. */
 export function mostStake(d: Desk, id: string, long: boolean, lev: number): number {
   const m = d.markets[id];
-  return m ? Math.floor(n7(mostNow(d.pool, m.market, m.book, long, Math.round(lev * 100)).stake)) : 0;
+  return m ? Math.floor(n7(mostNow(m.pool, m.market, m.book, long, Math.round(lev * 100)).stake)) : 0;
 }
 
 /** What the pool is worth at a tick, as the contract counts it. Undefined: a deposit, while something open has no price. */
-export const poolAt = (d: Desk, tick: Tick | undefined, deposit: boolean) => poolWorth(d.pool, Object.values(d.markets), tick, now(), deposit);
+export const poolAt = (b: Behind, tick: Tick | undefined, deposit: boolean) => poolWorth(b.pool, b.markets, tick, now(), deposit);
 /** What couldn't be paid out to an account that had no room for USDC at that moment. */
-export const useOwed = (address?: string) => useLive(TRADE_ID && address ? `trade-owed:${address}` : null, async () => n7(await (await Trade.connect(NET)).owed(address!)), 60_000);
+export const useOwed = (address?: string) => useLive(TRADE_ID && address ? `trade-owed:${address}` : null, async () => n7(await (await connect()).owed(address!)), 60_000);
 /** From when on other reporters' keys count, in unix seconds. 0: none are announced. */
-export const useNewKeys = () => useLive(TRADE_ID ? "trade-keys" : null, async () => Number((await (await Trade.connect(NET)).keys()).from), 300_000);
-export const useLp = (address?: string) => useLive(TRADE_ID && address ? `trade-lp:${address}` : null, async () => (await Trade.connect(NET)).lp(address!), CALM);
+export const useNewKeys = () => useLive(TRADE_ID ? "trade-keys" : null, async () => Number((await (await connect()).keys()).from), 300_000);
+export const useLp = (p: Place, address?: string) => useLive(at(p, "lp", address), async () => (await poolCalls(p)).lp(address!), CALM);
+/** Every pool somebody has shares in or asked something of. */
+export const useMyPools = (address?: string) =>
+  useLive<MyPool[]>(
+    POOLS && TRADE_ID && address ? `trade-mypools:${address}` : null,
+    async () => {
+      const t = await connect();
+      return t instanceof TradePools ? t.mine(address!) : [];
+    },
+    CALM,
+  );
 
 // ---------------------------------------------------------------- one trader's
 
@@ -100,14 +143,14 @@ export const moving = (p: TradePosition) => p.state === TradeState.Waiting || (p
 
 export function useMine(address?: string, checking = false) {
   const [every, setEvery] = useState(CALM);
-  const live = useLive(TRADE_ID && address ? `trade-mine:${address}` : null, async () => (await Trade.connect(NET)).positionsOf(address!), every);
+  const live = useLive(TRADE_ID && address ? `trade-mine:${address}` : null, async () => (await connect()).positionsOf(address!), every);
   const fast = checking || !!live.data?.some(moving);
   useEffect(() => setEvery(fast ? HURRY : CALM), [fast]);
   return live;
 }
 /** What ended. Read again at once when one leaves the list of open ones. */
 export function usePast(address?: string, mine?: TradePosition[]) {
-  const live = useLive(TRADE_ID && address ? `trade-past:${address}` : null, async () => (await Trade.connect(NET)).pastOf(address!), CALM);
+  const live = useLive(TRADE_ID && address ? `trade-past:${address}` : null, async () => (await connect()).pastOf(address!), CALM);
   const { reload } = live;
   const open = mine?.map((p) => p.id).join();
   const was = useRef(open);
@@ -195,22 +238,23 @@ async function readReceipts(owner: string): Promise<Map<string, Receipt>> {
   return of;
 }
 /** What one account put into the pool, less what it took out, in USDC. Only when the events still tell of every share it has. */
-async function readPut(owner: string): Promise<number | null> {
+async function readPut(p: Place, owner: string): Promise<number | null> {
   const server = rpcServer(NET);
-  const [{ latestLedger: latest, oldestLedger: oldest }, lp] = await Promise.all([server.getHealth(), Trade.connect(NET).then((t) => t.lp(owner))]);
-  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [TRADE_ID!], topics: [[topic("mochlos"), topic("trade_pool"), new Address(owner).toScVal().toXDR("base64")]] }];
+  const [{ latestLedger: latest, oldestLedger: oldest }, lp] = await Promise.all([server.getHealth(), poolCalls(p).then((t) => t.lp(owner))]);
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [p.id!], topics: [[topic("mochlos"), topic("trade_pool"), new Address(owner).toScVal().toXDR("base64")]] }];
   const slices: Promise<rpc.Api.EventResponse[]>[] = [];
   for (let s = Math.max(oldest + 50, latest - 7 * DAY); s <= latest; s += SCAN) slices.push(server.getEvents({ startLedger: s, endLedger: Math.min(s + SCAN, latest + 1), filters, limit: 1000 }).then((r) => r.events));
   const abs = (v: bigint) => (v < 0n ? -v : v);
   let usdc = 0n, shares = 0n;
   for (const e of (await Promise.all(slices)).flat()) {
-    const v = scValToNative(e.value) as { usdc: bigint; shares: bigint };
+    const v = scValToNative(e.value) as { ticker?: string; usdc: bigint; shares: bigint };
+    if (v.ticker !== p.ticker) continue;
     usdc += v.usdc;
     shares += v.usdc > 0n ? abs(v.shares) : -abs(v.shares);
   }
   return shares === lp.shares ? n7(usdc) : null;
 }
-export const usePut = (owner?: string) => useLive(TRADE_ID && owner ? `trade-put:${owner}` : null, () => readPut(owner!), 30_000);
+export const usePut = (p: Place, owner?: string) => useLive(at(p, "put", owner), () => readPut(p, owner!), 30_000);
 
 /** `when` changes with the positions, so a receipt is looked up as soon as there can be a new one. */
 export function useReceipts(owner: string | undefined, when: string) {
@@ -233,7 +277,7 @@ export interface Acts {
   error?: { key: string; text: string };
   clear: () => void;
   /** Resolves to what the contract answered, or to undefined when it didn't work; `error` says why. */
-  run: <T>(key: string, job: (t: Trade, me: string) => Promise<Sent<T>>) => Promise<Sent<T> | undefined>;
+  run: <T>(key: string, job: (t: TradeCalls, me: string) => Promise<Sent<T>>) => Promise<Sent<T> | undefined>;
 }
 export function useActs(): Acts {
   const w = useWallet();
@@ -241,12 +285,12 @@ export function useActs(): Acts {
   const [error, setError] = useState<Acts["error"]>();
   const { signer, address } = w;
   const run = useCallback(
-    async <T,>(key: string, job: (t: Trade, me: string) => Promise<Sent<T>>): Promise<Sent<T> | undefined> => {
+    async <T,>(key: string, job: (t: TradeCalls, me: string) => Promise<Sent<T>>): Promise<Sent<T> | undefined> => {
       if (!signer || !address) return undefined;
       setBusy(key);
       setError(undefined);
       try {
-        return await job(await Trade.connect(NET, signer), address);
+        return await job(await connect(signer), address);
       } catch (e) {
         setError({ key, text: why(e) });
         return undefined;
@@ -265,7 +309,7 @@ const SILENT = 14;
 const since = new Map<string, number>();
 /** What a trader's own position is still waiting for although our keeper had the time to do it. */
 export function leftUndone(p: TradePosition): TradeJob | undefined {
-  const job = tradeJob(p, recent(), Math.floor(now()));
+  const job = tradeJob(p, LINE.recent(), Math.floor(now()));
   // nobody has to liquidate themselves
   if (!job || job.do === "liquidate") return undefined;
   const key = `${p.id}:${p.asked}:${p.closing_bps}:${job.do}`;
@@ -273,7 +317,7 @@ export function leftUndone(p: TradePosition): TradeJob | undefined {
   if (from === undefined) since.set(key, now());
   return from !== undefined && now() - from >= SILENT ? job : undefined;
 }
-export function doIt(t: Trade, p: TradePosition, job: TradeJob, me: string): Promise<Sent<unknown>> {
+export function doIt(t: TradeCalls, p: TradePosition, job: TradeJob, me: string): Promise<Sent<unknown>> {
   switch (job.do) {
     case "fill":
       return t.fill(p.id, job.tick, me);
@@ -300,7 +344,7 @@ export function useHelper(list: TradePosition[] | undefined, acts: Acts) {
       const { list: mine = [], acts: a } = turn.current;
       for (const p of mine) {
         const first = firstTick(Number(p.asked));
-        if (moving(p) && now() > first + 3 && now() < first + TRADE.window) void fetchTick(first);
+        if (moving(p) && now() > first + 3 && now() < first + TRADE.window) void LINE.fetchTick(first);
         const job = leftUndone(p);
         if (!job || !isBurner || a.busy || now() - (tried.current.get(p.id) ?? 0) < 8) continue;
         tried.current.set(p.id, now());
@@ -314,8 +358,42 @@ export function useHelper(list: TradePosition[] | undefined, acts: Acts) {
 
 // ---------------------------------------------------------------- requests to the pool
 
+export interface PoolCalls {
+  lp(me: string): Promise<{ shares: bigint; since: bigint }>;
+  ask(me: string): Promise<TradeAsk | undefined>;
+  deposit(me: string, usdc: bigint, least: bigint): Promise<Sent<bigint>>;
+  depositCost(me: string, usdc: bigint, least: bigint): Promise<NetworkCost>;
+  withdraw(me: string, shares: bigint, least: bigint): Promise<Sent<bigint>>;
+  withdrawCost(me: string, shares: bigint, least: bigint): Promise<NetworkCost>;
+  settle(me: string, tick?: Tick): Promise<Sent<bigint>>;
+}
+/** What one can ask of this pool: the same whether its contract has one or many. */
+export async function poolCalls(p: Place, signer?: Signer): Promise<PoolCalls> {
+  const t = await connect(signer, p.id), k = p.ticker;
+  if (t instanceof Trade)
+    return {
+      lp: (me) => t.lp(me),
+      ask: (me) => t.ask(me),
+      deposit: (me, usdc, least) => t.askDeposit(me, usdc, least),
+      depositCost: (me, usdc, least) => t.askDepositCost(me, usdc, least),
+      withdraw: (me, shares, least) => t.askWithdraw(me, shares, least),
+      withdrawCost: (me, shares, least) => t.askWithdrawCost(me, shares, least),
+      settle: (me, tick) => t.settleAsk(me, tick),
+    };
+  if (!k) throw new Error("This contract has a pool for each market: which one?");
+  return {
+    lp: (me) => t.lp(me, k),
+    ask: (me) => t.ask(me, k),
+    deposit: (me, usdc, least) => t.askDeposit(me, k, usdc, least),
+    depositCost: (me, usdc, least) => t.askDepositCost(me, k, usdc, least),
+    withdraw: (me, shares, least) => t.askWithdraw(me, k, shares, least),
+    withdrawCost: (me, shares, least) => t.askWithdrawCost(me, k, shares, least),
+    settle: (me, tick) => t.settleAsk(me, k, tick),
+  };
+}
+
 /** What somebody asked of the pool and what waits for its tick. null: nothing. */
-export const useAsk = (address?: string, waiting = false) => useLive(TRADE_ID && address ? `trade-ask:${address}` : null, async () => (await (await Trade.connect(NET)).ask(address!)) ?? null, waiting ? 3_000 : CALM);
+export const useAsk = (p: Place, address?: string, waiting = false) => useLive(at(p, "ask", address), async () => (await (await poolCalls(p)).ask(address!)) ?? null, waiting ? 3_000 : CALM);
 
 /** How a request ended: the money moved, or it came back and why. */
 export interface AskEnd {
@@ -329,31 +407,34 @@ export interface AskEnd {
 export type AskOf = ({ tx: string } | { asked: bigint }) & Pick<TradeAsk, "usdc" | "shares" | "least">;
 /**
  * From the contract's events of the last quarter of an hour: how this very request ended. Undefined: it hasn't yet. The event
- * server can be a moment behind, so an earlier request's ending must never pass for this one's. Nobody has two at a time.
+ * server can be a moment behind, so an earlier request's ending must never pass for this one's. Nobody has two at a time in one pool.
  */
-export async function askEnd(lp: string, of: AskOf): Promise<AskEnd | undefined> {
+export async function askEnd(p: Place, lp: string, of: AskOf): Promise<AskEnd | undefined> {
   const server = rpcServer(NET);
   const { latestLedger } = await server.getHealth();
-  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [TRADE_ID!], topics: [[topic("mochlos"), "*", new Address(lp).toScVal().toXDR("base64")]] }];
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [p.id!], topics: [[topic("mochlos"), "*", new Address(lp).toScVal().toXDR("base64")]] }];
   const { events } = await server.getEvents({ startLedger: latestLedger - 180, filters, limit: 1000 });
   const abs = (v: bigint) => Math.abs(n7(v));
   let mine = false;
   for (const e of events) {
     const name = String(scValToNative(e.topic[1]));
+    const v = scValToNative(e.value) as { ticker?: string; usdc: bigint; shares: bigint; why?: number } | null;
+    if (!v) continue;
+    // somebody's trades and their other pools are in the same list
+    if (p.ticker && v.ticker !== p.ticker) continue;
     if ("asked" in of) mine = Date.parse(e.ledgerClosedAt) / 1000 >= Number(of.asked);
     else if (name === "trade_pool_ask") mine = e.txHash === of.tx;
     if (!mine || (name !== "trade_pool" && name !== "trade_pool_back")) continue;
-    const v = scValToNative(e.value) as { usdc: bigint; shares: bigint; why?: number };
     return { tx: e.txHash, deposit: v.usdc > 0n, usdc: abs(v.usdc), shares: abs(v.shares), back: name === "trade_pool_back" ? (Number(v.why) as TradeWhy) : undefined };
   }
   return undefined;
 }
 
 /** A request whose tick went by and that nobody settled: the page can, like everybody. Asks for that tick if this page missed it. */
-export function askUndone(a: TradeAsk, d: Desk): { tick?: Tick } | undefined {
+export function askUndone(p: Place, a: TradeAsk, b: Behind): { tick?: Tick } | undefined {
   const first = firstTick(Number(a.asked));
-  if (now() > first + 3 && now() < first + TRADE.window) void fetchTick(first);
+  if (now() > first + 3 && now() < first + TRADE.window) void p.line.fetchTick(first);
   if (now() < first + SILENT) return undefined;
-  const open = Object.values(d.markets).filter((m) => m.book.long.size + m.book.short.size > 0n);
-  return askJob(a, open.map((m) => m.market.ticker), recent(), Math.floor(now()));
+  const open = b.markets.filter((m) => m.book.long.size + m.book.short.size > 0n);
+  return askJob(a, open.map((m) => m.market.ticker), p.line.recent(), Math.floor(now()));
 }

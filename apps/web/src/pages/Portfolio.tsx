@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStake } from "../desk/AccountPanel";
 import { PoolForm } from "../desk/PoolForm";
-import { usePool } from "../desk/pool";
+import { useLiquidity, usePool } from "../desk/pool";
 import { Records } from "../desk/Records";
 import { outcome } from "../desk/position";
 import { useTrading } from "../desk/useTrading";
@@ -11,6 +11,7 @@ import { useBoard } from "../lib/board";
 import { FUNDS, useFunds, useHoldings, useNotesBook } from "../lib/chain";
 import { n7, num, signedUsd, usd } from "../lib/format";
 import { useMedia } from "../lib/motion";
+import { POOLS } from "../lib/ticks";
 import { tradePath } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
 import { Dialog } from "../ui/Dialog";
@@ -33,7 +34,10 @@ export default function Portfolio() {
   const nav = useNavigate();
   const phone = useMedia("(max-width: 1023px)");
   const t = useTrading();
-  const pool = usePool();
+  const pool = useLiquidity();
+  // what is still in the pool that was behind all markets, before each got its own
+  const first = usePool().mine;
+  const inPools = pool.mine === undefined || (POOLS && first === undefined) ? undefined : pool.mine + (POOLS ? first! : 0);
   const holdings = useHoldings(w.address).data;
   const funds = useFunds().data;
   const book = useNotesBook().data;
@@ -55,7 +59,7 @@ export default function Portfolio() {
   const held = things.every((x) => x.worth !== undefined) ? things.reduce((a, x) => a + x.worth!, 0) : undefined;
 
   const usdc = holdings && n7(holdings.usdc);
-  const total = usdc === undefined || stake.left === undefined || pool.mine === undefined || held === undefined ? undefined : usdc + stake.left + pool.mine + held;
+  const total = usdc === undefined || stake.left === undefined || inPools === undefined || held === undefined ? undefined : usdc + stake.left + inPools + held;
   const made = t.past?.reduce((a, p) => a + outcome(p), 0);
 
   return (
@@ -94,14 +98,14 @@ export default function Portfolio() {
               <Row k="Wallet" v={!w.address ? "--" : usdc === undefined ? "…" : usd(usdc)} />
               <Row k="In trades" v={!w.address ? "--" : stake.left === undefined ? "No price" : usd(stake.left)} />
               <Row k="Open PnL" v={w.address && t.mine?.length ? <span className={tone(stake.result)}>{stake.result === undefined ? "No price" : signedUsd(stake.result)}</span> : "--"} />
-              <Row k="Pool" v={!w.address ? "--" : pool.mine === undefined ? "…" : usd(pool.mine)} />
+              <Row k={POOLS ? "Pools" : "Pool"} v={!w.address ? "--" : inPools === undefined ? "…" : usd(inPools)} />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className="btn-soft h-12 text-[15px]" disabled={w.connecting || w.wrongNetwork} onClick={() => void (w.address ? w.getUsdc() : w.startBurner())}>
                 {w.connecting ? "Getting it…" : "Get test USDC"}
               </button>
-              <button type="button" className="btn-soft h-12 text-[15px]" onClick={() => setForm(true)}>
-                {pool.shares ? "Manage pool" : "Deposit to pool"}
+              <button type="button" className="btn-soft h-12 text-[15px]" onClick={() => (POOLS ? nav("/earn") : setForm(true))}>
+                {POOLS ? (inPools ? "Manage pools" : "Deposit to a pool") : pool.shares ? "Manage pool" : "Deposit to pool"}
               </button>
             </div>
           </section>

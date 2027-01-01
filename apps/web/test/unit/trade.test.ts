@@ -1,7 +1,7 @@
 import { TradeState, unitsOf, worthAt, type Tick, type TickPrice, type TradePosition } from "@mochlos/sdk";
 import { describe, expect, it } from "vitest";
 import { continuous, joined } from "../../src/lib/candles";
-import { mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
+import { behind, mostStake, poolAt, standing, type Desk } from "../../src/lib/desk";
 import { awayStr, coverStake, covered, daysGone, exchangeHours, exchangeOf, liquidationWords, nextBell, orderPlan, plan, toPrice, toUsdc, worse, wrongPrices } from "../../src/lib/trade";
 
 const SPY = { spreadBps: 0 };
@@ -180,22 +180,34 @@ describe("two prices, or a market that opens worse", () => {
 });
 
 const none = { size: 0n, stake: 0n, units: 0n, max_win: 0n, size_time: 0n };
+const rules = (ticker: string) => ({ ticker, max_leverage: 2000, tolerance_bps: 30, spread_bps: 0, largest_bps: 1000, total_bps: 10_000, net_bps: 5000 });
 const desk = (long = none): Desk =>
   ({
-    pool: { usdc: toUsdc(100_000), locked: long.max_win, shares: toUsdc(100_000) },
-    markets: { SPY: { market: { ticker: "SPY", max_leverage: 2000, tolerance_bps: 30, spread_bps: 0, largest_bps: 1000, total_bps: 10_000, net_bps: 5000 }, book: { long, short: none } } },
+    stopped: false,
+    markets: { SPY: { market: rules("SPY"), book: { long, short: none }, pool: { usdc: toUsdc(100_000), locked: long.max_win, shares: toUsdc(100_000) } } },
   }) as unknown as Desk;
 
 describe("the pool", () => {
-  it("is worth what it holds while nobody trades", () => expect([poolAt(desk(), undefined, true), poolAt(desk(), undefined, false)]).toEqual([toUsdc(100_000), toUsdc(100_000)]));
+  it("is worth what it holds while nobody trades", () => expect([poolAt(behind(desk())!, undefined, true), poolAt(behind(desk())!, undefined, false)]).toEqual([toUsdc(100_000), toUsdc(100_000)]));
   it("without a price for an open market takes no deposit, and a withdrawal counts the most traders can win", () => {
     const p = position();
-    const d = desk({ size: p.size, stake: p.stake, units: p.units, max_win: p.max_win, size_time: p.size * now() });
+    const b = behind(desk({ size: p.size, stake: p.stake, units: p.units, max_win: p.max_win, size_time: p.size * now() }))!;
     const nothing = { at: 0, reports: [] } as unknown as Tick;
     for (const tick of [undefined, nothing]) {
-      expect(poolAt(d, tick, true)).toBeUndefined();
-      expect(poolAt(d, tick, false)).toBe(d.pool.usdc - p.max_win);
+      expect(poolAt(b, tick, true)).toBeUndefined();
+      expect(poolAt(b, tick, false)).toBe(b.pool.usdc - p.max_win);
     }
+  });
+  it("of one market needs that market's price alone, and takes only as much as it holds itself", () => {
+    const p = position();
+    const d = desk({ size: p.size, stake: p.stake, units: p.units, max_win: p.max_win, size_time: p.size * now() });
+    d.markets.NVDA = { market: rules("NVDA"), book: { long: none, short: none }, pool: { usdc: toUsdc(5_000), locked: 0n, shares: toUsdc(4_000) } } as unknown as Desk["markets"][string];
+    // SPY has something open and no price: its pool waits, NVDA's doesn't
+    expect(poolAt(behind(d, "SPY")!, undefined, true)).toBeUndefined();
+    expect(poolAt(behind(d, "NVDA")!, undefined, true)).toBe(toUsdc(5_000));
+    expect(behind(d, "NVDA")!.markets.map((m) => m.market.ticker)).toEqual(["NVDA"]);
+    expect(behind(d, "QQQ")).toBeUndefined();
+    expect(mostStake(d, "NVDA", true, 20)).toBe(25);
   });
   it("says the largest stake it takes, and nothing for a market that isn't there", () => {
     expect(mostStake(desk(), "SPY", true, 20)).toBe(500);

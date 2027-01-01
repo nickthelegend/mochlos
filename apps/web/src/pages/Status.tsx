@@ -2,13 +2,13 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { contractUrl } from "@mochlos/sdk";
-import { usePool } from "../desk/pool";
+import { useLiquidity } from "../desk/pool";
 import { useBoard } from "../lib/board";
 import { NET } from "../lib/chain";
 import { useFills } from "../lib/fills";
 import { ago } from "../lib/format";
 import { useNow } from "../lib/motion";
-import { FRESH, now, TRADE_ID, useTick } from "../lib/ticks";
+import { FRESH, now, POOLS, TRADE_ID, useTick } from "../lib/ticks";
 import { fixed, Wait } from "../ui/kit";
 import { PANEL, WRAP } from "../ui/Page";
 import { TxLink } from "../ui/primitives";
@@ -26,7 +26,7 @@ export default function Status() {
   const tick = useTick();
   const rows = useBoard();
   const fills = useFills();
-  const p = usePool();
+  const p = useLiquidity();
   const age = tick && Math.max(0, Math.round(now() - tick.at));
   const live = age === undefined ? undefined : age <= FRESH;
   const priced = rows.filter((r) => r.price).length;
@@ -56,7 +56,7 @@ export default function Status() {
             <Wait w={120} />
           )}
         </Row>
-        <Row k="Liquidity pool" ok={p.error ? false : p.worth === undefined ? undefined : true}>
+        <Row k={POOLS ? "Liquidity pools" : "Liquidity pool"} ok={p.error ? false : p.worth === undefined ? undefined : true}>
           {p.worth !== undefined ? `$${fixed(p.worth, 0)}` : p.error ? "Can't be read now" : <Wait w={90} />}
         </Row>
         <Row k="Contract" ok={p.error ? false : p.desk ? true : undefined}>

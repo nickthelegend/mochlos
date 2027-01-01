@@ -1,9 +1,10 @@
 /** What this is in one line, the markets, live, and the pool. Every row opens its market. */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FEES, usePool } from "../desk/pool";
+import { FEES, useLiquidity } from "../desk/pool";
 import { useBoard } from "../lib/board";
 import { usd } from "../lib/format";
+import { POOLS } from "../lib/ticks";
 import { blankMarket, tradePath } from "../lib/trade";
 import { Area } from "../ui/Area";
 import { fixed, Wait } from "../ui/kit";
@@ -45,7 +46,7 @@ export function Landing() {
 }
 
 function Pool() {
-  const p = usePool();
+  const p = useLiquidity();
   return (
     <section aria-labelledby="earn" className="pt-28 max-lg:pt-16">
       <div className="mb-10 flex items-end justify-between gap-6 max-lg:mb-6">
@@ -60,7 +61,7 @@ function Pool() {
         <dl className={`num gap-6 p-7 max-lg:grid max-lg:grid-cols-2 max-lg:p-5 ${p.line ? "flex flex-col justify-between" : "grid grid-cols-3"}`}>
           {(
             [
-              ["In the pool", p.worth === undefined ? undefined : `$${fixed(p.worth, 0)}`],
+              [POOLS ? "In the pools" : "In the pool", p.worth === undefined ? undefined : `$${fixed(p.worth, 0)}`],
               ...(p.line ? [["Fees earned", p.earned && usd(p.earned.fees)], ["Trades", p.earned && fixed(p.earned.count, 0)]] : [["Every open and close pays", FEES.trade], ["Every hour open pays", FEES.hour]]),
             ] as [string, string | undefined][]
           ).map(([k, v]) => (

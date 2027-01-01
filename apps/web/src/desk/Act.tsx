@@ -1,9 +1,8 @@
 /** The one button of an order: what is missing, what is going on, or the order itself. And the line under it. */
 import { useEffect, type ReactNode } from "react";
-import { Trade, xlm, type TradeOrder } from "@mochlos/sdk";
-import { NET } from "../lib/chain";
+import { xlm, type TradeOrder } from "@mochlos/sdk";
 import { useCost } from "../lib/cost";
-import { mostStake, type Acts, type Desk } from "../lib/desk";
+import { connect, mostStake, type Acts, type Desk } from "../lib/desk";
 import type { Draft } from "../lib/draft";
 import { num, usd } from "../lib/format";
 import { TRADE_ID, type Quote } from "../lib/ticks";
@@ -38,9 +37,9 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent, 
     take: toPrice(Number(draft.take) || 0),
     stop: toPrice(Number(draft.stop) || 0),
   };
-  const ready = !!TRADE_ID && !!w.signer && !w.wrongNetwork && !!desk && !desk.pool.stopped && market.max >= MIN_LEV && !!quote.price && !wrong && stake >= 1 && usdc !== undefined && stake <= usdc && !full;
+  const ready = !!TRADE_ID && !!w.signer && !w.wrongNetwork && !!desk && !desk.stopped && market.max >= MIN_LEV && !!quote.price && !wrong && stake >= 1 && usdc !== undefined && stake <= usdc && !full;
   // what it costs doesn't depend on the numbers in it
-  const cost = useCost(ready ? `trade:${w.address}:${id}:${!!limit}` : null, async () => (await Trade.connect(NET, w.signer)).openCost(w.address!, order));
+  const cost = useCost(ready ? `trade:${w.address}:${id}:${!!limit}` : null, async () => (await connect(w.signer)).openCost(w.address!, order));
   const fee = cost.cost && xlm(cost.cost.fee);
   useEffect(() => tell?.(fee), [fee, tell]);
   const err = acts.error?.key === "open" ? acts.error.text : undefined;
@@ -65,7 +64,7 @@ export function Act({ market, quote, draft, wrong, desk, usdc, acts, set, sent, 
 
   if (!TRADE_ID) return off("Trading isn't open yet");
   if (market.read && market.max < MIN_LEV) return off("No new positions for now");
-  if (desk?.pool.stopped) return off("No new positions for now");
+  if (desk?.stopped) return off("No new positions for now");
   if (!w.address)
     return w.connecting
       ? off("Getting your test money…")

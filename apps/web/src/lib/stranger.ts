@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { Cheater, NobodyThere, type Answer, type Cheat } from "@mochlos/sdk";
 import { NET } from "./chain";
 import { why } from "./net";
-import { TICKS } from "./ticks";
+import { TICKS, TRADE_ID } from "./ticks";
 
 type Busy = "account" | "send" | "ledger";
 const BUSY: Record<Busy, string> = { account: "Making an account…", send: "Sending…", ledger: "Waiting for the ledger…" };
@@ -16,7 +16,7 @@ export function useStranger() {
     setError(undefined);
     setBusy(who.current ? "send" : "account");
     try {
-      who.current ??= Cheater.start(NET, TICKS);
+      who.current ??= Cheater.start(NET, TICKS, TRADE_ID);
       const me = await who.current.catch((e: unknown) => {
         who.current = undefined;
         throw e;

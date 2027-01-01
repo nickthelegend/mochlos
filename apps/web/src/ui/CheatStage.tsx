@@ -1,7 +1,7 @@
 /** Where an attempt to cheat is shown: the trade it goes for on its lever, and what the ledger said standing on the beam. */
 import { Link } from "react-router-dom";
-import { somebodys, Trade, type Answer, type Cheat as Way, type TradePosition } from "@mochlos/sdk";
-import { NET } from "../lib/chain";
+import { somebodys, type Answer, type Cheat as Way, type TradePosition } from "@mochlos/sdk";
+import { connect } from "../lib/desk";
 import { n7, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { TICKS } from "../lib/ticks";
@@ -16,7 +16,7 @@ const GREED = { stake: 10, lev: 100 };
 /** Whose trade it is about, before anything is sent. null: the reporters have no price now. */
 export async function someTrade() {
   const tick = await TICKS.latest();
-  return tick ? somebodys(await Trade.connect(NET), tick) : null;
+  return tick ? somebodys(await connect(), tick) : null;
 }
 
 /** An attempt lifts the stake's end; what the ledger said comes to stand on the beam. */

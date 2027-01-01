@@ -1,14 +1,14 @@
-/** Money into the pool that traders trade against, and out of it again. A request settles at the next signed price. */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { askMissed, lowestOut, priceIn, sharesFor, toUnits, Trade, TRADE, TradeWhy, usdcFor, type Tick } from "@mochlos/sdk";
-import { NET, type Holdings } from "../lib/chain";
+/** Money into a pool that traders trade against, and out of it again. A request settles at the next signed price. */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { askMissed, lowestOut, priceIn, sharesFor, toUnits, TRADE, TradeWhy, usdcFor, type Tick } from "@mochlos/sdk";
+import { type Holdings } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
-import { askEnd, askUndone, poolAt, useAsk, useLp, WHY, type AskEnd, type AskOf, type Desk } from "../lib/desk";
+import { askEnd, askUndone, behind, ONE, poolAt, poolCalls, useAsk, useLp, WHY, type AskEnd, type AskOf, type Desk, type Place } from "../lib/desk";
 import { n7, num, usd } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { why } from "../lib/net";
 import { invalidate } from "../lib/store";
-import { FRESH, now, TRADE_ID, useTick } from "../lib/ticks";
+import { FRESH, now, useTick } from "../lib/ticks";
 import { useWallet } from "../lib/wallet";
 import { Bad, Fact, Receipt } from "../ui/kit";
 
@@ -16,26 +16,40 @@ type TxState = { phase: "idle" } | { phase: "busy"; text: string } | { phase: "o
 
 const least = (v: bigint) => (v * 99n) / 100n;
 
-/** The trading pool: what traders lose and pay goes in, what they win comes out. A request settles at the next price, like an order. */
-export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?: Desk; holdings?: Holdings; onDone?: () => void; start?: "deposit" | "withdraw" }) {
+type Side = "deposit" | "withdraw" | "hedge";
+const SIDE: Record<Side, string> = { deposit: "Deposit", withdraw: "Withdraw", hedge: "Hedge" };
+interface PoolFormProps {
+  /** Which pool: the one behind all markets, or a market's own. */
+  place?: Place;
+  desk?: Desk;
+  holdings?: Holdings;
+  onDone?: () => void;
+  start?: Side;
+  /** A third choice beside the two: the trade that cancels what the pool does to them. */
+  hedge?: ReactNode;
+  /** Takes no more deposits. */
+  over?: boolean;
+}
+/** What traders lose and pay goes in, what they win comes out. A request settles at the next price, like an order. */
+export function PoolForm({ place = ONE, desk, holdings, onDone, start = "deposit", hedge, over: shut }: PoolFormProps) {
   const w = useWallet();
-  const tick = useTick();
-  const mine = useLp(w.address);
+  const tick = useTick(place.line);
+  const mine = useLp(place, w.address);
   useNow(5_000);
-  const [side, setSide] = useState<"deposit" | "withdraw">(start);
+  const [side, setSide] = useState<Side>(shut ? "withdraw" : start);
   const [amt, setAmt] = useState(start === "deposit" ? "100" : "");
   const [tx, setTx] = useState<TxState>({ phase: "idle" });
   /** It was sent, and how it ended isn't known yet. */
   const [out, setOut] = useState<AskOf>();
-  const asked = useAsk(w.address, !!out);
+  const asked = useAsk(place, w.address, !!out);
   /** The last one that ended: a slower read can still bring it back for a moment, and an ending is told only once. */
   const [over, setOver] = useState<bigint>();
   const lastEnd = useRef<string>(undefined);
   const waiting = asked.data && asked.data.asked !== over ? asked.data : undefined;
-  const pool = desk?.pool;
+  const b = behind(desk, place.ticker), pool = b?.pool;
   const put = out ? out.usdc > 0n : side === "deposit";
   const fresh = tick && now() - tick.at <= FRESH ? tick : undefined;
-  const worth = desk && poolAt(desk, fresh, put);
+  const worth = b && poolAt(b, fresh, put);
   const a = Number(amt) || 0;
   const units = toUnits(a.toFixed(7));
   const get = !pool || worth === undefined || a <= 0 ? undefined : put ? sharesFor(units, pool, worth) : usdcFor(units, pool, worth);
@@ -45,15 +59,15 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
   const share = pool && worth !== undefined ? (pool.shares > 0n ? n7(worth) / n7(pool.shares) : 1) : undefined;
   const wait = mine.data ? Math.ceil((Number(mine.data.since) + TRADE.lpWait - now()) / 60) : 0;
   const have = put ? usdc : lp;
-  const held = desk && Object.values(desk.markets).filter((m) => m.book.long.size + m.book.short.size > 0n);
+  const held = b?.markets.filter((m) => m.book.long.size + m.book.short.size > 0n);
   /** What is open and has no price. It stops every deposit, and a withdrawal is worth the least it can be. */
   const mute = held?.filter((m) => !(fresh && priceIn(fresh, m.market.ticker, TRADE.wideBps))).map((m) => m.market.ticker) ?? [];
   const silence = !mute.length ? undefined : !fresh ? "There are no prices right now" : `${mute.join(" and ")} ${mute.length > 1 ? "have" : "has"} no price right now`;
-  const blocked = !TRADE_ID ? "Not open yet" : !pool ? "Reading the pool…" : worth === undefined ? (silence ?? "No price right now") : !put && wait > 0 ? `Free in ${wait} min` : !put && receive !== undefined && receive > pool.usdc - pool.locked ? "Locked behind open positions" : undefined;
+  const blocked = !place.id ? "Not open yet" : !pool ? "Reading the pool…" : worth === undefined ? (silence ?? "No price right now") : !put && wait > 0 ? `Free in ${wait} min` : !put && receive !== undefined && receive > pool.usdc - pool.locked ? "Locked behind open positions" : undefined;
   const ready = !!w.signer && !blocked && !out && !waiting && receive !== undefined && have !== undefined && a <= have + 1e-9;
-  const price = useCost(ready ? `pool:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
-    const t = await Trade.connect(NET, w.signer);
-    return put ? t.askDepositCost(w.address!, units, least(receive!)) : t.askWithdrawCost(w.address!, units, least(receive!));
+  const price = useCost(ready ? `pool:${place.id}:${place.ticker}:${side}:${a}:${w.address}:${tx.phase === "ok" ? tx.tx : ""}` : null, async () => {
+    const t = await poolCalls(place, w.signer);
+    return put ? t.depositCost(w.address!, units, least(receive!)) : t.withdrawCost(w.address!, units, least(receive!));
   });
 
   const { address, signer, refresh } = w;
@@ -79,23 +93,24 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
     if (waiting) setOut((o) => (o && "asked" in o && o.asked === waiting.asked ? o : waiting));
   }, [waiting]);
   // how it ended is read from the contract's events, never guessed
+  const { id, ticker, line } = place;
   useEffect(() => {
     if (!out || !address) return;
     let on = true;
-    const look = () => void askEnd(address, out).then((e) => on && e && ended(e), () => undefined);
+    const look = () => void askEnd({ id, ticker, line }, address, out).then((e) => on && e && ended(e), () => undefined);
     look();
     const t = window.setInterval(look, 3_000);
     return () => {
       on = false;
       window.clearInterval(t);
     };
-  }, [out, address, ended]);
+  }, [out, address, ended, id, ticker, line]);
 
   // our keeper settles it; when it stays silent this page does, with a test wallet by itself
-  const undone = waiting && desk ? askUndone(waiting, desk) : undefined;
+  const undone = waiting && b ? askUndone(place, waiting, b) : undefined;
   // a withdrawal that found no price in time waits for its owner's word, for as long as anything is open
   const missed = !!waiting && !put && !!held?.length && askMissed(waiting, now());
-  const lowest = missed ? lowestOut(waiting.shares, pool!, Object.values(desk!.markets)) : 0n;
+  const lowest = missed ? lowestOut(waiting.shares, pool!, b!.markets) : 0n;
   const busy = useRef(false);
   const tried = useRef(0);
   const settle = async (tick?: Tick, quiet = false) => {
@@ -103,7 +118,7 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
     busy.current = true;
     if (!quiet) setTx({ phase: "busy", text: "Sending…" });
     try {
-      const r = await (await Trade.connect(NET, signer)).settleAsk(address, tick);
+      const r = await (await poolCalls(place, signer)).settle(address, tick);
       if (r.result > 0n) ended({ tx: r.txHash, deposit: put, usdc: n7(r.result), shares: n7(r.result) });
       else if (!quiet) setTx({ phase: "idle" });
     } catch (e) {
@@ -123,8 +138,8 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
   const send = async (amount: bigint, atLeast: bigint) => {
     setTx({ phase: "busy", text: "Sending…" });
     try {
-      const t = await Trade.connect(NET, signer);
-      const r = put ? await t.askDeposit(address!, amount, atLeast) : await t.askWithdraw(address!, amount, atLeast);
+      const t = await poolCalls(place, signer);
+      const r = put ? await t.deposit(address!, amount, atLeast) : await t.withdraw(address!, amount, atLeast);
       // with nothing open it is done at once
       if (r.result > 0n) return ended({ tx: r.txHash, deposit: put, usdc: n7(r.result), shares: n7(r.result) });
       setTx({ phase: "idle" });
@@ -166,26 +181,38 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
     const max = Math.max(0, have ?? 0);
     setAmt(k === 1 ? max.toFixed(7).replace(/\.?0+$/, "") : (Math.floor(max * k * 100) / 100).toFixed(2));
   };
-  return (
-    <section aria-label="Deposit to or withdraw from the pool" className="flex flex-col gap-3" data-pool>
-      <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-raised p-1" role="group" aria-label="Deposit or withdraw">
-        {(["deposit", "withdraw"] as const).map((m) => (
+  const on: Side = side === "hedge" ? side : put ? "deposit" : "withdraw";
+  const sides = (["deposit", "withdraw", "hedge"] as const).slice(0, hedge ? 3 : 2);
+  const choose = shut ? null : (
+      <div className={`grid gap-1 rounded-[14px] bg-raised p-1 ${hedge ? "grid-cols-3" : "grid-cols-2"}`} role="group" aria-label={hedge ? "Deposit, withdraw or hedge" : "Deposit or withdraw"}>
+        {sides.map((m) => (
           <button
             key={m}
             type="button"
-            aria-pressed={(put ? "deposit" : "withdraw") === m}
-            disabled={!!out || sending}
+            aria-pressed={on === m}
+            disabled={(!!out && m !== "hedge" && on !== "hedge" && m !== on) || sending}
             onClick={() => {
               setSide(m);
               setAmt(m === "deposit" ? "100" : "");
               setTx({ phase: "idle" });
             }}
-            className={`h-10 rounded-[10px] text-[15px] font-medium transition-colors max-lg:h-11 ${(put ? "deposit" : "withdraw") === m ? "bg-hover text-t1" : "text-t3 hover:text-t1"}`}
+            className={`h-10 rounded-[10px] text-[15px] font-medium transition-colors max-lg:h-11 ${on === m ? "bg-hover text-t1" : "text-t3 hover:text-t1"}`}
           >
-            {m === "deposit" ? "Deposit" : "Withdraw"}
+            {SIDE[m]}
           </button>
         ))}
       </div>
+  );
+  if (on === "hedge")
+    return (
+      <section aria-label="Hedge" className="flex flex-col gap-3">
+        {choose}
+        {hedge}
+      </section>
+    );
+  return (
+    <section aria-label={shut ? "Withdraw from the pool" : "Deposit to or withdraw from the pool"} className="flex flex-col gap-3" data-pool>
+      {choose}
       <label className="fbox flex h-[76px] items-center gap-2 rounded-[14px] bg-raised px-4">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="num flex justify-between gap-3 text-[13px] leading-[18px] text-t3">

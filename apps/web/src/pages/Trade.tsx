@@ -154,7 +154,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   }, [price, id]);
 
   const rest = exchangeHours(clock);
-  const trades = !!price && !desk?.pool.stopped;
+  const trades = !!price && !desk?.stopped;
   const shut = rest === "closed" ? "US market closed" : "US market: extended hours";
   const note: ReactNode = newKeys ? (
     <Link to="/docs#prices" className="text-[13px] text-warn hover:underline">
@@ -249,7 +249,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
             )}
           </section>
           {records("")}
-          <AccountPanel mine={mine} rules={t.rules} />
+          <AccountPanel id={id} mine={mine} rules={t.rules} />
           <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 bg-page px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-5 before:bg-gradient-to-t before:from-page before:to-transparent">
             {[true, false].map((l) => (
               <button key={String(l)} type="button" onClick={() => order(l)} className={`h-[52px] rounded-[14px] text-[16px] font-semibold text-ink active:scale-[.985] ${l ? "bg-buy" : "bg-sell"}`}>
@@ -268,7 +268,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
           </div>
           <div className="row-span-3 flex min-h-0 flex-col gap-1">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel bg-panel">{manage ?? form}</div>
-            <AccountPanel mine={mine} rules={t.rules} />
+            <AccountPanel id={id} mine={mine} rules={t.rules} />
           </div>
           <section aria-label="Chart" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel bg-panel">
             <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-2">

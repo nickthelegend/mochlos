@@ -10,78 +10,98 @@ import { useLive } from "./store";
 import type { Market } from "./trade";
 
 const d = NET.d as Record<string, string | undefined>;
+/**
+ * VITE_TRADE, when the page is built: "pools" is the contract in which each market has a pool of its own, and a contract's
+ * address is a copy of it. Without it this is the page of the contract with one pool for all.
+ */
+const asked = import.meta.env.VITE_TRADE as string | undefined;
+export const POOLS = !!asked;
 /** The contract, once it is in the deployment file. */
-export const TRADE_ID = d.trade;
-export const TICKS = new Ticks(import.meta.env.VITE_TICKS ?? d.ticks ?? "https://mochlos-api.201-18-198-162.sslip.io/api/ticks");
+export const TRADE_ID = !asked ? d.trade : asked === "pools" ? d.trade_pools : asked;
+const SERVER = "https://mochlos-api.201-18-198-162.sslip.io/api/ticks";
+export const TICKS = new Ticks(import.meta.env.VITE_TICKS ?? (POOLS ? d.ticks_pools : d.ticks) ?? SERVER);
 /** Older than this, a tick opens nothing. */
 export const FRESH = 30;
 
 // ---------------------------------------------------------------- one stream for the whole page
 
-let newest: Tick | undefined;
-let started = 0;
+/** How far this computer's clock is behind the reporters'. Only a clock that is clearly wrong is corrected. */
+let skew = 0;
+/** Unix seconds, as the reporters count them. */
+export const now = () => Date.now() / 1000 + skew;
 export function currentTick(t: Tick | undefined, time: number, since: number) {
   // null means the wait is over. A disconnected stream need not emit another event.
   if (t) return time - t.at < FRESH ? t : null;
   return since && time - since >= 5 ? null : undefined;
 }
-const snapshot = () => currentTick(newest, now(), started);
-/** The last ones, for whoever has to bring a price to the contract. */
-let kept: Tick[] = [];
-/** How far this computer's clock is behind the reporters'. Only a clock that is clearly wrong is corrected. */
-let skew = 0;
-const heard = new Set<() => void>();
-let end: (() => void) | undefined;
-let previous: ReturnType<typeof snapshot>;
-function check() {
-  const value = snapshot();
-  if (previous === value) return;
-  previous = value;
-  heard.forEach(f => f());
-}
 
-function take(t?: Tick) {
-  if (!t) return;
-  if (!kept.some((k) => k.at === t.at)) kept = [...kept, t].filter((k) => k.at > t.at - 90);
-  if (newest && t.at <= newest.at) return;
-  newest = t;
-  const off = t.at - Date.now() / 1000;
-  // A replayed or delayed tick is never evidence that this clock is fast.
-  skew = off > 2 ? off : 0;
-  check();
+/** The ticks that are signed for one contract. */
+export interface TickLine {
+  listen: (f: () => void) => () => void;
+  snapshot: () => Tick | null | undefined;
+  /** The last ones, for whoever has to bring a price to the contract. */
+  recent: () => Tick[];
+  /** One that went by before this page was open. */
+  fetchTick: (at: number) => Promise<void>;
 }
-function listen(f: () => void) {
-  heard.add(f);
-  if (TRADE_ID && !end) {
-    started = now();
-    previous = snapshot();
-    const expiry = window.setInterval(check, 500);
-    document.addEventListener("visibilitychange", check);
-    const ask = () => void TICKS.latest().then(take, () => undefined);
-    ask();
-    // the stream comes back by itself; meanwhile the newest one is asked for
-    const stop = TICKS.stream(take, ask);
-    const slow = window.setInterval(() => (!newest || now() - newest.at > 15) && ask(), 5_000);
-    end = () => {
-      stop();
-      window.clearInterval(slow);
-      window.clearInterval(expiry);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }
-  return () => {
-    heard.delete(f);
-    if (heard.size) return;
-    end?.();
-    end = undefined;
+function tickLine(from: Ticks, on: boolean): TickLine {
+  let newest: Tick | undefined;
+  let started = 0;
+  let kept: Tick[] = [];
+  const snapshot = () => currentTick(newest, now(), started);
+  const heard = new Set<() => void>();
+  let end: (() => void) | undefined;
+  let previous: ReturnType<typeof snapshot>;
+  const check = () => {
+    const value = snapshot();
+    if (previous === value) return;
+    previous = value;
+    heard.forEach((f) => f());
   };
+  const take = (t?: Tick) => {
+    if (!t) return;
+    if (!kept.some((k) => k.at === t.at)) kept = [...kept, t].filter((k) => k.at > t.at - 90);
+    if (newest && t.at <= newest.at) return;
+    newest = t;
+    const off = t.at - Date.now() / 1000;
+    // A replayed or delayed tick is never evidence that this clock is fast.
+    skew = off > 2 ? off : 0;
+    check();
+  };
+  const listen = (f: () => void) => {
+    heard.add(f);
+    if (on && !end) {
+      started = now();
+      previous = snapshot();
+      const expiry = window.setInterval(check, 500);
+      document.addEventListener("visibilitychange", check);
+      const ask = () => void from.latest().then(take, () => undefined);
+      ask();
+      // the stream comes back by itself; meanwhile the newest one is asked for
+      const stop = from.stream(take, ask);
+      const slow = window.setInterval(() => (!newest || now() - newest.at > 15) && ask(), 5_000);
+      end = () => {
+        stop();
+        window.clearInterval(slow);
+        window.clearInterval(expiry);
+        document.removeEventListener("visibilitychange", check);
+      };
+    }
+    return () => {
+      heard.delete(f);
+      if (heard.size) return;
+      end?.();
+      end = undefined;
+    };
+  };
+  const fetchTick = (at: number) => (kept.some((k) => k.at === at) ? Promise.resolve() : from.at(at).then(take, () => undefined));
+  return { listen, snapshot, recent: () => kept, fetchTick };
 }
-/** Unix seconds, as the reporters count them. */
-export const now = () => Date.now() / 1000 + skew;
-export const recent = () => kept;
-/** One that went by before this page was open. */
-export const fetchTick = (at: number) => (kept.some((k) => k.at === at) ? Promise.resolve() : TICKS.at(at).then(take, () => undefined));
-export const useTick = () => useSyncExternalStore(listen, snapshot) ?? undefined;
+export const LINE = tickLine(TICKS, !!TRADE_ID);
+/** The contract that had one pool for all markets. Its ticks are signed for it alone. */
+export const ONE_LINE = POOLS ? tickLine(new Ticks(d.ticks ?? SERVER), !!d.trade) : LINE;
+export const { recent, fetchTick } = LINE;
+export const useTick = (line = LINE) => useSyncExternalStore(line.listen, line.snapshot) ?? undefined;
 
 /** Chart data is optional on older servers. It is never accepted as a live quote. */
 export async function readHistory(id?: string): Promise<TickHistory | undefined> {
@@ -140,7 +160,7 @@ export const openAt = (q: Quote, long: boolean) => (q.said ? Number(q.said.toOpe
 
 export function usePrice(m: Pick<Market, "id" | "toleranceBps">): Quote {
   const g = useLive(`gate-now:${m.id}`, () => gate(m.id), TRADE_ID ? 60_000 : 4_000);
-  const tick = useSyncExternalStore(listen, snapshot);
+  const tick = useSyncExternalStore(LINE.listen, LINE.snapshot);
   const before = g.data && dayBase(g.data);
   if (!TRADE_ID) return { price: g.data?.mid, day: g.data?.change, error: g.error?.message };
   const scale = tick?.shares?.[m.id];

@@ -1,7 +1,9 @@
 /** What really traded in our contract, by anybody: read from its events, the newest first. */
-import { rpcServer, Trade, type TradePosition } from "@mochlos/sdk";
+import { rpcServer, type TradePosition } from "@mochlos/sdk";
 import { scValToNative, xdr, type rpc } from "@stellar/stellar-sdk";
+import { useMemo } from "react";
 import { NET } from "./chain";
+import { connect } from "./desk";
 import { n7, px } from "./format";
 import { useLive } from "./store";
 import { TRADE_ID } from "./ticks";
@@ -39,7 +41,7 @@ async function read(): Promise<Fill[]> {
   const events = (await Promise.all(slices)).flat().map((e) => ({ e, open: String(scValToNative(e.topic[1])) === "trade_open", v: scValToNative(e.value) as { id: bigint; ticker: string; long?: boolean; size: bigint; entry?: bigint; price?: bigint; at: bigint } }));
   for (const { v } of events) if (v.long !== undefined) ways.set(v.id, v.long);
   const ask = [...new Set(events.map(({ v }) => v.id).filter((id) => !ways.has(id)))];
-  if (ask.length) for (const p of (await (await Trade.connect(NET)).positionsAt(ask)) as TradePosition[]) ways.set(p.id, p.long);
+  if (ask.length) for (const p of await (await connect()).positionsAt(ask)) ways.set(p.id, p.long);
   for (const { e, open, v } of events) {
     const long = ways.get(v.id);
     if (long === undefined) continue;
@@ -61,14 +63,18 @@ export interface Earned {
   /** The sum after each position: [unix seconds, dollars]. */
   line: [number, number][];
 }
-const over = new Map<bigint, TradePosition>();
-async function readEarned(): Promise<Earned> {
-  const t = await Trade.connect(NET);
+/** What ended in each contract: it never changes again. */
+const ended = new Map<string, Map<bigint, TradePosition>>();
+async function readAll(contract: string): Promise<TradePosition[]> {
+  const t = await connect(undefined, contract), over = ended.get(contract) ?? new Map<bigint, TradePosition>();
+  ended.set(contract, over);
   const ids = Array.from({ length: Number(await t.nextId()) - 1 }, (_, i) => BigInt(i + 1)).filter((id) => !over.has(id));
   const live: TradePosition[] = [];
   for (const p of ids.length ? await t.positionsAt(ids) : []) Number(p.ended) ? over.set(p.id, p) : live.push(p);
-  const last = (p: TradePosition) => Number(p.ended) || Number(p.opened);
-  const all = [...over.values(), ...live].filter((p) => p.opened > 0n).sort((a, b) => last(a) - last(b));
+  return [...over.values(), ...live].filter((p) => p.opened > 0n).sort((a, b) => last(a) - last(b));
+}
+const last = (p: TradePosition) => Number(p.ended) || Number(p.opened);
+function earnedOf(all: TradePosition[]): Earned {
   let fees = 0;
   const line = all.map((p): [number, number] => [last(p), (fees += n7(p.fees))]);
   return {
@@ -79,4 +85,8 @@ async function readEarned(): Promise<Earned> {
     size: all.reduce((a, p) => a + (n7(p.put) * p.leverage) / 100, 0),
   };
 }
-export const useEarned = () => useLive(TRADE_ID ? "trade-earned" : null, readEarned, 30_000);
+/** Of one market, or of all in this contract. */
+export function useEarned(contract = TRADE_ID, ticker?: string): Earned | undefined {
+  const all = useLive(contract ? `trade-earned:${contract}` : null, () => readAll(contract!), 30_000).data;
+  return useMemo(() => all && earnedOf(ticker ? all.filter((p) => p.ticker === ticker) : all), [all, ticker]);
+}

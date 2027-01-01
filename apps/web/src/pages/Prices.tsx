@@ -6,7 +6,7 @@ import {
 import { priceStr, signedPct } from "../lib/format";
 import { useNow } from "../lib/motion";
 import { useLive } from "../lib/store";
-import { TICKS, useTick } from "../lib/ticks";
+import { TICKS, TRADE_ID, useTick } from "../lib/ticks";
 import { useMarkets } from "../lib/desk";
 import past from "../lib/price-week.json";
 import { Segmented } from "../ui/primitives";
@@ -37,9 +37,9 @@ export default function Prices() {
   const now = Math.floor(useNow() / 1000);
   const open = exchangeHours(now * 1000) === "open";
   const source = picked ?? (open ? "tick" : "week");
-  const settings = useLive("price-settings", () => tradeSettings().catch(() => null), 60_000).data;
+  const settings = useLive("price-settings", () => tradeSettings(TRADE_ID).catch(() => null), 60_000).data;
   const tick = useTick();
-  const valid = useMemo(() => tick && settings && verifiedTick(tick, settings.keys), [tick, settings]);
+  const valid = useMemo(() => tick && settings && verifiedTick(tick, settings.keys, TRADE_ID), [tick, settings]);
   const feed = useLive(source === "feed" && all ? `price-feed:${all}` : null, () => readAll(markets, feedSample), 30_000);
   const yahoo = useLive(open && all ? `price-outside:${all}` : null, () => readAll(markets, outside), 30_000);
   const maxAge = source === "feed" ? FEED_AGE : TRADE.fresh;

@@ -5,11 +5,11 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { NobodyThere, priceIn, SentError, Trade, TradeState, type Answer, type TickHistory, type TradeOrder } from "@mochlos/sdk";
+import { NobodyThere, priceIn, SentError, TradeState, type Answer, type TickHistory, type TradeOrder } from "@mochlos/sdk";
 import { useCandles } from "../lib/candles";
-import { NET, useHoldings } from "../lib/chain";
+import { useHoldings } from "../lib/chain";
 import { feeText, useCost } from "../lib/cost";
-import { mostStake, useActs, useDesk, useHelper, useMine, usePast, useReceipts, WHY, withRules } from "../lib/desk";
+import { connect, mostStake, useActs, useDesk, useHelper, useMine, usePast, useReceipts, WHY, withRules } from "../lib/desk";
 import { n7, num, px, priceStr, signedUsd, usd } from "../lib/format";
 import { useSize } from "../lib/motion";
 import { chooseMarket, ETFS, pendingPlay, PLAY_STAKE as STAKE, rememberPlay, resumePlay, type PendingPlay } from "../lib/play";
@@ -131,9 +131,9 @@ function Round({ choice, began, counting }: { choice?: string; began: { current:
   const L = Math.max(MIN_LEV, Math.min(lev, market.max));
   const p = plan(market, STAKE, L, true, openAt(quote, true));
   const order: TradeOrder = { ticker, long: true, stake: toUsdc(STAKE), leverage: L * 100, limit: quote.price ? toPrice(quote.price * (1 + SLIP)) : 0n, rest: false, take: 0n, stop: 0n };
-  const stop = !desk || !quote.price ? undefined : desk.pool.stopped || market.max < MIN_LEV ? "No new positions for now." : mostStake(desk, ticker, true, L) < STAKE ? "The pool is full right now." : undefined;
+  const stop = !desk || !quote.price ? undefined : desk.stopped || market.max < MIN_LEV ? "No new positions for now." : mostStake(desk, ticker, true, L) < STAKE ? "The pool is full right now." : undefined;
   const ready = !!choice && !checking && !existing && (id === undefined || back) && !!w.signer && !w.wrongNetwork && purse >= STAKE && !!desk && !!quote.price && !stop;
-  const cost = useCost(at === 1 && ready ? `play:${w.address}:${ticker}` : null, async () => (await Trade.connect(NET, w.signer)).openCost(w.address!, order));
+  const cost = useCost(at === 1 && ready ? `play:${w.address}:${ticker}` : null, async () => (await connect(w.signer)).openCost(w.address!, order));
 
   const start = () => (began.current ??= Date.now());
   const getMoney = () => {
