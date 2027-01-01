@@ -1,7 +1,6 @@
 # Testing
 
-On January 1, 2027 we reran the offline suite and the Rust tests of Trade, and sent [/cheat](SECURITY.md#try-to-cheat)'s seven attempts to its second
-version. The other Rust and Stellar testnet results come from the December 23–30 runs.
+On January 1, 2027 we reran the offline suite and the Rust tests of Trade's second version, and traded on it on testnet. The other Rust and Stellar testnet results come from the December 23–30 runs.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
@@ -14,16 +13,31 @@ version. The other Rust and Stellar testnet results come from the December 23–
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 330 | 330 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 333 | 333 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **594** | 593 passed, 1 skipped |
+| **Total** | | **597** | 596 passed, 1 skipped |
 
 These totals combine the runs below. The offline count includes IPv6 port cases when loopback is available.
 The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live reporter tests](packages/reporter/test/live), browser scripts and live reads are outside the total.
 
 ### January 1: Trade's second version
 
-@JAN1@
+**The contract.** 84 tests of Trade and 2 of its list of reporters passed. They include random runs with leverage up to 50x and a second bookkeeping.
+The code check compared all 34 contracts on testnet with their source, byte for byte, at 08:01 UTC.
+
+**At real prices, with throwaway wallets** ([every step](deployments/perps-proof.jsonl)):
+
+- SPY long at 50x [opened](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a), [half closed](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee), [closed](https://stellar.expert/explorer/testnet/tx/e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde). NVDA short at 25x [opened](https://stellar.expert/explorer/testnet/tx/e2c1da309bc99d8c6f46b5260576f6d893fc5bf6ecbbc76b555970c65c7c5788), [margin added](https://stellar.expert/explorer/testnet/tx/3755284244aa4e829506f48501528d88e7c57785222a0af10d2b2370557bab98), [closed](https://stellar.expert/explorer/testnet/tx/19efabeabca2c6b2f9976fd8d9e1aa120593b43e1bbc4b0ba7a32c8c11dcacd4).
+  A stop loss on QQQ at 50x [reached](https://stellar.expert/explorer/testnet/tx/7ec06b889759edda5d31428a9c64561e892a9b3cd392657af92801ad51bf08d0). A limit order on AAPL [placed](https://stellar.expert/explorer/testnet/tx/d77171dc7b6524155f1ba52064f9f06c34b3da947582ac86d9dab224a9de3f2b) and [cancelled](https://stellar.expert/explorer/testnet/tx/d2b96d5405a61ea41bd7df7666e5d40c8def566cdfbb185a25e9a3a7cd070793), all of it back. 200 USDC [into the pool](https://stellar.expert/explorer/testnet/tx/74dacb9426c8077842718c70790710323d321727f22d0d336b0cf5d2df54d53c).
+- **Each of the 40 markets, opened and closed once at its highest leverage,** long and short in turn, with 2 USDC each, 07:37 to 07:54 UTC. All 40 worked at the first try.
+
+**Seven calls the contract has to refuse** were refused, each in its own ledger: 7 of 7 in the [test](packages/sdk/test/testnet/cheat.testnet.test.ts), and 7 of 7 from [the terminal](SECURITY.md#how-trades-are-checked).
+
+**A drill at made-up prices,** on a second copy of the contract with test signers: a liquidation at 50x, a price that jumps past the line, a win up to the cap, a limit order,
+and forty small orders due at once. 44 checks were right and one was wrong ([the log](deployments/perps-drill-2027-01-01-07-27.log)). With the forty orders waiting, the drill wants a large order and a liquidation done
+within 15 seconds of their price. The large order took 21.3. We ran that part again: the large order took 14.5, but the liquidation 20.5 ([the log](deployments/perps-drill-2027-01-01-07-53.log)).
+The contract still takes an order's price for 30 seconds, and all forty opened. On December 24 both had stayed under 11 seconds. This time the keeper ran on our Mac next to other work. We haven't found out
+whether that is the reason. In the run at real prices, the keeper on our server filled orders 4 to 5 seconds after their price.
 
 ### December 31 judge fixes
 
@@ -48,11 +62,11 @@ opened [`d23184a9`](https://stellar.expert/explorer/testnet/tx/d23184a9a549362f2
 December 30, 2026, 22:05 UTC: all 298 offline tests passed on `d948aa0`: 134 of the SDK, 61 of the keeper, 60 of the reporters
 and 43 of the page. The 42 live checks passed too. GitHub Actions ran the contract and offline tests on the same commit, and passed. [Three splits and a crash](docs/SPLITS.md) replay with `pnpm splits`. [2,190 Cover windows](docs/COVER.md) replay with `pnpm cover:year`. Both use saved prices. The hourly helper reproduced all 168 existing one-day liquidation counts.
 
-`pnpm test:splits` shows the pause and the price after a split, `pnpm test:cover` buys and closes a Cover, and `pnpm test:cheat` tries seven lies on a computer and a phone. All ran on December 30, 2026 against a fresh local build.
+`pnpm test:splits` shows the pause and the price after a split, `pnpm test:cover` buys and closes a Cover, and `pnpm test:checks` sends the seven calls of /checks on a computer and a phone. All ran on December 30, 2026 against a fresh local build.
 
 The app itself, in Chrome: `pnpm test:wallet`, 54 checks ([below](#a-wallet-that-speaks-freighters-protocol)), and
 `pnpm test:widths`, 21 screens at eight widths ([below](#every-screen-at-eight-widths)). `pnpm test:play` walks [/play](https://mochlos-stellar.vercel.app/play) from the first page to
-the refused attack: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
+the refused price: 70 seconds on Dec 30 2026, with 10 USDC long SPY at 20x [opened](https://stellar.expert/explorer/testnet/tx/0b5fc9305047589c4543a511aefe8f385d2af8c076fc21f49d6e6076bea1c58a), [closed](https://stellar.expert/explorer/testnet/tx/f38e09b6e3655c632b6250d6941c13c99a0c483b30f70893df887ee579c12337) with 9.78 back, and a
 forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd44879cd99e22c2ddc40d7a943a6e608a11afd7d8203fa937816155). Then on a phone, stopped halfway and taken up again.
 `pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back.
 The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
@@ -66,10 +80,10 @@ The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live
 
 The [comparison script](packages/keeper/src/verify-code.ts) checks seven Blend deployments against the hashes in
 [SHA256SUMS](contracts/vendor/blend/SHA256SUMS). For Mochlos it builds the current source and uses `91921b2` for the earlier funds,
-desk, adapter and notes contract, and `50aff1d` for the first Trade. The December 26 Mac run below reported all 32 matches.
+desk, adapter and notes contract, and `50aff1d` for the first Trade. All 34 matched on January 1, 2027.
 
 Use Rust 1.94.0 with `wasm32v1-none` and Stellar CLI 30.1.0 for these builds. A mismatch fails the command.
-Missing matching tools can skip all 25 Mochlos comparisons. Missing Git history can skip the earlier builds.
+Missing matching tools can skip all 27 Mochlos comparisons. Missing Git history can skip the earlier builds.
 Check for `NOT COMPARED` and read the final count. The fresh-clone workflow installs Rust but does not install Stellar CLI.
 
 ## A fresh clone, on another machine
@@ -212,7 +226,7 @@ No mocks: they talk to `https://soroban-testnet.stellar.org` and send real trans
   Blend's limit. When the price made one unhealthy, Blend refused 59% and accepted the 57% our model named ([`cb1e241d`](https://stellar.expert/explorer/testnet/tx/cb1e241d3905011b5b4c0091c877b9fb4583377890c9829a9c26c03be58f1e66)).
   Bought 186 ledgers into the auction ([`4478a983`](https://stellar.expert/explorer/testnet/tx/4478a983d5d61db4998aed3bfe080472e317a5c91074e6a288aa7bd7915d6765)), it cost the loan $46.9966 of collateral for $46.0971 of debt; the model says the same
   to the fourth decimal. The interest it owed was within 5% of the model.
-- **Trade refusals** (7 tests): [seven attempts](packages/sdk/test/testnet/cheat.testnet.test.ts) must fail on the ledger for the expected reasons.
+- **Trade refusals** (7 tests): [seven calls](packages/sdk/test/testnet/cheat.testnet.test.ts) must fail on the ledger for the expected reasons.
 - **Agent tools** (16 tests, 3 of them about Trade): each tool the chat can call answers from testnet, and the one that sends is refused by
   default.
 
