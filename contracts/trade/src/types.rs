@@ -63,12 +63,15 @@ pub struct Market {
     pub tolerance_bps: u32,
     /// How much worse than the tick a position opens. Closing has none.
     pub spread_bps: u32,
-    /// The largest single position, as a share of the pool (10000 = as large as the pool).
+    /// The largest single position, as a share of this ticker's pool (10000 = as large as the pool).
     pub largest_bps: u32,
-    /// All positions of this ticker together, as a share of the pool.
+    /// All positions of this ticker together, as a share of its pool.
     pub total_bps: u32,
-    /// Longs minus shorts of this ticker, either way, as a share of the pool.
+    /// Longs minus shorts of this ticker, either way, as a share of its pool.
     pub net_bps: u32,
+    /// For these three shares a pool counts up to this many USDC. Anybody can make a pool larger, and the exchanges that the price
+    /// is read from don't get any deeper by that.
+    pub counted: i128,
 }
 
 /// Sums over all open positions of one ticker on one side.
@@ -90,7 +93,10 @@ pub struct Book {
     pub short: Side,
 }
 
-/// Every USDC the contract holds is in exactly one of `usdc`, `stakes`, `waiting` and `owed`.
+/// One ticker's pool. It is the other side of that ticker's positions and of no others.
+///
+/// Every USDC the contract holds is in exactly one of `usdc`, `stakes` and `waiting` of one pool, or owed to somebody who couldn't
+/// receive it (`owed`).
 #[contracttype]
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Pool {
@@ -103,10 +109,9 @@ pub struct Pool {
     pub stakes: i128,
     /// Orders that aren't filled and deposits that aren't settled yet.
     pub waiting: i128,
-    /// Payouts whose owner couldn't receive USDC.
-    pub owed: i128,
-    /// The admin stopped new positions. Closing always works.
-    pub stopped: bool,
+    /// All fees that came into it so far, less what went to those who brought the ticks. Only a count: the money is in `usdc`.
+    /// A position that lost all of its stake pays no fee, but who closed it is paid, so this can go down a little.
+    pub fees: i128,
 }
 
 #[contracttype]
@@ -214,7 +219,7 @@ pub struct Lp {
     pub since: u64,
 }
 
-/// What somebody asked of the pool: a deposit has `usdc`, a withdrawal has `shares`, and the other one is 0.
+/// What somebody asked of a pool: a deposit has `usdc`, a withdrawal has `shares`, and the other one is 0.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Ask {
@@ -231,18 +236,19 @@ pub struct Ask {
 pub enum Key {
     Config,
     Keys,
-    Pool,
+    Stopped,
     NextId,
     Tickers,
     Market(Symbol),
     Book(Symbol),
+    Pool(Symbol),
     Position(u64),
     /// Ids of a trader's orders and open positions.
     Active(Address),
     /// The newest ids of those that ended, newest first.
     Past(Address),
-    Lp(Address),
-    Ask(Address),
+    Lp(Symbol, Address),
+    Ask(Symbol, Address),
     Owed(Address),
 }
 
@@ -285,9 +291,9 @@ pub enum Error {
     /// The two ticks of a liquidation have to be 10 to 60 s apart.
     NotApart = 21,
     BadAmount = 22,
-    /// A request to the pool is still waiting for its tick.
+    /// A request to this pool is still waiting for its tick.
     AskedAlready = 23,
-    /// Nothing was asked of the pool.
+    /// Nothing was asked of this pool.
     NotAsked = 24,
     /// Shares can leave an hour after the last deposit.
     LpWait = 25,
@@ -381,11 +387,12 @@ pub struct OwedPaid {
     pub usdc: i128,
 }
 
-/// A request to the pool: `usdc` for shares, or `shares` for USDC.
+/// A request to a ticker's pool: `usdc` for shares, or `shares` for USDC.
 #[contractevent(topics = ["mochlos", "trade_pool_ask"])]
 pub struct PoolAsked {
     #[topic]
     pub lp: Address,
+    pub ticker: Symbol,
     pub usdc: i128,
     pub shares: i128,
     pub least: i128,
@@ -396,6 +403,7 @@ pub struct PoolAsked {
 pub struct PoolBack {
     #[topic]
     pub lp: Address,
+    pub ticker: Symbol,
     pub why: Why,
     pub usdc: i128,
     pub shares: i128,
@@ -405,6 +413,7 @@ pub struct PoolBack {
 pub struct PoolMoved {
     #[topic]
     pub lp: Address,
+    pub ticker: Symbol,
     pub usdc: i128,
     pub shares: i128,
 }

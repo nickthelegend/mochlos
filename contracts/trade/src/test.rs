@@ -3,6 +3,7 @@ extern crate std;
 use super::*;
 use ed25519_dalek::{Signer, SigningKey};
 use mochlos_stock_feed::{StockFeed, StockFeedClient};
+use core::cell::RefCell;
 use soroban_sdk::{
     symbol_short,
     testutils::{Address as _, Events as _, IssuerFlags, Ledger, MockAuth, MockAuthInvoke},
@@ -28,13 +29,15 @@ pub struct W {
     pub admin: Address,
     pub lp: Address,
     pub keeper: Address,
+    /// Everybody who ever got USDC here. Only they can be owed any.
+    pub people: RefCell<std::vec::Vec<Address>>,
 }
 
 pub fn market_of(ticker: Symbol) -> Market {
-    Market { ticker, max_leverage: 2_000, tolerance_bps: 30, spread_bps: 0, largest_bps: 5_000, total_bps: 20_000, net_bps: 10_000 }
+    Market { ticker, max_leverage: 2_000, tolerance_bps: 30, spread_bps: 0, largest_bps: 5_000, total_bps: 20_000, net_bps: 10_000, counted: i128::MAX / 50_000 }
 }
 
-/// A pool with 10,000 USDC, SPY and NVDA up to 20x, no spread.
+/// SPY and NVDA up to 20x, no spread, and a pool with 10,000 USDC for each of them.
 pub fn world() -> W {
     let env = Env::default();
     env.mock_all_auths();
@@ -62,12 +65,14 @@ pub fn world() -> W {
         admin,
         lp: Address::generate(&env),
         keeper: Address::generate(&env),
+        people: RefCell::default(),
         env,
     };
-    w.t.set_market(&market_of(SPY));
-    w.t.set_market(&market_of(NVDA));
-    w.mint(&w.lp, 10_000 * U);
-    w.put(&w.lp, 10_000 * U);
+    w.mint(&w.lp, 20_000 * U);
+    for ticker in [SPY, NVDA] {
+        w.t.set_market(&market_of(ticker.clone()));
+        w.t.ask_deposit(&w.lp, &ticker, &(10_000 * U), &0);
+    }
     w
 }
 
@@ -94,6 +99,9 @@ impl W {
     }
     pub fn mint(&self, to: &Address, usdc: i128) {
         self.sac().mint(to, &usdc);
+        if !self.people.borrow().contains(to) {
+            self.people.borrow_mut().push(to.clone());
+        }
     }
     pub fn trader(&self, usdc: i128) -> Address {
         let a = Address::generate(&self.env);
@@ -136,15 +144,22 @@ impl W {
     pub fn order(&self, who: &Address, long: bool, stake: i128, leverage: u32) -> u64 {
         self.t.open(who, &SPY, &long, &stake, &leverage, &0, &false, &0, &0)
     }
-    /// Into the pool while nothing is open, which is done at once.
+    /// Into SPY's pool while nothing is open, which is done at once.
     pub fn put(&self, lp: &Address, usdc: i128) -> i128 {
-        self.t.ask_deposit(lp, &usdc, &0)
+        self.t.ask_deposit(lp, &SPY, &usdc, &0)
     }
-    /// Moves on to the tick of what this person asked of the pool, and settles it at this price.
+    /// Moves on to the tick of what this person asked of SPY's pool, and settles it at this price.
     pub fn settled(&self, lp: &Address, price: i128) -> i128 {
-        let at = first_tick(self.t.ask(lp).unwrap().asked);
+        let at = first_tick(self.t.ask(lp, &SPY).unwrap().asked);
         self.at(at + 4);
-        let got = self.t.settle_ask(lp, &Some(self.tick(at, price)));
+        let got = self.t.settle_ask(lp, &SPY, &Some(self.tick(at, price)));
+        self.check();
+        got
+    }
+    /// What this person asked of SPY's pool, after its tick can't come any more.
+    pub fn settled_late(&self, lp: &Address) -> i128 {
+        self.at(self.now().max(first_tick(self.t.ask(lp, &SPY).unwrap().asked) + WINDOW + 1));
+        let got = self.t.settle_ask(lp, &SPY, &None);
         self.check();
         got
     }
@@ -175,11 +190,16 @@ impl W {
         self.at(t + 12);
         (self.tick(t, a), self.tick(t + 10, b))
     }
-    /// Holds after every call: every USDC is in exactly one place, and what positions could win is there.
+    /// Holds after every call: every USDC is in exactly one pool or owed to somebody, and what positions could win is in their own
+    /// pool, whatever the others have.
     pub fn check(&self) {
-        let p = self.t.pool();
-        assert_eq!(self.usdc.balance(&self.t.address), p.usdc + p.stakes + p.waiting + p.owed, "every USDC in one place");
-        assert!(p.usdc >= p.locked && p.locked >= 0 && p.stakes >= 0 && p.waiting >= 0 && p.owed >= 0, "{p:?}");
+        let mut held: i128 = self.people.borrow().iter().map(|a| self.t.owed(a)).sum();
+        for (m, b, p) in self.t.markets().iter() {
+            held += p.usdc + p.stakes + p.waiting;
+            assert!(p.usdc >= p.locked && p.locked >= 0 && p.stakes >= 0 && p.waiting >= 0, "{:?} {p:?}", m.ticker);
+            assert_eq!((p.locked, p.stakes), (b.long.max_win + b.short.max_win, b.long.stake + b.short.stake), "{:?}", m.ticker);
+        }
+        assert_eq!(self.usdc.balance(&self.t.address), held, "every USDC in one place");
     }
 }
 
@@ -191,7 +211,7 @@ fn opens_at_the_first_tick_after_the_ledger_that_took_it_and_at_no_other() {
     let a = w.trader(100 * U);
     w.at(T0 + 3);
     let id = w.order(&a, true, 100 * U, 2_000);
-    assert_eq!((w.usdc.balance(&a), w.t.pool().waiting), (0, 100 * U));
+    assert_eq!((w.usdc.balance(&a), w.t.pool(&SPY).waiting), (0, 100 * U));
     // T0 was before it, T0 + 20 comes after the first
     w.at(T0 + 21);
     refused!(w.t.try_fill(&id, &w.tick(T0, 700 * D), &w.keeper), Error::WrongTick);
@@ -201,7 +221,7 @@ fn opens_at_the_first_tick_after_the_ledger_that_took_it_and_at_no_other() {
     assert_eq!((p.entry, p.size, p.opened), (700 * D, 2_000 * U, T0 + 10));
     // 0.05% of 2,000 is 1 USDC; the caller gets 0.02 of it
     assert_eq!((p.stake, p.fees, p.max_win), (99 * U, U, 500 * U));
-    let pool = w.t.pool();
+    let pool = w.t.pool(&SPY);
     assert_eq!((pool.waiting, pool.stakes, pool.locked), (0, 99 * U, 500 * U));
     assert_eq!((w.usdc.balance(&w.keeper), pool.usdc), (REWARD, 10_000 * U + U - REWARD));
     w.check();
@@ -321,7 +341,7 @@ fn every_win_is_locked_before_it_opens() {
     w.at(T0 + 12);
     assert_eq!(ids.map(|id| w.t.fill(&id, &t, &w.keeper)), [State::Open, State::Open, State::Back]);
     assert_eq!(w.t.position(&ids[2]).why, Why::Full);
-    assert_eq!(w.t.pool().locked, 7_500 * U);
+    assert_eq!(w.t.pool(&SPY).locked, 7_500 * U);
     refused!(w.t.try_open(&a, &SPY, &true, &(10 * U), &2_000, &0, &false, &0, &0), Error::Full);
     w.check();
     // both win all they can, and are paid in full
@@ -385,8 +405,8 @@ fn a_long_and_a_short_get_what_the_move_is_worth() {
         assert_eq!(got, about(98 * U + moved * 20 * U - held, got), "{long} {price}");
         assert_eq!((p.state, p.why, p.exit, p.paid, p.size, p.stake), (State::Closed, Why::Asked, price * D, got, 0, 0));
         assert_eq!(p.fees, 2 * U + held);
-        assert_eq!((w.t.pool().locked, w.t.pool().stakes), (0, 0));
-        assert_eq!(w.t.pool().usdc, 10_100 * U - got - 2 * REWARD);
+        assert_eq!((w.t.pool(&SPY).locked, w.t.pool(&SPY).stakes), (0, 0));
+        assert_eq!(w.t.pool(&SPY).usdc, 10_100 * U - got - 2 * REWARD);
     }
 }
 
@@ -538,7 +558,7 @@ fn seven_days_without_a_price_give_the_stake_back_as_it_is() {
     let w = world();
     let a = w.trader(1_000 * U);
     let (id, half) = (w.opened(&a, true, 100 * U, 2_000, 700 * D), w.opened(&a, false, 100 * U, 1_000, 700 * D));
-    let (before, pool) = (w.usdc.balance(&a), w.t.pool());
+    let (before, pool) = (w.usdc.balance(&a), w.t.pool(&SPY));
     refused!(w.t.try_refund(&id), Error::WrongState);
     w.t.close(&id, &10_000);
     w.t.close(&half, &5_000);
@@ -563,8 +583,8 @@ fn seven_days_without_a_price_give_the_stake_back_as_it_is() {
     assert_eq!((q.state, q.closing_bps, q.close_since, q.size), (State::Open, 0, 0, 500 * U));
     assert_eq!(w.usdc.balance(&a) - before, 99 * U + p.stake / 2);
     // the pool neither won nor lost anything
-    assert_eq!(w.t.pool().usdc, pool.usdc);
-    assert_eq!(w.t.pool().locked, q.max_win);
+    assert_eq!(w.t.pool(&SPY).usdc, pool.usdc);
+    assert_eq!(w.t.pool(&SPY).locked, q.max_win);
     w.check();
     refused!(w.t.try_refund(&id), Error::WrongState);
     refused!(w.t.try_refund(&half), Error::WrongState);
@@ -805,7 +825,7 @@ fn a_gap_past_the_line_is_the_pools_loss_and_no_winners() {
     let (a, b, c) = (w.trader(100 * U), w.trader(100 * U), w.trader(100 * U));
     let longs = [w.opened(&a, true, 100 * U, 2_000, 700 * D), w.opened(&b, true, 100 * U, 2_000, 700 * D)];
     let short = w.opened(&c, false, 100 * U, 1_000, 700 * D);
-    let before = w.t.pool().usdc;
+    let before = w.t.pool(&SPY).usdc;
     let (x, y) = w.next_two(644 * D, 644 * D);
     for id in longs {
         assert_eq!(w.t.liquidate(&id, &x, &y, &w.keeper), 0);
@@ -813,7 +833,7 @@ fn a_gap_past_the_line_is_the_pools_loss_and_no_winners() {
         assert_eq!((p.state, p.paid, w.usdc.balance(&p.owner)), (State::Liquidated, 0, 0));
     }
     // the pool got two stakes of 99, and no debt from anybody
-    assert_eq!(w.t.pool().usdc - before, 198 * U - 2 * REWARD);
+    assert_eq!(w.t.pool(&SPY).usdc - before, 198 * U - 2 * REWARD);
     let got = w.closed(short, 644 * D);
     let p = w.t.position(&short);
     assert_eq!(got, about(995 * U / 10 + 80 * U - U / 2 - hold_fee(1_000 * U, p.ended - p.opened), got));
@@ -836,7 +856,7 @@ fn both_sides_at_once_over_a_gap_cost_the_pool_what_the_limits_allow() {
     }
     refused!(w.t.try_open(&a, &SPY, &true, &(2 * U), &2_000, &0, &false, &0, &0), Error::Full);
     let b = w.t.markets().get(0).unwrap().1;
-    let before = w.t.pool().usdc;
+    let before = w.t.pool(&SPY).usdc;
     let (x, y) = w.next_two(644 * D, 644 * D);
     for id in longs {
         assert_eq!(w.t.liquidate(&id, &x, &y, &w.keeper), 0);
@@ -847,7 +867,7 @@ fn both_sides_at_once_over_a_gap_cost_the_pool_what_the_limits_allow() {
         let p = w.t.position(&id);
         assert!(w.closed(id, 644 * D) > p.stake + p.size * 79 / 1_000);
     }
-    let lost = before - w.t.pool().usdc;
+    let lost = before - w.t.pool(&SPY).usdc;
     // 8% of 2,000 won, two stakes of 49.50 lost: 61 of 10,000
     assert_eq!((b.short.size * 8 / 100, b.long.stake), (160 * U, 99 * U));
     assert!(lost > 58 * U && lost < 61 * U, "{lost}");
@@ -1022,7 +1042,7 @@ fn a_tick_for_another_copy_of_the_contract_is_refused() {
     let copy = TradeClient::new(&w.env, &w.env.register(Trade, (w.admin.clone(), c.usdc, c.feed)));
     copy.set_market(&market_of(SPY));
     w.mint(&w.lp, 1_000 * U);
-    copy.ask_deposit(&w.lp, &(1_000 * U), &0);
+    copy.ask_deposit(&w.lp, &SPY, &(1_000 * U), &0);
     let a = w.trader(100 * U);
     let id = copy.open(&a, &SPY, &true, &(10 * U), &2_000, &0, &false, &0, &0);
     w.at(T0 + 12);
@@ -1251,8 +1271,8 @@ fn only_the_owner_touches_a_position_and_only_the_admin_the_limits() {
     needs_owner!("add", try_add, open, U);
     needs_owner!("exits", try_exits, open, 0i128, 0i128);
     needs_owner!("open", try_open, a, SPY, true, U, 200u32, 0i128, false, 0i128, 0i128);
-    needs_owner!("ask_deposit", try_ask_deposit, w.lp, 10 * U, 0i128);
-    needs_owner!("ask_withdraw", try_ask_withdraw, w.lp, U, 0i128);
+    needs_owner!("ask_deposit", try_ask_deposit, w.lp, SPY, 10 * U, 0i128);
+    needs_owner!("ask_withdraw", try_ask_withdraw, w.lp, SPY, U, 0i128);
     needs_owner!("set_market", try_set_market, market_of(SPY));
     needs_owner!("stop_new", try_stop_new, true);
 }
@@ -1264,7 +1284,7 @@ fn the_admin_changes_new_positions_and_no_open_one() {
     let id = w.opened(&a, true, 100 * U, 2_000, 700 * D);
     let before = w.t.position(&id);
     // as tight and as low as the settings go, and stopped
-    w.t.set_market(&Market { ticker: SPY, max_leverage: 0, tolerance_bps: 5, spread_bps: 100, largest_bps: 0, total_bps: 0, net_bps: 0 });
+    w.t.set_market(&Market { ticker: SPY, max_leverage: 0, tolerance_bps: 5, spread_bps: 100, largest_bps: 0, total_bps: 0, net_bps: 0, counted: 1 });
     w.t.stop_new(&true);
     assert_eq!(w.t.position(&id), before);
     refused!(w.t.try_open(&a, &SPY, &true, &(10 * U), &200, &0, &false, &0, &0), Error::Stopped);
@@ -1349,6 +1369,7 @@ fn settings_have_bounds() {
         Market { largest_bps: 20_001, ..m.clone() },
         Market { net_bps: 20_001, ..m.clone() },
         Market { total_bps: 50_001, ..m.clone() },
+        Market { counted: 0, ..m.clone() },
     ] {
         refused!(w.t.try_set_market(&bad), Error::BadMarket);
     }
@@ -1375,13 +1396,13 @@ fn a_trader_who_cant_receive_is_owed_it_and_holds_nobody_up() {
     w.at(at);
     w.t.trigger(&id, &w.tick(at, 690 * D), &w.keeper);
     let owed = w.t.owed(&a);
-    assert_eq!((owed, w.t.pool().owed), (100 * U + w.t.position(&id).paid, owed));
+    assert_eq!(owed, 100 * U + w.t.position(&id).paid);
     w.check();
     refused!(w.t.try_claim(&a), Error::CannotReceive);
     assert_eq!(w.t.owed(&a), owed);
     w.sac().set_authorized(&a, &true);
     assert_eq!(w.t.claim(&a), owed);
-    assert_eq!((w.usdc.balance(&a), w.t.pool().owed), (owed, 0));
+    assert_eq!((w.usdc.balance(&a), w.t.owed(&a)), (owed, 0));
     refused!(w.t.try_claim(&a), Error::NothingOwed);
     w.check();
 }
@@ -1393,7 +1414,7 @@ fn a_caller_who_cant_receive_the_reward_leaves_it_to_the_pool() {
     w.mint(&w.keeper, U);
     w.sac().set_authorized(&w.keeper, &false);
     let id = w.opened(&a, true, 100 * U, 2_000, 700 * D);
-    assert_eq!(w.t.pool().usdc, 10_001 * U);
+    assert_eq!(w.t.pool(&SPY).usdc, 10_001 * U);
     // nor does the contract itself get one
     w.t.close(&id, &10_000);
     let at = first_tick(w.now());
@@ -1406,11 +1427,11 @@ fn a_caller_who_cant_receive_the_reward_leaves_it_to_the_pool() {
 #[test]
 fn somebody_who_leaves_the_pool_and_cant_receive_is_owed_it() {
     let (w, b, _) = two_and_a_long();
-    w.t.ask_withdraw(&b, &(1_000 * U), &0);
+    w.t.ask_withdraw(&b, &SPY, &(1_000 * U), &0);
     w.sac().set_authorized(&b, &false);
     let got = w.settled(&b, 700 * D);
     assert!(got > 990 * U);
-    assert_eq!((w.t.owed(&b), w.t.pool().owed), (got, got));
+    assert_eq!(w.t.owed(&b), got);
     w.sac().set_authorized(&b, &true);
     w.t.claim(&b);
     w.check();
@@ -1434,16 +1455,16 @@ fn the_ends_of_every_scale() {
                 let p = w.t.position(&id);
                 // the pool's value at that price, both ways
                 w.at(T0 + 3_700);
-                w.t.ask_withdraw(&b, &(1_000 * U), &0);
+                w.t.ask_withdraw(&b, &SPY, &(1_000 * U), &0);
                 w.settled(&b, exit);
-                w.t.ask_deposit(&b, &(10 * U), &0);
+                w.t.ask_deposit(&b, &SPY, &(10 * U), &0);
                 let at = first_tick(w.now());
                 w.at(at);
-                if let Err(e) = w.t.try_settle_ask(&b, &Some(w.tick(at, exit))) {
+                if let Err(e) = w.t.try_settle_ask(&b, &SPY, &Some(w.tick(at, exit))) {
                     // the price of something grew a thousandfold and more: the sums don't take that, so the deposit goes back
                     assert!(e.unwrap() == err(Error::NoPrice) && exit > entry * 1_000, "{entry} {exit}");
                     w.at(at + WINDOW + 1);
-                    assert_eq!(w.t.settle_ask(&b, &None), 0);
+                    assert_eq!(w.t.settle_ask(&b, &SPY, &None), 0);
                 }
                 // a third, then the rest, a year later
                 w.t.close(&id, &3_333);
@@ -1454,7 +1475,7 @@ fn the_ends_of_every_scale() {
                 }
                 let q = w.t.position(&id);
                 assert!(q.state == State::Closed && q.paid <= p.stake + p.max_win && q.paid >= 0, "{q:?}");
-                assert_eq!((w.t.pool().locked, w.t.pool().stakes), (0, 0));
+                assert_eq!((w.t.pool(&SPY).locked, w.t.pool(&SPY).stakes), (0, 0));
                 assert_eq!(w.t.markets().get(0).unwrap().1, Book::default());
             }
         }
@@ -1478,13 +1499,13 @@ fn two_and_a_long() -> (W, Address, u64) {
 fn with_nothing_open_the_pool_needs_no_tick() {
     let w = world();
     let b = w.trader(1_000 * U);
-    assert_eq!(w.t.ask_deposit(&b, &(1_000 * U), &(1_000 * U)), 1_000 * U);
-    assert_eq!((w.t.ask(&b), w.t.lp(&b).shares, w.t.pool().waiting), (None, 1_000 * U, 0));
+    assert_eq!(w.t.ask_deposit(&b, &SPY, &(1_000 * U), &(1_000 * U)), 1_000 * U);
+    assert_eq!((w.t.ask(&b, &SPY), w.t.lp(&b, &SPY).shares, w.t.pool(&SPY).waiting), (None, 1_000 * U, 0));
     // an order that only waits isn't open
     let a = w.trader(100 * U);
     let id = w.order(&a, true, 100 * U, 1_000);
     w.at(T0 + 3_600);
-    let got = w.t.ask_withdraw(&b, &(500 * U), &0);
+    let got = w.t.ask_withdraw(&b, &SPY, &(500 * U), &0);
     assert_eq!((got, w.usdc.balance(&b)), (floor(500 * U, 9_990, 10_000), got));
     w.t.cancel(&id);
     w.check();
@@ -1496,22 +1517,22 @@ fn the_pool_settles_at_the_first_tick_after_it_was_asked_and_at_no_other() {
     let t = w.now() / 10 * 10;
     // 700 so far. The next tick says 721, and everybody can see it before the one that counts
     w.at(t + 11);
-    let shares = w.t.lp(&b).shares;
-    assert_eq!(w.t.ask_withdraw(&b, &shares, &0), 0);
-    assert_eq!((w.t.ask(&b).unwrap().asked, w.t.lp(&b).shares), (t + 11, shares));
+    let shares = w.t.lp(&b, &SPY).shares;
+    assert_eq!(w.t.ask_withdraw(&b, &SPY, &shares, &0), 0);
+    assert_eq!((w.t.ask(&b, &SPY).unwrap().asked, w.t.lp(&b, &SPY).shares), (t + 11, shares));
     w.at(t + 21);
     for (at, price) in [(t, 700), (t + 10, 721), (t + 30, 721)] {
-        refused!(w.t.try_settle_ask(&b, &Some(w.tick(at, price * D))), Error::WrongTick);
+        refused!(w.t.try_settle_ask(&b, &SPY, &Some(w.tick(at, price * D))), Error::WrongTick);
     }
-    refused!(w.t.try_settle_ask(&b, &None), Error::TooEarly);
+    refused!(w.t.try_settle_ask(&b, &SPY, &None), Error::TooEarly);
     // anybody brings the right one
     w.env.set_auths(&[]);
-    let pool = w.t.pool();
-    let got = w.t.settle_ask(&b, &Some(w.tick(t + 20, 721 * D)));
+    let pool = w.t.pool(&SPY);
+    let got = w.t.settle_ask(&b, &SPY, &Some(w.tick(t + 20, 721 * D)));
     // the long won 3% of 10,000: that isn't theirs any more
     assert_eq!(got, about(floor(floor(shares, pool.usdc - 300 * U, pool.shares), 9_990, 10_000), got));
-    assert_eq!((w.t.ask(&b), w.t.lp(&b).shares, w.usdc.balance(&b)), (None, 0, 10_000 * U + got));
-    refused!(w.t.try_settle_ask(&b, &Some(w.tick(t + 20, 721 * D))), Error::NotAsked);
+    assert_eq!((w.t.ask(&b, &SPY), w.t.lp(&b, &SPY).shares, w.usdc.balance(&b)), (None, 0, 10_000 * U + got));
+    refused!(w.t.try_settle_ask(&b, &SPY, &Some(w.tick(t + 20, 721 * D))), Error::NotAsked);
     w.check();
 }
 
@@ -1519,56 +1540,56 @@ fn the_pool_settles_at_the_first_tick_after_it_was_asked_and_at_no_other() {
 fn a_share_is_worth_the_pool_with_what_traders_lost_and_without_what_they_won() {
     for (price, won) in [(714, 200), (700, 0), (686, -200)] {
         let (w, b, _) = two_and_a_long();
-        let base = w.t.pool();
-        assert_eq!(w.t.ask_deposit(&b, &(1_000 * U), &0), 0);
+        let base = w.t.pool(&SPY);
+        assert_eq!(w.t.ask_deposit(&b, &SPY, &(1_000 * U), &0), 0);
         // apart from the pool until it is settled
-        assert_eq!((w.t.pool().waiting, w.t.pool().usdc), (1_000 * U, base.usdc));
-        refused!(w.t.try_ask_deposit(&b, &(1_000 * U), &0), Error::AskedAlready);
-        refused!(w.t.try_ask_withdraw(&b, &U, &0), Error::AskedAlready);
+        assert_eq!((w.t.pool(&SPY).waiting, w.t.pool(&SPY).usdc), (1_000 * U, base.usdc));
+        refused!(w.t.try_ask_deposit(&b, &SPY, &(1_000 * U), &0), Error::AskedAlready);
+        refused!(w.t.try_ask_withdraw(&b, &SPY, &U, &0), Error::AskedAlready);
         let got = w.settled(&b, price * D);
         let held = ceil(10_000 * U * (w.now() - T0 - 4_010) as i128, HOUR_PPM, 3_600_000_000);
         let worth = |won: i128| floor(1_000 * U, base.shares, base.usdc - won + held);
         // a hundred-millionth more or less: units are rounded for the pool
         assert!(got <= worth(won * U - 1) && got >= worth(won * U + 1) - 1, "{got} {}", worth(won * U));
-        assert_eq!((w.t.pool().waiting, w.t.pool().usdc), (0, base.usdc + 1_000 * U));
+        assert_eq!((w.t.pool(&SPY).waiting, w.t.pool(&SPY).usdc), (0, base.usdc + 1_000 * U));
         // that starts the hour again, for all of them
-        refused!(w.t.try_ask_withdraw(&b, &U, &0), Error::LpWait);
+        refused!(w.t.try_ask_withdraw(&b, &SPY, &U, &0), Error::LpWait);
     }
 }
 
 #[test]
 fn less_than_they_asked_for_and_locked_money_go_back() {
     let (w, b, id) = two_and_a_long();
-    let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b).shares);
+    let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b, &SPY).shares);
     let events = |why: Why, usdc: i128, shares: i128| {
-        let e = PoolBack { lp: b.clone(), why, usdc, shares };
+        let e = PoolBack { lp: b.clone(), ticker: SPY, why, usdc, shares };
         assert!(w.env.events().all().filter_by_contract(&w.t.address).events().contains(&e.to_xdr(&w.env, &w.t.address)), "{why:?}");
     };
     // the price falls and the pool gets dearer: fewer shares than they wanted
-    w.t.ask_deposit(&b, &(1_000 * U), &(1_000 * U));
+    w.t.ask_deposit(&b, &SPY, &(1_000 * U), &(1_000 * U));
     let at = first_tick(w.now());
     w.at(at);
-    assert_eq!(w.t.settle_ask(&b, &Some(w.tick(at, 690 * D))), 0);
+    assert_eq!(w.t.settle_ask(&b, &SPY, &Some(w.tick(at, 690 * D))), 0);
     events(Why::Limit, 1_000 * U, 0);
-    assert_eq!((w.usdc.balance(&b), w.t.lp(&b).shares), (usdc, shares));
+    assert_eq!((w.usdc.balance(&b), w.t.lp(&b, &SPY).shares), (usdc, shares));
     // it rises, and less comes out than they wanted
-    w.t.ask_withdraw(&b, &shares, &(9_980 * U));
+    w.t.ask_withdraw(&b, &SPY, &shares, &(9_980 * U));
     let at = first_tick(w.now());
     w.at(at);
-    assert_eq!(w.t.settle_ask(&b, &Some(w.tick(at, 714 * D))), 0);
+    assert_eq!(w.t.settle_ask(&b, &SPY, &Some(w.tick(at, 714 * D))), 0);
     events(Why::Limit, 0, shares);
     // 5,000 are locked, the first one leaves with 9,900: 5,100 are free, not 9,980
-    w.t.ask_withdraw(&w.lp, &w.t.lp(&w.lp).shares, &0);
+    w.t.ask_withdraw(&w.lp, &SPY, &w.t.lp(&w.lp, &SPY).shares, &0);
     assert!(w.settled(&w.lp, 700 * D) > 9_900 * U);
-    w.t.ask_withdraw(&b, &shares, &0);
+    w.t.ask_withdraw(&b, &SPY, &shares, &0);
     let at = first_tick(w.now());
     w.at(at);
-    assert_eq!(w.t.settle_ask(&b, &Some(w.tick(at, 700 * D))), 0);
+    assert_eq!(w.t.settle_ask(&b, &SPY, &Some(w.tick(at, 700 * D))), 0);
     events(Why::Locked, 0, shares);
-    assert_eq!((w.usdc.balance(&b), w.t.lp(&b).shares), (usdc, shares));
+    assert_eq!((w.usdc.balance(&b), w.t.lp(&b, &SPY).shares), (usdc, shares));
     w.check();
     // half of it fits
-    w.t.ask_withdraw(&b, &(shares / 2), &(4_900 * U));
+    w.t.ask_withdraw(&b, &SPY, &(shares / 2), &(4_900 * U));
     assert!(w.settled(&b, 700 * D) > 4_900 * U);
     w.closed(id, 700 * D);
 }
@@ -1576,26 +1597,26 @@ fn less_than_they_asked_for_and_locked_money_go_back() {
 #[test]
 fn the_pool_while_there_is_no_price() {
     let (w, b, _) = two_and_a_long();
-    let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b).shares);
+    let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b, &SPY).shares);
     // a deposit waits for as long as its tick can come, and goes back then
-    w.t.ask_deposit(&b, &(1_000 * U), &0);
+    w.t.ask_deposit(&b, &SPY, &(1_000 * U), &0);
     let at = first_tick(w.now());
     w.at(at + WINDOW);
     for said in [[700 * D, 0, 0], [700 * D, 7_071 * D / 10, 0]] {
-        refused!(w.t.try_settle_ask(&b, &Some(w.three(at, said))), Error::NoPrice);
+        refused!(w.t.try_settle_ask(&b, &SPY, &Some(w.three(at, said))), Error::NoPrice);
     }
     w.at(at + WINDOW + 1);
-    refused!(w.t.try_settle_ask(&b, &Some(w.tick(at, 700 * D))), Error::TooLate);
-    assert_eq!(w.t.settle_ask(&b, &None), 0);
-    assert_eq!((w.usdc.balance(&b), w.t.pool().waiting), (usdc, 0));
+    refused!(w.t.try_settle_ask(&b, &SPY, &Some(w.tick(at, 700 * D))), Error::TooLate);
+    assert_eq!(w.t.settle_ask(&b, &SPY, &None), 0);
+    assert_eq!((w.usdc.balance(&b), w.t.pool(&SPY).waiting), (usdc, 0));
 
     // a withdrawal counts the long as if it won all it can, but not below what its owner wanted at least
-    let worst = floor(floor(shares / 10, w.t.pool().usdc - w.t.pool().locked, w.t.pool().shares), 9_990, 10_000);
-    w.t.ask_withdraw(&b, &(shares / 10), &(worst + 1));
+    let worst = floor(floor(shares / 10, w.t.pool(&SPY).usdc - w.t.pool(&SPY).locked, w.t.pool(&SPY).shares), 9_990, 10_000);
+    w.t.ask_withdraw(&b, &SPY, &(shares / 10), &(worst + 1));
     let at = first_tick(w.now());
     w.at(at);
-    assert_eq!(w.t.settle_ask(&b, &Some(w.three(at, [0; 3]))), 0);
-    assert_eq!((w.usdc.balance(&b), w.t.lp(&b).shares), (usdc, shares));
+    assert_eq!(w.t.settle_ask(&b, &SPY, &Some(w.three(at, [0; 3]))), 0);
+    assert_eq!((w.usdc.balance(&b), w.t.lp(&b, &SPY).shares), (usdc, shares));
     w.check();
 }
 
@@ -1617,35 +1638,35 @@ fn only_its_owner_settles_a_withdrawal_without_a_price() {
     ];
     for (name, late, tick) in cases {
         let (w, b, _) = two_and_a_long();
-        let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b).shares);
-        let pool = w.t.pool();
-        w.t.ask_withdraw(&b, &(shares / 10), &0);
-        let (ask, at) = (w.t.ask(&b), first_tick(w.now()));
+        let (usdc, shares) = (w.usdc.balance(&b), w.t.lp(&b, &SPY).shares);
+        let pool = w.t.pool(&SPY);
+        w.t.ask_withdraw(&b, &SPY, &(shares / 10), &0);
+        let (ask, at) = (w.t.ask(&b, &SPY), first_tick(w.now()));
         w.at(at + late);
         let t = tick(&w, at);
         // a stranger, and somebody who signs for themselves
         w.env.set_auths(&[]);
-        assert!(w.t.try_settle_ask(&b, &t).is_err(), "{name}");
-        let args = (b.clone(), t.clone()).into_val(&w.env);
+        assert!(w.t.try_settle_ask(&b, &SPY, &t).is_err(), "{name}");
+        let args = (b.clone(), SPY, t.clone()).into_val(&w.env);
         let invoke = MockAuthInvoke { contract: &w.t.address, fn_name: "settle_ask", args, sub_invokes: &[] };
         w.env.mock_auths(&[MockAuth { address: &w.keeper, invoke: &invoke }]);
-        assert!(w.t.try_settle_ask(&b, &t).is_err(), "{name}");
-        assert_eq!((w.t.ask(&b), w.t.lp(&b).shares, w.usdc.balance(&b), w.t.pool()), (ask, shares, usdc, pool.clone()), "{name}");
+        assert!(w.t.try_settle_ask(&b, &SPY, &t).is_err(), "{name}");
+        assert_eq!((w.t.ask(&b, &SPY), w.t.lp(&b, &SPY).shares, w.usdc.balance(&b), w.t.pool(&SPY)), (ask, shares, usdc, pool.clone()), "{name}");
         // the owner
         w.env.mock_auths(&[MockAuth { address: &b, invoke: &invoke }]);
-        let got = w.t.settle_ask(&b, &t);
+        let got = w.t.settle_ask(&b, &SPY, &t);
         assert_eq!(got, floor(floor(shares / 10, pool.usdc - pool.locked, pool.shares), 9_990, 10_000), "{name}");
-        assert_eq!((w.t.ask(&b), w.t.lp(&b).shares), (None, shares - shares / 10));
+        assert_eq!((w.t.ask(&b, &SPY), w.t.lp(&b, &SPY).shares), (None, shares - shares / 10));
         w.check();
     }
     // once nothing is open there is nothing to choose, and anybody may do it
     let (w, b, id) = two_and_a_long();
-    let shares = w.t.lp(&b).shares;
-    w.t.ask_withdraw(&b, &(shares / 10), &0);
+    let shares = w.t.lp(&b, &SPY).shares;
+    w.t.ask_withdraw(&b, &SPY, &(shares / 10), &0);
     w.closed(id, 700 * D);
     w.at(w.now() + WINDOW + 60);
     w.env.set_auths(&[]);
-    assert!(w.t.settle_ask(&b, &None) > 990 * U);
+    assert!(w.t.settle_ask(&b, &SPY, &None) > 990 * U);
 }
 
 /// Two leave with all they have and one comes, at the same tick, while a long is open or has just closed. Whoever is settled
@@ -1659,9 +1680,9 @@ fn the_order_of_requests_at_one_tick_hardly_matters() {
             let c = w.trader(5_000 * U);
             let who = [w.lp.clone(), b, c];
             for x in &who[..2] {
-                w.t.ask_withdraw(x, &(w.t.lp(x).shares / 2), &0);
+                w.t.ask_withdraw(x, &SPY, &(w.t.lp(x, &SPY).shares / 2), &0);
             }
-            w.t.ask_deposit(&who[2], &(5_000 * U), &0);
+            w.t.ask_deposit(&who[2], &SPY, &(5_000 * U), &0);
             if close {
                 w.t.close(&id, &10_000);
             }
@@ -1673,10 +1694,10 @@ fn the_order_of_requests_at_one_tick_hardly_matters() {
             }
             let mut got = [0; 3];
             for i in order {
-                got[i] = w.t.settle_ask(&who[i], &Some(t.clone()));
+                got[i] = w.t.settle_ask(&who[i], &SPY, &Some(t.clone()));
                 w.check();
             }
-            assert_eq!(w.t.pool().shares, who.iter().map(|x| w.t.lp(x).shares).sum::<i128>() + NOBODYS);
+            assert_eq!(w.t.pool(&SPY).shares, who.iter().map(|x| w.t.lp(x, &SPY).shares).sum::<i128>() + NOBODYS);
             all.push(got);
         }
         for i in 0..3 {
@@ -1692,14 +1713,14 @@ fn the_order_of_requests_at_one_tick_hardly_matters() {
 fn two_reports_make_a_withdrawal_worse_and_never_better() {
     let got = |left_out: Option<u32>| {
         let (w, b, _) = two_and_a_long();
-        w.t.ask_withdraw(&b, &(1_000 * U), &0);
+        w.t.ask_withdraw(&b, &SPY, &(1_000 * U), &0);
         let at = first_tick(w.now());
         w.at(at + ALL_THREE);
         let mut t = w.three(at, [6_995, 7_000, 7_010].map(|p| p * D / 10));
         if let Some(i) = left_out {
             t.reports.remove(i);
         }
-        w.t.settle_ask(&b, &Some(t))
+        w.t.settle_ask(&b, &SPY, &Some(t))
     };
     let all = got(None);
     for i in 0..3 {
@@ -1711,14 +1732,14 @@ fn two_reports_make_a_withdrawal_worse_and_never_better() {
 fn a_missed_request_makes_room_for_the_next() {
     let (w, b, _) = two_and_a_long();
     let usdc = w.usdc.balance(&b);
-    w.t.ask_deposit(&b, &(1_000 * U), &0);
+    w.t.ask_deposit(&b, &SPY, &(1_000 * U), &0);
     w.at(first_tick(w.now()) + WINDOW + 1);
     // the old one goes back by itself
-    w.t.ask_deposit(&b, &(300 * U), &0);
-    assert_eq!((w.usdc.balance(&b), w.t.pool().waiting), (usdc - 300 * U, 300 * U));
+    w.t.ask_deposit(&b, &SPY, &(300 * U), &0);
+    assert_eq!((w.usdc.balance(&b), w.t.pool(&SPY).waiting), (usdc - 300 * U, 300 * U));
     w.at(first_tick(w.now()) + WINDOW + 1);
-    w.t.ask_withdraw(&b, &(300 * U), &0);
-    assert_eq!((w.usdc.balance(&b), w.t.pool().waiting, w.t.ask(&b).unwrap().shares), (usdc, 0, 300 * U));
+    w.t.ask_withdraw(&b, &SPY, &(300 * U), &0);
+    assert_eq!((w.usdc.balance(&b), w.t.pool(&SPY).waiting, w.t.ask(&b, &SPY).unwrap().shares), (usdc, 0, 300 * U));
     w.check();
 }
 
@@ -1727,12 +1748,12 @@ fn a_missed_request_makes_room_for_the_next() {
 fn a_tight_tolerance_doesnt_make_leaving_dearer() {
     let (w, b, _) = two_and_a_long();
     w.t.set_market(&Market { tolerance_bps: 5, ..market_of(SPY) });
-    let pool = w.t.pool();
-    w.t.ask_withdraw(&b, &(1_000 * U), &0);
+    let pool = w.t.pool(&SPY);
+    w.t.ask_withdraw(&b, &SPY, &(1_000 * U), &0);
     let at = first_tick(w.now());
     w.at(at);
     // 0.4% apart: the worse one for whoever leaves, 703 of 700, is what the long has won
-    let got = w.t.settle_ask(&b, &Some(w.three(at, [700 * D, 703 * D, 0])));
+    let got = w.t.settle_ask(&b, &SPY, &Some(w.three(at, [700 * D, 703 * D, 0])));
     let won = 10_000 * U * 3 / 700;
     assert_eq!(got, about(floor(floor(1_000 * U, pool.usdc - won, pool.shares), 9_990, 10_000), got));
 }
@@ -1740,18 +1761,18 @@ fn a_tight_tolerance_doesnt_make_leaving_dearer() {
 #[test]
 fn shares_stay_an_hour_and_bad_amounts_are_refused() {
     let w = world();
-    refused!(w.t.try_ask_withdraw(&w.lp, &U, &0), Error::LpWait);
+    refused!(w.t.try_ask_withdraw(&w.lp, &SPY, &U, &0), Error::LpWait);
     w.at(T0 + 3_599);
-    refused!(w.t.try_ask_withdraw(&w.lp, &U, &0), Error::LpWait);
+    refused!(w.t.try_ask_withdraw(&w.lp, &SPY, &U, &0), Error::LpWait);
     w.at(T0 + 3_600);
     for (shares, least) in [(0, 0), (-1, 0), (10_000 * U, 0), (U, -1)] {
-        refused!(w.t.try_ask_withdraw(&w.lp, &shares, &least), Error::BadAmount);
+        refused!(w.t.try_ask_withdraw(&w.lp, &SPY, &shares, &least), Error::BadAmount);
     }
     w.mint(&w.lp, 10 * U);
     for (usdc, least) in [(U - 1, 0), (0, 0), (-U, 0), (U, -1)] {
-        refused!(w.t.try_ask_deposit(&w.lp, &usdc, &least), Error::BadAmount);
+        refused!(w.t.try_ask_deposit(&w.lp, &SPY, &usdc, &least), Error::BadAmount);
     }
-    w.t.ask_withdraw(&w.lp, &U, &0);
+    w.t.ask_withdraw(&w.lp, &SPY, &U, &0);
     w.check();
 }
 
@@ -1760,18 +1781,19 @@ fn the_first_deposit_cant_make_a_share_too_dear() {
     let w = world();
     let c = w.t.config();
     let t = TradeClient::new(&w.env, &w.env.register(Trade, (w.admin.clone(), c.usdc, c.feed)));
+    t.set_market(&market_of(SPY));
     let a = w.trader(1_000 * U);
-    refused!(t.try_ask_deposit(&a, &(10 * U - 1), &0), Error::BadAmount);
-    assert_eq!(t.ask_deposit(&a, &(10 * U), &0), 9 * U);
+    refused!(t.try_ask_deposit(&a, &SPY, &(10 * U - 1), &0), Error::BadAmount);
+    assert_eq!(t.ask_deposit(&a, &SPY, &(10 * U), &0), 9 * U);
     w.at(T0 + 3_600);
     // all of theirs out: a tenth stays for good, and USDC sent from outside changes no price
-    t.ask_withdraw(&a, &(9 * U), &0);
-    assert_eq!(t.pool().shares, U);
+    t.ask_withdraw(&a, &SPY, &(9 * U), &0);
+    assert_eq!(t.pool(&SPY).shares, U);
     w.usdc.transfer(&a, &t.address, &(500 * U));
     let b = w.trader(100 * U);
-    let shares = t.ask_deposit(&b, &(100 * U), &0);
+    let shares = t.ask_deposit(&b, &SPY, &(100 * U), &0);
     w.at(T0 + 7_200);
-    assert!(t.ask_withdraw(&b, &shares, &0) > 99 * U);
+    assert!(t.ask_withdraw(&b, &SPY, &shares, &0) > 99 * U);
 }
 
 /// Somebody sees a jump and runs: into the pool when traders have just lost, out of it when they have just won. Whatever they
@@ -1782,7 +1804,7 @@ fn nobody_gains_by_slipping_in_before_a_loss_and_out_after() {
         let (w, b, id) = two_and_a_long();
         // what a share is worth if everything closed at this price now, without the fee for closing
         let share = |w: &W| {
-            let (p, pool) = (w.t.position(&id), w.t.pool());
+            let (p, pool) = (w.t.position(&id), w.t.pool(&SPY));
             (pool.usdc - gain(&p, p.size, p.units, price * D) + hold_fee(p.size, w.now() - p.opened)) as f64 / pool.shares as f64
         };
         // the jump is out, everybody knows it, and then they ask
@@ -1791,10 +1813,10 @@ fn nobody_gains_by_slipping_in_before_a_loss_and_out_after() {
         let before = share(&w);
         let c = w.trader(5_000 * U);
         if came {
-            w.t.ask_deposit(&c, &(5_000 * U), &0);
+            w.t.ask_deposit(&c, &SPY, &(5_000 * U), &0);
             w.settled(&c, price * D);
         } else {
-            w.t.ask_withdraw(&b, &(5_000 * U), &0);
+            w.t.ask_withdraw(&b, &SPY, &(5_000 * U), &0);
             w.settled(&b, price * D);
         }
         let after = share(&w);
@@ -1803,7 +1825,7 @@ fn nobody_gains_by_slipping_in_before_a_loss_and_out_after() {
         w.closed(id, price * D);
         if came {
             w.at(w.now() + 3_600);
-            let got = w.t.ask_withdraw(&c, &w.t.lp(&c).shares, &0);
+            let got = w.t.ask_withdraw(&c, &SPY, &w.t.lp(&c, &SPY).shares, &0);
             // a third of the 5 USDC for closing, and 0.1% stays
             assert!(got <= 5_000 * U, "{got}");
         }

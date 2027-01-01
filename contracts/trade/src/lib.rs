@@ -1,10 +1,12 @@
 //! Mochlos Trade: long or short, up to 50x, on ETFs, stocks and metals.
 //!
 //! A trader puts USDC behind a position and can lose that stake, nothing more.
-//! The other side is a pool that anybody can put USDC into: it keeps what
-//! losers lose and pays what winners win. The most a position can win is locked
-//! in the pool before it opens, so a winner is always paid in full. A loss
-//! beyond the stake (the price jumped past the line) is the pool's.
+//! Every ticker has a pool of its own that anybody can put USDC into. It is the
+//! other side of that ticker's positions and of no others: it keeps what losers
+//! lose and pays what winners win. The most a position can win is locked in its
+//! pool before it opens, so a winner is always paid in full. A loss beyond the
+//! stake (the price jumped past the line) is that pool's. Whatever happens on
+//! one ticker, no other pool pays for it.
 //!
 //! Prices are ticks: one reporter per exchange signs what it shows every ten
 //! seconds, and whoever calls brings the signed reports along. This contract
@@ -59,14 +61,14 @@ const REWARD: i128 = USDC / 50;
 /// The two ticks of a liquidation lie this far apart.
 const APART: core::ops::RangeInclusive<u64> = 10..=60;
 const FIRST_DEPOSIT: i128 = 10 * USDC;
-/// Shares of the first deposit that belong to nobody, so that a share can never be made too dear to buy.
+/// Shares of a pool's first deposit that belong to nobody, so that a share can never be made too dear to buy.
 const NOBODYS: i128 = USDC;
-/// Shares stay this long after a deposit, and 0.1% stays with the others when they leave: the pool is no place for a few seconds.
+/// Shares stay this long after a deposit, and 0.1% stays with the others when they leave: a pool is no place for a few seconds.
 const LP_WAIT: u64 = 3_600;
 const LEAVING_BPS: i128 = 10;
 /// A take profit pays its price, but never this much less than the tick is worth: 0.25%, an eighth of the stake at 50x.
 const TAKE_BPS: i128 = 25;
-/// New positions may lock this much of the pool, all tickers together: 75%. So the people behind it can always get something out.
+/// New positions may lock this much of their pool: 75%. So the people behind it can always get something out.
 const LOCK_BPS: i128 = 7_500;
 const MAX_TICKERS: u32 = 48;
 const DAY: u32 = 17_280;
@@ -80,7 +82,7 @@ impl Trade {
         let s = env.storage().instance();
         s.set(&Key::Keys, &Keys { now: signers(&env, &feed), next: Vec::new(&env), from: 0 });
         s.set(&Key::Config, &Config { admin, usdc, feed });
-        s.set(&Key::Pool, &Pool::default());
+        s.set(&Key::Stopped, &false);
         s.set(&Key::NextId, &1u64);
         s.set(&Key::Tickers, &Vec::<Symbol>::new(&env));
         s.extend_ttl(DAY, 31 * DAY);
@@ -104,9 +106,9 @@ impl Trade {
         stop: i128,
     ) -> u64 {
         trader.require_auth();
-        let mut pool = pool(&env);
         let market = market(&env, &ticker);
-        if pool.stopped || market.max_leverage == 0 {
+        let mut pool = pool(&env, &ticker);
+        if Self::stopped(env.clone()) || market.max_leverage == 0 {
             panic_with_error!(&env, Error::Stopped);
         }
         if !(MIN_STAKE..=MAX_STAKE).contains(&stake) {
@@ -164,7 +166,7 @@ impl Trade {
             fees: 0,
         });
         pool.waiting += stake;
-        set_pool(&env, &pool);
+        set_pool(&env, &ticker, &pool);
         usdc(&env).transfer(&trader, &env.current_contract_address(), &stake);
         Asked { owner: trader, id, ticker, long, stake, leverage, limit }.publish(&env);
         id
@@ -231,10 +233,10 @@ impl Trade {
         p.stake += usdc;
         let mut b = book(&env, &p.ticker);
         b.side(p.long).stake += usdc;
-        let mut pool = pool(&env);
+        let mut pool = pool(&env, &p.ticker);
         pool.stakes += usdc;
         set_book(&env, &p.ticker, &b);
-        set_pool(&env, &pool);
+        set_pool(&env, &p.ticker, &pool);
         save(&env, &p);
         self::usdc(&env).transfer(&p.owner, &env.current_contract_address(), &usdc);
         Changed { owner: p.owner, id, stake: p.stake, take: p.take, stop: p.stop }.publish(&env);
@@ -314,8 +316,8 @@ impl Trade {
         if past(p.take, p.long) || past(p.stop, !p.long) {
             return give_back(&env, p, Why::Exits);
         }
-        let (mut pool, mut b, market) = (pool(&env), book(&env, &p.ticker), market(&env, &p.ticker));
-        if pool.stopped || p.leverage > market.max_leverage {
+        let (mut pool, mut b, market) = (pool(&env, &p.ticker), book(&env, &p.ticker), market(&env, &p.ticker));
+        if Self::stopped(env.clone()) || p.leverage > market.max_leverage {
             return give_back(&env, p, Why::Stopped);
         }
         if !room(&pool, &market, &b, p.size, p.long, p.max_win) {
@@ -338,12 +340,13 @@ impl Trade {
         pool.waiting -= p.put;
         pool.stakes += p.stake;
         pool.usdc += fee;
+        pool.fees += fee;
         pool.locked += p.max_win;
         set_book(&env, &p.ticker, &b);
-        set_pool(&env, &pool);
+        set_pool(&env, &p.ticker, &pool);
         save(&env, &p);
+        reward(&env, &p.ticker, &to, fee);
         Opened { owner: p.owner, id, ticker: p.ticker, long: p.long, size: p.size, entry, at: tick.at }.publish(&env);
-        reward(&env, &to, fee);
         State::Open
     }
 
@@ -449,9 +452,6 @@ impl Trade {
         if owed == 0 {
             panic_with_error!(&env, Error::NothingOwed);
         }
-        let mut pool = pool(&env);
-        pool.owed -= owed;
-        set_pool(&env, &pool);
         env.storage().persistent().remove(&key);
         if !sent(&env, &owner, owed) {
             panic_with_error!(&env, Error::CannotReceive);
@@ -460,53 +460,54 @@ impl Trade {
         owed
     }
 
-    // ------------------------------------------------------------ the pool
+    // ------------------------------------------------------------ the pools, one for each ticker
 
-    /// Asks to put USDC into the pool, for `least` shares or more. Like an order it counts at the first tick after this ledger
-    /// (`settle_ask`), and until then the USDC is held apart. One request at a time per person. While nothing is open no price is
-    /// needed, and it is done right here. Returns the shares then, else 0.
+    /// Asks to put USDC into a ticker's pool, for `least` shares or more. Like an order it counts at the first tick after this
+    /// ledger (`settle_ask`), and until then the USDC is held apart. One request at a time per person and pool. While nothing is
+    /// open on this ticker no price is needed, and it is done right here. Returns the shares then, else 0.
     ///
-    /// A share is worth the pool's money without what traders have won so far and with what they have lost.
-    pub fn ask_deposit(env: Env, lp: Address, usdc: i128, least: i128) -> i128 {
+    /// A share is worth the pool's money without what this ticker's traders have won so far and with what they have lost.
+    pub fn ask_deposit(env: Env, lp: Address, ticker: Symbol, usdc: i128, least: i128) -> i128 {
         lp.require_auth();
-        clear_ask(&env, &lp);
-        let mut pool = pool(&env);
+        clear_ask(&env, &ticker, &lp);
+        let mut pool = pool(&env, &ticker);
         if usdc < if pool.shares == 0 { FIRST_DEPOSIT } else { USDC } || least < 0 {
             panic_with_error!(&env, Error::BadAmount);
         }
         pool.waiting += usdc;
-        set_pool(&env, &pool);
+        set_pool(&env, &ticker, &pool);
         self::usdc(&env).transfer(&lp, &env.current_contract_address(), &usdc);
-        ask(&env, lp, Ask { asked: env.ledger().timestamp(), usdc, shares: 0, least })
+        ask(&env, ticker, lp, Ask { asked: env.ledger().timestamp(), usdc, shares: 0, least })
     }
 
-    /// Asks to take USDC out for shares, `least` or more, an hour after the last deposit at the earliest. It counts at the first
-    /// tick after this ledger, and the shares stay the owner's until then. 0.1% stays with the others, and only money that no
-    /// open position could win can leave. Returns the USDC if it is done right here, because nothing is open, else 0.
-    pub fn ask_withdraw(env: Env, lp: Address, shares: i128, least: i128) -> i128 {
+    /// Asks to take USDC out of a ticker's pool for shares, `least` or more, an hour after the last deposit into it at the earliest.
+    /// It counts at the first tick after this ledger, and the shares stay the owner's until then. 0.1% stays with the others, and
+    /// only money that no open position could win can leave. Returns the USDC if it is done right here, because nothing is open on
+    /// this ticker, else 0.
+    pub fn ask_withdraw(env: Env, lp: Address, ticker: Symbol, shares: i128, least: i128) -> i128 {
         lp.require_auth();
-        clear_ask(&env, &lp);
-        let l = Self::lp(env.clone(), lp.clone());
+        clear_ask(&env, &ticker, &lp);
+        let l = Self::lp(env.clone(), lp.clone(), ticker.clone());
         if shares <= 0 || shares > l.shares || least < 0 {
             panic_with_error!(&env, Error::BadAmount);
         }
         if env.ledger().timestamp() < l.since + LP_WAIT {
             panic_with_error!(&env, Error::LpWait);
         }
-        ask(&env, lp, Ask { asked: env.ledger().timestamp(), usdc: 0, shares, least })
+        ask(&env, ticker, lp, Ask { asked: env.ledger().timestamp(), usdc: 0, shares, least })
     }
 
-    /// Does what somebody asked of the pool, at its tick and at no other. Anybody can bring it. Less than their `least`, or money
+    /// Does what somebody asked of a pool, at its tick and at no other. Anybody can bring it. Less than their `least`, or money
     /// that is locked: everything goes back.
     ///
-    /// Once the tick can't come any more this is called without one. A deposit goes back then. For a withdrawal everything open
-    /// has no price then, and whatever has no price counts as if it won the most it can. So lost reporters never lock anybody
-    /// in, but that is the owner's choice: a withdrawal in which something open has no price needs their word, with a tick or
-    /// without one. They can also ask again instead. A deposit waits for a price.
+    /// Once the tick can't come any more this is called without one. A deposit goes back then. For a withdrawal what is open on
+    /// this ticker has no price then, and counts as if it won the most it can. So lost reporters never lock anybody in, but that
+    /// is the owner's choice: a withdrawal in which something open has no price needs their word, with a tick or without one.
+    /// They can also ask again instead. A deposit waits for a price. No other ticker's price matters here.
     ///
     /// Returns the shares of a deposit or the USDC of a withdrawal, 0 if it went back.
-    pub fn settle_ask(env: Env, lp: Address, tick: Option<Tick>) -> i128 {
-        let Some(a) = Self::ask(env.clone(), lp.clone()) else {
+    pub fn settle_ask(env: Env, lp: Address, ticker: Symbol, tick: Option<Tick>) -> i128 {
+        let Some(a) = Self::ask(env.clone(), lp.clone(), ticker.clone()) else {
             panic_with_error!(&env, Error::NotAsked);
         };
         let late = missed(env.ledger().timestamp(), a.asked);
@@ -517,10 +518,10 @@ impl Trade {
             _ => {}
         }
         if late && a.usdc > 0 {
-            return ask_back(&env, lp, a, Why::NoTick);
+            return ask_back(&env, ticker, lp, a, Why::NoTick);
         }
         let heard = tick.map(|t| hear(&env, &keys(&env).now, &t));
-        settle_ask(&env, lp, a, heard)
+        settle_ask(&env, ticker, lp, a, heard)
     }
 
     // ------------------------------------------------------------ the reporters' keys: anybody
@@ -555,7 +556,8 @@ impl Trade {
 
     // ------------------------------------------------------------ admin: only for new positions
 
-    /// Lists a ticker or changes what its new positions may look like. What was ordered keeps its tolerance and spread.
+    /// Lists a ticker, with an empty pool, or changes what its new positions may look like. What was ordered keeps its tolerance and
+    /// spread.
     pub fn set_market(env: Env, market: Market) {
         config(&env).admin.require_auth();
         let m = &market;
@@ -564,11 +566,13 @@ impl Trade {
             && m.spread_bps <= 100
             && m.largest_bps <= m.total_bps
             && m.net_bps <= m.total_bps
-            && m.total_bps <= 50_000;
+            && m.total_bps <= 50_000
+            && m.counted > 0;
         let mut all = tickers(&env);
         if !all.contains(&m.ticker) {
             all.push_back(m.ticker.clone());
             env.storage().instance().set(&Key::Tickers, &all);
+            set_pool(&env, &m.ticker, &Pool::default());
         }
         if !good || all.len() > MAX_TICKERS {
             panic_with_error!(&env, Error::BadMarket);
@@ -577,13 +581,11 @@ impl Trade {
         MarketSet { ticker: m.ticker.clone(), market }.publish(&env);
     }
 
-    /// Stops new positions, or takes them again. Orders that still wait go back to their owners when they would open.
+    /// Stops new positions on all tickers, or takes them again. Orders that still wait go back to their owners when they would open.
     /// Everything else goes on.
     pub fn stop_new(env: Env, stopped: bool) {
         config(&env).admin.require_auth();
-        let mut pool = pool(&env);
-        pool.stopped = stopped;
-        set_pool(&env, &pool);
+        env.storage().instance().set(&Key::Stopped, &stopped);
         StoppedNew { stopped }.publish(&env);
     }
 
@@ -603,33 +605,51 @@ impl Trade {
         all(&env, ids(&env, &Key::Past(owner)))
     }
 
-    /// Every ticker with what it allows and what is open on it.
-    /// One ticker: what it allows, and what is open.
-    pub fn market(env: Env, ticker: Symbol) -> (Market, Book) {
-        (market(&env, &ticker), book(&env, &ticker))
-    }
-
-    pub fn markets(env: Env) -> Vec<(Market, Book)> {
+    /// Every ticker: what it allows, what is open on it, and its pool.
+    pub fn markets(env: Env) -> Vec<(Market, Book, Pool)> {
         let mut out = Vec::new(&env);
         for t in tickers(&env).iter() {
-            out.push_back((market(&env, &t), book(&env, &t)));
+            out.push_back((market(&env, &t), book(&env, &t), pool(&env, &t)));
         }
         out
     }
 
-    pub fn pool(env: Env) -> Pool {
-        pool(&env)
+    /// The same for one.
+    pub fn market(env: Env, ticker: Symbol) -> (Market, Book, Pool) {
+        (market(&env, &ticker), book(&env, &ticker), pool(&env, &ticker))
     }
 
-    pub fn lp(env: Env, lp: Address) -> Lp {
-        env.storage().persistent().get(&Key::Lp(lp)).unwrap_or_default()
+    pub fn pool(env: Env, ticker: Symbol) -> Pool {
+        pool(&env, &ticker)
     }
 
-    /// What somebody asked of the pool and what isn't settled yet.
-    pub fn ask(env: Env, lp: Address) -> Option<Ask> {
-        env.storage().persistent().get(&Key::Ask(lp))
+    pub fn lp(env: Env, lp: Address, ticker: Symbol) -> Lp {
+        env.storage().persistent().get(&Key::Lp(ticker, lp)).unwrap_or_default()
     }
 
+    /// What somebody asked of a pool and what isn't settled yet.
+    pub fn ask(env: Env, lp: Address, ticker: Symbol) -> Option<Ask> {
+        env.storage().persistent().get(&Key::Ask(ticker, lp))
+    }
+
+    /// All pools in which somebody has shares or has asked for something, with both.
+    pub fn mine(env: Env, lp: Address) -> Vec<(Symbol, Lp, Option<Ask>)> {
+        let mut out = Vec::new(&env);
+        for ticker in tickers(&env).iter() {
+            let (l, ask) = (Self::lp(env.clone(), lp.clone(), ticker.clone()), Self::ask(env.clone(), lp.clone(), ticker.clone()));
+            if l.shares > 0 || ask.is_some() {
+                out.push_back((ticker, l, ask));
+            }
+        }
+        out
+    }
+
+    /// Whether the admin stopped new positions. Closing always works.
+    pub fn stopped(env: Env) -> bool {
+        env.storage().instance().get(&Key::Stopped).unwrap()
+    }
+
+    /// Payouts that somebody couldn't receive, from all pools together.
     pub fn owed(env: Env, owner: Address) -> i128 {
         env.storage().persistent().get(&Key::Owed(owner)).unwrap_or(0)
     }
@@ -686,11 +706,11 @@ fn can_end(env: &Env, p: &Position, now: u64) {
     }
 }
 
-/// Whether the pool can take a position of this size: the largest one, all of the ticker, longs minus shorts, and the win
+/// Whether a ticker's pool can take a position of this size: the largest one, all of the ticker, longs minus shorts, and the win
 /// that has to be locked next to all others. One that brings longs and shorts closer together, without turning them around, is always fine for the
 /// third.
 fn room(pool: &Pool, m: &Market, b: &Book, size: i128, long: bool, win: i128) -> bool {
-    let part = |bps: u32| floor(pool.usdc, bps as i128, BPS);
+    let part = |bps: u32| floor(pool.usdc.min(m.counted), bps as i128, BPS);
     let net = b.long.size - b.short.size;
     let after = net + if long { size } else { -size };
     size <= part(m.largest_bps)
@@ -705,65 +725,63 @@ fn gain(p: &Position, size: i128, units: i128, price: i128) -> i128 {
     profit(p.long, size, units, price.min(p.entry * 10)).expect("too large").min(p.max_win)
 }
 
-/// What the pool is worth at a tick. For a deposit everything open counts at the price that makes the pool dearer, for a
-/// withdrawal at the one that makes it cheaper. What has no price counts as if it won the most it can, and the second answer
+/// What a ticker's pool is worth at a tick. For a deposit what is open counts at the price that makes the pool dearer, for a
+/// withdrawal at the one that makes it cheaper. Without a price it counts as if it won the most it can, and the second answer
 /// is false then. The tolerance is always the widest there is, so that no setting of the admin can take a price away.
-fn value(env: &Env, pool: &Pool, heard: Option<Heard>, deposit: bool) -> (i128, bool) {
+fn value(env: &Env, ticker: &Symbol, pool: &Pool, heard: Option<Heard>, deposit: bool) -> (i128, bool) {
     let now = env.ledger().timestamp();
     let (mut worth, mut priced) = (pool.usdc, true);
-    for t in tickers(env).iter() {
-        let b = book(env, &t);
-        let price = heard.as_ref().and_then(|h| h.price(&t, WIDE_BPS));
-        for (long, s) in [(true, &b.long), (false, &b.short)] {
-            if s.size == 0 {
-                continue;
+    let b = book(env, ticker);
+    let price = heard.and_then(|h| h.price(ticker, WIDE_BPS));
+    for (long, s) in [(true, &b.long), (false, &b.short)] {
+        if s.size == 0 {
+            continue;
+        }
+        let won = price
+            .and_then(|p| profit(long, s.size, s.units, if deposit { p.to_close(long) } else { p.to_open(long) }))
+            .map(|won| won.clamp(-s.stake, s.max_win));
+        match won {
+            Some(won) => worth -= won,
+            None => {
+                worth -= s.max_win;
+                priced = false;
             }
-            let won = price
-                .and_then(|p| profit(long, s.size, s.units, if deposit { p.to_close(long) } else { p.to_open(long) }))
-                .map(|won| won.clamp(-s.stake, s.max_win));
-            match won {
-                Some(won) => worth -= won,
-                None => {
-                    worth -= s.max_win;
-                    priced = false;
-                }
-            }
-            if deposit {
-                worth += ceil(s.size * now as i128 - s.size_time, HOUR_PPM, 3_600_000_000).max(0);
-            }
+        }
+        if deposit {
+            worth += ceil(s.size * now as i128 - s.size_time, HOUR_PPM, 3_600_000_000).max(0);
         }
     }
     (worth.max(0), priced)
 }
 
-// ------------------------------------------------------------------ requests to the pool
+// ------------------------------------------------------------------ requests to a pool
 
 /// One at a time. One whose tick was missed makes room for the next.
-fn clear_ask(env: &Env, lp: &Address) {
-    if let Some(a) = Trade::ask(env.clone(), lp.clone()) {
+fn clear_ask(env: &Env, ticker: &Symbol, lp: &Address) {
+    if let Some(a) = Trade::ask(env.clone(), lp.clone(), ticker.clone()) {
         if !missed(env.ledger().timestamp(), a.asked) {
             panic_with_error!(env, Error::AskedAlready);
         }
-        ask_back(env, lp.clone(), a, Why::NoTick);
+        ask_back(env, ticker.clone(), lp.clone(), a, Why::NoTick);
     }
 }
 
-fn ask(env: &Env, lp: Address, a: Ask) -> i128 {
-    PoolAsked { lp: lp.clone(), usdc: a.usdc, shares: a.shares, least: a.least }.publish(env);
+fn ask(env: &Env, ticker: Symbol, lp: Address, a: Ask) -> i128 {
+    PoolAsked { lp: lp.clone(), ticker: ticker.clone(), usdc: a.usdc, shares: a.shares, least: a.least }.publish(env);
     // whatever is open has something locked
-    if pool(env).locked == 0 {
-        return settle_ask(env, lp, a, None);
+    if pool(env, &ticker).locked == 0 {
+        return settle_ask(env, ticker, lp, a, None);
     }
-    keep(env, &Key::Ask(lp), &a);
+    keep(env, &Key::Ask(ticker, lp), &a);
     0
 }
 
-fn settle_ask(env: &Env, lp: Address, a: Ask, heard: Option<Heard>) -> i128 {
+fn settle_ask(env: &Env, ticker: Symbol, lp: Address, a: Ask, heard: Option<Heard>) -> i128 {
     let deposit = a.usdc > 0;
-    let mut pool = pool(env);
-    let mut l = Trade::lp(env.clone(), lp.clone());
+    let mut pool = pool(env, &ticker);
+    let mut l = Trade::lp(env.clone(), lp.clone(), ticker.clone());
     let first = pool.shares == 0;
-    let (value, priced) = value(env, &pool, heard, deposit);
+    let (value, priced) = value(env, &ticker, &pool, heard, deposit);
     if !priced {
         if deposit {
             panic_with_error!(env, Error::NoPrice);
@@ -777,32 +795,32 @@ fn settle_ask(env: &Env, lp: Address, a: Ask, heard: Option<Heard>) -> i128 {
         let new = if first { a.usdc } else { floor(a.usdc, pool.shares, value.max(1)) };
         let mine = if first { new - NOBODYS } else { new };
         if mine < a.least.max(1) {
-            return ask_back(env, lp, a, Why::Limit);
+            return ask_back(env, ticker, lp, a, Why::Limit);
         }
         pool.waiting -= a.usdc;
         pool.usdc += a.usdc;
         pool.shares += new;
         l.shares += mine;
         l.since = env.ledger().timestamp();
-        PoolMoved { lp: lp.clone(), usdc: a.usdc, shares: mine }.publish(env);
+        PoolMoved { lp: lp.clone(), ticker: ticker.clone(), usdc: a.usdc, shares: mine }.publish(env);
         mine
     } else {
         let usdc = floor(floor(a.shares, value, pool.shares), BPS - LEAVING_BPS, BPS);
         if usdc < a.least.max(1) {
-            return ask_back(env, lp, a, Why::Limit);
+            return ask_back(env, ticker, lp, a, Why::Limit);
         }
         if usdc > pool.usdc - pool.locked {
-            return ask_back(env, lp, a, Why::Locked);
+            return ask_back(env, ticker, lp, a, Why::Locked);
         }
         pool.usdc -= usdc;
         pool.shares -= a.shares;
         l.shares -= a.shares;
-        PoolMoved { lp: lp.clone(), usdc: -usdc, shares: -a.shares }.publish(env);
+        PoolMoved { lp: lp.clone(), ticker: ticker.clone(), usdc: -usdc, shares: -a.shares }.publish(env);
         usdc
     };
-    set_pool(env, &pool);
-    keep(env, &Key::Lp(lp.clone()), &l);
-    env.storage().persistent().remove(&Key::Ask(lp.clone()));
+    set_pool(env, &ticker, &pool);
+    keep(env, &Key::Lp(ticker.clone(), lp.clone()), &l);
+    env.storage().persistent().remove(&Key::Ask(ticker, lp.clone()));
     if !deposit {
         pay(env, &lp, got);
     }
@@ -810,19 +828,19 @@ fn settle_ask(env: &Env, lp: Address, a: Ask, heard: Option<Heard>) -> i128 {
 }
 
 /// A request that comes to nothing: the USDC of a deposit goes back, the shares of a withdrawal never left.
-fn ask_back(env: &Env, lp: Address, a: Ask, why: Why) -> i128 {
-    let mut pool = pool(env);
+fn ask_back(env: &Env, ticker: Symbol, lp: Address, a: Ask, why: Why) -> i128 {
+    let mut pool = pool(env, &ticker);
     pool.waiting -= a.usdc;
-    set_pool(env, &pool);
-    env.storage().persistent().remove(&Key::Ask(lp.clone()));
+    set_pool(env, &ticker, &pool);
+    env.storage().persistent().remove(&Key::Ask(ticker.clone(), lp.clone()));
     pay(env, &lp, a.usdc);
-    PoolBack { lp, why, usdc: a.usdc, shares: a.shares }.publish(env);
+    PoolBack { lp, ticker, why, usdc: a.usdc, shares: a.shares }.publish(env);
     0
 }
 
 // ------------------------------------------------------------------ money
 
-/// Closes a share of a position at a price. The pool gets the stake and pays what it is worth now: the stake with the profit
+/// Closes a share of a position at a price. Its ticker's pool gets the stake and pays what it is worth now: the stake with the profit
 /// and without the fees, never less than nothing. Without a price it pays the stake and nothing else.
 fn settle(
     env: &Env,
@@ -852,11 +870,12 @@ fn settle(
     side.max_win -= win;
     side.size_time -= size * p.opened as i128;
     set_book(env, &p.ticker, &b);
-    let mut pool = pool(env);
+    let mut pool = pool(env, &p.ticker);
     pool.stakes -= stake;
     pool.locked -= win;
     pool.usdc += stake - usdc;
-    set_pool(env, &pool);
+    pool.fees += fees;
+    set_pool(env, &p.ticker, &pool);
 
     p.size -= size;
     p.units -= units;
@@ -875,18 +894,18 @@ fn settle(
     }
     save(env, &p);
     pay(env, &p.owner, usdc);
-    Closed { owner: p.owner, id: p.id, ticker: p.ticker, why, size, price: p.exit, at, profit, fees, usdc }.publish(env);
     if let Some(to) = to {
-        reward(env, to, fee(size));
+        reward(env, &p.ticker, to, fee(size));
     }
+    Closed { owner: p.owner, id: p.id, ticker: p.ticker, why, size, price: p.exit, at, profit, fees, usdc }.publish(env);
     (p.state, usdc)
 }
 
 /// Ends an order that never opened.
 fn give_back(env: &Env, mut p: Position, why: Why) -> State {
-    let mut pool = pool(env);
+    let mut pool = pool(env, &p.ticker);
     pool.waiting -= p.put;
-    set_pool(env, &pool);
+    set_pool(env, &p.ticker, &pool);
     p.state = State::Back;
     p.why = why;
     p.ended = env.ledger().timestamp();
@@ -903,21 +922,19 @@ fn pay(env: &Env, owner: &Address, usdc: i128) {
     if usdc == 0 || sent(env, owner, usdc) {
         return;
     }
-    let mut pool = pool(env);
-    pool.owed += usdc;
-    set_pool(env, &pool);
     let owed = Trade::owed(env.clone(), owner.clone());
     keep(env, &Key::Owed(owner.clone()), &(owed + usdc));
     NowOwed { owner: owner.clone(), usdc }.publish(env);
 }
 
-/// Pays whoever brought the tick, out of the fee the pool just got. If they can't receive it, it stays there.
-fn reward(env: &Env, to: &Address, fee: i128) {
+/// Pays whoever brought the tick, out of the fee the ticker's pool just got. If they can't receive it, it stays there.
+fn reward(env: &Env, ticker: &Symbol, to: &Address, fee: i128) {
     let usdc = REWARD.min(fee);
     if usdc > 0 && *to != env.current_contract_address() && sent(env, to, usdc) {
-        let mut pool = pool(env);
+        let mut pool = pool(env, ticker);
         pool.usdc -= usdc;
-        set_pool(env, &pool);
+        pool.fees -= usdc;
+        set_pool(env, ticker, &pool);
     }
 }
 
@@ -945,12 +962,16 @@ fn keys(env: &Env) -> Keys {
     env.storage().instance().get(&Key::Keys).unwrap()
 }
 
-fn pool(env: &Env) -> Pool {
-    env.storage().instance().get(&Key::Pool).unwrap()
+/// There is one from the moment its ticker is listed.
+fn pool(env: &Env, ticker: &Symbol) -> Pool {
+    match env.storage().persistent().get(&Key::Pool(ticker.clone())) {
+        Some(p) => p,
+        None => panic_with_error!(env, Error::UnknownMarket),
+    }
 }
 
-fn set_pool(env: &Env, pool: &Pool) {
-    env.storage().instance().set(&Key::Pool, pool);
+fn set_pool(env: &Env, ticker: &Symbol, pool: &Pool) {
+    keep(env, &Key::Pool(ticker.clone()), pool);
     env.storage().instance().extend_ttl(15 * DAY, 31 * DAY);
 }
 
@@ -1033,3 +1054,5 @@ mod cases_test;
 mod message_test;
 #[cfg(test)]
 mod many_test;
+#[cfg(test)]
+mod pools_test;

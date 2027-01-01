@@ -12,7 +12,7 @@ const FIVE: [Symbol; 5] = [symbol_short!("KRAKEN"), symbol_short!("GATE"), symbo
 
 /// A market like the ones on testnet: 50x, 25 bps, one basis point of spread.
 fn fifty(ticker: Symbol) -> Market {
-    Market { ticker, max_leverage: 5_000, tolerance_bps: 25, spread_bps: 1, largest_bps: 5_000, total_bps: 15_000, net_bps: 7_500 }
+    Market { ticker, max_leverage: 5_000, tolerance_bps: 25, spread_bps: 1, largest_bps: 5_000, total_bps: 15_000, net_bps: 7_500, counted: 1_000_000 * U }
 }
 
 /// The same world as in the other tests, with SPY up to 50x.
@@ -40,7 +40,7 @@ fn five() -> Five {
     let t = TradeClient::new(&w.env, &w.env.register(Trade, (w.admin.clone(), w.usdc.address.clone(), names)));
     t.set_market(&fifty(SPY));
     w.mint(&w.lp, 100_000 * U);
-    t.ask_deposit(&w.lp, &(100_000 * U), &0);
+    t.ask_deposit(&w.lp, &SPY, &(100_000 * U), &0);
     Five { w, t, keys }
 }
 
@@ -109,12 +109,12 @@ fn a_jump_past_the_line_at_fifty() {
         w.t.set_market(&Market { spread_bps: 0, ..fifty(SPY) });
         let a = w.trader(100 * U);
         let id = w.opened(&a, true, 100 * U, 5_000, 700 * D);
-        let before = w.t.pool().usdc;
+        let before = w.t.pool(&SPY).usdc;
         let there = 700 * D * (10_000 - bps) / 10_000;
         let (x, y) = w.next_two(there, there);
         let got = w.t.liquidate(&id, &x, &y, &w.keeper);
         assert_eq!(got > 0, left, "{bps} {got}");
-        assert_eq!(w.t.pool().usdc - before, 975 * U / 10 - got - REWARD);
+        assert_eq!(w.t.pool(&SPY).usdc - before, 975 * U / 10 - got - REWARD);
         w.check();
     }
 }
@@ -128,11 +128,11 @@ fn both_sides_at_fifty_over_a_jump() {
     w.t.set_market(&Market { spread_bps: 0, largest_bps: 500, total_bps: 1_000, net_bps: 500, ..fifty(SPY) });
     let (long, short) = (w.opened(&a, true, 10 * U, 5_000, 700 * D), w.opened(&a, false, 10 * U, 5_000, 700 * D));
     refused!(w.t.try_open(&a, &SPY, &true, &U, &5_000, &0, &false, &0, &0), Error::Full);
-    let before = w.t.pool().usdc;
+    let before = w.t.pool(&SPY).usdc;
     let (x, y) = w.next_two(644 * D, 644 * D);
     assert_eq!(w.t.liquidate(&long, &x, &y, &w.keeper), 0);
     w.closed(short, 644 * D);
-    let lost = before - w.t.pool().usdc;
+    let lost = before - w.t.pool(&SPY).usdc;
     // 8% of 500 won, 9.75 lost on the other side: 30 of 10,000
     assert!(lost > 29 * U && lost < 31 * U, "{lost}");
     w.check();
@@ -156,19 +156,23 @@ fn the_fee_covers_the_reward_at_the_smallest_stake() {
     w.check();
 }
 
-/// New positions lock three quarters of the pool at the most, all tickers together.
+/// New positions lock three quarters of their own pool at the most, and what the other pool has locked doesn't matter.
 #[test]
-fn a_quarter_of_the_pool_is_never_locked() {
+fn a_quarter_of_a_pool_is_never_locked() {
     let w = world();
     let a = w.trader(10_000 * U);
     for s in [SPY, NVDA] {
         w.t.set_market(&Market { spread_bps: 0, largest_bps: 20_000, net_bps: 20_000, total_bps: 50_000, ..fifty(s) });
     }
-    // 800 at 20x could win 4,000 on either of them
+    // 800 at 20x could win 4,000 of SPY's 10,000. The same again would be 8,000
     w.opened(&a, true, 800 * U, 2_000, 700 * D);
-    refused!(w.t.try_open(&a, &NVDA, &true, &(800 * U), &2_000, &0, &false, &0, &0), Error::Full);
-    // 700 could win 3,500, and that is still within 7,500 of 10,000
-    w.t.open(&a, &NVDA, &true, &(700 * U), &2_000, &0, &false, &0, &0);
+    refused!(w.t.try_open(&a, &SPY, &false, &(800 * U), &2_000, &0, &false, &0, &0), Error::Full);
+    // 700 could win 3,500, and that is still within 7,500
+    w.opened(&a, false, 700 * U, 2_000, 700 * D);
+    refused!(w.t.try_open(&a, &SPY, &false, &(10 * U), &2_000, &0, &false, &0, &0), Error::Full);
+    // NVDA's pool has all of its own room, and no more than that
+    refused!(w.t.try_open(&a, &NVDA, &true, &(1_501 * U), &1_000, &0, &false, &0, &0), Error::Full);
+    w.t.open(&a, &NVDA, &true, &(1_500 * U), &1_000, &0, &false, &0, &0);
     w.check();
 }
 
@@ -238,9 +242,13 @@ fn forty_eight_tickers_and_no_more() {
     f.t.set_market(&Market { max_leverage: 1_000, ..fifty(names[46].clone()) });
     assert_eq!(f.t.markets().len(), 48);
 
-    // a position on every fourth one, and then somebody comes to the pool and somebody leaves: every ticker gets its own price
+    // a position on every fourth one, in a pool of its own, and then somebody leaves each of them: every pool gets its own price
     let all: List<(Symbol, i128)> = names.iter().enumerate().map(|(i, s)| (s.clone(), (100 + i as i128) * D)).collect();
     let traders = [f.w.trader(1_000 * U), f.w.trader(1_000 * U)];
+    f.w.mint(&f.w.lp, 47_000 * U);
+    for s in &names {
+        f.t.ask_deposit(&f.w.lp, s, &(1_000 * U), &0);
+    }
     let mut ids = List::new();
     for (i, s) in names.iter().enumerate().filter(|(i, _)| i % 4 == 0) {
         ids.push(f.t.open(&traders[i / 24], s, &(i % 8 == 0), &(20 * U), &1_000, &0, &false, &0, &0));
@@ -252,19 +260,32 @@ fn forty_eight_tickers_and_no_more() {
     }
     let up: List<(Symbol, i128)> = all.iter().map(|(s, p)| (s.clone(), p * 101 / 100)).collect();
     f.w.at(T0 + 3_701);
-    let pool = f.t.pool();
-    f.t.ask_withdraw(&f.w.lp, &(1_000 * U), &0);
+    let pools: List<Pool> = ids.iter().map(|id| f.t.pool(&f.t.position(id).ticker)).collect();
+    for id in &ids {
+        assert_eq!(f.t.ask_withdraw(&f.w.lp, &f.t.position(id).ticker, &(100 * U), &0), 0);
+    }
+    assert_eq!(f.t.mine(&f.w.lp).len(), 48);
     f.w.at(T0 + 3_712);
-    let got = f.t.settle_ask(&f.w.lp, &Some(f.tick(T0 + 3_710, [&up, &up, &[], &[], &up])));
-    // six longs won 1% of 200 each, less the spread, and six shorts lost it
-    let won: i128 = ids.iter().map(|id| f.t.position(id)).map(|p| gain(&p, p.size, p.units, up.iter().find(|x| x.0 == p.ticker).unwrap().1)).sum();
-    assert!((got - floor(floor(1_000 * U, pool.usdc - won, pool.shares), 9_990, 10_000)).abs() < 20, "{got}");
-    // one that isn't heard: nobody can come, and who leaves gets the lowest value
-    let c = f.w.trader(100 * U);
-    f.t.ask_deposit(&c, &(100 * U), &0);
+    let t = Some(f.tick(T0 + 3_710, [&up, &up, &[], &[], &up]));
+    for (id, pool) in ids.iter().zip(&pools) {
+        let p = f.t.position(id);
+        let got = f.t.settle_ask(&f.w.lp, &p.ticker, &t);
+        // a long won 1% of 200, less the spread, and a short lost it
+        let won = gain(&p, p.size, p.units, up.iter().find(|x| x.0 == p.ticker).unwrap().1);
+        assert!((got - floor(floor(100 * U, pool.usdc - won, pool.shares), 9_990, 10_000)).abs() < 20, "{got}");
+    }
+    // a ticker that isn't heard: nobody can come to its pool, and who leaves it gets the lowest value. The next pool has its price
+    let c = f.w.trader(200 * U);
+    for s in [&names[0], &names[4]] {
+        f.t.ask_deposit(&c, s, &(100 * U), &0);
+    }
     f.w.at(T0 + 3_722);
-    refused!(f.t.try_settle_ask(&c, &Some(f.tick(T0 + 3_720, [&up[1..], &up[1..], &[], &[], &up[1..]]))), Error::NoPrice);
+    let t = Some(f.tick(T0 + 3_720, [&up[1..], &up[1..], &[], &[], &up[1..]]));
+    refused!(f.t.try_settle_ask(&c, &names[0], &t), Error::NoPrice);
+    assert!(f.t.settle_ask(&c, &names[4], &t) > 99 * U);
     // and one ticker alone, for a page that shows only that
     assert_eq!(f.t.market(&names[0]), f.t.markets().get(1).unwrap());
     refused!(f.t.try_market(&NVDA), Error::UnknownMarket);
+    refused!(f.t.try_pool(&NVDA), Error::UnknownMarket);
+    refused!(f.t.try_ask_deposit(&c, &NVDA, &(20 * U), &0), Error::UnknownMarket);
 }

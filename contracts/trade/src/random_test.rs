@@ -1,13 +1,13 @@
-//! Random runs: two tickers, five traders, two people with money in the pool, accounts that can't receive for a while, reporters
-//! that miss ticks or lie far off, new keys in the middle, and prices that sometimes jump. After every call the whole state is
-//! added up again from the positions. Every price is worked out here from what the reporters said, every payout and every
+//! Random runs: three tickers with a pool each, five traders, two people with money in all pools, accounts that can't receive for a
+//! while, reporters that miss ticks or lie far off, new keys in the middle, and prices that sometimes jump. After every call the
+//! whole state is added up again from the positions, pool by pool, and no call may change more than one pool. Every price is worked out here from what the reporters said, every payout and every
 //! share from that price, in plain floating point numbers and without a line of the contract's own arithmetic.
 extern crate std;
 use super::test::*;
 use super::*;
 use ed25519_dalek::SigningKey;
 use rand::{rngs::StdRng, Rng, SeedableRng};
-use soroban_sdk::BytesN;
+use soroban_sdk::{symbol_short, BytesN};
 use std::{collections::BTreeMap, string::String, vec::Vec as List};
 
 struct Run {
@@ -18,9 +18,11 @@ struct Run {
     ids: List<u64>,
     /// Those that haven't ended.
     live: List<u64>,
-    /// For both tickers the three prices of every tick so far; 0 where a reporter had none.
-    said: BTreeMap<u64, [[i128; 3]; 2]>,
-    price: [f64; 2],
+    /// All fees of those that have.
+    fees: i128,
+    /// For every ticker the three prices of every tick so far; 0 where a reporter had none.
+    said: BTreeMap<u64, [[i128; 3]; N]>,
+    price: [f64; N],
     /// Until then the exchanges lie too far apart, or say nothing at all.
     bad_until: u64,
     silent: bool,
@@ -33,14 +35,16 @@ struct Run {
     made: i128,
 }
 
-const TICKERS: [Symbol; 2] = [SPY, NVDA];
+const N: usize = 3;
+const TICKERS: [Symbol; N] = [SPY, NVDA, symbol_short!("GOLD")];
+const FIRST: [f64; N] = [700.0, 180.0, 4_000.0];
 
 fn open_market(k: usize) -> Market {
     Market { max_leverage: 5_000, largest_bps: 4_000, total_bps: 30_000, net_bps: 15_000, spread_bps: 2, ..market_of(TICKERS[k].clone()) }
 }
 
 fn which(p: &Position) -> usize {
-    if p.ticker == SPY { 0 } else { 1 }
+    TICKERS.iter().position(|t| *t == p.ticker).unwrap()
 }
 
 /// What a tick is worth, worked out from what was said: only prices that have another one within the tolerance count. Of three
@@ -69,9 +73,13 @@ impl Run {
     fn new(seed: u64) -> Run {
         let w = world();
         let traders: List<Address> = (0..5).map(|_| w.trader(20_000 * U)).collect();
-        let lps = std::vec![w.lp.clone(), w.trader(20_000 * U)];
-        w.t.set_market(&open_market(0));
-        w.t.set_market(&open_market(1));
+        let lps = std::vec![w.lp.clone(), w.trader(30_000 * U)];
+        for k in 0..N {
+            w.t.set_market(&open_market(k));
+        }
+        // SPY and NVDA have theirs already
+        w.mint(&w.lp, 10_000 * U);
+        w.t.ask_deposit(&w.lp, &TICKERS[2], &(10_000 * U), &0);
         Run {
             w,
             r: StdRng::seed_from_u64(seed),
@@ -79,14 +87,15 @@ impl Run {
             lps,
             ids: List::new(),
             live: List::new(),
+            fees: 0,
             said: BTreeMap::new(),
-            price: [700.0, 180.0],
+            price: FIRST,
             bad_until: 0,
             silent: false,
             tight: false,
             new_keys: None,
             seen: BTreeMap::new(),
-            made: 130_000 * U,
+            made: 160_000 * U,
         }
     }
 
@@ -103,13 +112,13 @@ impl Run {
     fn pass_for(&mut self, secs: u64) {
         let (from, to) = (self.w.now(), self.w.now() + secs);
         for at in (from / 10 + 1..=to / 10).map(|n| n * 10) {
-            let both = [0, 1].map(|k| {
+            let all = core::array::from_fn(|k| {
                 let mut moved = self.r.gen_range(-0.004..0.004);
                 if self.r.gen_bool(0.005) {
                     moved = self.r.gen_range(-0.12..0.12);
                     self.count("gap");
                 }
-                let first = [700.0, 180.0][k];
+                let first = FIRST[k];
                 self.price[k] = (self.price[k] * (1.0 + moved)).clamp(first / 3.5, first * 3.0);
                 let price = self.price[k];
                 if at <= self.bad_until {
@@ -123,7 +132,7 @@ impl Run {
                     _ => (price * self.r.gen_range(0.9995..1.0005) * 1e14) as i128,
                 })
             });
-            self.said.insert(at, both);
+            self.said.insert(at, all);
         }
         self.w.at(to);
     }
@@ -133,7 +142,7 @@ impl Run {
         let said = self.said.get(&at).copied().unwrap_or_default();
         let mut t = Tick { at, reports: Vec::new(&self.w.env) };
         for i in 0..3 {
-            let prices: List<(Symbol, i128)> = (0..2).filter(|k| said[*k][i] > 0).map(|k| (TICKERS[k].clone(), said[k][i])).collect();
+            let prices: List<(Symbol, i128)> = (0..N).filter(|k| said[*k][i] > 0).map(|k| (TICKERS[k].clone(), said[k][i])).collect();
             t.reports.push_back(self.w.report(i, at, &prices));
         }
         if self.r.gen_bool(0.1) {
@@ -184,6 +193,12 @@ impl Run {
 
     fn step(&mut self) {
         self.pass();
+        let before = self.pools();
+        self.one_call();
+        self.only_one_moved(&before, "a step");
+    }
+
+    fn one_call(&mut self) {
         if self.w.now() > self.bad_until && self.r.gen_bool(0.003) {
             let silent = self.r.gen_bool(0.3);
             self.no_good_prices(silent);
@@ -192,12 +207,13 @@ impl Run {
         if self.tight && self.r.gen_bool(0.2) {
             self.tight = false;
             self.w.t.stop_new(&false);
-            self.w.t.set_market(&open_market(0));
-            self.w.t.set_market(&open_market(1));
+            for k in 0..N {
+                self.w.t.set_market(&open_market(k));
+            }
         }
         let who = self.traders[self.r.gen_range(0..5)].clone();
         let lp = self.lps[self.r.gen_range(0..2)].clone();
-        let k = self.r.gen_range(0..2);
+        let k = self.r.gen_range(0..N);
         // mostly one that is still going, now and then one that ended
         let from = if self.live.is_empty() || self.r.gen_bool(0.03) { &self.ids } else { &self.live };
         let id = if from.is_empty() { 0 } else { from[self.r.gen_range(0..from.len())] };
@@ -258,16 +274,16 @@ impl Run {
             }
             59..=62 | 92..=93 => {
                 let usdc = self.r.gen_range(1..2_000) * U;
-                let pool = self.w.t.pool();
+                let pool = self.w.t.pool(&TICKERS[k]);
                 let least = if self.r.gen_bool(0.5) { usdc * pool.shares / pool.usdc.max(1) } else { 0 };
-                let got = self.w.t.try_ask_deposit(&lp, &usdc, &least);
+                let got = self.w.t.try_ask_deposit(&lp, &TICKERS[k], &usdc, &least);
                 self.tried("ask to put in", got);
             }
             63..=66 | 94..=95 => {
-                let shares = self.w.t.lp(&lp).shares / self.r.gen_range(1..10);
-                let pool = self.w.t.pool();
+                let shares = self.w.t.lp(&lp, &TICKERS[k]).shares / self.r.gen_range(1..10);
+                let pool = self.w.t.pool(&TICKERS[k]);
                 let least = if self.r.gen_bool(0.5) { shares * pool.usdc / pool.shares * 998 / 1_000 } else { 0 };
-                let got = self.w.t.try_ask_withdraw(&lp, &shares, &least);
+                let got = self.w.t.try_ask_withdraw(&lp, &TICKERS[k], &shares, &least);
                 self.tried("ask to take out", got);
             }
             87..=88 | 96 => {
@@ -277,7 +293,7 @@ impl Run {
             }
             97 => {
                 let t = self.some_tick();
-                self.settle(&lp, Some(t));
+                self.settle(&lp, k, Some(t));
             }
             _ => {
                 let got = self.w.t.try_claim(&who);
@@ -293,7 +309,9 @@ impl Run {
         let p = self.w.t.position(&id);
         let t = self.tick(at);
         let said = Self::heard(&t, which(&p));
+        let before = self.pools();
         let got = self.w.t.try_fill(&id, &t, &self.w.keeper);
+        self.only_one_moved(&before, "fill");
         let Some(s) = self.tried("fill", got) else { return };
         let q = self.w.t.position(&id);
         // it had to be this tick: the first one after the request, or for a limit order any later one
@@ -317,7 +335,7 @@ impl Run {
             let price = fair(&said, 30.0, p.long).unwrap() * (1.0 + long_or_short(&p) * 0.0002);
             if s == State::Open {
                 assert!(same(q.entry as f64, price), "{} {price} {said:?} {p:?}", q.entry);
-                let pool = self.w.t.pool();
+                let pool = self.w.t.pool(&p.ticker);
                 assert!(pool.locked * BPS <= pool.usdc * LOCK_BPS, "more than three quarters are locked: {pool:?}");
                 self.count(if p.leverage > 4_000 { "opened above 40x" } else { "opened below" });
                 assert!(p.limit == 0 || long_or_short(&p) * (price - p.limit as f64) <= 1.0, "{q:?}");
@@ -331,7 +349,9 @@ impl Run {
         }
         let p = self.w.t.position(&id);
         let t = self.some_tick();
+        let before = self.pools();
         let got = self.w.t.try_trigger(&id, &t, &self.w.keeper);
+        self.only_one_moved(&before, "trigger");
         if let Some(why) = self.tried("trigger", got) {
             self.count(&std::format!("{why:?}"));
             let q = self.w.t.position(&id);
@@ -358,7 +378,9 @@ impl Run {
         let b = self.some_tick();
         let apart = 10 * self.r.gen_range(1..5u64);
         let a = self.tick(b.at - apart);
+        let before = self.pools();
         let got = self.w.t.try_liquidate(&id, &a, &b, &self.w.keeper);
+        self.only_one_moved(&before, "liquidate");
         if let Some(paid) = self.tried("liquidate", got) {
             let q = self.w.t.position(&id);
             assert!(paid <= p.size / 200 && paid == q.paid - p.paid, "{paid} {q:?}");
@@ -377,61 +399,62 @@ impl Run {
         }
     }
 
-    /// What a request to the pool should come to at these prices, from the open positions: profits and losses are added up per
-    /// ticker and side, at most what stands behind them and what they can win. The second answer: whether all of it had a price.
-    fn should_get(&self, a: &Ask, t: &Option<Tick>) -> (f64, bool) {
-        let (deposit, pool, mut worth, mut priced) = (a.usdc > 0, self.w.t.pool(), 0.0, true);
-        for k in 0..2 {
-            for long in [true, false] {
-                let (mut won, mut stake, mut most, mut fees, mut any) = (0.0, 0.0, 0.0, 0.0, false);
-                // for a deposit the price at which the traders have won least, for a withdrawal the most
-                let price = t.as_ref().and_then(|t| fair(&Self::heard(t, k), 100.0, long != deposit));
-                for id in &self.live {
-                    let p = self.w.t.position(id);
-                    if p.state == State::Open && which(&p) == k && p.long == long {
-                        any = true;
-                        won += price.map_or(0.0, |x| long_or_short(&p) * (x / p.entry as f64 - 1.0) * p.size as f64);
-                        stake += p.stake as f64;
-                        most += p.max_win as f64;
-                        fees += p.size as f64 * 0.00005 * (self.w.now() - p.opened.min(self.w.now())) as f64 / 3_600.0;
-                    }
+    /// What a request to a ticker's pool should come to at these prices, from the positions open on that ticker: profits and losses
+    /// are added up per side, at most what stands behind them and what they can win. The second answer: whether it had a price.
+    fn should_get(&self, k: usize, a: &Ask, t: &Option<Tick>) -> (f64, bool) {
+        let (deposit, pool, mut worth, mut priced) = (a.usdc > 0, self.w.t.pool(&TICKERS[k]), 0.0, true);
+        for long in [true, false] {
+            let (mut won, mut stake, mut most, mut fees, mut any) = (0.0, 0.0, 0.0, 0.0, false);
+            // for a deposit the price at which the traders have won least, for a withdrawal the most
+            let price = t.as_ref().and_then(|t| fair(&Self::heard(t, k), 100.0, long != deposit));
+            for id in &self.live {
+                let p = self.w.t.position(id);
+                if p.state == State::Open && which(&p) == k && p.long == long {
+                    any = true;
+                    won += price.map_or(0.0, |x| long_or_short(&p) * (x / p.entry as f64 - 1.0) * p.size as f64);
+                    stake += p.stake as f64;
+                    most += p.max_win as f64;
+                    fees += p.size as f64 * 0.00005 * (self.w.now() - p.opened.min(self.w.now())) as f64 / 3_600.0;
                 }
-                match price {
-                    _ if !any => {}
-                    Some(_) => worth -= won.max(-stake).min(most),
-                    None => (worth, priced) = (worth - most, false),
-                }
-                if deposit {
-                    worth += fees;
-                }
+            }
+            match price {
+                _ if !any => {}
+                Some(_) => worth -= won.max(-stake).min(most),
+                None => (worth, priced) = (worth - most, false),
+            }
+            if deposit {
+                worth += fees;
             }
         }
         let worth = (pool.usdc as f64 + worth).max(1.0);
         (if deposit { a.usdc as f64 * pool.shares as f64 / worth } else { a.shares as f64 * worth / pool.shares as f64 * 0.999 }, priced)
     }
 
-    fn settle(&mut self, lp: &Address, t: Option<Tick>) {
-        let Some(a) = self.w.t.ask(lp) else { return };
-        let (pool, had) = (self.w.t.pool(), self.w.t.lp(lp).shares);
-        let (want, priced) = self.should_get(&a, &t);
+    fn settle(&mut self, lp: &Address, k: usize, t: Option<Tick>) {
+        let name = &TICKERS[k];
+        let Some(a) = self.w.t.ask(lp, name) else { return };
+        let (pool, had) = (self.w.t.pool(name), self.w.t.lp(lp, name).shares);
+        let (want, priced) = self.should_get(k, &a, &t);
         // half of the time a stranger brings it, whose word is good for nothing
         let stranger = self.r.gen_bool(0.5);
         if stranger {
             self.w.env.set_auths(&[]);
         }
-        let got = self.w.t.try_settle_ask(lp, &t);
+        let before = self.pools();
+        let got = self.w.t.try_settle_ask(lp, name, &t);
+        self.only_one_moved(&before, "settle");
         self.w.env.mock_all_auths();
         if !priced && a.usdc == 0 && stranger {
             assert!(got.is_err());
-            assert_eq!((self.w.t.ask(lp), self.w.t.pool(), self.w.t.lp(lp).shares), (Some(a), pool, had));
+            assert_eq!((self.w.t.ask(lp, name), self.w.t.pool(name), self.w.t.lp(lp, name).shares), (Some(a), pool, had));
             return self.count("a stranger can't take the lowest value");
         }
         let Some(got) = self.tried("settle", got) else { return };
         if let Some(t) = &t {
             assert_eq!(t.at, (a.asked + 2) / 10 * 10 + 10);
         }
-        assert_eq!(self.w.t.ask(lp), None);
-        let (after, has) = (self.w.t.pool(), self.w.t.lp(lp).shares);
+        assert_eq!(self.w.t.ask(lp, name), None);
+        let (after, has) = (self.w.t.pool(name), self.w.t.lp(lp, name).shares);
         if t.is_none() && a.usdc > 0 {
             self.count("a deposit goes back without a tick");
             return assert_eq!((got, after.usdc, has), (0, pool.usdc, had));
@@ -461,16 +484,17 @@ impl Run {
         self.want_out(0.8);
     }
 
-    /// The traders lock up as much of the pool as they can, and then whoever has the most in it wants everything out.
+    /// The traders lock up as much of one pool as they can, and then whoever has the most in it wants everything out.
     fn lock_up(&mut self) {
         self.w.t.stop_new(&false);
-        for k in 0..2 {
+        for k in 0..N {
             self.w.t.set_market(&open_market(k));
         }
         self.pass_for(3_700);
+        let k = self.r.gen_range(0..N);
         for i in 0..5 {
             let who = self.traders[i].clone();
-            let got = self.w.t.try_open(&who, &TICKERS[i % 2], &(i < 3), &(300 * U), &1_000, &0, &false, &0, &0);
+            let got = self.w.t.try_open(&who, &TICKERS[k], &(i < 3), &(300 * U), &1_000, &0, &false, &0, &0);
             if let Some(id) = self.tried("open", got) {
                 self.ids.push(id);
                 self.live.push(id);
@@ -480,8 +504,8 @@ impl Run {
             self.pass_for(10);
             self.keep();
         }
-        let lp = self.lps.iter().max_by_key(|a| self.w.t.lp(a).shares).unwrap().clone();
-        let got = self.w.t.try_ask_withdraw(&lp, &self.w.t.lp(&lp).shares, &0);
+        let lp = self.lps.iter().max_by_key(|a| self.w.t.lp(a, &TICKERS[k]).shares).unwrap().clone();
+        let got = self.w.t.try_ask_withdraw(&lp, &TICKERS[k], &self.w.t.lp(&lp, &TICKERS[k]).shares, &0);
         self.tried("ask to take out", got);
         self.pass_for(12);
         self.keep();
@@ -560,50 +584,76 @@ impl Run {
                 _ => {}
             }
         }
-        for lp in self.lps.clone() {
-            let Some(a) = self.w.t.ask(&lp) else { continue };
+        for (lp, k) in self.lps_and_pools() {
+            let Some(a) = self.w.t.ask(&lp, &TICKERS[k]) else { continue };
             let (now, first) = (self.w.now(), first_tick(a.asked));
             if now >= first && self.r.gen_bool(0.7) {
                 let t = if now > first + WINDOW { None } else { Some(self.tick(first)) };
-                self.settle(&lp, t);
+                self.settle(&lp, k, t);
             }
         }
+    }
+
+    fn lps_and_pools(&self) -> List<(Address, usize)> {
+        self.lps.iter().flat_map(|a| (0..N).map(|k| (a.clone(), k))).collect()
     }
 
     /// The contract's sums, added up again from every position there ever was.
     fn add_up(&mut self) {
         self.w.check();
-        let (mut books, mut waiting, mut owed) = ([Book::default(), Book::default()], 0, 0);
+        let (mut books, mut waiting): ([Book; N], [i128; N]) = Default::default();
+        let mut paid = 0;
         for id in self.live.clone() {
             let p = self.w.t.position(&id);
+            let k = which(&p);
             match p.state {
-                State::Waiting | State::Resting => waiting += p.put,
+                State::Waiting | State::Resting => waiting[k] += p.put,
                 State::Open => {
-                    let s = books[which(&p)].side(p.long);
+                    let s = books[k].side(p.long);
                     s.size += p.size;
                     s.units += p.units;
                     s.stake += p.stake;
                     s.max_win += p.max_win;
                     s.size_time += p.size * p.opened as i128;
                 }
-                _ => {
+                State::Closed | State::Liquidated | State::Back => {
                     assert!((p.size == 0 && p.stake == 0) || p.state == State::Back, "{p:?}");
                     self.live.retain(|x| *x != id);
+                    self.fees += p.fees;
+                    continue;
                 }
             }
+            paid += p.fees;
         }
-        for a in self.traders.iter().chain(&self.lps) {
-            owed += self.w.t.owed(a);
-            waiting += self.w.t.ask(a).map_or(0, |a| a.usdc);
+        let mut fees = 0;
+        let mine: List<_> = self.lps.iter().map(|a| self.w.t.mine(a)).collect();
+        for (k, (market, book, pool)) in self.w.t.markets().iter().enumerate() {
+            let name = &TICKERS[k];
+            assert_eq!((&market.ticker, &book), (name, &books[k]));
+            let theirs = || mine.iter().flat_map(|m| m.iter()).filter(|m| m.0 == *name);
+            waiting[k] += theirs().map(|m| m.2.map_or(0, |a| a.usdc)).sum::<i128>();
+            assert_eq!(pool.waiting, waiting[k]);
+            let (long, short) = (&book.long, &book.short);
+            assert_eq!((pool.stakes, pool.locked), (long.stake + short.stake, long.max_win + short.max_win));
+            // a share of somebody who never asks can't disappear, and nobody has more shares than there are
+            assert_eq!(pool.shares, theirs().map(|m| m.1.shares).sum::<i128>() + NOBODYS);
+            fees += pool.fees;
         }
-        let (pool, markets) = (self.w.t.pool(), self.w.t.markets());
-        assert_eq!([0, 1].map(|k| markets.get(k).unwrap().1), books);
-        assert_eq!((pool.waiting, pool.owed), (waiting, owed));
-        let sides = || books.iter().flat_map(|b| [&b.long, &b.short]);
-        assert_eq!((pool.stakes, pool.locked), (sides().map(|s| s.stake).sum(), sides().map(|s| s.max_win).sum()));
-        // a share of somebody who never asks can't disappear, and nobody has more shares than there are
-        let theirs: i128 = self.lps.iter().map(|a| self.w.t.lp(a).shares).sum();
-        assert_eq!(pool.shares, theirs + NOBODYS);
+        // every fee a trader paid came into a pool or went to who brought the tick
+        assert_eq!(fees + self.w.usdc.balance(&self.w.keeper), paid + self.fees);
+    }
+
+    /// The pools as they are now. What changes one of them, whatever it is, leaves the others as they were.
+    fn only_one_moved(&mut self, before: &List<Pool>, what: &str) {
+        let moved = self.pools().iter().zip(before).filter(|(now, before)| now != before).count();
+        assert!(moved <= 1, "{what} changed {moved} pools");
+        if moved == 1 {
+            self.count("one pool moved and the others didn't");
+        }
+    }
+
+    fn pools(&self) -> List<Pool> {
+        self.w.t.markets().iter().map(|m| m.2).collect()
     }
 
     /// Everybody out: every position closes, however the market stands, and all USDC is still there.
@@ -611,11 +661,11 @@ impl Run {
         for a in self.traders.iter().chain(&self.lps) {
             self.w.sac().set_authorized(a, &true);
         }
-        for lp in self.lps.clone() {
-            if let Some(a) = self.w.t.ask(&lp) {
+        for (lp, k) in self.lps_and_pools() {
+            if let Some(a) = self.w.t.ask(&lp, &TICKERS[k]) {
                 self.w.at(self.w.now().max(first_tick(a.asked) + WINDOW + 1));
-                while self.w.t.ask(&lp).is_some() {
-                    self.settle(&lp, None);
+                while self.w.t.ask(&lp, &TICKERS[k]).is_some() {
+                    self.settle(&lp, k, None);
                 }
             }
         }
@@ -641,46 +691,54 @@ impl Run {
             }
         }
         self.add_up();
-        let pool = self.w.t.pool();
-        assert_eq!((pool.locked, pool.stakes, pool.waiting), (0, 0, 0));
+        for pool in self.pools() {
+            assert_eq!((pool.locked, pool.stakes, pool.waiting), (0, 0, 0));
+        }
         for a in self.traders.iter().chain(&self.lps) {
             if self.w.t.owed(a) > 0 {
                 self.w.t.claim(a);
             }
         }
         self.w.at(self.w.now() + LP_WAIT);
-        for lp in &self.lps {
-            let shares = self.w.t.lp(lp).shares;
+        for (lp, k) in self.lps_and_pools() {
+            let shares = self.w.t.lp(&lp, &TICKERS[k]).shares;
             if shares > 0 {
-                assert!(self.w.t.ask_withdraw(lp, &shares, &0) > 0);
+                assert!(self.w.t.ask_withdraw(&lp, &TICKERS[k], &shares, &0) > 0);
             }
         }
         let all: i128 = self.traders.iter().chain(&self.lps).chain([&self.w.keeper, &self.w.t.address]).map(|a| self.w.usdc.balance(a)).sum();
         assert_eq!(all, self.made);
-        assert_eq!(self.w.usdc.balance(&self.w.t.address), self.w.t.pool().usdc);
+        assert_eq!(self.w.usdc.balance(&self.w.t.address), self.pools().iter().map(|p| p.usdc).sum::<i128>());
     }
+}
+
+/// One run from beginning to end, and what happened in it.
+fn whole_run(seed: u64) -> BTreeMap<String, u32> {
+    let mut run = Run::new(seed);
+    for i in 0..500 {
+        run.step();
+        match i % 250 {
+            60 => run.announce(),
+            130 => run.no_good_prices(false),
+            220 => run.lock_up(),
+            249 => run.silence(),
+            _ => {}
+        }
+        run.add_up();
+        run.keep();
+        run.add_up();
+    }
+    run.end();
+    run.seen
 }
 
 #[test]
 fn thousands_of_random_calls_keep_every_usdc_in_one_place() {
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-    for seed in 0..6 {
-        let mut run = Run::new(seed);
-        for i in 0..500 {
-            run.step();
-            match i % 250 {
-                60 => run.announce(),
-                130 => run.no_good_prices(false),
-                220 => run.lock_up(),
-                249 => run.silence(),
-                _ => {}
-            }
-            run.add_up();
-            run.keep();
-            run.add_up();
-        }
-        run.end();
-        for (what, n) in core::mem::take(&mut run.seen) {
+    // three more runs than with one pool: what has to happen has to happen in three
+    let runs: List<_> = (0..9).map(|seed| std::thread::spawn(move || whole_run(seed))).collect();
+    for run in runs {
+        for (what, n) in run.join().unwrap() {
             *seen.entry(what).or_default() += n;
         }
     }
@@ -690,7 +748,7 @@ fn thousands_of_random_calls_keep_every_usdc_in_one_place() {
         "open", "Open Running", "closed", "closed in part", "Back Limit", "Back Exits", "Back Full", "Back Stopped", "Waiting Running", "Take", "Stop", "liquidate", "liquidated with nothing left", "gap",
         "closed on prices far apart", "refund", "cancel or ask again", "claim", "add", "new keys", "a take on the wrong side", "put in", "taken out",
         "taken out without a tick", "a deposit goes back without a tick", "less than they wanted", "locked money stays",
-        "a stranger can't take the lowest value", "opened above 40x", "liquidated above 40x",
+        "a stranger can't take the lowest value", "opened above 40x", "liquidated above 40x", "one pool moved and the others didn't",
     ] {
         assert!(seen.get(what).copied().unwrap_or(0) > 0, "never happened: {what} in {seen:?}");
     }
