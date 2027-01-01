@@ -5,7 +5,9 @@
 
 Pick SPY, Nvidia or gold, choose long or short, and set your leverage. A pool of USDC on Stellar pays what you win and keeps what you lose. *Mochlos* (μοχλός) is Greek for "lever".
 
-**[Open the terminal](https://mochlos-stellar.vercel.app/trade/SPY)** · [All 40 markets](docs/MARKETS.md) · [How it works](docs/HOW.md) · [Watch the film](https://mochlos-stellar-film.vercel.app) · [For judges](#for-judges)
+**[Open the terminal](https://mochlos-stellar.vercel.app/trade/SPY)** · [All 40 markets](docs/MARKETS.md) · [How it works](docs/HOW.md) · [Watch the film](https://mochlos-stellar-film.vercel.app) · [For judges](#for-judges) · [Proof on testnet](#proof)
+
+**New here:** an order fills at a price signed after it, and the largest win is locked in the pool before the position opens.
 
 It runs on Stellar testnet with test money. Press **Start with test money** and your browser gets a wallet with test USDC.
 
@@ -87,12 +89,12 @@ The last two rows open a position at midnight UTC on each day of the year to Dec
 | Try it | Open [/trade/SPY](https://mochlos-stellar.vercel.app/trade/SPY), press **Start with test money**, then **Long SPY 20x**. It needs no wallet of yours. [/play](https://mochlos-stellar.vercel.app/play) is the same in four steps. |
 | Watch it | [The film](https://mochlos-stellar-film.vercel.app), 5 minutes. It shows the version before: six markets, up to 20x. |
 | One trade, step by step | 20 USDC long SPY at 50x: [ordered](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4), [opened at the next price](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a), [half closed](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee), [the rest closed](https://stellar.expert/explorer/testnet/tx/e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde). 19.00 USDC came back. The price hadn't moved, and the fees were 1.00. |
-| What is new here | An order takes a price that is signed [after it](contracts/trade/src/math.rs). The largest win is locked before a position opens. Shares and ETFs, long or short, on a contract written for Stellar. |
-| Working tests | [597 tests](#working-tests), 66 of them with real testnet transactions. |
+| What is new here | An order takes a price that is signed [after it](contracts/trade/src/math.rs). The largest win is locked before a position opens. Shares and ETFs, long or short, on a contract written for Stellar. Also 3x SPY held as one token, with the loan run in Blend, and capped notes whose whole payout is locked before they are sold. |
+| Working tests | [597 tests](#working-tests), 66 of them with real testnet transactions. [CI](.github/workflows/ci.yml) and a [CodeQL scan](.github/workflows/codeql.yml). |
 | Proof | [A transaction for each claim](#proof), and [the full list](docs/TRANSACTIONS.md). |
 | Who needs it | [People who want to act while New York is closed](#who-needs-it). |
 | Not real yet | Testnet, test money, no audit, and we sign the prices. [In full](#what-is-not-real-yet). |
-| Built since December 14 | [History](docs/HISTORY.md), from the first commit on December 17, 2026, and what we reused. |
+| Built since December 14 | Nothing of Mochlos existed before December 14. [History](docs/HISTORY.md), from the first commit on December 17, 2026, and what we reused. |
 
 [Three minutes with more detail](JUDGES.md)
 
@@ -128,7 +130,7 @@ No single run has all 597. [TESTING.md](TESTING.md) says which ran when, with wh
 
 [CI](.github/workflows/ci.yml) runs the Rust and the offline tests on every push to `main`, and GitHub's CodeQL [scans the code](.github/workflows/codeql.yml). That is a scanner, not an audit.
 
-`pnpm verify` runs the same tests, reads the live contracts and compares them with this source. It needs [Rust](https://rustup.rs) and sends nothing. For [all 34 comparisons](TESTING.md#the-deployed-contracts-are-this-source) it also needs Rust 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and the full Git history.
+`pnpm verify` runs the Rust and offline tests, reads the live contracts and compares them with this source. It needs [Rust](https://rustup.rs) and sends nothing; the testnet tests are `pnpm test:testnet`. For [all 34 comparisons](TESTING.md#the-deployed-contracts-are-this-source) it also needs Rust 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and the full Git history.
 
 ## Run it yourself
 
