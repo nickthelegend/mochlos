@@ -214,9 +214,16 @@ const parts = {
     await long.click();
     await v.page.locator("[data-pnl]").first().waitFor({ timeout: 90_000 });
     const hashIn = async (at) => (await at.locator('a[href*="/tx/"]').first().getAttribute("href", { timeout: 60_000 })).match(/[0-9a-f]{64}/)[0];
+    // the order is the wallet's own transaction; the keeper fills it in another, and that one is the position's receipt
+    const signed = () => Buffer.from(TransactionBuilder.fromXDR(v.wallet.windows.filter((w) => w.kind === "sign" && w.answer === "approve").at(-1).xdr, Networks.TESTNET).hash()).toString("hex");
+    const mine = async (what, hash) => {
+      const t = await ledger(hash);
+      check(t.successful && t.source_account === first.publicKey(), what, hash);
+      return t;
+    };
+    const tx = await mine("the wallet signed the order for a long on SPY at 20x", signed());
     const opened = await hashIn(v.page.getByRole("region", { name: "Position", exact: true }));
-    const tx = await ledger(opened);
-    check(tx.successful && tx.source_account === first.publicKey() && /Long\s*20x/.test(await v.page.locator("[data-position]").first().innerText()), "opened a long on SPY at 20x", opened);
+    check((await ledger(opened)).successful && opened !== tx.hash && /Long\s*20x/.test(await v.page.locator("[data-position]").first().innerText()), "filled at the next price: a long at 20x", opened);
     charged({ said, xlm: Number(said.match(/([\d.,]+) XLM/)[1].replace(/,/g, "")) }, tx);
     await picture(v.page, "perps-open");
     await v.page.setViewportSize({ width: 1440, height: 900 });
@@ -224,6 +231,7 @@ const parts = {
     const end = v.page.locator("[data-ended]");
     await end.waitFor({ timeout: 90_000 });
     const closed = await hashIn(end);
+    await mine("the wallet signed its close", signed());
     check((await ledger(closed)).successful, `and closed it: "${(await end.innerText()).replace(/\s+/g, " ").trim()}"`, closed);
     await v.close();
   },
