@@ -41,7 +41,9 @@ export function Records({ className = "", only = ["positions", "orders", "histor
   useEffect(() => {
     if (last) setTab(last.state === TradeState.Resting ? "orders" : "positions");
   }, [last]);
-  const tab = chosen ?? (address || !only.includes("pool") ? "positions" : "pool");
+  // the terminal starts on positions, or on the pool for a visitor; a page without the pool starts on what it has
+  const rows: RecordTab = open.length ? "positions" : orders.length ? "orders" : d.past?.length ? "history" : "positions";
+  const tab = chosen ?? (!only.includes("pool") ? rows : address ? "positions" : "pool");
   const n = (v: number) => (v ? <span className="num ml-1.5 text-t3">{v}</span> : null);
   const names: Record<RecordTab, ReactNode> = { positions: <>Positions{n(open.length)}</>, orders: <>Orders{n(orders.length)}</>, history: <>History{n(d.past?.length ?? 0)}</>, pool: "Pool" };
   return (

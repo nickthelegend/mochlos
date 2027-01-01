@@ -42,15 +42,15 @@ export default function Earn() {
                 </span>
               </div>
             </div>
-            <dl className="grid grid-cols-3 gap-6 max-lg:grid-cols-2 max-lg:gap-4">
-              <Stat k="Share price" v={p.price === undefined ? "--" : usd(p.price, 4)} sub={p.price === undefined ? undefined : `${signedPct(p.price - 1)} since the start`} />
+            <dl className="grid grid-cols-3 gap-6 max-lg:gap-3">
+              <Stat k="Share price" v={p.price === undefined ? "--" : usd(p.price, 4)} sub={p.price === undefined ? undefined : `${signedPct(p.price - 1)} so far`} />
               <Stat k="Fees earned" v={earned ? usd(earned.fees) : "--"} sub={earned?.count ? `since ${day(earned.since)}` : undefined} />
               <Stat k="Trades" v={earned ? fixed(earned.count, 0) : "--"} sub={earned?.count ? `$${compact(earned.size, 1)} in size` : undefined} />
             </dl>
             <dl className="grid grid-cols-3 gap-6 border-t border-line pt-6 max-lg:gap-3 max-lg:pt-5" data-mine>
               <Stat k="Your deposit" v={typeof p.put === "number" ? usd(p.put) : "--"} />
               <Stat k="Worth now" v={p.mine === undefined ? "--" : usd(p.mine)} />
-              <Stat k="You earned" v={won === undefined ? "--" : <span className={tone(won)}>{signedUsd(won)}</span>} />
+              <Stat k="You earned" v={won === undefined ? "--" : <span className={won ? tone(won) : ""}>{signedUsd(won)}</span>} />
             </dl>
           </section>
         <section aria-label="Your deposit" className={`${PANEL} p-5`}>
