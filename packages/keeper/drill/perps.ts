@@ -1,6 +1,7 @@
 // The second version of Trade on testnet, from a visitor's side: real ticks, our keeper on the server, throwaway wallets with test
 // USDC (their keys: .keeper/perps-proof.json, mode 600). Every transaction goes into deployments/perps-proof.jsonl.
 //   npx tsx drill/perps.ts go         a deposit, an ETF at 50x in two parts, a stock short with more margin, an exit, a limit order
+//   npx tsx drill/perps.ts all        every one of the 40 markets at its most leverage, 2 USDC each, opened and closed
 //   npx tsx drill/perps.ts withdraw   an hour after the deposit
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -88,6 +89,26 @@ if (what === "go") {
   const out = await until(ann.t, exit.id, (x) => x.state === TradeState.Closed, 1_800);
   await byKeeper(String(exit.id), "trigger", `QQQ long at 50x: ${out.why === TradeWhy.Take ? "take profit" : "stop loss"} at ${price(out.exit)}`);
   await closed(ben, stock.id, 10_000, "NVDA short at 25x");
+} else if (what === "all") {
+  const ann = await person("ann", "120"), markets = (await ann.t.markets()).map(({ market }) => market), done: string[] = [];
+  // ten positions are the most one account can have
+  for (let i = 0; i < markets.length; i += 8) {
+    const some: { id: bigint; label: string; ordered: string }[] = [];
+    for (const [k, m] of markets.slice(i, i + 8).entries()) {
+      const long = (i + k) % 2 === 0, label = `${m.ticker} ${long ? "long" : "short"} at ${m.max_leverage / 100}x`;
+      const s = await ann.t.open(ann.me, { ticker: m.ticker, long, stake: 2n * U, leverage: m.max_leverage });
+      some.push({ id: s.result, label, ordered: s.txHash });
+    }
+    for (const x of some) {
+      const p = await until(ann.t, x.id, (y) => y.state !== TradeState.Waiting);
+      if (p.state !== TradeState.Open) { say(`${x.label}: NOT OPENED, ${TradeState[p.state]} ${TradeWhy[p.why]}`); continue; }
+      const asked = await ann.t.close(x.id), q = await until(ann.t, x.id, (y) => y.state === TradeState.Closed);
+      done.push(x.label);
+      note(`all markets: ${x.label}, position ${x.id}, opened at ${price(p.entry)}, closed at ${price(q.exit)}, ${usd(q.paid)} of 2 USDC back; its order`, x.ordered);
+      note(`all markets: ${x.label}, asked to close`, asked.txHash);
+    }
+  }
+  say(`${done.length} of ${markets.length} markets opened and closed`);
 } else if (what === "withdraw") {
   const lia = await person("lia", "400"), { shares } = await lia.t.lp(lia.me);
   const asked = await lia.t.askWithdraw(lia.me, shares);
@@ -97,4 +118,4 @@ if (what === "go") {
     await byKeeper(lia.me, "settle", "pool withdrawal paid out");
   }
   say(`lia has ${usd(await tokenBalance(TESTNET, d.token_USDC!, lia.me))} USDC and ${usd((await lia.t.lp(lia.me)).shares)} shares`);
-} else throw new Error("go or withdraw?");
+} else throw new Error("go, all or withdraw?");

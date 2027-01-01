@@ -16,11 +16,12 @@ UTC; `git log` shows the author's own time, 4 hours ahead until Dec 19 and 5.5 a
 | Dec 25 to 29 | [`8580704`](https://github.com/nickthelegend/mochlos/commit/8580704) to [`8d13058`](https://github.com/nickthelegend/mochlos/commit/8d13058) | Test runs, storage paid ahead, the trade chart, and funds that show no price when their feed has none |
 | Dec 30 | [`1b0e444`](https://github.com/nickthelegend/mochlos/commit/1b0e444) to [`bcae8df`](https://github.com/nickthelegend/mochlos/commit/bcae8df) | /cheat, /play, Cover and its replay of past windows, the guard against share splits, and the public price check, followed by Play recovery and short charts |
 | Dec 31 | [`37b4861`](https://github.com/nickthelegend/mochlos/commit/37b4861) to [`474e39b`](https://github.com/nickthelegend/mochlos/commit/474e39b) | Browser results, Play button and trade chart fixes |
+| Jan 1 | [`b837a8a`](https://github.com/nickthelegend/mochlos/commit/b837a8a) and after | Trade's second version: 40 markets, up to 50x, prices from five exchanges, its own pool and keeper |
 
 **Shared with our other Stellar projects of the same days.** The chat's loop (`packages/keeper/src/agent.ts`) and the motion
 helpers (`apps/web/src/motion/kit.tsx`) started in Daka on Dec 17 and 18. The fee bump and the top-up
 (`packages/sdk/src/fee-bump.ts`, `top-up.ts`) started in Orak on Dec 22.
 
 **Not ours.** Blend's contracts (their wasm, unchanged, in `contracts/vendor/blend`), Reflector's prices, the prices that Kraken, Gate,
-Raydium and Coinbase publish, the packages in
+Hyperliquid, Aster, Raydium and Coinbase publish, the packages in
 `package.json` and `Cargo.toml`, and the fonts, coin icons and flags named in [ART.md](ART.md).

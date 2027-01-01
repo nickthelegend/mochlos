@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Deploys Trade: long and short up to 20x on the stock feed's tickers. Idempotent.
-# It deploys only the wasm that was tested: built from a clean checkout of 3320324.
+# It deploys only the wasm that was tested: built from the contracts as they are in 50aff1d.
 # Afterwards: commit deployments/, then `deploy/up.sh ticks …` and `deploy/up.sh trade-keeper …`. A tick is signed for this one contract.
 source "$(dirname "$0")/lib.sh"
-# its code is the source of commit 3320324, which `pnpm verify:code` builds into this folder
+# its code is the source of commit 50aff1d, which `pnpm verify:code` builds into this folder
 wasm="$ROOT/target/verify/trade-first/mochlos_trade.wasm"
 admin=$(addr "$ADMIN")
 # 200,000 test USDC, bought with packages/keeper/drill/pool-money.ts

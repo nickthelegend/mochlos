@@ -82,6 +82,8 @@ position that is furthest from its line. So that there is one, we opened #6, a 2
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
   most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
   as large as half of `total` + `net`. So an 8% jump costs the pool at most 4% of `total` + `net`, with no loser on the other side.
+- **All 40 at once.** ETFs and stocks often fall together, and the limits of all markets add up to more than the pool. What stops the sum is the lock: every open position's largest win
+  is set aside, and together they are at most three quarters of the pool when one opens. So a crash on all markets can cost whoever put money in up to three quarters of it.
 - **Pool requests.** Deposits and withdrawals settle at the next eligible tick after the
   ledger that took them, like orders, with a least amount below which everything goes back. Shares stay for an hour after a deposit,
   and 0.1% stays when they leave.

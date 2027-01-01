@@ -131,7 +131,7 @@ On each push to `main`, [CI](.github/workflows/ci.yml) checks Blend hashes, runs
 On every push to main, and once a week, a [security scan](.github/workflows/codeql.yml) (GitHub's CodeQL) reads the TypeScript, the Rust and the workflows. A serious finding fails it until somebody has read it and [written down why it is fine](.github/scan/reviewed.json). It is a scanner, not an audit.
 
 `pnpm verify` needs Rust and sends no transactions. It adds up to 42 live checks and compares Blend hashes.
-For all 34 comparisons use [Rust](https://rustup.rs) 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and Git history including `91921b2` and `3320324`.
+For all 34 comparisons use [Rust](https://rustup.rs) 1.94.0 with `wasm32v1-none`, Stellar CLI 30.1.0 and Git history including `91921b2` and `50aff1d`.
 Look for [`NOT COMPARED`](TESTING.md#the-deployed-contracts-are-this-source) even on a successful run.
 
 ## What is not real yet
