@@ -81,7 +81,7 @@ function More() {
       <Way to="/funds" name="3x tokens" marks={["SPY", "QQQ", "NVDA"]} big={nav === undefined ? undefined : `$${fixed(nav, 0)}`} under="inside">
         Hold 3x in one token
       </Way>
-      <Way to="/notes" name="Notes" marks={["SPY", "TSLA", "GLD"]} big={book ? times(book.config.max_leverage) : undefined} under="a move, up to a cap">
+      <Way to="/notes" name="Notes" marks={["SPY", "TSLA", "GLD"]} big={book ? times(book.config.max_leverage) : undefined} under="the move, up to a cap">
         Most you can lose, paid up front
       </Way>
       <Way to="/vault/notes" name="Notes vault" marks={["USDC"]} big={v ? `$${fixed(n7(v.assets), 0)}` : undefined} under={v ? `${usd(n7(v.premiums))} taken in` : ""}>

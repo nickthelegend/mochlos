@@ -40,7 +40,7 @@ export function AccountPanel({ mine, rules, className = "" }: { mine?: TradePosi
   const [open, setOpen] = useState(false);
   const usdc = holdings && n7(holdings.usdc);
   return (
-    <section aria-label="Account" className={`shrink-0 rounded-panel bg-panel px-4 pb-4 pt-3 ${className}`}>
+    <section aria-label="Account" className={`shrink-0 rounded-panel bg-panel px-4 pb-4 pt-3 ${w.address ? "" : "lg:[@media(max-height:760px)]:hidden"} ${className}`}>
       {w.address ? <Row k="Balance" v={usdc === undefined ? "…" : usd(usdc)} /> : null}
       {w.address && mine?.some((p) => p.state === TradeState.Open) ? <Row k="Open PnL" v={<span className={tone(stake.result)}>{stake.result === undefined ? "--" : signedUsd(stake.result)}</span>} /> : null}
       <div className={`grid grid-cols-2 gap-2 ${w.address ? "mt-2.5" : "mt-1"}`}>
