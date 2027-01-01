@@ -99,15 +99,15 @@ try {
   await receipts(p, true, 2);
   await picture(p, "1440-3");
   await press(p, "Next");
-  await title(p, "Now cheat.");
+  await title(p, "Send a false price.");
   const again = await p.evaluate(() => window.returned);
   if (again.length) throw new Error(`These buttons came back after they were pressed: ${again.join(", ")}`);
   await picture(p, "1440-4");
-  await press(p, "Forge a price");
+  await press(p, "Send it");
   await p.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
   lap(`refused: ${await p.locator(".cheat-why .num").innerText()}`);
   await receipts(p, false, 1);
-  await p.getByText("Six more ways").waitFor();
+  await p.getByText("Six more checks").waitFor();
   await picture(p, "1440-5");
   console.log(`      the page says: ${await p.locator(".play-under .num").innerText()}`);
   if (Date.now() - t > 150_000) console.log("      NOTE: slower than two and a half minutes");
@@ -150,7 +150,7 @@ try {
   await receipts(q, true, 2);
   await picture(q, "390-3");
   await press(q, "Next");
-  await press(q, "Forge a price");
+  await press(q, "Send it");
   await q.locator(".cheat-word", { hasText: "Refused." }).waitFor({ timeout: 90_000 });
   await q.waitForTimeout(1200);
   if (!(await q.locator(".cheat-word").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 72; }))) throw new Error("on a phone the refusal is off the screen");

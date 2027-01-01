@@ -22,7 +22,8 @@ const Vault = lazy(() => import("./pages/Vault"));
 const Keeper = lazy(() => import("./pages/Keeper"));
 const Try = lazy(() => import("./pages/Try"));
 const Play = lazy(() => import("./pages/Play"));
-const Cheat = lazy(() => import("./pages/Cheat"));
+const Checks = lazy(() => import("./pages/Cheat"));
+const Status = lazy(() => import("./pages/Status"));
 const Prices = lazy(() => import("./pages/Prices"));
 const Docs = lazy(() => import("./pages/Docs"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -89,7 +90,10 @@ createRoot(document.getElementById("root")!).render(
               <Route path="docs" element={<Docs />} />
               <Route path="try" element={<Try />} />
               <Route path="play" element={<Play />} />
-              <Route path="cheat" element={<Cheat />} />
+              <Route path="checks" element={<Checks />} />
+              {/* the address it had before */}
+              <Route path="cheat" element={<Navigate to="/checks" replace />} />
+              <Route path="status" element={<Status />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>

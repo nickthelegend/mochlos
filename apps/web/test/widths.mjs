@@ -11,9 +11,9 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS ?? "test-shots";
 const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
-const routes = (process.env.ROUTES ?? "/ /trade/SPY /trade/XLE /trade/GOLD /cover/SPY /earn /portfolio /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault/notes /keeper /try /play /cheat /prices /docs /nope").split(" ");
+const routes = (process.env.ROUTES ?? "/ /trade/SPY /trade/XLE /trade/GOLD /cover/SPY /earn /portfolio /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault/notes /keeper /try /play /checks /status /prices /docs /nope").split(" ");
 /** Words on the first screen, without the menu, numbers and addresses. The terminal and the pages with a table are mostly labels: they are counted but have no limit. */
-const budget = (route) => (/^\/(funds|try|play|cheat|nope)$/.test(route) ? 45 : Infinity);
+const budget = (route) => (/^\/(funds|try|play|checks|status|nope)$/.test(route) ? 45 : Infinity);
 /** Meant: the rail of levers runs off the page's edge, and a closed search box is only its icon. Text off the page is reported on its own. */
 const MEANT = /^((section|div|main)\.(rail|fundp)\b|main\. |label\.search)/;
 

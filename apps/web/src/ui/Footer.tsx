@@ -4,14 +4,10 @@ import { Name } from "./Name";
 import { WRAP } from "./Page";
 
 const LINKS = [
-  ["/trade", "Trade"],
-  ["/earn", "Earn"],
-  ["/funds", "3x tokens"],
-  ["/notes", "Notes"],
   ["/docs", "Docs"],
-  ["/prices", "Prices"],
-  ["/keeper", "Keeper"],
-  ["/cheat", "Try to cheat"],
+  ["/#markets", "Markets"],
+  ["/docs#fees", "Fees"],
+  ["/status", "Status"],
 ];
 export function Footer() {
   return (

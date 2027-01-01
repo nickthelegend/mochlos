@@ -15,7 +15,7 @@ export const NAV = [
   { to: "/trade", match: /^\/(trade|cover)/, label: "Trade", icon: Candles },
   { to: "/earn", match: /^\/(earn|funds|notes|vault)/, label: "Earn", icon: Coins },
   { to: "/portfolio", match: /^\/portfolio/, label: "Portfolio", icon: Wallet },
-  { to: "/docs", match: /^\/(docs|prices|keeper|cheat)/, label: "Docs", icon: Receipt },
+  { to: "/docs", match: /^\/(docs|prices|keeper|checks|status)/, label: "Docs", icon: Receipt },
 ];
 
 export function WalletPill() {

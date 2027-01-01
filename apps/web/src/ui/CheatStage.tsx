@@ -34,7 +34,7 @@ export function CheatStage({ way, busy, answer, trade, nobody }: { way: Way; bus
   const lev = mine ? GREED.lev : trade ? Math.round(trade.leverage / 100) : 2;
   const stake = mine ? GREED.stake : trade && n7(trade.stake), size = mine ? GREED.stake * GREED.lev : trade && n7(trade.size);
   const ticker = mine ? "SPY" : trade?.ticker;
-  const word = busy || nobody ? "" : !answer ? (mine ? "Take it all." : "Take it.") : answer.refused ? "Refused." : "It worked.";
+  const word = busy || nobody ? "" : !answer ? "" : answer.refused ? "Refused." : "Accepted.";
   const reason = answer && (answer.refused ? (answer.why?.says ?? "Testnet doesn't say why.") : "That is our mistake.");
   const code = answer?.why && (answer.why.code ? `${answer.why.name} #${answer.why.code}` : answer.why.name);
   return (

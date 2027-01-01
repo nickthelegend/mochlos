@@ -1,5 +1,5 @@
 /**
- * Try to cheat: seven things the Trade contract must refuse, tried for real. Each press sends one testnet transaction from an account
+ * How trades are checked: seven things the Trade contract must refuse, tried for real. Each press sends one testnet transaction from an account
  * made in this tab for it. What stands on the lever afterwards is what the ledger answered, whatever that is.
  */
 import { useState } from "react";
@@ -13,13 +13,13 @@ import { IconArrow, IconCheck } from "../ui/icons";
 import { TxLink } from "../ui/primitives";
 
 const WAYS: Record<Way, string> = {
-  old: "Use an old price",
-  one: "Bring one reporter",
-  forged: "Forge a price",
-  split: "Say the price split",
-  healthy: "Liquidate a healthy trade",
-  theirs: "Close somebody's trade",
-  leverage: "Take 100×",
+  old: "An old price",
+  one: "Only one reporter",
+  forged: "A made-up price",
+  split: "A false split",
+  healthy: "Liquidating a healthy trade",
+  theirs: "Closing somebody's trade",
+  leverage: "100× leverage",
 };
 
 export default function Cheat() {
@@ -47,8 +47,8 @@ export default function Cheat() {
   return (
     <div className="page wrap cheat">
       <div className="cheat-say">
-        <h1 tabIndex={-1}>Try to cheat.</h1>
-        <ul className="cheat-ways" role="radiogroup" aria-label="Ways to cheat">
+        <h1 tabIndex={-1}>How trades are checked</h1>
+        <ul className="cheat-ways" role="radiogroup" aria-label="Checks">
           {CHEATS.map((c) => {
             const a = answers[c];
             return (
@@ -63,7 +63,7 @@ export default function Cheat() {
           })}
         </ul>
         <Btn type="button" className="btn btn-primary btn-lg" onClick={() => void go()} disabled={!!me.busy}>
-          {me.busy ?? (!next ? "Start again" : answer ? "Try the next" : "Try it")}
+          {me.busy ?? (!next ? "Start again" : answer ? "Send the next" : "Send it")}
           {!me.busy && <IconArrow size={20} />}
         </Btn>
         {me.error && (
@@ -75,7 +75,7 @@ export default function Cheat() {
       <CheatStage way={at} busy={!!me.busy} answer={answer} trade={answer?.target ?? found.data ?? undefined} nobody={(me.nobody || found.error instanceof NobodyThere) && at !== "leverage"} />
       <p className="cheat-not">
         <strong>We sign all the prices.</strong>{" "}
-        <Link to="/docs#cheat" className="text-link">
+        <Link to="/docs#checks" className="text-link">
           Read why <IconArrow size={18} />
         </Link>
       </p>

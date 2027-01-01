@@ -1,5 +1,5 @@
 /**
- * /cheat as a visitor finds it: the one button pressed seven times on a desktop, then on a phone, then with our price server
+ * /checks as a visitor finds it: the one button pressed seven times on a desktop, then on a phone, then with our price server
  * out of reach, where the page has to say so and may not say "Refused". Every hash it shows is looked up on Horizon, which
  * must know it as a failed transaction of the account made in that tab.
  *
@@ -33,8 +33,8 @@ const onHorizon = async (hash) => {
 };
 
 async function walk(p, name, times) {
-  await p.goto(`${BASE}/cheat`, { waitUntil: "load" });
-  await p.getByRole("radio", { name: "Say the price split" }).waitFor();
+  await p.goto(`${BASE}/checks`, { waitUntil: "load" });
+  await p.getByRole("radio", { name: "A false split" }).waitFor();
   if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The attempts overflow.");
   await p.locator(".lev-tag.is-blue").waitFor({ timeout: 60_000 });
   await p.waitForTimeout(800);
@@ -42,10 +42,10 @@ async function walk(p, name, times) {
   const from = new Set();
   for (let i = 0; i < times; i++) {
     const t = Date.now();
-    await button(p, i ? "Try the next" : "Try it").click();
+    await button(p, i ? "Send the next" : "Send it").click();
     if (i === 1) await p.waitForTimeout(700).then(() => picture(p, `${name}-busy`));
     const said = p.locator(".cheat-why .num");
-    await button(p, i === EXPECTED.length - 1 ? "Start again" : "Try the next").waitFor({ timeout: 90_000 });
+    await button(p, i === EXPECTED.length - 1 ? "Start again" : "Send the next").waitFor({ timeout: 90_000 });
     const word = await p.locator(".cheat-word").last().innerText(), code = await said.innerText();
     if (word !== "Refused." || code !== EXPECTED[i]) throw new Error(`press ${i + 1}: "${word}" ${code}, expected ${EXPECTED[i]}`);
     const hash = (await p.locator(".cheat-ways li.on .tx-link").getAttribute("href")).match(/[0-9a-f]{64}/)[0];
@@ -66,8 +66,8 @@ try {
 
   const p = await visitor(1440, 900);
   await p.route("**/ticks/**", (r) => r.abort());
-  await p.goto(`${BASE}/cheat`, { waitUntil: "load" });
-  await button(p, "Try it").click();
+  await p.goto(`${BASE}/checks`, { waitUntil: "load" });
+  await button(p, "Send it").click();
   await p.locator(".cheat-say .error-line").waitFor({ timeout: 90_000 });
   if (await p.locator(".cheat-word", { hasText: "Refused" }).count()) throw new Error("it said Refused without a transaction");
   const said = await p.locator(".cheat-say .error-line").innerText();

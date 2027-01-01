@@ -21,7 +21,7 @@ export function Markets({ rows, on, show, most = 10 }: { rows: Row[]; on?: strin
   const groups = GROUPS.filter((g) => rows.some((r) => r.about.group === g));
   const list = rows.filter((r) => group === "all" || r.about.group === group).sort(byLeverage);
   return (
-    <section aria-label="Markets" className={`${PANEL} overflow-hidden`}>
+    <section id="markets" aria-label="Markets" className={`${PANEL} scroll-mt-20 overflow-hidden`}>
       <div className="flex h-14 items-center border-b border-line px-4 max-lg:px-2">
         <Tabs label="Markets" tabs={[{ id: "all" as const, label: "All" }, ...groups.map((g) => ({ id: g, label: GROUP_NAME[g] }))]} value={group} onChange={setGroup} className="no-scrollbar gap-1 overflow-x-auto" />
       </div>

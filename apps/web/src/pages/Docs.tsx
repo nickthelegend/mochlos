@@ -3,12 +3,15 @@ import { Link, useLocation } from "react-router-dom";
 import { ASSETS, assetInfo, priceSource, TRADE } from "@mochlos/sdk";
 import { useDesk, useMarkets, withRules } from "../lib/desk";
 import { GROUP_NAME, GROUPS, listing } from "../lib/listing";
+import { FEES } from "../desk/pool";
+import { usd } from "../lib/format";
 import { daysGone } from "../lib/trade";
 import { Table } from "../ui/Table";
 import { SpecSheet, deploymentGroups } from "../ui/SpecSheet";
 
 const SECTIONS: [string, string][] = [
   ["trade", "How trading works"],
+  ["fees", "Fees"],
   ["pool", "The trading pool"],
   ["funds", "How funds work"],
   ["prices", "Where the prices come from"],
@@ -17,7 +20,7 @@ const SECTIONS: [string, string][] = [
   ["notes", "How notes work"],
   ["vault", "The notes vault"],
   ["contracts", "Contracts on testnet"],
-  ["cheat", "Try to cheat"],
+  ["checks", "How trades are checked"],
   ["risks", "Risks"],
   ["compare", "Trade, funds and notes"],
   ["not", "What this is not"],
@@ -25,15 +28,23 @@ const SECTIONS: [string, string][] = [
   ["credit", "Prior art and credit"],
 ];
 
-/** What /cheat sends, and the contract's error: packages/sdk/test/testnet/cheat.testnet.test.ts holds it to these. */
+/** What /checks sends, and the contract's error: packages/sdk/test/testnet/cheat.testnet.test.ts holds it to these. */
 const CHEATED: [string, string, string][] = [
   ["An old price", "A liquidation on signed prices from five minutes ago", "NotFresh, 15"],
   ["One reporter", "A liquidation on prices that only one of them signed", "NoPrice, 19"],
-  ["A forged price", "A made-up crash in the reporters' names, signed by a stranger", "The signature check fails"],
+  ["A made-up price", "A made-up crash in the reporters' names, signed by a stranger", "The signature check fails"],
   ["A false split", "A stranger signs one tenth of the price", "The signature check fails"],
   ["A healthy trade", "A liquidation on today's real prices", "NotReached, 20"],
   ["Somebody else's trade", "Close it without the owner's signature", "The owner check fails"],
   ["100×", "SPY at 100×, more than the market allows", "BadLeverage, 4"],
+];
+
+/** $100 at 20×, from the contract's own rates. */
+const SIZE = 2000;
+const FEE_ROWS: [string, string, string][] = [
+  ["Open", FEES.trade, usd((SIZE * Number(TRADE.feeBps)) / 10_000)],
+  ["Close", FEES.trade, usd((SIZE * Number(TRADE.feeBps)) / 10_000)],
+  ["Every hour", FEES.hour, usd((SIZE * Number(TRADE.hourPpm)) / 1_000_000)],
 ];
 
 /** Fixed, illustrative numbers. */
@@ -123,9 +134,6 @@ export default function Docs() {
             <strong>How often that happens:</strong> opened at midnight on each of the 365 days to Dec 24 2026, a long at 20× would have been liquidated before the next midnight on {daysGone("SPY", true, 20)} of them with SPY and {daysGone("QQQ", true, 20)} with QQQ, at 50× on {daysGone("SPY", true, 50)} and {daysGone("QQQ", true, 50)}. From Gate's hourly highs and lows, <code>pnpm year:trade</code>.
           </li>
           <li>
-            <strong>Fees:</strong> 0.05% of the size to open and again to close, and 0.005% of it an hour. $100 at 20× costs $1 in, $1 out and $0.10 an hour.
-          </li>
-          <li>
             <strong>Exits and limits:</strong> a take profit, a stop loss and a limit price that waits up to 7 days. A take profit pays the price you set, or, if the market jumped past it, at most {Number(TRADE.takeBps) / 100}% less than the new one. A stop loss pays the price that reached it, which after a jump can be worse than yours.
           </li>
           <li>
@@ -135,6 +143,9 @@ export default function Docs() {
             <strong>Without a price</strong> nothing opens and nothing is liquidated. A close waits and never expires. After ten minutes it also takes exchanges that are up to 1% apart, and if you ask once more after seven days and there still is none, you can have the stake back as it was.
           </li>
         </ul>
+
+        <h2 id="fees">Fees</h2>
+        <Table label="Fees" head={["", "Of the size", "$100 at 20×"]} rows={FEE_ROWS} />
 
         <h2 id="pool">The trading pool</h2>
         <p>
@@ -172,7 +183,7 @@ export default function Docs() {
         </ul>
 
         <h2 id="prices">Where the prices come from</h2>
-        <p>Trades use the middle one of two or three exchanges for each market, out of Kraken, Gate, Hyperliquid, Aster and Raydium. Kraken and Raydium trade tokens of the share, the others perpetual futures on its price. <a href="https://github.com/nickthelegend/mochlos/blob/main/docs/MARKETS.md">Every market and its exchanges</a></p>
+        <p>Trades use the middle one of two or three exchanges for each market, out of Kraken, Gate, Hyperliquid, Aster and Raydium. Kraken and Raydium trade tokens of the share, the others perpetual futures on its price. <a href="https://github.com/nickthelegend/mochlos/blob/main/docs/MARKETS.md">Every market and its exchanges</a> · <Link to="/prices">Compare with Yahoo</Link></p>
         <p>Funds and notes have a feed of their own. {priceSource(assetInfo("SPY"))} QQQ, NVDA, AAPL, TSLA and GLD work the same way there.</p>
         <ul>
           <li>
@@ -255,11 +266,11 @@ export default function Docs() {
         <p>Each address links to stellar.expert.</p>
         <SpecSheet groups={deploymentGroups()} />
 
-        <h2 id="cheat">Try to cheat</h2>
+        <h2 id="checks">How trades are checked</h2>
         <p>
-          On <Link to="/cheat">this page</Link> a press sends one real transaction from an account made in your tab, and the Trade contract refuses it. An app normally asks first and never sends what would fail; this page sends it anyway, so that the refusal stands in a ledger. <code>pnpm cheat</code> does the same from a terminal.
+          The Trade contract checks every price and every signature itself. <Link to="/checks">Send it a wrong one</Link>: each press is one real transaction from an account made in your tab.
         </p>
-        <Table label="What the contract refuses" head={["", "What is sent", "What it answers"]} rows={CHEATED} />
+        <Table label="What the contract refuses" head={["", "What is sent", "The contract's answer"]} rows={CHEATED} />
         <p>
           <strong>What it doesn't stop:</strong> us. We run all reporters and hold their keys, so two of them could sign a wrong price and the contract would believe it. It doesn't stop a real price from jumping past your line either. It goes for whichever open trade is furthest from its line.
         </p>
@@ -303,7 +314,7 @@ export default function Docs() {
 
         <h2 id="agent">Agent and keeper</h2>
         <p>
-          The Keeper page runs a keeper in your browser: it reads every fund and open note, sends each call that is due, and reads back what the fund paid. <code>pnpm keeper</code> does the same from a terminal. The agent on that page is Claude Haiku with tools that read the chain; every tool call it makes is shown with its input and output.
+          The <Link to="/keeper">Keeper page</Link> runs a keeper in your browser: it reads every fund and open note, sends each call that is due, and reads back what the fund paid. <code>pnpm keeper</code> does the same from a terminal. The agent on that page is Claude Haiku with tools that read the chain; every tool call it makes is shown with its input and output.
         </p>
 
         <h2 id="credit">Prior art and credit</h2>

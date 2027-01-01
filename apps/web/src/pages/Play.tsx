@@ -28,7 +28,7 @@ import { TxLink } from "../ui/primitives";
 import { money } from "../ui/Readings";
 import { TOPPING_UP } from "../ui/Ticket";
 
-const STEPS = ["Money", "Long", "Close", "Cheat"] as const;
+const STEPS = ["Money", "Long", "Close", "Check"] as const;
 type At = 0 | 1 | 2 | 3;
 
 /** True for `ms` after this transaction is in, while the pages of Stellar we read may still show the ledger before it. */
@@ -229,13 +229,13 @@ function Round({ choice, began, counting }: { choice?: string; began: { current:
           stage: <WatchStage market={market} quote={quote} entry={mine?.entry} standing={standing} />,
         },
     {
-      title: "Now cheat.",
+      title: "Send a false price.",
       act: answer ? (
-        <BtnLink to="/cheat" className="btn btn-primary btn-lg">
-          Six more ways <IconArrow size={20} />
+        <BtnLink to="/checks" className="btn btn-primary btn-lg">
+          Six more checks <IconArrow size={20} />
         </BtnLink>
       ) : (
-        button(me.busy ?? "Forge a price", me.busy ? undefined : () => void forge())
+        button(me.busy ?? "Send it", me.busy ? undefined : () => void forge())
       ),
       under: answer && (
         <>
