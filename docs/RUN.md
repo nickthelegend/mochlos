@@ -57,6 +57,9 @@ $1 a day, which stands in [online.ts](../packages/keeper/src/online.ts) and in n
 (`scripts/deploy-web.sh <vercel project> --chat <server>`). Our keeper is `deploy/keeper`: it makes its own key at the first
 start and keeps it on that server. `deploy/up.sh` puts either one up, and `deploy/check.sh` tests both.
 
+Trade's second version has a price server and a keeper of its own, `deploy/up.sh perps-ticks` and `deploy/up.sh perps-keeper`, next to the first version's `ticks` and `trade-keeper`.
+The contract itself: `scripts/deploy-perps.sh`, its 40 markets: `scripts/perps-markets.sh`.
+
 ## What is where
 
 | Path | What |

@@ -1544,3 +1544,16 @@
 {"label":"Trade: CRCL up to 10x","hash":"9bf02497a6d8ec65977cd42552fdddf137147629587aeb7735c95dadfa41db71","at":"2027-01-01T07:20:40Z"}
 {"label":"Trade: SNDK up to 10x","hash":"8e8944b168777057ade79d1d99ddec95e1559cfd60b50125e17af5795dad1d5b","at":"2027-01-01T07:20:43Z"}
 {"label":"Trade's pool: we deposit 300000 USDC","hash":"c348b9cccc22b73c04ba85a0780276ecf5c4354597cb5b3fc85db40653ca8f89","at":"2027-01-01T07:20:54Z"}
+{"label":"prices from five minutes ago, refused on purpose: NotFresh","hash":"099e7f5eccdfac12f6d103b589c5dc0890f944fdce11210d7395e32474a29b86","at":"2027-01-01T07:35:10.194Z"}
+{"label":"prices only one reporter signed, refused on purpose: NoPrice","hash":"17d373a6cde375fa049005ce44dddf5103e5806b31d52f864fe2ecab6bfa08fa","at":"2027-01-01T07:35:15.463Z"}
+{"label":"a made-up crash in the reporters' names, refused on purpose: Crypto, InvalidInput","hash":"6fe78897ff54792f831adae16f89b0a53e57e793e877b77fcc715cc45bd7e1a7","at":"2027-01-01T07:35:18.707Z"}
+{"label":"a false ten-for-one split, refused on purpose: Crypto, InvalidInput","hash":"1798bc5b3740c767ca0ba302a52dabab09c5456c01662cef939fe1a99aef2109","at":"2027-01-01T07:35:25.060Z"}
+{"label":"liquidating a healthy position, refused on purpose: NotReached","hash":"14fd0842a745147a852d96caee6071968d1622ed94f5bd2d7d41e92e300c1a40","at":"2027-01-01T07:35:30.320Z"}
+{"label":"closing somebody else's position, refused on purpose: Auth, InvalidAction","hash":"097e4518439c35fe136b9f82446fe4990adbe9071fb84194fcff41f757b27247","at":"2027-01-01T07:35:35.416Z"}
+{"label":"prices from five minutes ago, refused on purpose: NotFresh","hash":"d6a86382cb0037c92e757632f404e349176f4c8e18c0c7a7444f633ca48ef6ec","at":"2027-01-01T07:35:54.662Z"}
+{"label":"prices only one reporter signed, refused on purpose: NoPrice","hash":"36e59c2037e774cc031b132f641ff286284b0bcba0d59620f8e5bb7e6ae65fc7","at":"2027-01-01T07:35:59.532Z"}
+{"label":"a made-up crash in the reporters' names, refused on purpose: Crypto, InvalidInput","hash":"442a46a2289f47e8d0667bd468282410ceca782fef8ba980ef4295791aacc5f9","at":"2027-01-01T07:36:03.936Z"}
+{"label":"a false ten-for-one split, refused on purpose: Crypto, InvalidInput","hash":"1eaf829f7995e4d3b2a0079f133f35b49387bd19beb94b996c4c57c4a82e7099","at":"2027-01-01T07:36:09.011Z"}
+{"label":"liquidating a healthy position, refused on purpose: NotReached","hash":"80559d06da0983893da16520fe7bbe99968d2747382153078d9a4bffc14dc86a","at":"2027-01-01T07:36:13.871Z"}
+{"label":"closing somebody else's position, refused on purpose: Auth, InvalidAction","hash":"4e48a7980bdf6d92b0c393cbabed9f7fffcd444b56da84f11408a025b7fa8f36","at":"2027-01-01T07:36:19.690Z"}
+{"label":"SPY at 100x, refused on purpose: BadLeverage","hash":"6e2e1cbcb8a9add9b4248a0351c5a3426c94c3cd2beb0af25149ad7bcf99556f","at":"2027-01-01T07:36:23.626Z"}

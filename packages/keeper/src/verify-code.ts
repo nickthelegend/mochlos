@@ -17,8 +17,8 @@ import { REPO } from "./env.js";
 
 /** The last commit before the second version changed the contracts. */
 const FIRST = "91921b2";
-/** The last commit before Trade went from 20x to 50x and from 12 markets to 48. */
-const TRADE_V1 = "3320324";
+/** The first Trade: up to 20x and 12 markets. Its source did not change until the second version. */
+const TRADE_V1 = "50aff1d";
 const d = TESTNET.d as unknown as Record<string, string>;
 const NOW: [name: string, id: string, file: string][] = [
   ...["XLM3L", "BTC3L", "ETH3L", "XLM2S", "BTC2S", "GOLD2L"].map((k): [string, string, string] => [`fund ${k}`, d[`v2_fund_${k}`], "mochlos_fund"]),

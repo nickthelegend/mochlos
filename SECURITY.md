@@ -27,23 +27,23 @@ or prove that the reporters told the truth.
 
 [/cheat](https://mochlos-stellar.vercel.app/cheat) and `pnpm cheat` send seven attempts to the live Trade contract, from an account made for it
 and with no key of ours. An app asks first and never sends a call that would fail. Here it is sent anyway, so that the refusal
-stands in a ledger. These are from Dec 30 2026:
+stands in a ledger. These are from Jan 1 2027:
 
 | Attempt | What the contract answers | On testnet | Contract test |
 |---|---|---|---|
-| Liquidate on signed prices from five minutes ago | `NotFresh` (15) | [`9e79d2a3`](https://stellar.expert/explorer/testnet/tx/9e79d2a30abbee84ec4d2ef92604f6c6755c1c522a578a7525a6d54795c36959) | `the_two_ticks_lie_close_together_and_are_new` |
-| Liquidate on prices only one reporter signed | `NoPrice` (19) | [`5bce79d0`](https://stellar.expert/explorer/testnet/tx/5bce79d077553a98edb668dbbb38cce7fda7bec86cb78dd5bbc1831801bc84f6) | `no_two_that_agree_is_no_price` |
-| Liquidate on a made-up crash in the reporters' names | the signature check fails | [`728ba764`](https://stellar.expert/explorer/testnet/tx/728ba7644caf611686a73f018b868ac946d64b3ba7268fefda2a96af60f9a6a9) | `refuses_words_that_no_reporter_signed` |
-| Claim a ten-for-one split with a stranger’s signature | `Crypto, InvalidInput` | [`935631e1`](https://stellar.expert/explorer/testnet/tx/935631e13f44ad0d51ea77d5091d7a48ecce612853b6b9621540f8a7a0283876) | `refuses_words_that_no_reporter_signed` |
-| Liquidate a healthy position on today's prices | `NotReached` (20) | [`4ca1a406`](https://stellar.expert/explorer/testnet/tx/4ca1a406ff0cb54f450336c4d53a390ee2af83afadf125b77d9ee05f80494c9c) | `liquidation_takes_two_ticks_and_gives_back_what_is_left` |
-| Close somebody else's position | the owner's signature is missing | [`8d0af164`](https://stellar.expert/explorer/testnet/tx/8d0af164078fa4557ef23e7a5f62be8cad8659f1893feeb5dafaba9eb085d93e) | `only_the_owner_touches_a_position_and_only_the_admin_the_limits` |
-| SPY at 50x | `BadLeverage` (4) | [`078af5a7`](https://stellar.expert/explorer/testnet/tx/078af5a76e3202d5b3761416b96394e3f719c8220b2adb855af978ddf846c967) | `refuses_orders_that_cant_be` |
+| Liquidate on signed prices from five minutes ago | `NotFresh` (15) | [`06b6e056`](https://stellar.expert/explorer/testnet/tx/06b6e056dda0fd0c63198baa3ef93d45587b8128bdf7068d5081ba78066101d0) | `the_two_ticks_lie_close_together_and_are_new` |
+| Liquidate on prices only one reporter signed | `NoPrice` (19) | [`abf75d11`](https://stellar.expert/explorer/testnet/tx/abf75d11d59bfcac6ca7a0bfc6836b9f16be0abbf90d1be00ead32fa49c8b900) | `no_two_that_agree_is_no_price` |
+| Liquidate on a made-up crash in the reporters' names | the signature check fails | [`f656ca0f`](https://stellar.expert/explorer/testnet/tx/f656ca0f8fcf2f571745d6f0fb537f969b2cd69561b703484e4e6860cf8f2714) | `refuses_words_that_no_reporter_signed` |
+| Claim a ten-for-one split with a stranger’s signature | `Crypto, InvalidInput` | [`f3ea7515`](https://stellar.expert/explorer/testnet/tx/f3ea75150e8cdaebc75911a92b33376b14bd6b5769ca9e7e32f2cffc339c1032) | `refuses_words_that_no_reporter_signed` |
+| Liquidate a healthy position on today's prices | `NotReached` (20) | [`da345c49`](https://stellar.expert/explorer/testnet/tx/da345c49763f82d462b58820ea859dca1f4c0779f2b90a8db1bdc553d4b7d849) | `liquidation_takes_two_ticks_and_gives_back_what_is_left` |
+| Close somebody else's position | the owner's signature is missing | [`c99bfd1e`](https://stellar.expert/explorer/testnet/tx/c99bfd1e55ea2c81f3b121df8828015323e6f9c15068e2f12ef55f4743b90bde) | `only_the_owner_touches_a_position_and_only_the_admin_the_limits` |
+| SPY at 100x | `BadLeverage` (4) | [`128341a9`](https://stellar.expert/explorer/testnet/tx/128341a91f5276b770c1e8cee11ae132ea09aa2463ded34e259442bcd26ed3f9) | `refuses_orders_that_cant_be` |
 
 The page shows the error the ledger names, never one it expects, and if an attempt went through it would say so. It goes for the open
-position that is furthest from its line. So that there is one, we opened #125, a 2x long on SPY with 20 test USDC
-([`1926c24f`](https://stellar.expert/explorer/testnet/tx/1926c24fd49eb2b4424e8120cdf2d5469869ba5b9c416da78a288a58705b6dae), `pnpm cheat --target`); its key is kept nowhere, so nobody can close it any more.
+position that is furthest from its line. So that there is one, we opened #6, a 2x long on SPY with 20 test USDC
+([`63ec5f6e`](https://stellar.expert/explorer/testnet/tx/63ec5f6eff9f12d9694dbca1afcabd69ea353913e0eb1958dc144bb525f124ea), `pnpm cheat --target`); its key is kept nowhere, so nobody can close it any more.
 
-**What none of this stops is us.** Whoever holds two of the reporters' keys can sign any price, and all three are ours: the next section.
+**What none of this stops is us.** Whoever holds two of the reporters' keys can sign any price, and all five are ours: the next section.
 
 <a id="trade-up-to-20x"></a>
 
@@ -82,6 +82,8 @@ position that is furthest from its line. So that there is one, we opened #125, a
   size), the other wins 8%, and the pool pays the difference. The limits per ticker keep that small. All positions of a ticker are at
   most `total` when one opens, and longs minus shorts at most `net` (shares of the pool). When one side has closed, the other can be
   as large as half of `total` + `net`. So an 8% jump costs the pool at most 4% of `total` + `net`, with no loser on the other side.
+- **All 40 at once.** ETFs and stocks often fall together, and the limits of all markets add up to more than the pool. What stops the sum is the lock: every open position's largest win
+  is set aside, and together they are at most three quarters of the pool when one opens. So a crash on all markets can cost whoever put money in up to three quarters of it.
 - **Pool requests.** Deposits and withdrawals settle at the next eligible tick after the
   ledger that took them, like orders, with a least amount below which everything goes back. Shares stay for an hour after a deposit,
   and 0.1% stays when they leave.
@@ -93,7 +95,7 @@ position that is furthest from its line. So that there is one, we opened #125, a
   - One open position on a ticker without a price is enough for that, however small it is: all deposits go back, and every withdrawal
     waits for its owner's signature, until the ticker has a price again or the position is gone.
   - Money that open positions could win stays. No position opens when more than three quarters of the pool would be locked. The pool can shrink after that.
-    [The contract](contracts/trade/src/lib.rs#L685) checks that it can cover existing locks and the new win.
+    [The contract](contracts/trade/src/lib.rs#L692) checks that it can cover existing locks and the new win.
 - **No keeper awake.** An order can only open at one tick, but somebody has to bring that tick. If nobody does, its owner sees the
   price first and can choose not to, and gets the stake back. The same goes for requests to the pool, and for whoever has two
   orders waiting of which only one still fits: they can fill the better one first. A keeper takes these choices away. Ours looks at

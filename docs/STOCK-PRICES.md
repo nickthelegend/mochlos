@@ -29,20 +29,20 @@ Kraken showed $732. Hardly anybody trades it there.
 
 ## Every ten seconds, for trades
 
-Trading at 20x needs a price more often than every five minutes. So the same three reporters also sign what their exchange shows at
-every full ten seconds. Ticks are not posted individually on a schedule. Whoever opens, closes or liquidates brings the signed prices along, and the
-contract [`trade`](../contracts/trade/src/ticks.rs) checks the signatures itself.
+Trading at 50x needs a price more often than every five minutes. So five reporters of their own sign what Kraken, Gate, Hyperliquid, Aster and Raydium show at
+every full ten seconds, for [40 markets with two or three exchanges each](MARKETS.md). Ticks are not posted individually on a schedule. Whoever opens, closes or liquidates brings the signed prices along, and the
+contract [`trade`](../contracts/trade/src/ticks.rs) checks the signatures itself. The first version of Trade goes on with the three reporters above and six markets.
 
-- **The three always sign,** also when their exchange has nothing to show: then without a price. An exchange that takes longer than
+- **They always sign,** also when their exchange has nothing to show: then without a price. An exchange that takes longer than
   4 seconds counts as having none. An older price is never used in its place.
 - **Three qualifying prices:** the median. **Two qualifying prices:** everybody gets the one that is worse for them. **One, or none close enough to another:** no
-  price at that moment, so nothing opens and nothing is liquidated. The normal tolerance is 0.25% for all six. A close waiting ten minutes can use 1%.
+  price at that moment, so nothing opens and nothing is liquidated. The normal tolerance is 0.25% for all 40. A close waiting ten minutes can use 1%.
 - **A signature is good for one contract, one network and one moment.** One made for the five-minute feed is refused here, and the
   other way round.
 - **The contract keeps the reporters' keys itself.** Other keys have to be announced on chain and count a day later at the earliest.
-- **The latest one:** [https://mochlos-api.201-18-198-162.sslip.io/api/ticks/latest](https://mochlos-api.201-18-198-162.sslip.io/api/ticks/latest).
+- **The latest one:** [https://mochlos-api.201-18-198-162.sslip.io/api/perps/ticks/latest](https://mochlos-api.201-18-198-162.sslip.io/api/perps/ticks/latest), and the first version's [here](https://mochlos-api.201-18-198-162.sslip.io/api/ticks/latest).
 
-How far the three lay apart on Dec 24 2026 from 14:30 to 18:00 UTC, the whole of a short US trading day, in our own recording of 1,260 looks, one every ten seconds. Every one of them made a price:
+How far the first version's three lay apart on Dec 24 2026 from 14:30 to 18:00 UTC, the whole of a short US trading day, in our own recording of 1,260 looks, one every ten seconds. Every one of them made a price:
 
 | | Half of the time within | 99 of 100 times within | Largest move in ten seconds |
 |---|---:|---:|---:|
@@ -60,8 +60,8 @@ the 4,320 looks had no price for GLD, because Kraken didn't answer; the next loo
 than 99.8% of the looks. What somebody can do who pushes one or two of the exchanges: [SECURITY.md](../SECURITY.md#trade-up-to-20x).
 
 ## Whom you trust
-**Today: us.** We run all three reporters, their keys sit on one server, and our admin key can replace a reporter. The rules
-below stop a broken or wrong exchange. They don't stop us. For trades, two of the three keys decide at which price somebody opens, closes and is
+**Today: us.** We run all eight reporters, three for the feed and five for trades. Their keys sit on one server, and our admin key can replace a reporter. The rules
+below stop a broken or wrong exchange. They don't stop us. For trades, two keys decide at which price somebody opens, closes and is
 liquidated. The next step would be three independent operators; on mainnet, Pyth Pro.
 
 - **One dishonest reporter** can't store a price alone. Next to one honest report it can pull the price by 0.5% at most, and

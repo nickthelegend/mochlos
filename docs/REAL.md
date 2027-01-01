@@ -10,21 +10,21 @@ Trade uses signed ticks. Fund trades and new note sales require fresh feed price
 ## Trade
 
 - **A trade follows a price.** No share is bought or sold, by you or by us. The other side is the pool.
-- **The pool's money is ours**, about 200,000 test USDC, plus anyone's who joins. The first trades are our own tests.
-- **The prices are signed by us.** Three reporters, one per exchange, on one server of ours. With two of their keys somebody could open,
+- **The pool's money is ours**, about 300,000 test USDC, plus anyone's who joins. The first version's pool holds another 200,000. The first trades are our own tests.
+- **The prices are signed by us.** Five reporters, one per exchange, on one server of ours. With two of their keys somebody could open,
   close and liquidate at any price ([SECURITY.md](../SECURITY.md#trade-up-to-20x)).
-- **20x is short.** On 1 of the 365 days to Dec 24 2026 a 20x long on SPY opened at midnight UTC would have been liquidated before
-  the next midnight; on GLD, 19. By Gate's hourly highs and lows: `pnpm year:trade`.
+- **50x is short.** On 42 of the 365 days to Dec 24 2026 a 50x long on SPY opened at midnight UTC would have been liquidated before
+  the next midnight, on QQQ 77. At 20x it was 1 and 4. By Gate's hourly highs and lows: `pnpm year:trade`.
 - **A gap can take the whole stake.** Liquidation returns what remains after fees. A large jump can leave nothing.
 - **The liquidation we show ran on made-up prices.** A second copy of the contract with test signers went through it on testnet, because
-  the real price did not move 4.4% while we watched. That copy is not used by the app.
+  the real price did not move 1.4% while we watched. That copy is not used by the app.
 - **Our keeper fills the orders.** Others can fill orders for a reward. We have no evidence of independent keepers.
 
 ## Stocks and ETFs
 
-- **The price.** SPYx, the tokenized S&P 500 ETF: Trade takes the median when all three venues agree and the worse price when two qualify. We run the reporters for Kraken, Gate and Raydium. The same holds for QQQx, NVDAx, AAPLx, TSLAx and GLDx. It is the price of a tokenized share that trades around the clock, so it
+- **The price.** Trade reads [two or three exchanges per market](MARKETS.md) and takes the median of three that agree, or the worse of two. They show tokens of a share or perpetual futures on it, which trade around the clock, so the price
   can differ from the stock's.
-- **The feed of the funds and notes is ours too.** Three reporters sign what their exchange shows, and a price needs two reports within 1%
+- **The feed of the funds and notes is ours too.** Three reporters sign what Kraken, Gate and Raydium show, and a price needs two reports within 1%
   of each other. A jump over 15% needs all three. All three run on one server of ours, so for these prices you trust us. The feed began on Dec 23 2026 at 18:45 UTC.
   [How it works](STOCK-PRICES.md).
 - **The tokens inside the funds are ours.** SPY, QQQ and NVDA are test tokens with no claim on a real share: no dividends, no votes,

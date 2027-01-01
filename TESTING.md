@@ -1,11 +1,12 @@
 # Testing
 
-On December 31, 2026 we reran the offline suite and the Rust trade tests. The other Rust and Stellar testnet results
-come from the December 23–30 runs, including [/cheat](SECURITY.md#try-to-cheat).
+On January 1, 2027 we reran the offline suite and the Rust tests of Trade, and sent [/cheat](SECURITY.md#try-to-cheat)'s seven attempts to its second
+version. The other Rust and Stellar testnet results come from the December 23–30 runs.
 
 | Suite | Command | Tests | Result |
 |---|---|---:|---|
-| Trade and its pool (Rust) | `cd contracts && cargo test -p mochlos-trade` | 74 | 74 passed |
+| Trade and its pool (Rust) | `cd contracts && cargo test -p mochlos-trade` | 84 | 84 passed |
+| Trade's list of reporters (Rust) | `cargo test -p mochlos-reporters` | 2 | 2 passed |
 | Leverage fund, against **Blend's real v2 wasm** (Rust), 9 of them for the stock funds | `cargo test -p mochlos-fund` | 30 | 30 passed |
 | Notes, writer vault, pricing math (Rust) | `cargo test -p mochlos-notes` | 39 | 39 passed |
 | Stock feed: two of three signed reports (Rust) | `cargo test -p mochlos-stock-feed` | 27 | 27 passed |
@@ -13,12 +14,16 @@ come from the December 23–30 runs, including [/cheat](SECURITY.md#try-to-cheat
 | Stress replay, against the real fund (Rust) | `cargo test -p mochlos-stress` | 6 | 6 passed |
 | Price adapter (Rust) | `cargo test -p mochlos-oracle-adapter` | 3 | 3 passed |
 | Batch reader (Rust) | `cargo test -p mochlos-lens` | 1 | 1 passed |
-| SDK, keeper, server, reporters and page, offline | `pnpm test` | 314 | 314 passed |
+| SDK, keeper, server, reporters and page, offline | `pnpm test` | 330 | 330 passed |
 | **Stellar testnet**: SDK and keeper, real transactions from fresh accounts, and every agent tool | `pnpm test:testnet` | 66 | 65 passed, 1 skipped ([the runs](#the-testnet-runs)) |
-| **Total** | | **566** | 565 passed, 1 skipped |
+| **Total** | | **594** | 593 passed, 1 skipped |
 
 These totals combine the runs below. The offline count includes IPv6 port cases when loopback is available.
 The separate [built-Wasm notes test](contracts/notes/src/full_test.rs), [live reporter tests](packages/reporter/test/live), browser scripts and live reads are outside the total.
+
+### January 1: Trade's second version
+
+@JAN1@
 
 ### December 31 judge fixes
 
@@ -52,7 +57,7 @@ forged price [refused](https://stellar.expert/explorer/testnet/tx/3dc85b51cd4487
 `pnpm test:cover` presses [/cover](https://mochlos-stellar.vercel.app/cover): on Dec 30 2026, $1,000 of SPY covered with $500 at 2x, [opened](https://stellar.expert/explorer/testnet/tx/143a6bf4d2af5b40d058c5b995d5325a13d8e497e0e41cc24c6aae49188ff032) and [closed](https://stellar.expert/explorer/testnet/tx/c8b126a0174f6c3a6425dd4eb7bc840721887a7de1d9f536e6ebaa7804cbb2c7) with $499.00 back.
 The table is held against what the contract took, and the note beside the price is read on a weekend, at night and by day.
 
-`pnpm verify` runs the first nine rows, up to 42 [live checks](packages/keeper/src/verify-live.ts) and the comparison below.
+`pnpm verify` runs the first ten rows, up to 42 [live checks](packages/keeper/src/verify-live.ts) and the comparison below.
 A missing Reflector price skips the affected funds’ buy-capacity checks. The contract and offline suites run on every push to `main`.
 [CI passed on December 31 at `474e39b`](https://github.com/nickthelegend/mochlos/actions/runs/52892584771).
 The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live checks. The December 23–28 results below are local runs.
@@ -61,7 +66,7 @@ The [fresh-clone workflow](#a-fresh-clone-on-another-machine) also runs the live
 
 The [comparison script](packages/keeper/src/verify-code.ts) checks seven Blend deployments against the hashes in
 [SHA256SUMS](contracts/vendor/blend/SHA256SUMS). For Mochlos it builds the current source and uses `91921b2` for the earlier funds,
-desk, adapter and notes contract, and `3320324` for the first Trade. The December 26 Mac run below reported all 32 matches.
+desk, adapter and notes contract, and `50aff1d` for the first Trade. The December 26 Mac run below reported all 32 matches.
 
 Use Rust 1.94.0 with `wasm32v1-none` and Stellar CLI 30.1.0 for these builds. A mismatch fails the command.
 Missing matching tools can skip all 25 Mochlos comparisons. Missing Git history can skip the earlier builds.

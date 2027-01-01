@@ -13,13 +13,13 @@ pnpm start        # Node 22 or newer, and pnpm: npm install -g pnpm@10
 
 Open the link it prints and go to **/trade/SPY**.
 
-**One trade, on the chain:** contract [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS), its first trade, 10 USDC long SPY at 20x: asked
-for ([`7160a89a`](https://stellar.expert/explorer/testnet/tx/7160a89a6f0a2943afbf282c7ea025b6eb2d992e1a50eebec935dc148453aea5)), opened at the next price ([`5a847e88`](https://stellar.expert/explorer/testnet/tx/5a847e8896014b920e52980751941df88f18fe18b2d5f64e0d7e3caf3188feb5)), closed with 9.81 USDC back ([`f3b351cf`](https://stellar.expert/explorer/testnet/tx/f3b351cf94534b623be12dd177521b065d32392286f42b7f32d64c4e8d2249ea)).
+**One trade, on the chain:** contract [`CDVV…A4WH`](https://stellar.expert/explorer/testnet/contract/CDVVNR7NE6IEHFDSZIBGLYMBZYFCVSSKKZ2G35OLP6OCINQMPRXMA4WH), its first trade, 20 USDC long SPY at 50x: asked
+for ([`bad7a8e1`](https://stellar.expert/explorer/testnet/tx/bad7a8e117050d7e86e53d984ef8c6d5920cc94aacb142b942fe6d206af3a6a4)), opened at the next price ([`e70be08e`](https://stellar.expert/explorer/testnet/tx/e70be08e94530abd63e16a2864bf1396cf787c87fc4392ac8d17d0a4d2c9ba6a)), closed in two halves with 19.00 USDC back ([`1b7113eb`](https://stellar.expert/explorer/testnet/tx/1b7113eba9dc1077f35785c7b81d5440075d631ecfb5217735cb5fe98f08cfee), [`e5c6010a`](https://stellar.expert/explorer/testnet/tx/e5c6010a75f2f30af2b4429c3997fa449e9191cc9c971fe4888ef332ca884dde)).
 
-- **The stock price.** SPYx, the tokenized S&P 500 ETF: median of Kraken, Gate and Raydium. We run the three reporters. On mainnet:
+- **The price.** [Two or three exchanges for each of the 40 markets](docs/MARKETS.md), and we run the five reporters. On mainnet:
   Pyth Pro. When fewer than two agree there is no new price: no trade opens and none is
   liquidated, and after ten minutes the stock funds say "No fresh price: it waits".
-- **You probably won't see a liquidation.** At 20x the line starts about 4.4% away. Liquidation returns $0–$10 per $100 staked. [`2be391b8`](https://stellar.expert/explorer/testnet/tx/2be391b8aa5fc3315a736396852fc25cab40485b27bc7400a030f7ea07f36e2b) is one on a second copy (drill, made-up price).
+- **You probably won't see a liquidation.** At 50x the line starts about 1.4% away. Liquidation returns $0–$25 per $100 staked. [`753a5200`](https://stellar.expert/explorer/testnet/tx/753a520019bd1157d156949e2aa8a185cd4e5691538f1da87a8185b40323b9d4) is one on a second copy (drill, made-up price).
 - **No fund may be open for a paid levelling when you get to the last step.** The stock funds are due once a day. The crypto funds need
   a move of about 0.25% first, which usually takes 10 to 30 minutes after the last time. The page looks again every minute while the tab
   is open.
@@ -40,7 +40,7 @@ pnpm verify       # also needs Rust (https://rustup.rs); no keys, sends nothing
 4. **Live testnet reads:** the three pools are active on our adapters, the adapters return exactly the feeds' prices, each fund reports
    its worth and leverage, the stress contract answers, both vaults hold at least what they have locked, Trade holds every stake and
    its pool, and the newest tick is signed with the keys Trade knows.
-5. **The deployed contracts are this source:** it builds the source and compares the sha256 of all 25 contracts of ours, and of
+5. **The deployed contracts are this source:** it builds the source and compares the sha256 of all 27 contracts of ours, and of
    Blend's 7, with what testnet holds. A difference is red and ends with an error. This needs Rust 1.94.0 and Stellar CLI 30.1.0,
    the versions the deployed files name in themselves; without them it says "NOT COMPARED" and how to get them.
 
@@ -55,14 +55,14 @@ More, if you want it:
   Freighter's protocol, not with the Freighter extension.
 - `pnpm year` replays the last year: each fund next to a plain loan ([docs/YEAR.md](docs/YEAR.md)).
 - `pnpm check:feeds` asks the feeds for all 27 listed markets.
-- `pnpm check:prices` holds our six prices against Yahoo Finance ([docs/PRICES.md](docs/PRICES.md)). While the exchange is closed there is
+- `pnpm check:prices` holds the prices of six markets against Yahoo Finance ([docs/PRICES.md](docs/PRICES.md)). While the exchange is closed there is
   nothing to compare: it says so and exits with 2.
 - `node scripts/tx-table.mjs` re-checks every recorded transaction on Horizon.
 
 ## Where to look in the code
 
 1. [`contracts/trade/src/lib.rs`](contracts/trade/src/lib.rs): `open`, `fill`, `close` and `liquidate`, and
-   [`ticks.rs`](contracts/trade/src/ticks.rs): when three signed reports make a price.
+   [`ticks.rs`](contracts/trade/src/ticks.rs): when signed reports make a price.
 2. [`contracts/fund/src/lib.rs`](contracts/fund/src/lib.rs): `mint`, `rebalance` and `increase` (flash loan, swap, collateral in one
    call).
 3. [`contracts/common/src/lever.rs`](contracts/common/src/lever.rs): when a fund may be levelled and how much it trades. The fund and
