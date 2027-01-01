@@ -11,9 +11,9 @@ pnpm year              # a year of real prices, a fund against a loan (YEAR.md)
 pnpm test:testnet      # real testnet transactions from fresh accounts, about 40 minutes
 pnpm test:widths       # every screen at eight widths in Chrome: nothing cut, nothing outside its box
 pnpm test:try          # a trade from the front page, then the four buttons of /try, in a fresh Chrome, with real testnet transactions
-pnpm cheat             # seven attempts to cheat the live Trade contract, each refused in a real transaction; no keys
-pnpm test:cheat        # the same seven pressed on /cheat in a fresh Chrome, and what the page says without prices
-pnpm test:play         # /play from the first page to the refused attack, then on a phone, stopped halfway and taken up again
+pnpm check:trades      # seven calls the live Trade contract has to refuse, each a real transaction; no keys
+pnpm test:checks       # the same seven pressed on /checks in a fresh Chrome, and what the page says without prices
+pnpm test:play         # /play from the first page to the refused price, then on a phone, stopped halfway and taken up again
 pnpm test:cover        # /cover: $1,000 of SPY covered with a real short and closed again, and the note when the exchange is closed
 pnpm test:wallet       # drives the running app in Chrome with a test wallet that speaks Freighter's protocol
 pnpm check:prices      # our six prices against Yahoo Finance (PRICES.md); exits with 2 while the exchange is closed

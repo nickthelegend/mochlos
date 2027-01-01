@@ -1,7 +1,7 @@
-// What /cheat does, in a terminal: seven attempts on the live Trade contract from an account made for this, each a real testnet
+// What /checks does, in a terminal: seven attempts on the live Trade contract from an account made for this, each a real testnet
 // transaction, and what the contract answered. No keys of ours, nothing to set up:
-//   pnpm cheat             all seven; pnpm cheat old forged: only those
-//   pnpm cheat --target    opens a small 2x long for others to go for, from an account whose key is kept nowhere
+//   pnpm check:trades             all seven; pnpm check:trades old forged: only those
+//   pnpm check:trades --target    opens a small 2x long for others to go for, from an account whose key is kept nowhere
 // It ends with an error when an attempt went through, or couldn't be made.
 import { Keypair } from "@stellar/stellar-sdk";
 import { buyUsdc, Cheater, CHEATS, friendbot, keypairSigner, TESTNET, Ticks, Trade, TradeState, txUrl, type Cheat } from "@mochlos/sdk";
