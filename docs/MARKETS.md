@@ -68,11 +68,11 @@ Four days of open exchange are little. Worse minutes than these will come, and t
 ## How far apart is too far
 
 Two prices count as the same when they are within **0.25%**. It is the same for all markets, on purpose: the quiet recording would have allowed less for most of them,
-but on a busy day the exchanges lie further apart, and too tight a limit means no price. On TLT and URNM the exchanges were up to 0.21% and 0.26% apart even in quiet hours.
+but on a busy day the exchanges lie further apart, and too tight a limit means no price. On TLT and URNM the widest pair of exchanges was up to 0.23% and 0.43% apart even in quiet hours.
 These two lose their price first. Then nothing opens, closes or is liquidated until the exchanges agree again.
 
 **Two exchanges or three.** With three prices a position opens at the middle one. With two it opens and closes at the one that is worse for its owner. IWM, SMH and TLT always have two.
-On TLT that costs 0.21% of the size for opening and closing together, which is 2.1% of the stake at 10x, on top of the fees.
+On TLT that costs about 0.20% of the size for opening and closing together, which is about 2% of the stake at 10x, on top of the fees.
 
 **Worse by a little.** On XLE, URNM and TQQQ somebody who pushes one thin book could have moved our price by about as much as both fees cost, or more. So there a position opens 0.07%, 0.16%
 and 0.01% worse than the price. GLD opens 0.05% worse, because Gate's book for it is nearly empty at night.
