@@ -36,7 +36,7 @@ export default function Status() {
       <h1 tabIndex={-1} className="mb-6 text-[40px] font-medium leading-[48px] tracking-[-0.02em] outline-none max-lg:text-[30px] max-lg:leading-9">
         Status
       </h1>
-      <dl className={`${PANEL} max-w-[760px] overflow-hidden`}>
+      <dl className={`${PANEL} overflow-hidden`}>
         <Row k="Prices" ok={live}>
           {age === undefined ? <Wait w={90} /> : live ? `Live, ${age} s ago` : `Stopped ${ago(tick!.at * 1000)}`}
         </Row>

@@ -13,7 +13,7 @@ export function Footer() {
   return (
     <footer className="ui mt-16 border-t border-line">
       <div className={`${WRAP} flex flex-wrap items-center gap-x-7 gap-y-3 py-8 text-[14px] text-t3`}>
-        <Link to="/" aria-label="Mochlos home" className="mr-3 text-t2">
+        <Link to="/" aria-label="Mochlos home" className="mr-3 text-t2 max-lg:mr-0 max-lg:w-full">
           <Name height={13} />
         </Link>
         {LINKS.map(([to, label]) => (

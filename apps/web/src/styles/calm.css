@@ -171,3 +171,12 @@
     padding-inline: 11px;
   }
 }
+
+/* a link inside the docs' text looks like one */
+.docs-body :is(p, li) > a {
+  color: var(--accent-ink, #8b98ff);
+}
+.docs-body :is(p, li) > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
