@@ -27,21 +27,21 @@ export function PriceNow({ row, quote, big = false }: { row: Row; quote: Quote; 
   const t = tone(row.change);
   if (quote.pausedSince !== undefined)
     return (
-      <div role="status" className="text-[14px] leading-5 text-warn" title={`Since ${utc(quote.pausedSince * 1000)}`}>
+      <div role="status" data-paused className="text-[14px] leading-5 text-warn" title={`Since ${utc(quote.pausedSince * 1000)}`}>
         Paused: share count changed
       </div>
     );
   const text = quote.price ? px(quote.price) : quote.error ? "No price" : undefined;
   return big ? (
-    <div className="num flex items-baseline gap-2.5" data-price={quote.price}>
+    <div className="num flex items-baseline gap-2.5" data-price={quote.price} data-scaled={quote.sharePrice}>
       <span className={`text-[24px] font-medium ${t}`}>{text ?? <Wait w={96} />}</span>
       <span className={`text-[14px] ${t}`}>{row.change === undefined ? "" : signedPct(row.change)}</span>
       {quote.sharePrice ? <span className="text-[13px] text-t3">{priceStr(quote.sharePrice)} a share</span> : null}
     </div>
   ) : (
-    <div className="num text-right" data-price={quote.price}>
+    <div className="num text-right" data-price={quote.price} data-scaled={quote.sharePrice}>
       <div className={`text-[20px] font-medium leading-6 ${t}`}>{text ?? <Wait w={80} />}</div>
-      <div className={`text-[13px] leading-[18px] ${t}`}>{row.change === undefined ? "" : signedPct(row.change)}</div>
+      <div className={`text-[13px] leading-[18px] ${t}`}>{quote.sharePrice ? <span className="text-t3">{priceStr(quote.sharePrice)} a share</span> : row.change === undefined ? "" : signedPct(row.change)}</div>
     </div>
   );
 }

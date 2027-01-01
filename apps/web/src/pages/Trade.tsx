@@ -12,7 +12,7 @@ import { Records } from "../desk/Records";
 import { PriceNow, statsOf, SymbolBar } from "../desk/SymbolBar";
 import { Ticket } from "../desk/Ticket";
 import { useTrading } from "../desk/useTrading";
-import { candlesOf, signed, useCandles, type Step } from "../lib/candles";
+import { candlesOf, SECONDS, signed, useCandles, type Step } from "../lib/candles";
 import { useBoard } from "../lib/board";
 import { useNewKeys } from "../lib/desk";
 import { EMPTY, orderOf, type Draft } from "../lib/draft";
@@ -20,14 +20,20 @@ import { priceStr, px, signedUsd, utc } from "../lib/format";
 import { listing } from "../lib/listing";
 import { sourcesOf, tradedOn } from "../lib/sources";
 import { useMedia, useNow } from "../lib/motion";
-import { now, openAt, usePrice, type Quote } from "../lib/ticks";
-import { awayStr, daysGone, exchangeHours, exchangeOf, nextBell, orderPlan, SLIP, tradePath } from "../lib/trade";
+import { openAt, usePrice, type Quote } from "../lib/ticks";
+import { awayStr, daysGone, exchangeHours, nextBell, orderPlan, SLIP, tradePath } from "../lib/trade";
 import { usd } from "../lib/format";
 import { Dialog } from "../ui/Dialog";
 import { Tabs } from "../ui/kit";
 import { Lost } from "../ui/Lost";
 
 const LAST = "mochlos:market";
+/** The candle the visitor picked last; an hour at first, which has a full chart on a holiday too. */
+const STEP = "mochlos:candle";
+const savedStep = () => {
+  const s = localStorage.getItem(STEP);
+  return s && s in SECONDS ? (s as Step) : "1h";
+};
 export default function Trade() {
   const { ticker } = useParams();
   const t = useTrading();
@@ -54,7 +60,11 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   const phone = useMedia("(max-width: 1023px)");
   const slim = useMedia("(max-width: 1279px)");
   const { desk, mine, purse, acts } = t;
-  const [chosen, setStep] = useState<Step>();
+  const [step, setChosen] = useState<Step>(savedStep);
+  const setStep = (s: Step) => {
+    localStorage.setItem(STEP, s);
+    setChosen(s);
+  };
   const [drawn, setDraft] = useState<Draft>({ ...EMPTY, long: from.long ?? true, lev: from.lev ?? EMPTY.lev, cover: from.cover ?? false });
   /** What the phone's sheet shows; a wide window always shows the order or the picked position. */
   const [open, setOpen] = useState(from.cover ?? false);
@@ -70,12 +80,6 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
   const quote = usePrice(market);
   const { price } = quote;
   const row = useBoard().find((r) => r.id === id) ?? { id, market, about: listing(id), price };
-  // An hourly candle hides a new trade's first moves. Until somebody picks a candle, the minutes show them, and they stay.
-  const fresh = mine?.some((p) => p.ticker === id && p.state === TradeState.Open && now() - Number(p.opened) < 3600);
-  const step = chosen ?? (fresh ? "1m" : "1h");
-  useEffect(() => {
-    if (fresh) setStep((s) => s ?? "1m");
-  }, [fresh]);
   const candles = useCandles(market, step, quote);
   const clock = useNow(30_000);
   const newKeys = useNewKeys().data;
@@ -149,17 +153,17 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
     return () => void (document.title = "Mochlos");
   }, [price, id]);
 
-  const place = exchangeOf(id);
   const rest = exchangeHours(clock);
-  const shut = rest === "closed" ? `${place} is closed` : "Extended hours";
+  const trades = !!price && !desk?.pool.stopped;
+  const shut = rest === "closed" ? "US market closed" : "US market: extended hours";
   const note: ReactNode = newKeys ? (
     <Link to="/docs#prices" className="text-[13px] text-warn hover:underline">
       New signers {utc(newKeys * 1000).slice(0, 5)}
     </Link>
-  ) : rest !== "open" ? (
+  ) : rest !== "open" && !listing(id).spot ? (
     <button type="button" onClick={() => setHours(true)} className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full bg-raised px-3.5 text-[13px] text-t2 hover:text-t1 max-lg:h-11">
       {shut}
-      {price && !desk?.pool.stopped ? <b className="font-medium text-buy">Open here</b> : null}
+      {trades ? <b className="font-medium text-buy">trades here 24/7</b> : null}
     </button>
   ) : null;
 
@@ -206,7 +210,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
         Trade {id}, {listing(id).name}
       </h1>
       {phone ? (
-        <div className="flex flex-col gap-1 px-1 pb-[92px]">
+        <div className="flex flex-col gap-1 px-1 pb-[112px]">
           <section className="overflow-hidden rounded-panel bg-panel" aria-label="Market">
             <div className="flex h-16 items-center justify-between px-4">
               <MarketDropdown id={id} />
@@ -241,7 +245,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
           </section>
           {records("")}
           <AccountPanel mine={mine} rules={t.rules} />
-          <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 border-t border-line bg-page px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+          <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-2 bg-page px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-14 before:bg-gradient-to-t before:from-page before:to-transparent">
             {[true, false].map((l) => (
               <button key={String(l)} type="button" onClick={() => order(l)} className={`h-[52px] rounded-[14px] text-[16px] font-semibold text-ink active:scale-[.985] ${l ? "bg-buy" : "bg-sell"}`}>
                 {l ? "Long" : "Short"}
@@ -264,7 +268,7 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
           <section aria-label="Chart" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel bg-panel">
             <div className="flex h-11 shrink-0 items-center justify-between border-b border-line px-2">
               <IntervalBar value={step} onChange={setStep} />
-              {slim ? <Tabs label="Chart views" tabs={named(id)} value={view} onChange={setView} /> : <span className="pr-3 text-[13px] text-t3">{signed(step) ? "Signed prices" : tradedOn(id, candlesOf(id))}</span>}
+              {slim ? <Tabs label="Chart views" tabs={named(id)} value={view} onChange={setView} /> : <span className="pr-3 text-[13px] text-t3">{signed(step) ? "Mochlos price" : tradedOn(id, candlesOf(id))}</span>}
             </div>
             {!slim || view === "chart" ? chart("flex-1") : view === "book" ? <OrderBook id={id} /> : <TradesList id={id} />}
           </section>
@@ -281,10 +285,10 @@ function Desk({ id, t }: { id: string; t: ReturnType<typeof useTrading> }) {
       <Dialog open={hours} onClose={() => setHours(false)} label={shut}>
         <div className="flex flex-col gap-3 px-5 pb-6 pt-1 text-[15px] leading-6 text-t2">
           <p>
-            This is the price of {id}x, a token that follows {id}. It trades day and night.
+            The price here follows {id} on {sourcesOf(id).names}. They trade day and night.
           </p>
           <p>
-            {place} opens <b className="num font-medium text-t1">{BELL.format(nextBell(clock))}</b>, your time. The price can jump then, and liquidate you.
+            The US market opens <b className="num font-medium text-t1">{BELL.format(nextBell(clock))}</b>, your time. The price can jump then, and liquidate you.
           </p>
           <Link to="/docs#prices" className="font-medium text-accent">
             Where prices come from

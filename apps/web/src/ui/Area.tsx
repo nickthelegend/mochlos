@@ -29,7 +29,7 @@ export function Area({ points, label, format, className = "", color = "#8b98ff" 
   useEffect(() => {
     if (!points.length) return;
     // even steps, so that a day is as wide as any other day; the last step is now
-    const from = points[0][0], to = Math.max(Date.now() / 1000, points.at(-1)![0]), n = 240;
+    const from = points[0][0], to = Math.max(Date.now() / 1000, points.at(-1)![0]), n = Math.max(1, Math.min(240, Math.floor(to - from)));
     let i = 0;
     const rows = Array.from({ length: n + 1 }, (_, k) => {
       const at = from + ((to - from) * k) / n;

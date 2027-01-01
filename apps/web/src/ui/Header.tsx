@@ -1,7 +1,7 @@
 /** The bar on top of every page, the menu of the phone, and the line at the foot: whether prices are live, and the tape. */
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useBoard } from "../lib/board";
+import { byLeverage, useBoard } from "../lib/board";
 import { useHoldings } from "../lib/chain";
 import { n7, priceStr, shortAddr, signedPct } from "../lib/format";
 import { useTick } from "../lib/ticks";
@@ -141,7 +141,7 @@ export function Header() {
 /** 32 px at the foot of a desk: are prices coming, and what every market does. */
 export function StatusBar() {
   const live = !!useTick();
-  const rows = useBoard();
+  const rows = [...useBoard()].sort(byLeverage).slice(0, 16);
   return (
     <div className="ui fixed inset-x-0 bottom-0 z-30 flex h-8 items-center gap-4 bg-page px-5 text-[13px] max-lg:hidden">
       <span className={`flex shrink-0 items-center gap-1.5 ${live ? "text-buy" : "text-t3"}`}>
@@ -152,7 +152,8 @@ export function StatusBar() {
         </svg>
         {live ? "Live" : "Waiting for a price"}
       </span>
-      <nav className="no-scrollbar flex min-w-0 flex-1 items-center gap-5 overflow-x-auto" aria-label="All markets">
+      {/* as many as fit whole: the rest wrap out of sight */}
+      <nav className="flex h-5 min-w-0 flex-1 flex-wrap gap-x-5 overflow-hidden leading-5" aria-label="Markets">
         {rows.map((r) => (
           <Link key={r.id} to={tradePath(r.id)} className="num flex shrink-0 items-center gap-1.5 text-t3 hover:text-t1">
             <span className="text-t2">{r.id}</span>

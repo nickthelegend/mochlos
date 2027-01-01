@@ -208,6 +208,7 @@ export function PoolForm({ desk, holdings, onDone, start = "deposit" }: { desk?:
       <button type="button" data-pool-act className="btn-cta h-[52px] w-full text-[16px]" disabled={c.disabled} onClick={c.onClick}>
         {c.text}
       </button>
+      {put ? <p className="-mt-1 text-center text-[14px] leading-5 text-t2">Withdraw after {TRADE.lpWait / 3600} hour</p> : null}
       {missed && lowest >= waiting.least && lowest > 0n ? (
         <button type="button" className="min-h-11 text-[14px] text-accent hover:underline" disabled={sending || !signer} onClick={() => void settle()}>
           Take the lowest value: {usd(n7(lowest))}

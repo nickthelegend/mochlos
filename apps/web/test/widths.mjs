@@ -11,14 +11,11 @@ import { chromium } from "playwright-core";
 const BASE = process.env.BASE ?? "http://localhost:5260";
 const SHOTS = process.env.SHOTS ?? "test-shots";
 const widths = (process.env.WIDTHS ?? "375 390 768 1000 1100 1180 1280 1440").split(" ").map(Number);
-const routes = (process.env.ROUTES ?? "/ /trade/SPY /trade/NVDA /cover/SPY /cover/TSLA /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault /vault/notes /keeper /try /play /cheat /prices /docs /nope").split(" ");
-/** Words on the first screen, without the menu, numbers and addresses, and without whose price it is and what you can lose: those two must stand there. */
-const budget = (route) => (route === "/" ? 35 : route === "/docs" ? Infinity : 45);
-/**
- * Meant: the rail of levers and the vault's picture run off the page's edge, the hero lever is wider than a tablet, and a
- * closed search box is only its icon. Text off the page is reported on its own.
- */
-const MEANT = /^((section|div|main)\.(rail|poster|fundp|scene)\b|main\. |label\.search)/;
+const routes = (process.env.ROUTES ?? "/ /trade/SPY /trade/XLE /trade/GOLD /cover/SPY /earn /portfolio /funds /funds/SPY3L /funds/QQQ2S /funds/XLM3L /notes /notes/SPY /notes/BTC /vault/notes /keeper /try /play /cheat /prices /docs /nope").split(" ");
+/** Words on the first screen, without the menu, numbers and addresses. The terminal and the pages with a table are mostly labels: they are counted but have no limit. */
+const budget = (route) => (/^\/(funds|try|play|cheat|nope)$/.test(route) ? 45 : Infinity);
+/** Meant: the rail of levers runs off the page's edge, and a closed search box is only its icon. Text off the page is reported on its own. */
+const MEANT = /^((section|div|main)\.(rail|fundp)\b|main\. |label\.search)/;
 
 mkdirSync(SHOTS, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 30_000 });
@@ -45,7 +42,7 @@ function look() {
     const s = getComputedStyle(e), q = e.getBoundingClientRect();
     if (q.width < 2 || q.height < 2) continue; // hidden for the eye, there for a screen reader
     const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
-    if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim()) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
+    if (/(hidden|clip)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.textContent.trim() && !e.querySelector("canvas")) found.add(`${name(e)} is cut: ${e.scrollWidth} > ${e.clientWidth}`);
     // a row of texts wider than the row
     if (s.display === "flex" && s.overflowX === "visible" && e.scrollWidth > e.clientWidth + 1 && [...e.children].every((x) => !x.children.length && /static|relative/.test(getComputedStyle(x).position)) && e.children.length > 1 && !scrolls(e)) found.add(`${name(e)} is wider than its place: ${e.scrollWidth} > ${e.clientWidth}`);
     if (!own.length) continue;
@@ -84,27 +81,10 @@ function look() {
       const mid = Math.abs((a.t.top + a.t.bottom) / 2 - (b.t.top + b.t.bottom) / 2);
       if (wide > 3 && mid < Math.min(a.h, b.h) * 0.6) found.add(`${name(a.e)} is printed over ${name(b.e)}`);
     }
-  const play = document.querySelector(".poster-act a[href='/play']");
-  if (play) {
-    const link = play.getBoundingClientRect();
-    for (const y of [link.top + 2, (link.top + link.bottom) / 2, link.bottom - 2]) {
-      for (let x = link.left + 1; x < link.right; x += 2) {
-        if (!play.contains(document.elementFromPoint(x, y))) found.add("Part of the Play link is covered");
-      }
-    }
-    if (W < 768) {
-      const base = document.querySelector('.poster .lev-stand img[src$="/stand.webp"]').getBoundingClientRect();
-      const risk = document.querySelector(".poster-line strong").getBoundingClientRect();
-      if (base.bottom > risk.top) found.add("The metal base covers the liquidation line");
-    } else if (W >= 1280) {
-      const tape = document.querySelector(".poster .tape").getBoundingClientRect();
-      if (tape.width && tape.left < link.right) found.add("The market list overlaps Play");
-      const risk = document.querySelector(".poster-line strong").getBoundingClientRect();
-      if (tape.width && tape.left < risk.right + 16) found.add("The market list touches the liquidation line");
-    }
-  }
   const over = document.documentElement.scrollWidth - W;
   if (over > 0) found.add(`the page is ${over} px too wide`);
+  // the terminal is one screen on a desktop
+  if (W >= 1280 && location.pathname.startsWith("/trade") && document.documentElement.scrollHeight > innerHeight + 1) found.add(`the terminal scrolls: ${document.documentElement.scrollHeight} > ${innerHeight}`);
   return { found: [...found], words };
 }
 

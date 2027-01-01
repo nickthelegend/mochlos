@@ -74,7 +74,7 @@ async function readEarned(): Promise<Earned> {
   return {
     fees,
     line,
-    since: Math.min(...all.map((p) => Number(p.opened))),
+    since: all.length ? Math.min(...all.map((p) => Number(p.opened))) : 0,
     count: all.length,
     size: all.reduce((a, p) => a + (n7(p.put) * p.leverage) / 100, 0),
   };

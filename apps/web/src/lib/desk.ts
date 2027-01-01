@@ -194,6 +194,24 @@ async function readReceipts(owner: string): Promise<Map<string, Receipt>> {
   found.set(owner, { upto: latest, of });
   return of;
 }
+/** What one account put into the pool, less what it took out, in USDC. Only when the events still tell of every share it has. */
+async function readPut(owner: string): Promise<number | null> {
+  const server = rpcServer(NET);
+  const [{ latestLedger: latest, oldestLedger: oldest }, lp] = await Promise.all([server.getHealth(), Trade.connect(NET).then((t) => t.lp(owner))]);
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [TRADE_ID!], topics: [[topic("mochlos"), topic("trade_pool"), new Address(owner).toScVal().toXDR("base64")]] }];
+  const slices: Promise<rpc.Api.EventResponse[]>[] = [];
+  for (let s = Math.max(oldest + 50, latest - 7 * DAY); s <= latest; s += SCAN) slices.push(server.getEvents({ startLedger: s, endLedger: Math.min(s + SCAN, latest + 1), filters, limit: 1000 }).then((r) => r.events));
+  const abs = (v: bigint) => (v < 0n ? -v : v);
+  let usdc = 0n, shares = 0n;
+  for (const e of (await Promise.all(slices)).flat()) {
+    const v = scValToNative(e.value) as { usdc: bigint; shares: bigint };
+    usdc += v.usdc;
+    shares += v.usdc > 0n ? abs(v.shares) : -abs(v.shares);
+  }
+  return shares === lp.shares ? n7(usdc) : null;
+}
+export const usePut = (owner?: string) => useLive(TRADE_ID && owner ? `trade-put:${owner}` : null, () => readPut(owner!), 30_000);
+
 /** `when` changes with the positions, so a receipt is looked up as soon as there can be a new one. */
 export function useReceipts(owner: string | undefined, when: string) {
   const live = useLive(TRADE_ID && owner ? `trade-tx:${owner}` : null, () => readReceipts(owner!), 0);

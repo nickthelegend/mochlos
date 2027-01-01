@@ -6,7 +6,7 @@ import { perpMarket } from "@mochlos/sdk";
 
 export type Group = "ETF" | "Stock" | "Metals";
 export const GROUPS: Group[] = ["ETF", "Stock", "Metals"];
-export const GROUP_NAME: Record<Group, string> = { ETF: "ETFs", Stock: "Stocks", Metals: "Gold & metals" };
+export const GROUP_NAME: Record<Group, string> = { ETF: "ETFs", Stock: "Stocks", Metals: "Metals" };
 
 interface Entry {
   name: string;
@@ -15,6 +15,8 @@ interface Entry {
   logo?: true;
   /** Colour of the disc: the issuer's. */
   disc?: string;
+  /** The metal itself, not a share: the stock market's hours are not its hours. */
+  spot?: true;
 }
 const etf = (name: string, disc: string, logo?: true): Entry => ({ name, group: "ETF", disc, logo });
 const metal = (name: string, disc: string, logo?: true): Entry => ({ name, group: "Metals", disc, logo });
@@ -66,8 +68,8 @@ const TABLE: Record<string, Entry> = {
   GDX: etf("Gold miners", VANECK),
   COPX: etf("Copper miners", "#e0531f"),
 
-  GOLD: metal("Gold, one ounce", "#c9a03a", true),
-  SILVER: metal("Silver, one ounce", "#8e98a3", true),
+  GOLD: { ...metal("Gold, one ounce", "#c9a03a", true), spot: true },
+  SILVER: { ...metal("Silver, one ounce", "#8e98a3", true), spot: true },
   GLD: metal("Gold shares", "#b08a26", true),
   IAU: metal("Gold, iShares", "#b08a26"),
   SLV: metal("Silver shares", "#7c8592"),

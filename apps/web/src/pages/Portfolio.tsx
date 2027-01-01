@@ -7,6 +7,7 @@ import { usePool } from "../desk/pool";
 import { Records } from "../desk/Records";
 import { outcome } from "../desk/position";
 import { useTrading } from "../desk/useTrading";
+import { useBoard } from "../lib/board";
 import { FUNDS, useFunds, useHoldings, useNotesBook } from "../lib/chain";
 import { n7, num, signedUsd, usd } from "../lib/format";
 import { useMedia } from "../lib/motion";
@@ -15,6 +16,7 @@ import { useWallet } from "../lib/wallet";
 import { Dialog } from "../ui/Dialog";
 import { fundTitle } from "../ui/FundPlate";
 import { MarketMark, Row, tone, Wait } from "../ui/kit";
+import { Markets } from "../ui/Markets";
 import { Big, Head, Page, PANEL, WRAP } from "../ui/Page";
 
 interface Thing {
@@ -37,6 +39,8 @@ export default function Portfolio() {
   const book = useNotesBook().data;
   const stake = useStake(t.mine, t.rules);
   const [form, setForm] = useState(false);
+  const board = useBoard();
+  const idle = !w.address || (t.mine?.length === 0 && t.past?.length === 0);
 
   const things: Thing[] = [];
   for (const f of FUNDS) {
@@ -105,7 +109,7 @@ export default function Portfolio() {
       </Page>
 
       <div className={`ui ${WRAP} mt-4`}>
-        <Records
+        {idle ? <Markets rows={board} most={6} /> : <Records
           only={["positions", "orders", "history"]}
           mine={t.mine}
           past={t.past}
@@ -118,7 +122,7 @@ export default function Portfolio() {
           seen={t.seen}
           phone={phone}
           className="!rounded-[20px] max-h-[520px] min-h-[240px]"
-        />
+        />}
         {things.length || notes.length ? (
           <section aria-label="Tokens and notes" className={`${PANEL} mt-4 overflow-hidden`}>
             <Head>Tokens and notes</Head>

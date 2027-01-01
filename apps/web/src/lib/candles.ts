@@ -17,7 +17,7 @@ export interface Candle {
 }
 export type Step = "1m" | "5m" | "15m" | "1h" | "4h" | "1d" | "1w";
 export const STEPS: Step[] = ["1m", "5m", "15m", "1h", "4h", "1d", "1w"];
-const SECONDS: Record<Step, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
+export const SECONDS: Record<Step, number> = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14_400, "1d": 86_400, "1w": 604_800 };
 
 const LIVE = 4_000;
 

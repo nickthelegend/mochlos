@@ -102,7 +102,13 @@ export default function Docs() {
         <p>
           You put USDC behind a position that is worth several times as much. The contract holds one maximum per market, by how wildly it moves:
         </p>
-        {sized.length ? <Table label="The most leverage per market" head={["", "Markets"]} rows={sized.map(([g, l]) => [GROUP_NAME[g], [...l].sort((a, b) => b.max - a.max).map((m) => `${m.id} ${m.max}×`).join(", ")])} /> : null}
+        <ul>
+          {sized.map(([g, l]) => (
+            <li key={g}>
+              <strong>{GROUP_NAME[g]}:</strong> {[...l].sort((a, b) => b.max - a.max).map((m) => `${m.id} ${m.max}×`).join(", ")}.
+            </li>
+          ))}
+        </ul>
         <ul>
           <li>
             <strong>The next price, not this one.</strong> Every ten seconds our reporters sign what the exchanges show, two or three for each market. An order and a close both take the first such price after the ledger that took them, so nobody can trade on a price they already know. When only two exchanges have a price, you get the one that is worse for you. If it is more than 0.5% worse than the one on your screen, or doesn't come within 30 seconds, the stake goes back in full.
@@ -114,7 +120,7 @@ export default function Docs() {
             <strong>Liquidation:</strong> when what is left of the stake is 0.5% of the position's size. That is about 9.4% against you at 10×, 4.4% at 20× and 1.4% at 50×. Two prices 10 to 60 seconds apart must both be past that line, and the better one counts. You get what remains after fees, at 20× $0 to $10 per $100. A price that jumps, as at the opening of the US market, can take all of it.
           </li>
           <li>
-            <strong>How often that happens:</strong> opened at midnight on each of the 365 days to Dec 24 2026, a long at 20× would have been liquidated before the next midnight on {daysGone("SPY", true, 20)} of them with SPY and {daysGone("QQQ", true, 20)} with QQQ. Higher leverage: more often. From Gate's hourly highs and lows, <code>pnpm year:trade</code>.
+            <strong>How often that happens:</strong> opened at midnight on each of the 365 days to Dec 24 2026, a long at 20× would have been liquidated before the next midnight on {daysGone("SPY", true, 20)} of them with SPY and {daysGone("QQQ", true, 20)} with QQQ, at 50× on {daysGone("SPY", true, 50)} and {daysGone("QQQ", true, 50)}. From Gate's hourly highs and lows, <code>pnpm year:trade</code>.
           </li>
           <li>
             <strong>Fees:</strong> 0.05% of the size to open and again to close, and 0.005% of it an hour. $100 at 20× costs $1 in, $1 out and $0.10 an hour.
