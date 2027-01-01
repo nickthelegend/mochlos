@@ -1,10 +1,11 @@
 /** What a market's pool does to somebody in it right now, and the one trade that cancels it. */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { hedgeOf, TradeState, xlm, type TradeOrder } from "@mochlos/sdk";
 import { useCost } from "../lib/cost";
 import { connect, placeOf, standing, useLp } from "../lib/desk";
 import { n7, num, priceStr, signedUsd, usd } from "../lib/format";
+import { invalidate } from "../lib/store";
 import { openAt, usePrice } from "../lib/ticks";
 import { MIN_LEV, plan, SLIP, toPrice, tradePath } from "../lib/trade";
 import { useWallet } from "../lib/wallet";
@@ -26,6 +27,14 @@ export function Hedge({ id, t }: { id: string; t: Trading }) {
   const m = desk?.markets[id], shares = lp.data?.shares;
   const h = m && mine && shares !== undefined && said ? hedgeOf({ shares, pool: m.pool, market: m.market, book: m.book, own: mine, price: said }) : undefined;
   const own = mine?.filter((p) => p.ticker === id && p.state !== TradeState.Resting) ?? [];
+
+  // when a trade of theirs opens or closes, what the pool holds has changed with it
+  const mark = own.map((p) => `${p.id} ${p.state} ${p.size}`).join(), marked = useRef(mark);
+  useEffect(() => {
+    if (marked.current === mark) return;
+    marked.current = mark;
+    invalidate("trade-desk");
+  }, [mark]);
 
   const order: TradeOrder | undefined =
     h?.do === "open" && quote.price ? { ticker: id, long: h.long, stake: h.stake, leverage: h.leverage, limit: toPrice(quote.price * (h.long ? 1 + SLIP : 1 - SLIP)), rest: false, take: 0n, stop: 0n } : undefined;
