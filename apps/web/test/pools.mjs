@@ -58,7 +58,9 @@ try {
   await lp.getByRole("button", { name: "Hedge", exact: true }).click();
   const hedge = lp.locator("[data-hedge]");
   await lp.waitForFunction(() => document.querySelector("[data-hedge]")?.dataset.hedge, undefined, { timeout: 60_000 });
-  lap(`before anybody trades: ${await words(hedge)}`);
+  // somebody else may be trading here already, so what counts is that this number grows
+  const exposed = async () => Number((await words(hedge)).match(/\$([\d,.]+)/)[1].replaceAll(",", "")), was = await exposed();
+  lap(`before the next trade: ${await words(hedge)}`);
   await picture(lp, "hedge-0-nothing");
 
   const trader = await one();
@@ -76,6 +78,11 @@ try {
   lap(`somebody else: ${said} with 100 USDC, open`);
 
   const go = lp.locator("[data-hedge-act]:not([disabled])", { hasText: "Hedge: " });
+  // the page reads the pool every 20 seconds
+  for (let i = 0; (await exposed()) < was + 1; i++) {
+    if (i > 45) throw new Error("the page never saw the trade against the pool");
+    await lp.waitForTimeout(1_000);
+  }
   await go.waitFor({ timeout: 90_000 });
   lap(`the first one: ${await words(hedge)}`);
   await picture(lp, "hedge-1-open");
@@ -83,7 +90,16 @@ try {
   await lp.locator("[data-hedge-act]", { hasText: /^Hedged$/ }).waitFor({ timeout: 90_000 });
   const sent = hedge.locator("[role=status]");
   lap(`${await words(hedge)}  ${await receipt(sent, `page: the hedge on ${ID}`)}`);
+  await lp.waitForFunction(() => /\$0\.00/.test(document.querySelector("[data-hedge]")?.textContent ?? ""), undefined, { timeout: 30_000 });
   await picture(lp, "hedge-2-done");
+  // and the list of pools in a second tab, while both trades are open
+  const list = await lp.context().newPage(), row = list.locator(`[data-pool-row="${ID}"]`);
+  await list.setViewportSize({ width: 1440, height: 900 });
+  await list.goto(`${BASE}/earn`, { waitUntil: "domcontentloaded" });
+  await row.filter({ hasText: "%" }).waitFor({ timeout: 60_000 });
+  lap(`the list: ${await words(row)}`);
+  await picture(list, "earn");
+  await list.close();
 
   await trader.locator('[data-close="100"]:not([disabled])').click({ timeout: 60_000 });
   const end = trader.locator("[data-ended]");
@@ -101,10 +117,6 @@ try {
   await lp.getByRole("button", { name: "Withdraw", exact: true }).click();
   lap(`withdraw: ${await words(lp.locator("[data-pool-act]"))}`);
   await picture(lp, "withdraw");
-  await lp.goto(`${BASE}/earn`, { waitUntil: "domcontentloaded" });
-  await lp.locator(`[data-pool-row="${ID}"]`, { hasText: "%" }).or(lp.locator(`[data-pool-row="${ID}"] .text-accent`)).first().waitFor({ timeout: 60_000 });
-  lap(`the list: ${await words(lp.locator(`[data-pool-row="${ID}"]`))}`);
-  await picture(lp, "earn-mine");
   if (errors.length) throw new Error(`page errors: ${errors.join("; ")}`);
 } catch (e) {
   failed = e.message.split("\n")[0];
