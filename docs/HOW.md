@@ -9,34 +9,38 @@
                          the pool locks the most you can win
 ```
 
-- **The price.** Every ten seconds three reporters sign what Kraken, Gate and Raydium show. Trade takes the median of three qualifying prices,
-  the worse of two for the trader, and no price with fewer than two. How close they must be is set per ticker: 0.25% for all six, widening to 1% on a close after ten minutes.
+- **The price.** Every ten seconds five reporters sign what Kraken, Gate, Hyperliquid, Aster and Raydium show. [Each market](MARKETS.md) has two or three of them. Trade takes the median of three qualifying prices,
+  the worse of two for the trader, and no price with fewer than two. How close they must be is set per ticker: 0.25% for all 40, widening to 1% on a close after ten minutes.
 - **Market orders and closes.** The [eligible tick](../contracts/trade/src/math.rs) is the next ten-second tick more than two seconds after the request ledger’s timestamp.
   A caller has 30 seconds after that tick to fill. A missed market order can be cancelled for a full refund. A missed close can be requested again.
   A resting limit waits for a qualifying price, then needs a new tick to fill. If the price moves away it can return to waiting.
-- **Size.** 2x to 20x on SPY, QQQ and GLD, 2x to 10x on NVDA, AAPL and TSLA. The contract holds one maximum per ticker.
+- **Size.** 2x to 50x on SPY, QQQ and gold, and up to 5x, 10x, 15x, 20x or 25x on the other 37 markets. The contract holds one maximum per ticker.
 - **The most you can lose is the stake.** The most you can win is five times the stake, or half the size if that is less. That sum is
-  locked in the pool before the position opens. $100 can win $500 at 20x and at 10x, but only $100 at 2x.
-- **Liquidation.** When what is left of the stake is 0.5% of the size, at 20x about 4.4% against you. Two prices 10 to 60 seconds apart
-  must both be past the line, and the better one counts. You get what remains after fees. At 20x, that’s $0–$10 per $100 staked.
-- **Fees.** 0.05% of the size to open, the same to close, and 0.005% of it an hour. They go to the pool.
+  locked in the pool before the position opens. $100 can win $500 from 10x up, but only $100 at 2x. All locked sums together stay within three quarters of the pool when a position opens.
+- **Liquidation.** When what is left of the stake is 0.5% of the size: about 1.4% against you at 50x, 4.4% at 20x. Two prices 10 to 60 seconds apart
+  must both be past the line, and the better one counts. You get what remains after fees: $0–$25 per $100 staked at 50x, $0–$10 at 20x.
+- **Fees.** 0.05% of the size to open, the same to close, and 0.005% of it an hour. They go to the pool. At 50x that is 5% of the stake for opening and closing, and 0.25% an hour.
 - **Exits and limits.** Take profit, stop loss, a limit price that waits up to 7 days, closing a part, adding stake.
 - **Anyone can be the keeper.** Filling an order, an exit and a liquidation can pay up to 0.02 USDC, capped by the fee. Ours looks at every
   price. When it is silent, the page does it for your own positions.
 - **The pool** is the other side of every trade. It keeps what losers lose, pays winners, and carries the part of a loss that is bigger
-  than a stake. Its limits per ticker are in the table below. The listed limits target at most 75% locked. If the pool shrinks, the locked share can rise. A deposit or withdrawal targets the next eligible tick. [Missing prices can delay a withdrawal](../SECURITY.md#trade-up-to-20x). Shares stay an hour, and 0.1% stays
+  than a stake. Its limits per ticker are in the table below. No position opens when more than 75% of the pool would be locked. If the pool shrinks, the locked share can rise. A deposit or withdrawal targets the next eligible tick. [Missing prices can delay a withdrawal](../SECURITY.md#trade-up-to-20x). Shares stay an hour, and 0.1% stays
   when they leave.
 
 | | Most leverage | One position | All together | Longs minus shorts | Opens worse by |
 |---|---:|---:|---:|---:|---:|
-| SPY | 20x | 10% | 45% | 25% | 0% |
-| QQQ | 20x | 10% | 35% | 20% | 0% |
-| GLD | 20x | 5% | 20% | 15% | 0% |
-| NVDA | 10x | 5% | 20% | 10% | 0% |
-| AAPL | 10x | 5% | 15% | 10% | 0% |
-| TSLA | 10x | 5% | 15% | 10% | 0.05% |
+| SPY, QQQ, GOLD | 50x | 20% | 60% | 30% | 0% |
+| IWM, EWJ, SILVER, NVDA, AAPL, MSFT, AMZN, GOOGL, META | 25x | 6% | 20% | 10% | 0% |
+| XLE, EWY, EWZ, TSLA, AVGO, TSM, NFLX | 20x | 6% | 20% | 10% | XLE 0.07% |
+| EWT, SMH | 15x | 6% | 20% | 10% | 0% |
+| ORCL, AMD | 15x | 3% | 10% | 5% | 0% |
+| TLT, GLD | 10x | 6% | 20% | 10% | GLD 0.05% |
+| URNM, DRAM, TQQQ, MU, INTC, PLTR, SPCX, MSTR, COIN, HOOD, CRCL, SNDK | 10x | 3% | 10% | 5% | URNM 0.16%, TQQQ 0.01% |
+| SOXL, SOXS, KORU | 5x | 3% | 10% | 5% | 0% |
 
-The three shares are of the pool. Read from the contract on Dec 24 2026; the admin can change them for new positions.
+The three shares are of the pool. [All 40 markets, their exchanges and why they have these numbers](MARKETS.md). The admin can change them for new positions.
+
+**The first Trade,** six markets up to 20x, still runs with its own pool, prices and keeper: [`CATN…3TDS`](https://stellar.expert/explorer/testnet/contract/CATN4SB2SZKZBNX3GDVJHTIE37ETM3FQALK2A42OKIPGYSTOKOD23TDS). Positions opened there are closed there.
 
 ## Funds and notes
 
